@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-07-23T18:17:27Z",
+  "timestamp": "2026-07-23T18:26:12Z",
   "status": "HEALTHY",
   "vram_budget_safe": true,
   "target_vram_budget_mb": 3600,
@@ -15,10 +15,10 @@
     "power_w": null
   },
   "system": {
-    "cpu_pct": 22.4,
+    "cpu_pct": 21.0,
     "ram_total_gb": 15.68,
-    "ram_used_gb": 14.18,
-    "ram_pct": 90.5,
+    "ram_used_gb": 12.74,
+    "ram_pct": 81.3,
     "disk_free_gb": 19.23
   }
 }
