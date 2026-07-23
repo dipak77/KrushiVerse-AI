@@ -263,3 +263,41 @@ def prepare_pretrain_data(*, vocab_size: int = 4096, block_size: int = 512, seed
     blocks = pack_token_ids(docs_ids, block_size=block_size, pad_id=tok.pad_id, bos_id=tok.bos_id, eos_id=tok.eos_id)
     train, val = split_blocks(blocks, val_frac=0.1, seed=seed)
     return {"lines": len(lines), "docs": len(docs_ids), "blocks": len(blocks), "train_blocks": len(train), "val_blocks": len(val), "vocab_size": vocab_size, "block_size": block_size, "tokenizer": tok, "train": train, "val": val}
+
+
+def build_balanced_lake_50mb() -> Path:
+    """Assembles data/lake_balanced_50MB combining 50% domain knowledge and 50% synthetic QA."""
+    out_dir = REPO_ROOT / "data" / "lake_balanced_50MB"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_file = out_dir / "corpus.txt"
+
+    lines = iter_agri_text_lines(max_qa=40000, max_kb=40000)
+    # Write balanced dataset
+    out_file.write_text("\n".join(lines), encoding="utf-8")
+    return out_file
+
+
+try:
+    import torch
+    from torch.utils.data import Dataset
+
+    class AgriCorpusDataset(Dataset):
+        """PyTorch Dataset for Causal LM training (18M Pro configuration)."""
+
+        def __init__(self, blocks: list[list[int]], block_size: int = 1024) -> None:
+            self.blocks = blocks
+            self.block_size = block_size
+
+        def __len__(self) -> int:
+            return len(self.blocks)
+
+        def __getitem__(self, idx: int) -> tuple[torch.Tensor, torch.Tensor]:
+            chunk = self.blocks[idx]
+            if len(chunk) < self.block_size:
+                chunk = chunk + [0] * (self.block_size - len(chunk))
+            x = torch.tensor(chunk[: self.block_size - 1], dtype=torch.long)
+            y = torch.tensor(chunk[1 : self.block_size], dtype=torch.long)
+            return x, y
+except ImportError:
+    pass
+

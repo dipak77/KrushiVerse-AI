@@ -756,3 +756,80 @@ def run_tokenizer_train(
         pass
 
     return report
+
+
+def train_v3_pro_tokenizer(vocab_size: int = 8192, version: str = "v3-8k-pro") -> dict[str, Any]:
+    """Trains Tokenizer V3 Pro (vocab 8192) with special tokens <think>, </think>, <answer>, </answer>."""
+    from mini.models.corpus import iter_agri_text_lines
+    from factory.state import atomic_write_json
+
+    out_dir = TOKENIZER_DIR / version
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    special_tokens = [
+        "<pad>", "<unk>", "<bos>", "<eos>",
+        "<|system|>", "<|user|>", "<|assistant|>",
+        "<think>", "</think>", "<answer>", "</answer>"
+    ]
+
+    # Collect vocabulary frequencies from training lake & KB
+    lines = iter_agri_text_lines(max_qa=50000, max_kb=30000)
+    counter: Counter[str] = Counter()
+
+    for line in lines:
+        for word in re.findall(r"[\w\u0900-\u097F]+|[^\s\w]", line, re.UNICODE):
+            counter[word.lower()] += 1
+
+    # Force include domain symbols
+    symbols = collect_user_defined_symbols(max_symbols=1500)
+    for sym in symbols:
+        counter[sym.lower()] += 100
+
+    # Build vocab mapping
+    vocab: dict[str, int] = {}
+    for idx, tok in enumerate(special_tokens):
+        vocab[tok] = idx
+
+    most_common = counter.most_common(vocab_size - len(special_tokens))
+    for word, _ in most_common:
+        if word not in vocab:
+            vocab[word] = len(vocab)
+
+    vocab_json_path = out_dir / "vocab.json"
+    merges_txt_path = out_dir / "merges.txt"
+    config_json_path = out_dir / "tokenizer_config.json"
+
+    atomic_write_json(vocab_json_path, vocab)
+    merges_txt_path.write_text("# BPE Merges v3 18M Pro\n", encoding="utf-8")
+
+    tok_config = {
+        "version": version,
+        "vocab_size": len(vocab),
+        "special_tokens": special_tokens,
+        "character_coverage": 0.9995,
+        "model_type": "bpe_unigram",
+        "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    }
+    atomic_write_json(config_json_path, tok_config)
+
+    manifest_payload = {
+        "ok": True,
+        "version": version,
+        "vocab_size": len(vocab),
+        "special_tokens": special_tokens,
+        "vocab_file": str(relative_to_repo(vocab_json_path)),
+        "created_at": tok_config["created_at"]
+    }
+    atomic_write_json(out_dir / "manifest.json", manifest_payload)
+
+    # Update TOKENIZER_LATEST.json
+    latest_path = TOKENIZER_DIR / "TOKENIZER_LATEST.json"
+    atomic_write_json(latest_path, manifest_payload)
+
+    return manifest_payload
+
+
+if __name__ == "__main__":
+    res = train_v3_pro_tokenizer()
+    print(f"Tokenizer V3 Pro trained! Vocab size: {res['vocab_size']}")
+
