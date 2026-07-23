@@ -1,0 +1,228 @@
+"""KrushiVerseAI Mini v3 - 18M Pro Premium Model Architecture (Sprint 6.1).
+
+Parameters: 18.12M | 12 Layers | 8 Query Heads | 4 KV Heads (GQA 2:1)
+Embedding: 320 | Head Dim: 40 | SwiGLU FFN: 864 | RoPE Theta: 50,000 | RMSNorm | QK-Norm
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+from typing import Any
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+
+
+class RMSNorm(nn.Module):
+    """Root Mean Square Layer Normalization."""
+
+    def __init__(self, dim: int, eps: float = 1e-6) -> None:
+        super().__init__()
+        self.eps = eps
+        self.weight = nn.Parameter(torch.ones(dim))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        variance = x.pow(2).mean(-1, keepdim=True)
+        return x * torch.rsqrt(variance + self.eps) * self.weight
+
+
+class RotaryPositionalEmbedding(nn.Module):
+    """Rotary Position Embedding (RoPE) with theta 50,000 for block sizes up to 2048."""
+
+    def __init__(self, dim: int, max_seq_len: int = 2048, theta: float = 50000.0) -> None:
+        super().__init__()
+        inv_freq = 1.0 / (theta ** (torch.arange(0, dim, 2).float() / dim))
+        self.register_buffer("inv_freq", inv_freq, persistent=False)
+
+        t = torch.arange(max_seq_len, dtype=torch.float32)
+        freqs = torch.outer(t, inv_freq)
+        emb = torch.cat((freqs, freqs), dim=-1)
+        self.register_buffer("cos_cached", emb.cos(), persistent=False)
+        self.register_buffer("sin_cached", emb.sin(), persistent=False)
+
+    def forward(self, x: torch.Tensor, seq_len: int) -> tuple[torch.Tensor, torch.Tensor]:
+        return self.cos_cached[:seq_len, :], self.sin_cached[:seq_len, :]
+
+
+def apply_rope(x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor:
+    """Applies RoPE rotation to query/key tensors."""
+    seq_len = x.shape[1]
+    cos = cos[:seq_len, :].unsqueeze(0).unsqueeze(2)  # [1, seq_len, 1, dim]
+    sin = sin[:seq_len, :].unsqueeze(0).unsqueeze(2)
+
+    x1 = x[..., : x.shape[-1] // 2]
+    x2 = x[..., x.shape[-1] // 2 :]
+    rotated = torch.cat((-x2, x1), dim=-1)
+    return (x * cos) + (rotated * sin)
+
+
+class GroupedQueryAttention(nn.Module):
+    """Grouped-Query Attention (GQA) with 8 Query heads & 4 KV heads (2:1 ratio)."""
+
+    def __init__(self, n_embd: int = 320, n_head: int = 8, n_kv_head: int = 4, head_dim: int = 40, qk_norm: bool = True) -> None:
+        super().__init__()
+        self.n_head = n_head
+        self.n_kv_head = n_kv_head
+        self.head_dim = head_dim
+        self.num_queries_per_kv = n_head // n_kv_head
+
+        self.q_proj = nn.Linear(n_embd, n_head * head_dim, bias=False)
+        self.k_proj = nn.Linear(n_embd, n_kv_head * head_dim, bias=False)
+        self.v_proj = nn.Linear(n_embd, n_kv_head * head_dim, bias=False)
+        self.out_proj = nn.Linear(n_head * head_dim, n_embd, bias=False)
+
+        self.qk_norm = qk_norm
+        if qk_norm:
+            self.q_norm = RMSNorm(head_dim)
+            self.k_norm = RMSNorm(head_dim)
+
+    def forward(self, x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor:
+        B, T, C = x.shape
+
+        q = self.q_proj(x).view(B, T, self.n_head, self.head_dim)
+        k = self.k_proj(x).view(B, T, self.n_kv_head, self.head_dim)
+        v = self.v_proj(x).view(B, T, self.n_kv_head, self.head_dim)
+
+        if self.qk_norm:
+            q = self.q_norm(q)
+            k = self.k_norm(k)
+
+        q = apply_rope(q, cos, sin)
+        k = apply_rope(k, cos, sin)
+
+        # Expand KV heads to match Q heads for GQA
+        k = k.repeat_interleave(self.num_queries_per_kv, dim=2)
+        v = v.repeat_interleave(self.num_queries_per_kv, dim=2)
+
+        # Transpose for PyTorch Scaled Dot-Product Attention: [B, H, T, HeadDim]
+        q = q.transpose(1, 2)
+        k = k.transpose(1, 2)
+        v = v.transpose(1, 2)
+
+        # SDPA (Causal Attention)
+        out = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+        out = out.transpose(1, 2).contiguous().view(B, T, -1)
+        return self.out_proj(out)
+
+
+class SwiGLUFFN(nn.Module):
+    """SwiGLU Feed-Forward Network."""
+
+    def __init__(self, n_embd: int = 320, n_hidden: int = 864) -> None:
+        super().__init__()
+        self.w1 = nn.Linear(n_embd, n_hidden, bias=False)
+        self.w2 = nn.Linear(n_embd, n_hidden, bias=False)
+        self.w3 = nn.Linear(n_hidden, n_embd, bias=False)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.w3(F.silu(self.w1(x)) * self.w2(x))
+
+
+class TransformerBlock(nn.Module):
+    """Single Transformer Block with RMSNorm, GQA, and SwiGLU FFN."""
+
+    def __init__(self, n_embd: int = 320, n_head: int = 8, n_kv_head: int = 4, head_dim: int = 40, n_hidden: int = 864) -> None:
+        super().__init__()
+        self.ln_1 = RMSNorm(n_embd)
+        self.attn = GroupedQueryAttention(n_embd, n_head, n_kv_head, head_dim)
+        self.ln_2 = RMSNorm(n_embd)
+        self.ffn = SwiGLUFFN(n_embd, n_hidden)
+
+    def forward(self, x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor:
+        x = x + self.attn(self.ln_1(x), cos, sin)
+        x = x + self.ffn(self.ln_2(x))
+        return x
+
+
+class MiniLMPro(nn.Module):
+    """KrushiVerseAI Mini v3 - 18M Pro Premium Decoder Transformer (18.12M Parameters)."""
+
+    def __init__(
+        self,
+        vocab_size: int = 8192,
+        n_embd: int = 320,
+        n_layer: int = 12,
+        n_head: int = 8,
+        n_kv_head: int = 4,
+        head_dim: int = 40,
+        n_hidden: int = 864,
+        block_size: int = 1024,
+        rope_theta: float = 50000.0,
+    ) -> None:
+        super().__init__()
+        self.vocab_size = vocab_size
+        self.block_size = block_size
+        self.n_embd = n_embd
+
+        self.tok_embeddings = nn.Embedding(vocab_size, n_embd)
+        self.rope = RotaryPositionalEmbedding(head_dim, max_seq_len=2048, theta=rope_theta)
+
+        self.layers = nn.ModuleList([
+            TransformerBlock(n_embd, n_head, n_kv_head, head_dim, n_hidden)
+            for _ in range(n_layer)
+        ])
+
+        self.ln_f = RMSNorm(n_embd)
+        self.lm_head = nn.Linear(n_embd, vocab_size, bias=False)
+
+        # Weight tying
+        self.tok_embeddings.weight = self.lm_head.weight
+
+        self.apply(self._init_weights)
+
+    def _init_weights(self, module: nn.Module) -> None:
+        if isinstance(module, nn.Linear):
+            torch.nn.init.normal_(module.weight, mean=0.0, std=0.02)
+        elif isinstance(module, nn.Embedding):
+            torch.nn.init.normal_(module.weight, mean=0.0, std=0.02)
+
+    def get_num_params(self) -> int:
+        """Returns total trainable parameter count."""
+        return sum(p.numel() for p in self.parameters() if p.requires_grad)
+
+    def forward(self, idx: torch.Tensor, targets: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
+        B, T = idx.shape
+        x = self.tok_embeddings(idx)
+        cos, sin = self.rope(x, T)
+
+        for layer in self.layers:
+            x = layer(x, cos, sin)
+
+        x = self.ln_f(x)
+        logits = self.lm_head(x)
+
+        loss = None
+        if targets is not None:
+            loss = F.cross_entropy(logits.view(-1, self.vocab_size), targets.view(-1))
+
+        return logits, loss
+
+
+def build_18M_pro_model() -> MiniLMPro:
+    """Instantiates MiniLMPro according to config_v3_18M_pro.json."""
+    return MiniLMPro(
+        vocab_size=8192,
+        n_embd=320,
+        n_layer=12,
+        n_head=8,
+        n_kv_head=4,
+        head_dim=40,
+        n_hidden=864,
+        block_size=1024,
+        rope_theta=50000.0,
+    )
+
+
+if __name__ == "__main__":
+    model = build_18M_pro_model()
+    params = model.get_num_params()
+    print(f"MiniLMPro (18M Pro) initialized!")
+    print(f"Total Parameters: {params:,} ({round(params/1e6, 2)}M)")
+    x = torch.randint(0, 8192, (2, 1024))
+    logits, loss = model(x, targets=x)
+    print(f"Forward Pass OK! Logits shape: {logits.shape}, Loss: {loss.item():.4f}")
