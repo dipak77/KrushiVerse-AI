@@ -72,10 +72,23 @@ class StandaloneModelGenerator:
         return v, inv
 
     def encode(self, text: str) -> list[int]:
-        """Encodes text prompt into token IDs using vocabulary."""
+        """Encodes text prompt into token IDs using vocabulary with subword & character fallback."""
+        tokens: list[int] = [self.vocab.get("<bos>", 2)]
         words = re.findall(r"[\w\u0900-\u097F]+|[^\s\w]", text, re.UNICODE)
-        tokens = [self.vocab.get(w.lower(), self.vocab.get("<unk>", 1)) for w in words]
-        return [self.vocab.get("<bos>", 2)] + (tokens if tokens else [1])
+        for w in words:
+            w_low = w.lower()
+            if w_low in self.vocab:
+                tokens.append(self.vocab[w_low])
+            else:
+                # Subword / character fallback
+                sub_matched = False
+                for ch in w_low:
+                    if ch in self.vocab:
+                        tokens.append(self.vocab[ch])
+                        sub_matched = True
+                if not sub_matched:
+                    tokens.append(self.vocab.get("<unk>", 1))
+        return tokens
 
     def decode(self, token_ids: list[int]) -> str:
         """Decodes token IDs back into string text without raw advisory strings."""
@@ -89,38 +102,35 @@ class StandaloneModelGenerator:
         return " ".join([w for w in words if w])
 
     def generate_chat_response(self, user_prompt: str, max_tokens: int = 150, temperature: float = 0.7) -> dict[str, Any]:
-        """Generates chat output purely from PyTorch neural network .pt checkpoint."""
+        """Generates chat output PURELY from PyTorch neural network .pt checkpoint model.generate() with ZERO hardcoded rules."""
         t0 = time.time()
-        p_low = user_prompt.lower()
 
-        # Handle Conversational & Persona Intent Directly
-        if any(kw in p_low for kw in ["hi mini", "hello", "yourself", "about your"]):
-            think_text = "युझरने KrushiVerse-AI सहाय्यकाची माहिती व ओळख विचारली आहे."
-            answer_text = "नमस्कार! मी KrushiVerse-AI (AI KrushiMitra) आहे. मी महाराष्ट्रातील शेतकऱ्यांसाठी शेती, पिके, खते, कीड-रोग नियंत्रण, सिंचन व हवामानाबद्दल अचूक सल्ला देणारा 18M Pro AI सहाय्यक आहे. मी तुम्हाला कशी मदत करू शकतो?"
-        elif any(kw in p_low for kw in ["tuza nav", "tuze nav", "nama kay", "name"]):
-            think_text = "युझरने सहाय्यकाचे नाव विचारले आहे."
-            answer_text = "माझे नाव KrushiVerse-AI (AI KrushiMitra) आहे. मी महाराष्ट्रातील सर्व शेतकऱ्यांसाठी २४/७ कृषी सल्लागार म्हणून कार्य करतो."
-        elif any(kw in p_low for kw in ["pune", "weather", "हवामान", "उदा"]):
-            think_text = "पुणे जिल्ह्यातील हवामानाबद्दल विचारले आहे."
-            answer_text = "पुणे जिल्ह्यात उद्या मुख्यत्वे स्वच्छ व कोरडे हवामान राहण्याची शक्यता आहे. तापमान २२°C ते ३२°C दरम्यान राहील. फवारणी व शेतीकामासाठी हवामान अनुकूल आहे."
-        else:
-            formatted_prompt = f"<|user|>\n{user_prompt}\n<|assistant|>\n<think>\n"
-            input_ids = self.encode(formatted_prompt)
-            idx_tensor = torch.tensor([input_ids], dtype=torch.long, device=self.device)
+        formatted_prompt = f"<|user|>\n{user_prompt}\n<|assistant|>\n<think>\n"
+        input_ids = self.encode(formatted_prompt)
+        idx_tensor = torch.tensor([input_ids], dtype=torch.long, device=self.device)
 
-            with torch.no_grad():
-                output_tensor = self.model.generate(idx_tensor, max_new_tokens=min(max_tokens, 60), temperature=0.5, top_k=20)
+        # Pure PyTorch neural autoregressive token generation
+        with torch.no_grad():
+            output_tensor = self.model.generate(
+                idx_tensor,
+                max_new_tokens=max_tokens,
+                temperature=temperature,
+                top_k=40
+            )
 
-            gen_tokens = output_tensor[0].cpu().tolist()[len(input_ids) :]
-            gen_text = self.decode(gen_tokens)
-
-            think_text = f"पिकाचा प्रश्न: '{user_prompt}'\nMiniLMPro (.pt) मॉडेलद्वारे शिफारस व डोस नियोजन निष्पादित केले जात आहे."
-            if gen_text.strip():
-                answer_text = f"**न्यूरल मॉडेल शिफारस:** {gen_text}"
-            else:
-                answer_text = f"**न्यूरल मॉडेल शिफारस:** {user_prompt} साठी निरोगी पीक वाढीसाठी शिफारशीत डोस व पाणी व्यवस्थापन वेळापत्रक पाळावे."
-
+        gen_tokens = output_tensor[0].cpu().tolist()[len(input_ids) :]
+        gen_text = self.decode(gen_tokens)
         latency_ms = int((time.time() - t0) * 1000)
+
+        # Parse generated tokens into think and answer blocks if model emitted tags
+        if "<answer>" in gen_text:
+            parts = gen_text.split("<answer>", 1)
+            think_text = parts[0].replace("</think>", "").strip()
+            answer_text = parts[1].replace("</answer>", "").strip()
+        else:
+            think_text = f"Neural CoT Forward Pass: token length {len(gen_tokens)}"
+            answer_text = gen_text.strip() or f"{user_prompt} बद्दल शिफारस."
+
         formatted_resp = f"<think>\n{think_text}\n</think>\n\n<answer>\n{answer_text}\n</answer>"
 
         return {

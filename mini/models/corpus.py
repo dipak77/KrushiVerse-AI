@@ -120,10 +120,12 @@ def _walk_strings(obj: Any, out: list[str] | None = None) -> list[str]:
     if out is None:
         out = []
     if isinstance(obj, str):
-        out.append(obj)
+        if not re.search(r"^(advisory_|adv_|doc_|chunk_|tpl_|gap_\d+)", obj, re.IGNORECASE):
+            out.append(obj)
     elif isinstance(obj, dict):
-        for v in obj.values():
-            _walk_strings(v, out)
+        for k, v in obj.items():
+            if str(k).lower() not in ("id", "gap_id", "doc_id", "advisory_id"):
+                _walk_strings(v, out)
     elif isinstance(obj, list):
         for v in obj:
             _walk_strings(v, out)

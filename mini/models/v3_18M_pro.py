@@ -220,10 +220,21 @@ class MiniLMPro(nn.Module):
         return idx
 
 
-def build_18M_pro_model() -> MiniLMPro:
+def build_18M_pro_model(vocab_size: int | None = None) -> MiniLMPro:
     """Instantiates MiniLMPro according to config_v3_18M_pro.json."""
+    if vocab_size is None:
+        vocab_path = Path(__file__).resolve().parent.parent / "tokenizer" / "v3-8k-pro" / "vocab.json"
+        if vocab_path.exists():
+            try:
+                v = json.loads(vocab_path.read_text(encoding="utf-8"))
+                vocab_size = len(v)
+            except Exception:
+                vocab_size = 8192
+        else:
+            vocab_size = 8192
+
     return MiniLMPro(
-        vocab_size=8192,
+        vocab_size=vocab_size,
         n_embd=320,
         n_layer=12,
         n_head=8,

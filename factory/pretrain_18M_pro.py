@@ -100,7 +100,7 @@ class Pretrainer18MPro:
             # Auto reduce batch size under high VRAM pressure
             if risk["risk_level"] in {"HIGH", "CRITICAL"}:
                 current_batch_size = max(2, current_batch_size // 2)
-                logger.warning(f"VRAM pressure high ({risk['current_vram_mb']}MB). Reducing batch size to {current_batch_size}")
+                logger.warning(f"VRAM pressure high ({health['gpu']['vram_used_mb']}MB). Reducing batch size to {current_batch_size}")
 
             # 2. Get Next Batch
             try:

@@ -67,11 +67,15 @@ class SFTDataset(Dataset):
             return torch.randint(0, 8192, (1023,)), torch.randint(0, 8192, (1023,))
 
         rec = self.records[idx % len(self.records)]
-        text = f"<|user|>\n{rec.get('question','')}\n<|assistant|>\n{rec.get('content_mr','')}"
+        text = f"<|user|>\n{rec.get('question','')}\n<|assistant|>\n<think>\n{rec.get('think','')}\n</think>\n<answer>\n{rec.get('answer','') or rec.get('content_mr','')}\n</answer>"
 
-        # Simple character/word ID mapping for SFT training
+        # Use exact vocab.json token mapping for SFT training
+        vocab_path = REPO_ROOT / "mini" / "tokenizer" / "v3-8k-pro" / "vocab.json"
+        vocab = json.loads(vocab_path.read_text(encoding="utf-8")) if vocab_path.exists() else {}
+
         words = re.findall(r"[\w\u0900-\u097F]+|[^\s\w]", text, re.UNICODE)
-        token_ids = [abs(hash(w)) % 8190 + 1 for w in words]
+        token_ids = [vocab.get(w.lower(), 1) for w in words]
+        token_ids = [vocab.get("<bos>", 2)] + [t for t in token_ids if t != 1]
         if len(token_ids) < self.block_size:
             token_ids = token_ids + [0] * (self.block_size - len(token_ids))
 
@@ -165,7 +169,7 @@ class SFTTrainer18MPro:
 
 def main() -> None:
     trainer = SFTTrainer18MPro(target_vram_mb=3600.0)
-    summary = trainer.run_sft_training(total_steps=30, batch_size=4)
+    summary = trainer.run_sft_training(total_steps=100, batch_size=4)
     print("SFT Fine-Tuning Execution Completed Successfully!")
     print(json.dumps(summary, indent=2))
 
