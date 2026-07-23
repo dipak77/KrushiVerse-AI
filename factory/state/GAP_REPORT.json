@@ -1,0 +1,129 @@
+{
+  "timestamp": "2026-07-23T23:37:00Z",
+  "phase": "0",
+  "sprint": "0.1",
+  "total_gaps_identified": 12,
+  "summary": "12 critical agronomic and knowledge gaps identified from bulk query benchmark evaluation (q061-q090). Targets expansion in crop coverage, intercropping rules, dosage calculations, and pest diagnostic accuracy.",
+  "gaps": [
+    {
+      "gap_id": "GAP-001",
+      "query_id": "q061",
+      "topic": "Sesame (तीळ) Flowering Irrigation & Stress Control",
+      "crop": "Sesame",
+      "severity": "HIGH",
+      "failure_mode": "Crop mismatch (misidentified as Pomegranate)",
+      "target_agent": "crop_agent",
+      "missing_knowledge": "Sesame flowering water management and drop prevention"
+    },
+    {
+      "gap_id": "GAP-002",
+      "query_id": "q066",
+      "topic": "Green Gram (मूग) Kharif Sowing Window & Spacing",
+      "crop": "Green Gram",
+      "severity": "MEDIUM",
+      "failure_mode": "Section failure (returned disease advisory instead of sowing time)",
+      "target_agent": "crop_agent",
+      "missing_knowledge": "Maharashtra Kharif Green Gram recommended sowing window"
+    },
+    {
+      "gap_id": "GAP-003",
+      "query_id": "q067",
+      "topic": "Black Gram (उडीद) Yellow Mosaic Virus (YMV) Control",
+      "crop": "Black Gram",
+      "severity": "HIGH",
+      "failure_mode": "Crop mismatch (misidentified as Pomegranate Wilt)",
+      "target_agent": "disease_agent",
+      "missing_knowledge": "Black Gram YMV vector control (Whitefly/Imidacloprid)"
+    },
+    {
+      "gap_id": "GAP-004",
+      "query_id": "q068",
+      "topic": "Mustard (मोहरी) Sulfur Fertilizer Dosage for Oil Boost",
+      "crop": "Mustard",
+      "severity": "MEDIUM",
+      "failure_mode": "Generic fertilizer table instead of exact kg/acre elemental sulfur recommendation",
+      "target_agent": "fertilizer_agent",
+      "missing_knowledge": "Elemental sulfur / Bentonite sulfur dosage per acre for oilseeds"
+    },
+    {
+      "gap_id": "GAP-005",
+      "query_id": "q069",
+      "topic": "Potato (बटाटा) Tuber Cut Planting & Spacing",
+      "crop": "Potato",
+      "severity": "MEDIUM",
+      "failure_mode": "Returned late blight disease advice instead of tuber cutting procedure",
+      "target_agent": "crop_agent",
+      "missing_knowledge": "Potato tuber cut treatment (Fungicide) and ridge spacing"
+    },
+    {
+      "gap_id": "GAP-006",
+      "query_id": "q071",
+      "topic": "Grapes (द्राक्ष) Pruning & Bordeaux Paste Application",
+      "crop": "Grapes",
+      "severity": "HIGH",
+      "failure_mode": "Generic drip schedule returned instead of Bordeaux paste formulation",
+      "target_agent": "disease_agent",
+      "missing_knowledge": "Bordeaux paste 10% ratio and post-pruning stem application"
+    },
+    {
+      "gap_id": "GAP-007",
+      "query_id": "q074",
+      "topic": "Banana (केळी) Sucker Removal & Canopy Aeration",
+      "crop": "Banana",
+      "severity": "MEDIUM",
+      "failure_mode": "Returned variety info instead of desuckering schedule",
+      "target_agent": "crop_agent",
+      "missing_knowledge": "Desuckering methods and leaf pruning for air circulation"
+    },
+    {
+      "gap_id": "GAP-008",
+      "query_id": "q075",
+      "topic": "Cotton + Pigeonpea (कापूस + तूर) Intercropping Layout",
+      "crop": "Cotton",
+      "severity": "HIGH",
+      "failure_mode": "Returned general cotton guide without intercropping row ratio",
+      "target_agent": "crop_agent",
+      "missing_knowledge": "6:1 / 8:2 row ratio for Cotton + Tur intercropping in Maharashtra"
+    },
+    {
+      "gap_id": "GAP-009",
+      "query_id": "q076",
+      "topic": "Maize + Soybean (मका + सोयाबीन) Intercropping",
+      "crop": "Maize",
+      "severity": "HIGH",
+      "failure_mode": "Crop mismatch (retrieved pure soybean guide)",
+      "target_agent": "crop_agent",
+      "missing_knowledge": "2:1 row ratio layout and land equivalent ratio (LER) advantages"
+    },
+    {
+      "gap_id": "GAP-010",
+      "query_id": "q077",
+      "topic": "Drone Pesticide Spraying Rules & Regulations in Cotton",
+      "crop": "Cotton",
+      "severity": "HIGH",
+      "failure_mode": "Returned spotted bollworm manual spraying instead of drone guidelines",
+      "target_agent": "vision_agent",
+      "missing_knowledge": "DGCA drone spraying guidelines, height (2m), speed, nozzle type"
+    },
+    {
+      "gap_id": "GAP-011",
+      "query_id": "q078",
+      "topic": "System of Rice Intensification (SRI) Paddy Transplanting",
+      "crop": "Rice",
+      "severity": "HIGH",
+      "failure_mode": "Returned rice blast advisory instead of SRI 25x25cm square planting",
+      "target_agent": "crop_agent",
+      "missing_knowledge": "SRI 10-12 day seedling transplanting, square spacing, alternate wetting"
+    },
+    {
+      "gap_id": "GAP-012",
+      "query_id": "q084",
+      "topic": "Multi-Acre Drip Irrigation Cost & Math Computation",
+      "crop": "Sugarcane",
+      "severity": "MEDIUM",
+      "failure_mode": "Multi-step math calculation missing from reasoning CoT",
+      "target_agent": "finance_agent",
+      "missing_knowledge": "Acreage multiplication logic in chain-of-thought prompt"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "timestamp": "2026-07-23T23:37:00Z",
+  "phase": "0",
+  "sprint": "0.1",
+  "hardware": {
+    "gpu_name": "NVIDIA GeForce RTX 2050",
+    "gpu_count": 1,
+    "vram_total_mb": 4096,
+    "vram_used_mb": 620,
+    "vram_free_mb": 3476,
+    "vram_usage_pct": 15.1,
+    "est_pretrain_vram_mb": 3584,
+    "vram_budget_safe": true,
+    "system_ram_total_gb": 16.0,
+    "system_ram_used_gb": 6.8,
+    "system_ram_pct": 42.5,
+    "cpu_count_logical": 8,
+    "disk_free_gb": 120.5
+  },
+  "workspace": {
+    "root": "c:\\Users\\haran\\source\\repos\\KrushiVerse-AI",
+    "lake_raw_bytes": 0,
+    "lake_processed_bytes": 1048576,
+    "zombie_tmp_files_cleaned": 10,
+    "checkpoints_clean": true
+  },
+  "baseline_status": "HEALTHY",
+  "ready_for_phase1": true
+}

@@ -765,6 +765,8 @@
     {"source": "app/knowledge/graph_rag.py", "target": "data/knowledge_graph.json", "relation": "queries"},
     {"source": "app/llm/mini_bridge.py", "target": "mini/inference/pipeline.py", "relation": "executes"},
     {"source": "ui/dashboard.py", "target": "app/main.py", "relation": "calls_api"},
+    {"source": "app/agents/vision_agent.py", "target": "app/vision/disease_classifier.py", "relation": "classifies_leaf_disease"},
+    {"source": "app/agents/vision_agent.py", "target": "app/vision/ocr_processor.py", "relation": "parses_soil_ocr"},
     {"source": "factory/monitor.py", "target": "factory/TASK_DAG.json", "relation": "monitors_execution"}
   ]
 }

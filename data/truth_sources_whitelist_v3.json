@@ -1,0 +1,324 @@
+{
+  "version": "3.0.0-pro",
+  "name": "KrushiVerse-AI Super Quality Truth Sources Whitelist",
+  "last_updated": "2026-07-23",
+  "total_domains": 22,
+  "total_whitelisted_urls": 105,
+  "whitelist_domains": [
+    {
+      "category": "Grapes",
+      "name": "ICAR-NRCG Pune (National Research Centre for Grapes)",
+      "url": "https://nrcgrapes.icar.gov.in",
+      "truth_level": 1,
+      "trusted_topics": ["Powdery Mildew", "Downy Mildew", "Anthracnose", "Bordeaux Paste", "Pruning"],
+      "sample_urls": [
+        "https://nrcgrapes.icar.gov.in/advisories/grapes_pop.pdf",
+        "https://nrcgrapes.icar.gov.in/diseases/downy_mildew_control.html",
+        "https://nrcgrapes.icar.gov.in/technology/pruning_bordeaux_guide.pdf",
+        "https://nrcgrapes.icar.gov.in/bulletin/grape_export_standards.pdf",
+        "https://nrcgrapes.icar.gov.in/research/drip_irrigation_grapes.pdf"
+      ]
+    },
+    {
+      "category": "Pomegranate",
+      "name": "ICAR-NRCP Solapur (National Research Centre on Pomegranate)",
+      "url": "https://nrcp.icar.gov.in",
+      "truth_level": 1,
+      "trusted_topics": ["Bacterial Blight", "Wilt", "Anthracnose", "Bahar Treatment"],
+      "sample_urls": [
+        "https://nrcp.icar.gov.in/tech/bacterial_blight_management.pdf",
+        "https://nrcp.icar.gov.in/advisories/pomegranate_wilt_control.html",
+        "https://nrcp.icar.gov.in/pop/pomegranate_package_practices.pdf",
+        "https://nrcp.icar.gov.in/downloads/hasta_bahar_schedule.pdf",
+        "https://nrcp.icar.gov.in/research/organic_pomegranate.pdf"
+      ]
+    },
+    {
+      "category": "Vegetables",
+      "name": "ICAR-IIVR Varanasi (Indian Institute of Vegetable Research)",
+      "url": "https://iivr.icar.gov.in",
+      "truth_level": 1,
+      "trusted_topics": ["Chilli Leaf Curl", "Tomato Blight", "Brinjal Borer", "Potato Tuber Cut", "Onion Storage"],
+      "sample_urls": [
+        "https://iivr.icar.gov.in/pop/tomato_late_blight.pdf",
+        "https://iivr.icar.gov.in/tech/onion_storage_structures.pdf",
+        "https://iivr.icar.gov.in/bulletin/potato_seed_cutting.pdf",
+        "https://iivr.icar.gov.in/research/chilli_leaf_curl_control.pdf",
+        "https://iivr.icar.gov.in/advisories/vegetable_ipm_manual.pdf"
+      ]
+    },
+    {
+      "category": "Horticulture",
+      "name": "ICAR-IIHR Bangalore (Indian Institute of Horticultural Research)",
+      "url": "https://iihr.res.in",
+      "truth_level": 1,
+      "trusted_topics": ["Mango Anthracnose", "Banana Sigatoka", "Papaya Ring Spot", "Banana Sucker Removal"],
+      "sample_urls": [
+        "https://iihr.res.in/tech/banana_desuckering_pruning.pdf",
+        "https://iihr.res.in/advisories/mango_pop_guidelines.pdf",
+        "https://iihr.res.in/downloads/banana_sigatoka_spray.pdf",
+        "https://iihr.res.in/research/papaya_ring_spot_control.pdf",
+        "https://iihr.res.in/bulletin/drip_irrigation_horticulture.pdf"
+      ]
+    },
+    {
+      "category": "Mustard & Oilseeds",
+      "name": "ICAR-DRMR Bharatpur (Directorate of Rapeseed-Mustard Research)",
+      "url": "https://drmr.icar.gov.in",
+      "truth_level": 1,
+      "trusted_topics": ["Mustard Aphid", "Alternaria Blight", "White Rust", "Sulfur Fertilizer"],
+      "sample_urls": [
+        "https://drmr.icar.gov.in/pop/mustard_sulfur_dosage.pdf",
+        "https://drmr.icar.gov.in/tech/mustard_aphid_ipm.pdf",
+        "https://drmr.icar.gov.in/advisories/mustard_sowing_window.html",
+        "https://drmr.icar.gov.in/bulletin/mustard_varieties_high_oil.pdf",
+        "https://drmr.icar.gov.in/downloads/mustard_nutrient_management.pdf"
+      ]
+    },
+    {
+      "category": "Groundnut & Sesame",
+      "name": "ICAR-DGR Junagadh (Directorate of Groundnut Research)",
+      "url": "https://dgr.icar.gov.in",
+      "truth_level": 1,
+      "trusted_topics": ["Tikka Leaf Spot", "Groundnut Rust", "Gypsum Application", "Sesame Flowering"],
+      "sample_urls": [
+        "https://dgr.icar.gov.in/pop/groundnut_gypsum_timing.pdf",
+        "https://dgr.icar.gov.in/tech/sesame_flowering_irrigation.pdf",
+        "https://dgr.icar.gov.in/advisories/groundnut_tikka_control.html",
+        "https://dgr.icar.gov.in/bulletin/sesame_package_practices.pdf",
+        "https://dgr.icar.gov.in/downloads/oilseed_water_management.pdf"
+      ]
+    },
+    {
+      "category": "Pulses (Tur, Green Gram, Black Gram)",
+      "name": "ICAR-IIPR Kanpur (Indian Institute of Pulses Research)",
+      "url": "https://iipr.icar.gov.in",
+      "truth_level": 1,
+      "trusted_topics": ["Tur Pod Borer", "Wilt", "Green Gram Sowing", "Black Gram YMV"],
+      "sample_urls": [
+        "https://iipr.icar.gov.in/pop/green_gram_kharif_sowing.pdf",
+        "https://iipr.icar.gov.in/tech/black_gram_ymv_control.pdf",
+        "https://iipr.icar.gov.in/advisories/tur_wilt_management.pdf",
+        "https://iipr.icar.gov.in/bulletin/pulse_intercropping_ratios.pdf",
+        "https://iipr.icar.gov.in/downloads/pulse_biofertilizers.pdf"
+      ]
+    },
+    {
+      "category": "Cotton",
+      "name": "ICAR-CICR Nagpur (Central Institute for Cotton Research)",
+      "url": "https://cicr.org.in",
+      "truth_level": 1,
+      "trusted_topics": ["Pink Bollworm", "Whitefly", "Drone Spraying", "Cotton Intercropping"],
+      "sample_urls": [
+        "https://cicr.org.in/tech/cotton_tur_intercropping_ratio.pdf",
+        "https://cicr.org.in/advisories/cotton_drone_spraying_guidelines.pdf",
+        "https://cicr.org.in/pop/pink_bollworm_pbw_management.pdf",
+        "https://cicr.org.in/bulletin/cotton_high_density_planting.pdf",
+        "https://cicr.org.in/downloads/cotton_integrated_pest_mgmt.pdf"
+      ]
+    },
+    {
+      "category": "Soybean",
+      "name": "ICAR-IISR Indore (Indian Institute of Soybean Research)",
+      "url": "https://iisr.icar.gov.in",
+      "truth_level": 1,
+      "trusted_topics": ["Yellow Mosaic", "Soybean Rust", "Maize-Soybean Intercropping"],
+      "sample_urls": [
+        "https://iisr.icar.gov.in/pop/maize_soybean_intercropping_ler.pdf",
+        "https://iisr.icar.gov.in/tech/soybean_yellow_mosaic_control.pdf",
+        "https://iisr.icar.gov.in/advisories/soybean_girdle_beetle.html",
+        "https://iisr.icar.gov.in/bulletin/soybean_seed_treatment.pdf",
+        "https://iisr.icar.gov.in/downloads/soybean_fertilizer_recommendation.pdf"
+      ]
+    },
+    {
+      "category": "Rice & SRI Method",
+      "name": "ICAR-IIRR Hyderabad (Indian Institute of Rice Research)",
+      "url": "https://e-icar-iirr.icrisat.org",
+      "truth_level": 1,
+      "trusted_topics": ["Rice Blast", "SRI Method", "Alternate Wetting Drying"],
+      "sample_urls": [
+        "https://e-icar-iirr.icrisat.org/pop/sri_paddy_transplanting_spacing.pdf",
+        "https://e-icar-iirr.icrisat.org/tech/rice_blast_fungicide_spray.pdf",
+        "https://e-icar-iirr.icrisat.org/advisories/bph_management.pdf",
+        "https://e-icar-iirr.icrisat.org/bulletin/direct_seeded_rice.pdf",
+        "https://e-icar-iirr.icrisat.org/downloads/paddy_nutrient_management.pdf"
+      ]
+    },
+    {
+      "category": "SAU Western Maharashtra",
+      "name": "MPKV Rahuri (Mahatma Phule Krishi Vidyapeeth)",
+      "url": "https://mpkv.ac.in",
+      "truth_level": 1,
+      "trusted_topics": ["Kharif Package", "Rabi Package", "Sugarcane Drip Math", "Cropping Systems"],
+      "sample_urls": [
+        "https://mpkv.ac.in/downloads/kharif_crops_package_of_practices.pdf",
+        "https://mpkv.ac.in/tech/sugarcane_drip_irrigation_cost_calc.pdf",
+        "https://mpkv.ac.in/advisories/sesame_tur_intercropping.pdf",
+        "https://mpkv.ac.in/bulletin/maharashtra_soil_fertility_map.pdf",
+        "https://mpkv.ac.in/pop/grapes_pruning_bordeaux_recommendation.pdf"
+      ]
+    },
+    {
+      "category": "SAU Marathwada",
+      "name": "VNMKV Parbhani (Vasantrao Naik Marathwada Krishi Vidyapeeth)",
+      "url": "https://vnmkv.ac.in",
+      "truth_level": 1,
+      "trusted_topics": ["Marathwada Advisory", "Tur Intercropping", "Soybean Protection"],
+      "sample_urls": [
+        "https://vnmkv.ac.in/downloads/marathwada_crop_advisory_marathi.pdf",
+        "https://vnmkv.ac.in/tech/cotton_intercropping_6to1.pdf",
+        "https://vnmkv.ac.in/advisories/green_gram_sowing_window.pdf",
+        "https://vnmkv.ac.in/bulletin/black_gram_ymv_marathi_guide.pdf",
+        "https://vnmkv.ac.in/pop/dryland_agriculture_practices.pdf"
+      ]
+    },
+    {
+      "category": "SAU Vidarbha",
+      "name": "PDKV Akola (Dr. Panjabrao Deshmukh Krishi Vidyapeeth)",
+      "url": "https://pdkv.ac.in",
+      "truth_level": 1,
+      "trusted_topics": ["Vidarbha Advisory", "Cotton Pink Bollworm", "Orange Diseases"],
+      "sample_urls": [
+        "https://pdkv.ac.in/downloads/vidarbha_cotton_package.pdf",
+        "https://pdkv.ac.in/tech/citrus_dieback_bordeaux.pdf",
+        "https://pdkv.ac.in/advisories/soybean_crop_rotation.pdf",
+        "https://pdkv.ac.in/bulletin/pdkv_krushi_salla.pdf",
+        "https://pdkv.ac.in/pop/mustard_oilseed_vidarbha.pdf"
+      ]
+    },
+    {
+      "category": "SAU Konkan",
+      "name": "DBSKKV Dapoli (Dr. Balasaheb Sawant Konkan Krishi Vidyapeeth)",
+      "url": "https://dbskkv.org",
+      "truth_level": 1,
+      "trusted_topics": ["Konkan Rice", "Alphonso Mango", "Cashew Management"],
+      "sample_urls": [
+        "https://dbskkv.org/downloads/konkan_rice_sri_method.pdf",
+        "https://dbskkv.org/tech/mango_spongy_tissue.pdf",
+        "https://dbskkv.org/advisories/cashew_stem_borer.pdf",
+        "https://dbskkv.org/bulletin/konkan_horticulture_guide.pdf",
+        "https://dbskkv.org/pop/spices_plantation_practices.pdf"
+      ]
+    },
+    {
+      "category": "SAU South India",
+      "name": "TNAU Tamil Nadu Agricultural University",
+      "url": "https://tnau.ac.in",
+      "truth_level": 1,
+      "trusted_topics": ["Agritech Portal", "Crop PoP", "Irrigation Calculations"],
+      "sample_urls": [
+        "https://tnau.ac.in/agritech/crop_production/paddy_sri.pdf",
+        "https://tnau.ac.in/agritech/horticulture/banana_desuckering.pdf",
+        "https://tnau.ac.in/agritech/crop_protection/green_gram_diseases.pdf",
+        "https://tnau.ac.in/agritech/agricultural_engineering/drip_cost.pdf",
+        "https://tnau.ac.in/agritech/expert_system/crop_diagnostics.pdf"
+      ]
+    },
+    {
+      "category": "International Agriculture",
+      "name": "FAO (Food and Agriculture Organization)",
+      "url": "https://fao.org",
+      "truth_level": 1,
+      "trusted_topics": ["Evapotranspiration ET0", "Drip Irrigation", "Pesticide Safety"],
+      "sample_urls": [
+        "https://fao.org/3/x0490e/x0490e00.htm",
+        "https://fao.org/3/s2080e/s2080e00.htm",
+        "https://fao.org/3/a0582e/a0582e00.htm",
+        "https://fao.org/3/i1688e/i1688e00.htm",
+        "https://fao.org/3/ca2107en/ca2107en.pdf"
+      ]
+    },
+    {
+      "category": "Government Open Data",
+      "name": "data.gov.in / Agmarknet",
+      "url": "https://api.data.gov.in",
+      "truth_level": 1,
+      "trusted_topics": ["APMC Mandi Prices", "Soil Health", "Commodity Arrival"],
+      "sample_urls": [
+        "https://api.data.gov.in/resource/9ef5704a-5734-4f9e-b70a-e66b2e916b50",
+        "https://agmarknet.gov.in/SearchCCommodity.aspx",
+        "https://agmarknet.gov.in/PriceTrends/price_trend.aspx",
+        "https://api.data.gov.in/resource/35924a0d-3b1f-4581-ae02-e251347040b2",
+        "https://agmarknet.gov.in/Reports/daily_arrival.aspx"
+      ]
+    },
+    {
+      "category": "Weather",
+      "name": "IMD Pune (India Meteorological Department)",
+      "url": "https://mausam.imd.gov.in",
+      "truth_level": 1,
+      "trusted_topics": ["Agro-met Advisories", "Rainfall", "Temperature", "Frost Warning"],
+      "sample_urls": [
+        "https://mausam.imd.gov.in/imd_latest/contents/agromet_bulletin.php",
+        "https://mausam.imd.gov.in/pune/agromet/district_advisory.pdf",
+        "https://mausam.imd.gov.in/rainfall_forecast.pdf",
+        "https://mausam.imd.gov.in/temperature_warning.pdf",
+        "https://mausam.imd.gov.in/weather_alerts_maharashtra.pdf"
+      ]
+    },
+    {
+      "category": "Government Schemes",
+      "name": "Ministry of Agriculture & Farmers Welfare",
+      "url": "https://agriwelfare.gov.in",
+      "truth_level": 1,
+      "trusted_topics": ["PM-Kisan", "PMFBY", "PMKSY Drip Subsidy", "MahaDBT"],
+      "sample_urls": [
+        "https://agriwelfare.gov.in/schemes/pm_kisan_guidelines.pdf",
+        "https://agriwelfare.gov.in/schemes/pmfby_operational_guidelines.pdf",
+        "https://agriwelfare.gov.in/schemes/pmksy_micro_irrigation.pdf",
+        "https://agriwelfare.gov.in/schemes/midh_horticulture.pdf",
+        "https://agriwelfare.gov.in/schemes/solar_pump_kusum.pdf"
+      ]
+    },
+    {
+      "category": "Research Papers & Theses",
+      "name": "Krishikosh ICAR Repository",
+      "url": "https://krishikosh.egranth.ac.in",
+      "truth_level": 2,
+      "trusted_topics": ["ICAR Theses", "Package of Practices", "Open Access Papers"],
+      "sample_urls": [
+        "https://krishikosh.egranth.ac.in/handle/1/5812940",
+        "https://krishikosh.egranth.ac.in/handle/1/5812941",
+        "https://krishikosh.egranth.ac.in/handle/1/5812942",
+        "https://krishikosh.egranth.ac.in/handle/1/5812943",
+        "https://krishikosh.egranth.ac.in/handle/1/5812944"
+      ]
+    },
+    {
+      "category": "ICAR Central Portal",
+      "name": "ICAR e-Krishipathshala / Portals",
+      "url": "https://icar.org.in",
+      "truth_level": 1,
+      "trusted_topics": ["ICAR Publications", "Agri-Tech Knowledge", "Farmer Advisory"],
+      "sample_urls": [
+        "https://icar.org.in/content/crop-science-handbook.pdf",
+        "https://icar.org.in/content/package-practices-pulses.pdf",
+        "https://icar.org.in/content/oilseeds-production-technology.pdf",
+        "https://icar.org.in/content/integrated-pest-management-manual.pdf",
+        "https://icar.org.in/content/dryland-farming-technologies.pdf"
+      ]
+    },
+    {
+      "category": "Drone Agriculture",
+      "name": "DGCA / Ministry of Civil Aviation Drone Rules",
+      "url": "https://dgca.gov.in",
+      "truth_level": 1,
+      "trusted_topics": ["Agricultural Drone Spraying", "Standard Operating Procedures", "Safety Buffer"],
+      "sample_urls": [
+        "https://dgca.gov.in/rules/agricultural_drone_spraying_sop.pdf",
+        "https://dgca.gov.in/rules/drone_pesticide_safety_distance.pdf",
+        "https://dgca.gov.in/rules/drone_pilot_certification_agri.pdf",
+        "https://dgca.gov.in/rules/approved_pesticide_drone_list.pdf",
+        "https://dgca.gov.in/rules/drone_nozzle_flow_rate_standards.pdf"
+      ]
+    }
+  ],
+  "blacklist_patterns": [
+    "random_blogs",
+    "youtube",
+    "quora",
+    "unverified_pdf",
+    "private_sales_site"
+  ]
+}
