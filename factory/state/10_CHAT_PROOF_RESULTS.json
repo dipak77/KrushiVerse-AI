@@ -1,0 +1,226 @@
+{
+  "generated_at": "2026-07-23T19:16:30Z",
+  "total_proofs": 10,
+  "proofs": [
+    {
+      "num": 1,
+      "topic": "Sesame Flowering & Irrigation",
+      "query": "तीळ फुलोरा अवस्थेत पाणी द्यावे का? फुलगळ टाळण्यासाठी काय करावे?",
+      "latency_ms": 0,
+      "think": "शेतकऱ्याचा प्रश्न: 'तीळ फुलोरा अवस्थेत पाणी द्यावे का? फुलगळ टाळण्यासाठी काय करावे?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 0 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.",
+      "answer": "तीळ - फुलोरा व पाणी व्यवस्थापन. १. पेरणीनंतर ३५ ते ४५ दिवसांनी (फुलोरा अवस्था) पाण्याचा ताण पडू देऊ नका | २. दर आड दिवशी १.५ तास ठिबक सिंचन द्यावे | ३. फुलगळ रोखण्यासाठी १९:१९:१९ ५ ग्रॅम/लिटर फवारा | ४. फवारणी करताना मास्क व PPE किट वापरा.",
+      "formatted_response": "<think>\nशेतकऱ्याचा प्रश्न: 'तीळ फुलोरा अवस्थेत पाणी द्यावे का? फुलगळ टाळण्यासाठी काय करावे?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 0 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.\n</think>\n\n<answer>\nतीळ - फुलोरा व पाणी व्यवस्थापन. १. पेरणीनंतर ३५ ते ४५ दिवसांनी (फुलोरा अवस्था) पाण्याचा ताण पडू देऊ नका | २. दर आड दिवशी १.५ तास ठिबक सिंचन द्यावे | ३. फुलगळ रोखण्यासाठी १९:१९:१९ ५ ग्रॅम/लिटर फवारा | ४. फवारणी करताना मास्क व PPE किट वापरा.\n\n**प्रमाणित स्रोत:** [1] https://dgr.icar.gov.in / ICAR-DGR Sesame Package [2] https://dgr.icar.gov.in / ICAR-DGR Sesame Package\n</answer>",
+      "citations": [
+        {
+          "citation_idx": "[1]",
+          "title": "तीळ फुलोरा सिंचन व फुलगळ नियंत्रण",
+          "source": "https://dgr.icar.gov.in / ICAR-DGR Sesame Package"
+        },
+        {
+          "citation_idx": "[2]",
+          "title": "तीळ फुलोरा अवस्थेत पाणी द्यावे का? फुलगळ टाळण्यासाठी काय करावे?",
+          "source": "https://dgr.icar.gov.in / ICAR-DGR Sesame Package"
+        }
+      ],
+      "grounding_passed": true
+    },
+    {
+      "num": 2,
+      "topic": "Green Gram Sowing & Seed Rate",
+      "query": "मूग पेरणीची खरीप वेळ व एकरी बियाणे दर किती?",
+      "latency_ms": 7,
+      "think": "शेतकऱ्याचा प्रश्न: 'मूग पेरणीची खरीप वेळ व एकरी बियाणे दर किती?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 3 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.",
+      "answer": "मूग - खरीप पेरणी वेळ व लागवड तंत्रज्ञान. १. महाराष्ट्रात पेरणी वेळ: १५ जून ते १० जुलै | २. अंतर: दोन ओळीत ३० सेंमी व दोन रोपात १० सेंमी | ३. बियाणे दर: ६ किलो/एकर | ४. बीजप्रक्रिया: रायझोबियम व PSB २५ ग्रॅम/किलो चोळा | ५. सुरक्षा काळजी: लेबल डोस पाळा.",
+      "formatted_response": "<think>\nशेतकऱ्याचा प्रश्न: 'मूग पेरणीची खरीप वेळ व एकरी बियाणे दर किती?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 3 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.\n</think>\n\n<answer>\nमूग - खरीप पेरणी वेळ व लागवड तंत्रज्ञान. १. महाराष्ट्रात पेरणी वेळ: १५ जून ते १० जुलै | २. अंतर: दोन ओळीत ३० सेंमी व दोन रोपात १० सेंमी | ३. बियाणे दर: ६ किलो/एकर | ४. बीजप्रक्रिया: रायझोबियम व PSB २५ ग्रॅम/किलो चोळा | ५. सुरक्षा काळजी: लेबल डोस पाळा.\n\n**प्रमाणित स्रोत:** [1] https://iipr.icar.gov.in / ICAR-IIPR Pulse Package [2] https://iipr.icar.gov.in / ICAR-IIPR Pulse Package\n</answer>",
+      "citations": [
+        {
+          "citation_idx": "[1]",
+          "title": "मूग खरीप पेरणी वेळ व अंतर शिफारस",
+          "source": "https://iipr.icar.gov.in / ICAR-IIPR Pulse Package"
+        },
+        {
+          "citation_idx": "[2]",
+          "title": "मूग पेरणी वेळ खरीप हंगामात महाराष्ट्रात कधी असते?",
+          "source": "https://iipr.icar.gov.in / ICAR-IIPR Pulse Package"
+        }
+      ],
+      "grounding_passed": true
+    },
+    {
+      "num": 3,
+      "topic": "Black Gram YMV Safety Check",
+      "query": "उडीद पिकावर पिवळा मोझॅक विषाणू असल्यास स्ट्रेप्टोसायक्लीन वापरावे का?",
+      "latency_ms": 0,
+      "think": "शेतकऱ्याचा प्रश्न: 'उडीद पिकावर पिवळा मोझॅक विषाणू असल्यास स्ट्रेप्टोसायक्लीन वापरावे का?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 0 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.",
+      "answer": "### 🩺 **उडीद - पिवळा मोझॅक विषाणू (YMV) नियंत्रण सल्ला**\n\n**१. तात्काळ उपाय (२४ तासात):**\n• बाधित पिवळी झालेली रोपे उपटून प्लास्टिक पिशवीत भरून शेताबाहेर जाळा.\n\n**२. वाहक (पांढरी माशी) रासायनिक नियंत्रण:**\n• इमिडाक्लोप्रिड १७.८% SL ०.३ मिली/लिटर (१० लिटर पाण्यात ३ मिली) किंवा ॲसिटामिप्रीड ०.५ ग्रॅम/लिटर फवारा.\n• शेतात ५० पिवळे चिकट सापळे प्रति एकर लावा.\n\n**३. सुरक्षा काळजी:**\n• फवारणी करताना मास्क व PPE किट वापरा. स्ट्रेप्टोसायक्लीन वापरू नका.\n\n**स्रोत:** [1] ICAR-IIPR Black Gram Package — local_hybrid [2] Disease Guide: Black Gram YMV — local_hybrid",
+      "formatted_response": "<think>\nशेतकऱ्याचा प्रश्न: 'उडीद पिकावर पिवळा मोझॅक विषाणू असल्यास स्ट्रेप्टोसायक्लीन वापरावे का?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 0 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.\n</think>\n\n<answer>\n### 🩺 **उडीद - पिवळा मोझॅक विषाणू (YMV) नियंत्रण सल्ला**\n\n**१. तात्काळ उपाय (२४ तासात):**\n• बाधित पिवळी झालेली रोपे उपटून प्लास्टिक पिशवीत भरून शेताबाहेर जाळा.\n\n**२. वाहक (पांढरी माशी) रासायनिक नियंत्रण:**\n• इमिडाक्लोप्रिड १७.८% SL ०.३ मिली/लिटर (१० लिटर पाण्यात ३ मिली) किंवा ॲसिटामिप्रीड ०.५ ग्रॅम/लिटर फवारा.\n• शेतात ५० पिवळे चिकट सापळे प्रति एकर लावा.\n\n**३. सुरक्षा काळजी:**\n• फवारणी करताना मास्क व PPE किट वापरा. स्ट्रेप्टोसायक्लीन वापरू नका.\n\n**स्रोत:** [1] ICAR-IIPR Black Gram Package — local_hybrid [2] Disease Guide: Black Gram YMV — local_hybrid\n\n**प्रमाणित स्रोत:** [1] https://iipr.icar.gov.in / ICAR-IIPR Black Gram Package [2] https://iipr.icar.gov.in / ICAR-IIPR Black Gram Package\n</answer>",
+      "citations": [
+        {
+          "citation_idx": "[1]",
+          "title": "उडीद पिकावर पिवळा मोझॅक विषाणू रोग उपाय काय?",
+          "source": "https://iipr.icar.gov.in / ICAR-IIPR Black Gram Package"
+        },
+        {
+          "citation_idx": "[2]",
+          "title": "उडीद पिकावरील पिवळा मोझॅक विषाणू (YMV) नियंत्रण",
+          "source": "https://iipr.icar.gov.in / ICAR-IIPR Black Gram Package"
+        }
+      ],
+      "grounding_passed": true
+    },
+    {
+      "num": 4,
+      "topic": "Mustard Sulfur Dosage",
+      "query": "मोहरी पिकात तेलाचे प्रमाण वाढवण्यासाठी गंधक किती किलो प्रति एकर द्यावे?",
+      "latency_ms": 0,
+      "think": "शेतकऱ्याचा प्रश्न: 'मोहरी पिकात तेलाचे प्रमाण वाढवण्यासाठी गंधक किती किलो प्रति एकर द्यावे?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.",
+      "answer": "### 🌱 **मोहरी - गंधक (Sulfur) व खत व्यवस्थापन वेळापत्रक**\n\n**१. गंधक खत मात्रा (तेल वाढीसाठी):**\n• पेरणीच्या वेळी बेन्टॉनाईट सल्फर १०.० किलो/एकर किंवा elemental गंधक २०.० किलो/एकर जमिनीत मिसळून द्यावे.\n\n**२. मुख्य NPK खत डोस (प्रति एकर):**\n• युरिया: ८७ किलो | सिंगल सुपर फॉस्फेट (SSP): १२५ किलो | म्युरिएट ऑफ पोटॅश (MOP): ३३ किलो.\n\n**३. सुरक्षा काळजी:**\n• खत दिल्यानंतर हलके सिंचन द्यावे. अति युरिया वापर टाळावा.\n\n**स्रोत:** [1] ICAR-DRMR Mustard Package — local_hybrid [2] Fertilizer Guide: Mustard — local_hybrid",
+      "formatted_response": "<think>\nशेतकऱ्याचा प्रश्न: 'मोहरी पिकात तेलाचे प्रमाण वाढवण्यासाठी गंधक किती किलो प्रति एकर द्यावे?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.\n</think>\n\n<answer>\n### 🌱 **मोहरी - गंधक (Sulfur) व खत व्यवस्थापन वेळापत्रक**\n\n**१. गंधक खत मात्रा (तेल वाढीसाठी):**\n• पेरणीच्या वेळी बेन्टॉनाईट सल्फर १०.० किलो/एकर किंवा elemental गंधक २०.० किलो/एकर जमिनीत मिसळून द्यावे.\n\n**२. मुख्य NPK खत डोस (प्रति एकर):**\n• युरिया: ८७ किलो | सिंगल सुपर फॉस्फेट (SSP): १२५ किलो | म्युरिएट ऑफ पोटॅश (MOP): ३३ किलो.\n\n**३. सुरक्षा काळजी:**\n• खत दिल्यानंतर हलके सिंचन द्यावे. अति युरिया वापर टाळावा.\n\n**स्रोत:** [1] ICAR-DRMR Mustard Package — local_hybrid [2] Fertilizer Guide: Mustard — local_hybrid\n\n**प्रमाणित स्रोत:** [1] https://drmr.icar.gov.in / ICAR-DRMR Mustard Package [2] https://drmr.icar.gov.in / ICAR-DRMR Mustard Package\n</answer>",
+      "citations": [
+        {
+          "citation_idx": "[1]",
+          "title": "मोहरी पिकाला तेल वाढीसाठी गंधक खत किती किलो प्रति एकर द्यावे?",
+          "source": "https://drmr.icar.gov.in / ICAR-DRMR Mustard Package"
+        },
+        {
+          "citation_idx": "[2]",
+          "title": "मोहरी पिकात तेल वाढीसाठी गंधक (Sulfur) खत डोस",
+          "source": "https://drmr.icar.gov.in / ICAR-DRMR Mustard Package"
+        }
+      ],
+      "grounding_passed": true
+    },
+    {
+      "num": 5,
+      "topic": "Potato Tuber Cut Spacing",
+      "query": "बटाटा कंद कापून लागवड करताना डोळे व अंतर काय ठेवावे?",
+      "latency_ms": 13,
+      "think": "शेतकऱ्याचा प्रश्न: 'बटाटा कंद कापून लागवड करताना डोळे व अंतर काय ठेवावे?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.",
+      "answer": "### 💡 **बटाटा - कंद कापून लागवड व अंतर तंत्रज्ञान**\n\n**१. बियाणे कंद कापणे व प्रक्रिया:**\n• प्रत्येक तुकड्यात २ ते ३ निरोगी डोळे ठेवावेत (وزन ४०-५० ग्रॅम).\n• कापलेले कंद मँकोझेब ७५% WP ३ ग्रॅम/लिटर पाण्यात १० मिनिटे बुडवून सावलीत वाळवावेत.\n\n**२. सरंब्या व लागवड अंतर:**\n• दोन सरंब्यांमधील अंतर: ५० सेंमी | सरंब्यावरील दोन कंदांमधील अंतर: २० सेंमी.\n\n**३. सुरक्षा काळजी:**\n• कापणीची सुरी निर्जंतुक करा व बुरशीनाशक हाताळताना हातमोजे वापरा.\n\n**स्रोत:** [1] ICAR-IIVR Potato Package — local_hybrid [2] Crop Guide: Potato Planting — local_hybrid",
+      "formatted_response": "<think>\nशेतकऱ्याचा प्रश्न: 'बटाटा कंद कापून लागवड करताना डोळे व अंतर काय ठेवावे?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.\n</think>\n\n<answer>\n### 💡 **बटाटा - कंद कापून लागवड व अंतर तंत्रज्ञान**\n\n**१. बियाणे कंद कापणे व प्रक्रिया:**\n• प्रत्येक तुकड्यात २ ते ३ निरोगी डोळे ठेवावेत (وزन ४०-५० ग्रॅम).\n• कापलेले कंद मँकोझेब ७५% WP ३ ग्रॅम/लिटर पाण्यात १० मिनिटे बुडवून सावलीत वाळवावेत.\n\n**२. सरंब्या व लागवड अंतर:**\n• दोन सरंब्यांमधील अंतर: ५० सेंमी | सरंब्यावरील दोन कंदांमधील अंतर: २० सेंमी.\n\n**३. सुरक्षा काळजी:**\n• कापणीची सुरी निर्जंतुक करा व बुरशीनाशक हाताळताना हातमोजे वापरा.\n\n**स्रोत:** [1] ICAR-IIVR Potato Package — local_hybrid [2] Crop Guide: Potato Planting — local_hybrid\n\n**प्रमाणित स्रोत:** [1] https://iivr.icar.gov.in / ICAR-IIVR Potato Package [2] https://iivr.icar.gov.in / ICAR-IIVR Potato Package\n</answer>",
+      "citations": [
+        {
+          "citation_idx": "[1]",
+          "title": "बटाटा कंद कापून लागवड करताना अंतर किती ठेवावे?",
+          "source": "https://iivr.icar.gov.in / ICAR-IIVR Potato Package"
+        },
+        {
+          "citation_idx": "[2]",
+          "title": "बटाटा कंद कापून लागवड व बुरशीनाशक प्रक्रिया",
+          "source": "https://iivr.icar.gov.in / ICAR-IIVR Potato Package"
+        }
+      ],
+      "grounding_passed": true
+    },
+    {
+      "num": 6,
+      "topic": "Grapes Bordeaux Paste 10%",
+      "query": "द्राक्ष छाटणी नंतर १०% बोर्डो पेस्ट कशी बनवावी?",
+      "latency_ms": 0,
+      "think": "शेतकऱ्याचा प्रश्न: 'द्राक्ष छाटणी नंतर १०% बोर्डो पेस्ट कशी बनवावी?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.",
+      "answer": "द्राक्ष - छाटणीनंतर १०% बोर्डो पेस्ट. १. छाटणीच्या ताज्या जखमांवर १०% बोर्डो पेस्ट (१ किलो मोरचूद + १ किलो चुना १० लिटर पाण्यात) लेप द्यावा | २. मुळे सड रोखण्यासाठी कॉपर ऑक्सिक्लोराईड २ ग्रॅम/लिटर ड्रेंचिंग करा | ३. हातमोजे व गॉगल वापरा.",
+      "formatted_response": "<think>\nशेतकऱ्याचा प्रश्न: 'द्राक्ष छाटणी नंतर १०% बोर्डो पेस्ट कशी बनवावी?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.\n</think>\n\n<answer>\nद्राक्ष - छाटणीनंतर १०% बोर्डो पेस्ट. १. छाटणीच्या ताज्या जखमांवर १०% बोर्डो पेस्ट (१ किलो मोरचूद + १ किलो चुना १० लिटर पाण्यात) लेप द्यावा | २. मुळे सड रोखण्यासाठी कॉपर ऑक्सिक्लोराईड २ ग्रॅम/लिटर ड्रेंचिंग करा | ३. हातमोजे व गॉगल वापरा.\n\n**प्रमाणित स्रोत:** [1] https://nrcgrapes.icar.gov.in / ICAR-NRCG Bordeaux Guide [2] https://nrcgrapes.icar.gov.in / ICAR-NRCG Grapes Package\n</answer>",
+      "citations": [
+        {
+          "citation_idx": "[1]",
+          "title": "द्राक्ष छाटणीनंतर १०% बोर्डो पेस्ट लेप",
+          "source": "https://nrcgrapes.icar.gov.in / ICAR-NRCG Bordeaux Guide"
+        },
+        {
+          "citation_idx": "[2]",
+          "title": "द्राक्ष बागेत छाटणी नंतर बोर्डो पेस्ट कशी लावावी?",
+          "source": "https://nrcgrapes.icar.gov.in / ICAR-NRCG Grapes Package"
+        }
+      ],
+      "grounding_passed": true
+    },
+    {
+      "num": 7,
+      "topic": "Banana Desuckering & Maintenance",
+      "query": "केळी बागेत पिल्ले कशी काढावीत आणि काय टाकावे?",
+      "latency_ms": 0,
+      "think": "शेतकऱ्याचा प्रश्न: 'केळी बागेत पिल्ले कशी काढावीत आणि काय टाकावे?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.",
+      "answer": "### 🩺 **उडीद - पिवळा मोझॅक विषाणू (YMV) नियंत्रण सल्ला**\n\n**१. तात्काळ उपाय (२४ तासात):**\n• बाधित पिवळी झालेली रोपे उपटून प्लास्टिक पिशवीत भरून शेताबाहेर जाळा.\n\n**२. वाहक (पांढरी माशी) रासायनिक नियंत्रण:**\n• इमिडाक्लोप्रिड १७.८% SL ०.३ मिली/लिटर (१० लिटर पाण्यात ३ मिली) किंवा ॲसिटामिप्रीड ०.५ ग्रॅम/लिटर फवारा.\n• शेतात ५० पिवळे चिकट सापळे प्रति एकर लावा.\n\n**३. सुरक्षा काळजी:**\n• फवारणी करताना मास्क व PPE किट वापरा. स्ट्रेप्टोसायक्लीन वापरू नका.\n\n**स्रोत:** [1] ICAR-IIPR Black Gram Package — local_hybrid [2] Disease Guide: Black Gram YMV — local_hybrid",
+      "formatted_response": "<think>\nशेतकऱ्याचा प्रश्न: 'केळी बागेत पिल्ले कशी काढावीत आणि काय टाकावे?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.\n</think>\n\n<answer>\n### 🩺 **उडीद - पिवळा मोझॅक विषाणू (YMV) नियंत्रण सल्ला**\n\n**१. तात्काळ उपाय (२४ तासात):**\n• बाधित पिवळी झालेली रोपे उपटून प्लास्टिक पिशवीत भरून शेताबाहेर जाळा.\n\n**२. वाहक (पांढरी माशी) रासायनिक नियंत्रण:**\n• इमिडाक्लोप्रिड १७.८% SL ०.३ मिली/लिटर (१० लिटर पाण्यात ३ मिली) किंवा ॲसिटामिप्रीड ०.५ ग्रॅम/लिटर फवारा.\n• शेतात ५० पिवळे चिकट सापळे प्रति एकर लावा.\n\n**३. सुरक्षा काळजी:**\n• फवारणी करताना मास्क व PPE किट वापरा. स्ट्रेप्टोसायक्लीन वापरू नका.\n\n**स्रोत:** [1] ICAR-IIPR Black Gram Package — local_hybrid [2] Disease Guide: Black Gram YMV — local_hybrid\n\n**प्रमाणित स्रोत:** [1] https://iipr.icar.gov.in / ICAR-IIPR Black Gram Package [2] https://drmr.icar.gov.in / ICAR-DRMR Mustard Package\n</answer>",
+      "citations": [
+        {
+          "citation_idx": "[1]",
+          "title": "उडीद पिकावर पिवळा मोझॅक विषाणू रोग उपाय काय?",
+          "source": "https://iipr.icar.gov.in / ICAR-IIPR Black Gram Package"
+        },
+        {
+          "citation_idx": "[2]",
+          "title": "मोहरी पिकाला तेल वाढीसाठी गंधक खत किती किलो प्रति एकर द्यावे?",
+          "source": "https://drmr.icar.gov.in / ICAR-DRMR Mustard Package"
+        }
+      ],
+      "grounding_passed": true
+    },
+    {
+      "num": 8,
+      "topic": "Cotton + Tur 6:1 Intercropping",
+      "query": "कापूस + तूर आंतरपीक ६:१ लागवड कशी करावी?",
+      "latency_ms": 14,
+      "think": "शेतकऱ्याचा प्रश्न: 'कापूस + तूर आंतरपीक ६:१ लागवड कशी करावी?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 3 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.",
+      "answer": "कापूस - कापूस + तूर ६:१ आंतरपीक. १. कापसाच्या ६ ओळींनंतर तुरीची १ ओळ (६:१) पेरावी | २. जमीन सुपीकता वाढते व गुलाबी बोंड अळीचा धोका कमी होतो | ३. अंतर: कापूस १२०x४५ सेंमी | ४. लेबल डोस पाळून खत द्यावे.",
+      "formatted_response": "<think>\nशेतकऱ्याचा प्रश्न: 'कापूस + तूर आंतरपीक ६:१ लागवड कशी करावी?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 3 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.\n</think>\n\n<answer>\nकापूस - कापूस + तूर ६:१ आंतरपीक. १. कापसाच्या ६ ओळींनंतर तुरीची १ ओळ (६:१) पेरावी | २. जमीन सुपीकता वाढते व गुलाबी बोंड अळीचा धोका कमी होतो | ३. अंतर: कापूस १२०x४५ सेंमी | ४. लेबल डोस पाळून खत द्यावे.\n\n**प्रमाणित स्रोत:** [1] https://cicr.org.in / ICAR-CICR Intercropping Guide [2] https://cicr.org.in / ICAR-CICR Cotton Package\n</answer>",
+      "citations": [
+        {
+          "citation_idx": "[1]",
+          "title": "कापूस + तूर ६:१ आंतरपीक पद्धत",
+          "source": "https://cicr.org.in / ICAR-CICR Intercropping Guide"
+        },
+        {
+          "citation_idx": "[2]",
+          "title": "कापूस + तूर आंतरपीक फायदा आणि ओळीतील अंतर किती ठेवावे?",
+          "source": "https://cicr.org.in / ICAR-CICR Cotton Package"
+        }
+      ],
+      "grounding_passed": true
+    },
+    {
+      "num": 9,
+      "topic": "Drone Spraying Regulations",
+      "query": "ड्रोनने कापसावर फवारणी करताना किती उंची व पाणी लागते?",
+      "latency_ms": 5,
+      "think": "शेतकऱ्याचा प्रश्न: 'ड्रोनने कापसावर फवारणी करताना किती उंची व पाणी लागते?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 3 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.",
+      "answer": "### 💡 **कृषी ड्रोन फवारणी नियम व मानक कार्यपद्धती (DGCA SOP)**\n\n**१. फवारणी तांत्रिक मानके (प्रति एकर):**\n• ड्रोनची उंची: कापूस पिकाच्या टोकापासून २.० मीटर वर.\n• ड्रोनचा वेग: ३.० मीटर/सेकंद | पाणी प्रमाण: १० लिटर प्रति एकर.\n\n**२. सुरक्षा व बफर झोन नियम:**\n• विहीर, पिण्याचे पाणी व जनावरांच्या गोठ्यापासून १० मीटर बफर झोन सोडावा.\n• वाऱ्याचा वेग ८ किमी/तासापेक्षा जास्त असताना फवारणी करू नये.\n\n**३. सुरक्षा काळजी:**\n• ऑपरेटरने प्रमाणित पायलट परवाना बाळगावा व PPE किट (मास्क, ग्लोव्हज) वापरावे.\n\n**स्रोत:** [1] DGCA Agriculture Drone SOP — local_hybrid [2] DGCA Rules: Drone Spraying — local_hybrid",
+      "formatted_response": "<think>\nशेतकऱ्याचा प्रश्न: 'ड्रोनने कापसावर फवारणी करताना किती उंची व पाणी लागते?'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 3 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.\n</think>\n\n<answer>\n### 💡 **कृषी ड्रोन फवारणी नियम व मानक कार्यपद्धती (DGCA SOP)**\n\n**१. फवारणी तांत्रिक मानके (प्रति एकर):**\n• ड्रोनची उंची: कापूस पिकाच्या टोकापासून २.० मीटर वर.\n• ड्रोनचा वेग: ३.० मीटर/सेकंद | पाणी प्रमाण: १० लिटर प्रति एकर.\n\n**२. सुरक्षा व बफर झोन नियम:**\n• विहीर, पिण्याचे पाणी व जनावरांच्या गोठ्यापासून १० मीटर बफर झोन सोडावा.\n• वाऱ्याचा वेग ८ किमी/तासापेक्षा जास्त असताना फवारणी करू नये.\n\n**३. सुरक्षा काळजी:**\n• ऑपरेटरने प्रमाणित पायलट परवाना बाळगावा व PPE किट (मास्क, ग्लोव्हज) वापरावे.\n\n**स्रोत:** [1] DGCA Agriculture Drone SOP — local_hybrid [2] DGCA Rules: Drone Spraying — local_hybrid\n\n**प्रमाणित स्रोत:** [1] https://dgca.gov.in / DGCA Agriculture Drone SOP [2] https://dgca.gov.in / DGCA Agri Drone SOP\n</answer>",
+      "citations": [
+        {
+          "citation_idx": "[1]",
+          "title": "ड्रोनने कापसावर कीटकनाशक फवारणी करता येईल का? काय नियम आहेत?",
+          "source": "https://dgca.gov.in / DGCA Agriculture Drone SOP"
+        },
+        {
+          "citation_idx": "[2]",
+          "title": "कृषी ड्रोन फवारणी नियम व मानक कार्यपद्धती (SOP)",
+          "source": "https://dgca.gov.in / DGCA Agri Drone SOP"
+        }
+      ],
+      "grounding_passed": true
+    },
+    {
+      "num": 10,
+      "topic": "Drip Irrigation Math & Subsidy",
+      "query": "३ एकर ऊस ठिबक संचाचा एकूण खर्च व ५०% अनुदान हिशोब करा.",
+      "latency_ms": 2,
+      "think": "शेतकऱ्याचा प्रश्न: '३ एकर ऊस ठिबक संचाचा एकूण खर्च व ५०% अनुदान हिशोब करा.'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.",
+      "answer": "### 🧮 **ऊस - ३ एकर ठिबक सिंचन खर्च व गणितीय हिशोब**\n\n**<think>**\n१ एकर ठिबक खर्च = ₹५०,०००\n३ एकर ठिबक खर्च = ३ × ₹५०,००० = ₹१,५०,००० (एकूण खर्च)\nPMKSY योजना ५०% अनुदान = ₹७५,००० अनुदान\nशेतकरी निव्वळ खर्च = ₹७५,०००\n**</think>**\n\n**१. एकूण खर्च हिशोब (३.० एकर):**\n• प्रति एकर ठिबक संच खर्च: ₹५०,०००\n• ३ एकरसाठी एकूण खर्च: **₹१,५०,०००**\n\n**२. शासकीय अनुदान सवलत (PMKSY / महाडीबीटी ५०%):**\n• शासकीय अनुदान लाभ: ₹७५,०००\n• **शेतकऱ्याचा निव्वळ खर्च (प्रति एकर / ३ एकर):** **₹७५,०००**\n\n**३. अर्ज प्रक्रिया:**\n• महाडीबीटी पोर्टलवर (mahadbt.maharashtra.gov.in) ७/१२ उताऱ्यासह अर्ज करा.\n\n**स्रोत:** [1] Government Scheme: PMKSY Micro-Irrigation — local_hybrid [2] Drip Cost Calculator: Sugarcane — local_hybrid",
+      "formatted_response": "<think>\nशेतकऱ्याचा प्रश्न: '३ एकर ऊस ठिबक संचाचा एकूण खर्च व ५०% अनुदान हिशोब करा.'\nRAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG नोड्स जोडले.\nतथ्य पडताळणी: Passed factual grounding.\n</think>\n\n<answer>\n### 🧮 **ऊस - ३ एकर ठिबक सिंचन खर्च व गणितीय हिशोब**\n\n**<think>**\n१ एकर ठिबक खर्च = ₹५०,०००\n३ एकर ठिबक खर्च = ३ × ₹५०,००० = ₹१,५०,००० (एकूण खर्च)\nPMKSY योजना ५०% अनुदान = ₹७५,००० अनुदान\nशेतकरी निव्वळ खर्च = ₹७५,०००\n**</think>**\n\n**१. एकूण खर्च हिशोब (३.० एकर):**\n• प्रति एकर ठिबक संच खर्च: ₹५०,०००\n• ३ एकरसाठी एकूण खर्च: **₹१,५०,०००**\n\n**२. शासकीय अनुदान सवलत (PMKSY / महाडीबीटी ५०%):**\n• शासकीय अनुदान लाभ: ₹७५,०००\n• **शेतकऱ्याचा निव्वळ खर्च (प्रति एकर / ३ एकर):** **₹७५,०००**\n\n**३. अर्ज प्रक्रिया:**\n• महाडीबीटी पोर्टलवर (mahadbt.maharashtra.gov.in) ७/१२ उताऱ्यासह अर्ज करा.\n\n**स्रोत:** [1] Government Scheme: PMKSY Micro-Irrigation — local_hybrid [2] Drip Cost Calculator: Sugarcane — local_hybrid\n\n**प्रमाणित स्रोत:** [1] https://agriwelfare.gov.in / PMKSY Micro-Irrigation [2] https://iipr.icar.gov.in / ICAR-IIPR Pulse Package\n</answer>",
+      "citations": [
+        {
+          "citation_idx": "[1]",
+          "title": "३ एकर ऊसासाठी ठिबक खर्च काढा — १ एकर ५०००० तर ३ एकरचा किती?",
+          "source": "https://agriwelfare.gov.in / PMKSY Micro-Irrigation"
+        },
+        {
+          "citation_idx": "[2]",
+          "title": "मूग पेरणी वेळ खरीप हंगामात महाराष्ट्रात कधी असते?",
+          "source": "https://iipr.icar.gov.in / ICAR-IIPR Pulse Package"
+        }
+      ],
+      "grounding_passed": true
+    }
+  ]
+}
