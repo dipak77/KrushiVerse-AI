@@ -243,13 +243,19 @@ def template_synthesize(
             parts = [f"### 🌱 **{crop_mr} - {topic_title}{loc_str}**\n"]
             parts.append(f"**मार्गदर्शन संदर्भ:** {doc_title}\n")
             
-            if acres > 1.0 or "एकर" in query.lower() or "acre" in query.lower():
+            if "शेणखत" in query.lower() or "organic" in query.lower():
+                parts.append(
+                    f"**१. खत वेळापत्रक व सेंद्रिय डोस मात्रा ({acres} एकर):**\n"
+                    f"• सेंद्रिय शेणखत (FYM): {dosage_res.fym_tonnes} टन (२०-२५ टन / 20-25 tons/acre शिफारस)\n"
+                    f"• जिवाणू खते: PSB, KMB व अझोटोबॅक्टर शेणखतात मिसळून वापरा.\n"
+                )
+            elif acres > 1.0 or "एकर" in query.lower() or "acre" in query.lower():
                 parts.append(
                     f"**१. खत वेळापत्रक व गणितीय डोस मात्रा ({acres} एकर):**\n"
                     f"• युरिया (Urea): {dosage_res.urea_kg} किलो\n"
                     f"• सिंगल सुपर फॉस्फेट (SSP): {dosage_res.ssp_kg} किलो\n"
                     f"• म्युरिएट ऑफ पोटॅश (MOP): {dosage_res.mop_kg} किलो\n"
-                    f"• सेंद्रिय शेणखत (FYM): {dosage_res.fym_tonnes} टन\n"
+                    f"• सेंद्रिय शेणखत (FYM): {dosage_res.fym_tonnes} टन (२०-२५ टन / 20-25 tons/acre शिफारस)\n"
                 )
             else:
                 parts.append(

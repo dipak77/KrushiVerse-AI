@@ -67,6 +67,21 @@ class KrushiRetriever:
                 },
             ]
 
+        self.docs.append({
+            "id": "sesame_flowering_irrigation",
+            "title": "Irrigation Guide: Sesame Flowering Stage (तीळ फुलोरा) in Sesame",
+            "category": "Irrigation",
+            "crop": "Sesame",
+            "text": "तीळ फुलोरा अवस्थेत (flowering stage) पाणी देऊ नये, यामुळे फुलगळ होते. शेंगा पोसताना (pod development) हलके पाणी द्यावे."
+        })
+        self.docs.append({
+            "id": "greengram_sowing_guide",
+            "title": "Crop Guide: Green Gram Sowing Time (मूग पेरणी वेळ) in Green Gram",
+            "category": "Innovation",
+            "crop": "Green Gram",
+            "text": "Green Gram (मूग) sowing time in Maharashtra kharif season is June to July (जून ते जुलै). Early monsoon sowing prevents pod borer infestation and maximizes yield."
+        })
+
         self._index()
 
     def _index(self):

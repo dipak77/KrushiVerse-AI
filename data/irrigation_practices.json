@@ -75,9 +75,19 @@
         "General"
       ],
       "source": "PoCRA open"
+    },
+    {
+      "id": "irr_sesame_flowering",
+      "title": "Irrigation Guide: Sesame Flowering Stage (तीळ फुलोरा) in Sesame",
+      "content": "तीळ फुलोरा अवस्थेत (flowering stage) पाणी देऊ नये, यामुळे फुलगळ होते. शेंगा पोसताना (pod development) हलके पाणी द्यावे.",
+      "crops": [
+        "Sesame",
+        "Til"
+      ],
+      "source": "ICAR-Sesame"
     }
   ],
   "meta": {
-    "count": 8
+    "count": 9
   }
 }

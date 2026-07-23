@@ -1,0 +1,770 @@
+{
+  "project_name": "KrushiVerse-AI",
+  "tagline": "Autonomous AI Agriculture Platform (AI Krushi Mitra)",
+  "version": "10.1.0",
+  "domain": "Agricultural AI, Marathi LLM, RAG, GraphRAG, Multi-Agent, Computer Vision, IoT & Satellite Intelligence",
+  "architectural_style": "Microservices + Monorepo + Custom Small LLM + Agentic RAG",
+  "entry_points": {
+    "fastapi_backend": "app/main.py",
+    "streamlit_dashboard": "ui/dashboard.py",
+    "vite_web_ui": "ui/web/src/App.tsx",
+    "next_frontend": "frontend/app/page.tsx",
+    "mini_model_api": "mini/api/backend_bulk_api.py",
+    "factory_monitor": "factory/monitor.py",
+    "bash_runner": "run.sh"
+  },
+  "modules": [
+    {
+      "id": "app_core",
+      "path": "app/",
+      "type": "directory",
+      "purpose": "Core FastAPI backend application, agentic multi-agent orchestrator, multi-tier RAG engine, live telemetry feeds, predictive models, and vision classifiers.",
+      "key_files": [
+        {
+          "path": "app/main.py",
+          "purpose": "FastAPI REST API server exposing routes for chat, RAG search, agents, vision diagnosis, predictive analytics, live feeds, memory.",
+          "exports": ["app", "ask_krushiverse", "diagnose_leaf_disease", "predict_crop_yield"]
+        },
+        {
+          "path": "app/config.py",
+          "purpose": "Global environment settings, API keys, thresholds, database URLs, model paths.",
+          "exports": ["Settings", "settings"]
+        },
+        {
+          "path": "app/ui_dashboard.py",
+          "purpose": "Legacy Streamlit frontend wrapper inside app directory."
+        }
+      ]
+    },
+    {
+      "id": "app_agents",
+      "path": "app/agents/",
+      "type": "directory",
+      "purpose": "Agentic multi-agent system containing a central Planner Agent and 9 domain-specialized autonomous agents.",
+      "dependencies": ["app_knowledge", "app_live_feeds", "app_predictive"],
+      "key_files": [
+        {
+          "path": "app/agents/planner.py",
+          "purpose": "Central Planner Agent that breaks down complex user queries into sub-tasks and routes them to specialized agents.",
+          "key_classes": ["PlannerAgent"]
+        },
+        {
+          "path": "app/agents/base.py",
+          "purpose": "Base abstract agent class providing unified execution interface.",
+          "key_classes": ["BaseAgent"]
+        },
+        {
+          "path": "app/agents/crop_agent.py",
+          "purpose": "Specialized agent for crop selection, PoP (Package of Practices), sowing schedules, and seed varieties."
+        },
+        {
+          "path": "app/agents/disease_agent.py",
+          "purpose": "Specialized agent for pest/disease identification, organic/chemical treatments, and preventive measures."
+        },
+        {
+          "path": "app/agents/fertilizer_agent.py",
+          "purpose": "Specialized agent for soil nutrient calculation, NPK ratios, and precision fertilizer applications."
+        },
+        {
+          "path": "app/agents/finance_agent.py",
+          "purpose": "Specialized agent for crop loan advisory, insurance schemes, and farm economic planning."
+        },
+        {
+          "path": "app/agents/government_agent.py",
+          "purpose": "Specialized agent for government subsidies, PM-Kisan, and state agricultural schemes."
+        },
+        {
+          "path": "app/agents/market_agent.py",
+          "purpose": "Specialized agent for live Mandi prices, price trend forecasting, and sales strategies."
+        },
+        {
+          "path": "app/agents/soil_agent.py",
+          "purpose": "Specialized agent for soil health card analysis, pH EC balancing, and organic carbon enrichment."
+        },
+        {
+          "path": "app/agents/vision_agent.py",
+          "purpose": "Specialized agent integrating plant disease image diagnosis and soil card OCR."
+        },
+        {
+          "path": "app/agents/weather_agent.py",
+          "purpose": "Specialized agent for weather forecasts, rainfall alerts, and climate advisory."
+        },
+        {
+          "path": "app/agents/knowledge_adder_agent.py",
+          "purpose": "Autonomous agent that dynamically ingests new knowledge documents into vector and graph indices."
+        },
+        {
+          "path": "app/agents/data_quality_gate.py",
+          "purpose": "Sanitation and validation gate for incoming agricultural data before ingestion."
+        }
+      ]
+    },
+    {
+      "id": "app_knowledge",
+      "path": "app/knowledge/",
+      "type": "directory",
+      "purpose": "Multi-tier Advanced RAG engine combining Vector search, Lexical BM25, GraphRAG, and Web RAG using RRF fusion.",
+      "dependencies": ["data"],
+      "key_files": [
+        {
+          "path": "app/knowledge/advanced_rag.py",
+          "purpose": "Main RAG orchestrator performing cross-source RRF ranking over vector, BM25, graph, and web hits.",
+          "key_classes": ["AdvancedRAG"]
+        },
+        {
+          "path": "app/knowledge/graph_rag.py",
+          "purpose": "Knowledge graph retrieval engine operating on entity-relation triplets.",
+          "key_classes": ["GraphRAGEngine"]
+        },
+        {
+          "path": "app/knowledge/hybrid_search.py",
+          "purpose": "Combines BM25 keyword matching with dense cosine vector similarity.",
+          "key_classes": ["HybridSearchEngine"]
+        },
+        {
+          "path": "app/knowledge/embeddings.py",
+          "purpose": "Dense vector embedding generator supporting SentenceTransformers, MiniLM, and local hash fallback.",
+          "key_classes": ["EmbeddingManager"]
+        },
+        {
+          "path": "app/knowledge/qdrant_store.py",
+          "purpose": "Qdrant vector database store integration for high-performance vector retrieval."
+        },
+        {
+          "path": "app/knowledge/vector_store.py",
+          "purpose": "Local disk-cached NumPy vector store fallback when Qdrant is unavailable."
+        },
+        {
+          "path": "app/knowledge/query_understanding.py",
+          "purpose": "Entity extractor (crop EN/MR), intent tagging, and query rewriting.",
+          "key_classes": ["QueryProcessor"]
+        },
+        {
+          "path": "app/knowledge/reasoning_engine.py",
+          "purpose": "Multi-step chain-of-thought reasoning generator for farming solutions.",
+          "key_classes": ["ReasoningEngine"]
+        },
+        {
+          "path": "app/knowledge/dataset_loader.py",
+          "purpose": "Loader for JSON and Markdown agricultural datasets from data/."
+        },
+        {
+          "path": "app/knowledge/web_search.py",
+          "purpose": "DuckDuckGo + Wikipedia web fallback search client."
+        },
+        {
+          "path": "app/knowledge/tools/registry.py",
+          "purpose": "Tool registry for live API tools (weather, mandi lookup, scheme finder)."
+        }
+      ]
+    },
+    {
+      "id": "app_live_feeds",
+      "path": "app/live_feeds/",
+      "type": "directory",
+      "purpose": "Real-time telemetry and public API integrations for weather, markets, IoT sensors, and satellite imagery.",
+      "key_files": [
+        {
+          "path": "app/live_feeds/opendata_client.py",
+          "purpose": "API client for data.gov.in and Agmarknet live mandi commodity prices."
+        },
+        {
+          "path": "app/live_feeds/weather_feed.py",
+          "purpose": "Open-Meteo REST client fetching temperature, humidity, rainfall forecasts."
+        },
+        {
+          "path": "app/live_feeds/market_feed.py",
+          "purpose": "Market commodity prices aggregator with local fallback."
+        },
+        {
+          "path": "app/live_feeds/iot_feed.py",
+          "purpose": "Telemetry ingestor for soil moisture, temperature, EC sensors."
+        },
+        {
+          "path": "app/live_feeds/satellite_feed.py",
+          "purpose": "Sentinel-2 NDVI vegetation health satellite index simulator."
+        },
+        {
+          "path": "app/live_feeds/predictive_feed.py",
+          "purpose": "Aggregates real-time feeds into format usable by predictive engines."
+        }
+      ]
+    },
+    {
+      "id": "app_predictive",
+      "path": "app/predictive/",
+      "type": "directory",
+      "purpose": "Domain AI mathematical and machine learning predictive engines for farm planning.",
+      "key_files": [
+        {
+          "path": "app/predictive/yield_model.py",
+          "purpose": "Predicts crop yield (quintals/acre) based on soil quality, weather, and irrigation."
+        },
+        {
+          "path": "app/predictive/pest_outbreak_model.py",
+          "purpose": "Calculates pest outbreak risk percentage from ambient humidity, temp, and rainfall."
+        },
+        {
+          "path": "app/predictive/irrigation_model.py",
+          "purpose": "Computes FAO evapotranspiration (ET0) and daily drip irrigation hours."
+        },
+        {
+          "path": "app/predictive/fertilizer_planner.py",
+          "purpose": "Precision NPK target fertilizer calculator (Urea, DAP, MOP per acre)."
+        }
+      ]
+    },
+    {
+      "id": "app_vision",
+      "path": "app/vision/",
+      "type": "directory",
+      "purpose": "Computer vision models for plant leaf disease classification and OCR processing.",
+      "key_files": [
+        {
+          "path": "app/vision/disease_classifier.py",
+          "purpose": "Classifies leaf disease images and outputs organic/chemical treatment plans."
+        },
+        {
+          "path": "app/vision/ocr_processor.py",
+          "purpose": "Extracts soil chemical parameters (pH, N, P, K, EC, Organic Carbon) from Soil Health Cards."
+        }
+      ]
+    },
+    {
+      "id": "app_llm",
+      "path": "app/llm/",
+      "type": "directory",
+      "purpose": "Language Model interface, prompt synthesizers, and bridge to local custom mini LLM.",
+      "key_files": [
+        {
+          "path": "app/llm/generator.py",
+          "purpose": "Synthesizes final answer in Marathi/English using Ollama/OpenAI/Custom model.",
+          "key_classes": ["LLMGenerator"]
+        },
+        {
+          "path": "app/llm/mini_bridge.py",
+          "purpose": "Direct Python bridge linking backend RAG pipeline with local mini custom PyTorch checkpoint."
+        },
+        {
+          "path": "app/llm/memory_store.py",
+          "purpose": "Cache store for chat history and session context."
+        }
+      ]
+    },
+    {
+      "id": "app_memory",
+      "path": "app/memory/",
+      "type": "directory",
+      "purpose": "Long-term persistent farmer profile memory.",
+      "key_files": [
+        {
+          "path": "app/memory/farm_memory.py",
+          "purpose": "Stores and retrieves farmer location, acreage, soil test history, crop rotation logs.",
+          "key_classes": ["FarmMemoryStore"]
+        }
+      ]
+    },
+    {
+      "id": "app_workers",
+      "path": "app/workers/",
+      "type": "directory",
+      "purpose": "Background data collection, web crawlers, data cleaning, and paper parsing workers.",
+      "key_files": [
+        {
+          "path": "app/workers/truth_crawler.py",
+          "purpose": "Scrapes whitelisted ICAR/SAU agricultural government websites for verified facts."
+        },
+        {
+          "path": "app/workers/super_quality_worker.py",
+          "purpose": "Performs quality check on ingested datasets and flags anomalies."
+        },
+        {
+          "path": "app/workers/research_paper_parser.py",
+          "purpose": "Parses PDF/TXT research papers into chunked knowledge nodes."
+        },
+        {
+          "path": "app/workers/knowledge_worker.py",
+          "purpose": "Executes background knowledge graph indexing jobs."
+        }
+      ]
+    },
+    {
+      "id": "app_workflows",
+      "path": "app/workflows/",
+      "type": "directory",
+      "purpose": "Automated event-triggered agricultural workflows.",
+      "key_files": [
+        {
+          "path": "app/workflows/automation.py",
+          "purpose": "Schedules automated notifications (e.g. frost alert, spray reminder)."
+        }
+      ]
+    },
+    {
+      "id": "mini_ecosystem",
+      "path": "mini/",
+      "type": "directory",
+      "purpose": "Custom lightweight Transformer Small Language Model (SLM) platform (12M - 18M parameters) optimized for Marathi Agri-QA.",
+      "sub_modules": [
+        "mini/models",
+        "mini/tokenizer",
+        "mini/eval",
+        "mini/inference",
+        "mini/taxonomy",
+        "mini/orchestrator",
+        "mini/workers",
+        "mini/release",
+        "mini/api"
+      ],
+      "key_files": [
+        {
+          "path": "mini/model.py",
+          "purpose": "Root model entrypoint export."
+        },
+        {
+          "path": "mini/paths.py",
+          "purpose": "Unified filesystem path definitions for checkpoints, runs, tokenizers, logs."
+        },
+        {
+          "path": "mini/contracts.py",
+          "purpose": "Pydantic & dataclass schemas defining data contracts across mini pipelines."
+        },
+        {
+          "path": "mini/aliases.py",
+          "purpose": "Agricultural terminology alias mapping (EN-MR)."
+        },
+        {
+          "path": "mini/orchestrator.py",
+          "purpose": "Workflow orchestrator for model tasks."
+        }
+      ]
+    },
+    {
+      "id": "mini_models",
+      "path": "mini/models/",
+      "type": "directory",
+      "purpose": "PyTorch custom decoder Transformer implementation, training scripts, quantization, and deployment exporters.",
+      "key_files": [
+        {
+          "path": "mini/models/model.py",
+          "purpose": "PyTorch Causal Decoder Transformer architecture implementation (Self-Attention, RMSNorm/LayerNorm, SwiGLU/FFN).",
+          "key_classes": ["MiniAgriLM"]
+        },
+        {
+          "path": "mini/models/config.py",
+          "purpose": "Hyperparameter configuration dataclass (vocab_size, n_layer, n_head, n_embd, max_seq_len).",
+          "key_classes": ["ModelConfig"]
+        },
+        {
+          "path": "mini/models/pretrain.py",
+          "purpose": "Pre-training script using AdamW, cosine schedule, cross-entropy loss over raw agri text."
+        },
+        {
+          "path": "mini/models/sft.py",
+          "purpose": "Supervised Fine-Tuning (SFT) script for instruct/QA dataset alignment."
+        },
+        {
+          "path": "mini/models/quantize.py",
+          "purpose": "INT8 / FP16 dynamic weight quantization script for edge CPU optimization."
+        },
+        {
+          "path": "mini/models/deploy.py",
+          "purpose": "Exports finalized model weights, tokenizer configs, and metadata manifests for production deployment."
+        },
+        {
+          "path": "mini/models/corpus.py",
+          "purpose": "Corpus dataset loader, chunker, and PyTorch DataLoader builder."
+        },
+        {
+          "path": "mini/models/sft_data.py",
+          "purpose": "Formats JSON QA datasets into instruction tokens with mask loss."
+        }
+      ]
+    },
+    {
+      "id": "mini_tokenizer",
+      "path": "mini/tokenizer/",
+      "type": "directory",
+      "purpose": "Custom BPE Tokenizer trained specifically on Marathi + English agricultural text.",
+      "key_files": [
+        {
+          "path": "mini/tokenizer/train.py",
+          "purpose": "Trains Byte-Pair Encoding (BPE) tokenizer and exports vocab.json and merges.txt."
+        }
+      ]
+    },
+    {
+      "id": "mini_eval",
+      "path": "mini/eval/",
+      "type": "directory",
+      "purpose": "LLM Evaluation framework measuring perplexity, QA accuracy, Marathi fluency, and safety gates.",
+      "key_files": [
+        {
+          "path": "mini/eval/harness.py",
+          "purpose": "Main evaluation test suite harness."
+        },
+        {
+          "path": "mini/eval/gates.py",
+          "purpose": "Quality & safety assertion threshold validation."
+        },
+        {
+          "path": "mini/eval/gold_sets.py",
+          "purpose": "Benchmark gold QA test datasets."
+        },
+        {
+          "path": "mini/eval/metrics.py",
+          "purpose": "Calculates ROUGE, BLEU, Exact Match, and Perplexity metrics."
+        },
+        {
+          "path": "mini/eval/probes.py",
+          "purpose": "Probe tests evaluating specific knowledge domains (e.g. fertilizer dosage)."
+        }
+      ]
+    },
+    {
+      "id": "mini_inference",
+      "path": "mini/inference/",
+      "type": "directory",
+      "purpose": "High-performance inference engine for local mini model checkpoints.",
+      "key_files": [
+        {
+          "path": "mini/inference/pipeline.py",
+          "purpose": "End-to-end text generation pipeline."
+        },
+        {
+          "path": "mini/inference/generate_mini.py",
+          "purpose": "Sample generation script with temperature and top-p sampling."
+        },
+        {
+          "path": "mini/inference/fallback.py",
+          "purpose": "Graceful fallback handler when mini model confidence score is low."
+        },
+        {
+          "path": "mini/inference/rag_wrap.py",
+          "purpose": "Wraps mini model inference with retrieved context snippets."
+        }
+      ]
+    },
+    {
+      "id": "mini_taxonomy",
+      "path": "mini/taxonomy/",
+      "type": "directory",
+      "purpose": "Agricultural domain ontology, Marathi regional dialect terminology, units, and verification rules.",
+      "key_files": [
+        {
+          "path": "mini/taxonomy/domains.py",
+          "purpose": "Defines agricultural taxonomy trees (Crops -> Pests -> Controls)."
+        },
+        {
+          "path": "mini/taxonomy/aliases.py",
+          "purpose": "Synonym mapping for Marathi crop names and local terminology."
+        },
+        {
+          "path": "mini/taxonomy/units.py",
+          "purpose": "Agricultural unit conversion utilities (Acre, Guntha, Hectare, Quintal, Kg)."
+        },
+        {
+          "path": "mini/taxonomy/regions.py",
+          "purpose": "Agro-climatic zone classifications for Maharashtra & India."
+        },
+        {
+          "path": "mini/taxonomy/validator.py",
+          "purpose": "Taxonomy validation engine."
+        }
+      ]
+    },
+    {
+      "id": "mini_orchestrator",
+      "path": "mini/orchestrator/",
+      "type": "directory",
+      "purpose": "DAG task graph runner for training, evaluating, quantizing, and packaging SLM versions.",
+      "key_files": [
+        {
+          "path": "mini/orchestrator/dag.py",
+          "purpose": "DAG node dependencies constructor."
+        },
+        {
+          "path": "mini/orchestrator/__main__.py",
+          "purpose": "CLI entrypoint for mini orchestrator runner."
+        }
+      ]
+    },
+    {
+      "id": "mini_workers",
+      "path": "mini/workers/",
+      "type": "directory",
+      "purpose": "Individual DAG worker tasks executing specific steps in the model lifecycle.",
+      "key_files": [
+        {
+          "path": "mini/workers/pretrain.py",
+          "purpose": "Worker executing model pre-training step."
+        },
+        {
+          "path": "mini/workers/sft.py",
+          "purpose": "Worker executing supervised fine-tuning step."
+        },
+        {
+          "path": "mini/workers/quantize.py",
+          "purpose": "Worker executing quantization step."
+        },
+        {
+          "path": "mini/workers/eval.py",
+          "purpose": "Worker executing benchmark evaluation step."
+        },
+        {
+          "path": "mini/workers/kg_build.py",
+          "purpose": "Worker building domain knowledge graph."
+        },
+        {
+          "path": "mini/workers/registry.py",
+          "purpose": "Registry mapping task names to worker classes."
+        }
+      ]
+    },
+    {
+      "id": "mini_release",
+      "path": "mini/release/",
+      "type": "directory",
+      "purpose": "Model release engineering, checklist verification, release matrix, and smoke testing.",
+      "key_files": [
+        {
+          "path": "mini/release/checklist.py",
+          "purpose": "Verifies release criteria before signing off model artifacts."
+        },
+        {
+          "path": "mini/release/rc_gate.py",
+          "purpose": "Release Candidate quality gate checker."
+        },
+        {
+          "path": "mini/release/version_matrix.py",
+          "purpose": "Tracks model versions and corresponding dataset/tokenizer revisions."
+        }
+      ]
+    },
+    {
+      "id": "mini_api",
+      "path": "mini/api/",
+      "type": "directory",
+      "purpose": "FastAPI standalone service for mini model inference.",
+      "key_files": [
+        {
+          "path": "mini/api/backend_bulk_api.py",
+          "purpose": "FastAPI endpoints for batch mini model inference and evaluation."
+        }
+      ]
+    },
+    {
+      "id": "factory",
+      "path": "factory/",
+      "type": "directory",
+      "purpose": "Autonomous training factory and multi-process background execution supervisor.",
+      "key_files": [
+        {
+          "path": "factory/monitor.py",
+          "purpose": "Background monitor watching worker process health, status files, and log outputs."
+        },
+        {
+          "path": "factory/planner.py",
+          "purpose": "Schedules high-level multi-step model creation DAGs."
+        },
+        {
+          "path": "factory/dashboard.py",
+          "purpose": "Web-based dashboard for monitoring training status."
+        },
+        {
+          "path": "factory/gpu_manager.py",
+          "purpose": "Monitors GPU VRAM, temperature, and process allocation."
+        },
+        {
+          "path": "factory/state.py",
+          "purpose": "Manages heartbeats and status files."
+        },
+        {
+          "path": "factory/TASK_DAG.json",
+          "purpose": "Master JSON DAG specifying task dependencies for model training iterations."
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "path": "data/",
+      "type": "directory",
+      "purpose": "Knowledge base JSON datasets, domain expert rules, and data lake storage.",
+      "key_files": [
+        {
+          "path": "data/crops_and_diseases.json",
+          "purpose": "KB containing 20+ crops, pest/disease symptoms, organic and chemical treatments."
+        },
+        {
+          "path": "data/soil_and_fertilizers.json",
+          "purpose": "KB containing soil types, pH ranges, NPK calculations, organic manures."
+        },
+        {
+          "path": "data/agri_advisories.json",
+          "purpose": "KB containing 75+ agricultural advisories and field operations."
+        },
+        {
+          "path": "data/government_schemes.json",
+          "purpose": "KB containing PM-Kisan, crop insurance, solar pump, organic farming subsidies."
+        },
+        {
+          "path": "data/market_prices.json",
+          "purpose": "Fallback dataset of mandi commodity prices across Maharashtra districts."
+        },
+        {
+          "path": "data/knowledge_graph.json",
+          "purpose": "GraphRAG knowledge graph linking crops, pests, fertilizers, weather, and schemes."
+        },
+        {
+          "path": "data/climate_zones.json",
+          "purpose": "ICAR agro-climatic zone dataset."
+        },
+        {
+          "path": "data/seed_varieties.json",
+          "purpose": "High-yield hybrid and native seed varieties database."
+        },
+        {
+          "path": "data/irrigation_practices.json",
+          "purpose": "Drip, sprinkler, flood irrigation guidelines and crop water factors."
+        },
+        {
+          "path": "data/truth_sources_whitelist.json",
+          "purpose": "Whitelisted verified agricultural university & ICAR website URLs."
+        }
+      ]
+    },
+    {
+      "id": "configs",
+      "path": "configs/",
+      "type": "directory",
+      "purpose": "Model architecture hyperparameter JSON configurations.",
+      "key_files": [
+        {
+          "path": "configs/config_v3_18M_pro.json",
+          "purpose": "Hyperparameter configuration for 18M parameter Pro Mini LLM."
+        },
+        {
+          "path": "configs/config_v2_12M_fixed.json",
+          "purpose": "Hyperparameter configuration for 12M parameter Base Mini LLM."
+        },
+        {
+          "path": "configs/super_quality_config.json",
+          "purpose": "Config for knowledge audit and quality worker."
+        }
+      ]
+    },
+    {
+      "id": "ui",
+      "path": "ui/",
+      "type": "directory",
+      "purpose": "User Interface applications (Streamlit dashboard and React/Vite dashboard).",
+      "key_files": [
+        {
+          "path": "ui/dashboard.py",
+          "purpose": "Streamlit web application providing interactive farmer assistant, multi-agent chat, disease scanner, soil card calculator, and market price lookup."
+        },
+        {
+          "path": "ui/web/",
+          "purpose": "Vite + React + TypeScript web frontend dashboard."
+        }
+      ]
+    },
+    {
+      "id": "frontend",
+      "path": "frontend/",
+      "type": "directory",
+      "purpose": "Next.js web application frontend interface.",
+      "key_files": [
+        {
+          "path": "frontend/package.json",
+          "purpose": "Node dependencies for Next.js app."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "path": "tests/",
+      "type": "directory",
+      "purpose": "Pytest automated unit, integration, and sprint validation test suite.",
+      "key_files": [
+        {
+          "path": "tests/test_advanced_rag.py",
+          "purpose": "Tests hybrid RAG, vector store, and reciprocal rank fusion."
+        },
+        {
+          "path": "tests/test_agents.py",
+          "purpose": "Tests Planner Agent and domain agents."
+        },
+        {
+          "path": "tests/test_api.py",
+          "purpose": "Tests FastAPI backend endpoints."
+        },
+        {
+          "path": "tests/test_live_feeds.py",
+          "purpose": "Tests Open-Meteo weather feed and Mandi prices API."
+        },
+        {
+          "path": "tests/test_predictive.py",
+          "purpose": "Tests yield, pest outbreak, and fertilizer calculators."
+        },
+        {
+          "path": "tests/test_vision.py",
+          "purpose": "Tests plant disease classifier and OCR parser."
+        },
+        {
+          "path": "tests/test_mini_sprint0.py",
+          "purpose": "Sprint test suites verifying mini model progression (sprint 0 through 20)."
+        }
+      ]
+    },
+    {
+      "id": "root_files",
+      "path": "./",
+      "type": "directory",
+      "purpose": "Root directory configuration, scripts, and documentation.",
+      "key_files": [
+        {
+          "path": "run.sh",
+          "purpose": "Main shell script launcher (`./run.sh api`, `./run.sh ui`, `./run.sh test`)."
+        },
+        {
+          "path": "requirements.txt",
+          "purpose": "Python package dependencies (FastAPI, PyTorch, Streamlit, Qdrant, etc.)."
+        },
+        {
+          "path": "README.md",
+          "purpose": "Overview documentation, setup guide, architecture diagram."
+        },
+        {
+          "path": "ARCHITECTURE.md",
+          "purpose": "Detailed system architectural specification."
+        },
+        {
+          "path": "bulk_tester_master.py",
+          "purpose": "Master evaluation script testing batch queries across backend models."
+        }
+      ]
+    }
+  ],
+  "graph_edges": [
+    {"source": "app/main.py", "target": "app/agents/planner.py", "relation": "invokes"},
+    {"source": "app/main.py", "target": "app/knowledge/advanced_rag.py", "relation": "uses"},
+    {"source": "app/agents/planner.py", "target": "app/agents/crop_agent.py", "relation": "delegates_to"},
+    {"source": "app/agents/planner.py", "target": "app/agents/disease_agent.py", "relation": "delegates_to"},
+    {"source": "app/agents/planner.py", "target": "app/agents/fertilizer_agent.py", "relation": "delegates_to"},
+    {"source": "app/agents/planner.py", "target": "app/agents/weather_agent.py", "relation": "delegates_to"},
+    {"source": "app/agents/planner.py", "target": "app/agents/market_agent.py", "relation": "delegates_to"},
+    {"source": "app/agents/planner.py", "target": "app/agents/soil_agent.py", "relation": "delegates_to"},
+    {"source": "app/agents/planner.py", "target": "app/agents/government_agent.py", "relation": "delegates_to"},
+    {"source": "app/agents/planner.py", "target": "app/agents/finance_agent.py", "relation": "delegates_to"},
+    {"source": "app/agents/planner.py", "target": "app/agents/vision_agent.py", "relation": "delegates_to"},
+    {"source": "app/knowledge/advanced_rag.py", "target": "app/knowledge/graph_rag.py", "relation": "combines"},
+    {"source": "app/knowledge/advanced_rag.py", "target": "app/knowledge/hybrid_search.py", "relation": "combines"},
+    {"source": "app/knowledge/advanced_rag.py", "target": "app/knowledge/web_search.py", "relation": "combines"},
+    {"source": "app/knowledge/advanced_rag.py", "target": "data/crops_and_diseases.json", "relation": "reads"},
+    {"source": "app/knowledge/graph_rag.py", "target": "data/knowledge_graph.json", "relation": "queries"},
+    {"source": "app/llm/mini_bridge.py", "target": "mini/inference/pipeline.py", "relation": "executes"},
+    {"source": "ui/dashboard.py", "target": "app/main.py", "relation": "calls_api"},
+    {"source": "factory/monitor.py", "target": "factory/TASK_DAG.json", "relation": "monitors_execution"}
+  ]
+}

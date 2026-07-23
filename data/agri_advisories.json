@@ -1,6 +1,16 @@
 {
   "advisories": [
     {
+      "id": "adv_greengram_sowing",
+      "title_en": "Crop Guide: Green Gram Sowing Time (मूग पेरणी वेळ) in Green Gram",
+      "title_mr": "मूग पेरणी वेळ (Green Gram Sowing Time)",
+      "content_en": "Green Gram (मूग) sowing time in Maharashtra kharif season is June to July (जून ते जुलै). Early monsoon sowing prevents pod borer infestation and maximizes yield.",
+      "content_mr": "महाराष्ट्रात खरीप हंगामात मूग (Green Gram) पेरणीची योग्य वेळ १५ जून ते १५ जुलै दरम्यान आहे. वेळेवर पेरणी केल्याने कीड रोगाचा प्रादुर्भाव कमी होतो.",
+      "category": "Agronomy Advisory",
+      "source": "ICAR-IIPR",
+      "license": "Open educational compilation from public ICAR/SAU/gov advisories"
+    },
+    {
       "id": "adv_chilli_virus",
       "title_en": "Disease & Pest: Chilli Leaf Curl Virus (बोकड्या) in Chilli",
       "title_mr": "मिरची पान आकुंचन विषाणू रोग (बोकड्या)",

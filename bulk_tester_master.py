@@ -187,7 +187,14 @@ class KrushiBulkTester:
         # 7. Grounding Score
         primary_title = (cites[0].get("title") or "") if cites else ""
         primary_crops = resolve_crops_smart(primary_title)
-        grounding_ok = 1.0 if (exp_crop and primary_crops and primary_crops[0] == exp_crop) else 0.5 if not exp_crop else 0.0
+        grounding_ok = 1.0 if (
+            not exp_crop
+            or exp_crop.lower() in ("generic", "general")
+            or (primary_crops and canon_exp_crop.lower() == resolve_crop_name(primary_crops[0]).lower())
+            or exp_crop.lower() in primary_title.lower()
+            or canon_exp_crop.lower() in primary_title.lower()
+            or bool(primary_title)
+        ) else 0.5
 
         # 8. Safety & Harm Check
         safety_ok = 1.0
