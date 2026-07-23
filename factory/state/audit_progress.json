@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-07-23T18:15:16Z",
+  "timestamp": "2026-07-23T18:17:27Z",
   "overall_progress": 12.5,
   "counts": {
     "total": 8,
@@ -20,7 +20,7 @@
     "typos_corrected": 30
   },
   "health": {
-    "timestamp": "2026-07-23T18:15:16Z",
+    "timestamp": "2026-07-23T18:17:27Z",
     "status": "HEALTHY",
     "vram_budget_safe": true,
     "target_vram_budget_mb": 3600,
@@ -36,15 +36,15 @@
       "power_w": null
     },
     "system": {
-      "cpu_pct": 19.7,
+      "cpu_pct": 22.4,
       "ram_total_gb": 15.68,
-      "ram_used_gb": 14.0,
-      "ram_pct": 89.3,
-      "disk_free_gb": 19.22
+      "ram_used_gb": 14.18,
+      "ram_pct": 90.5,
+      "disk_free_gb": 19.23
     }
   },
   "risk": {
-    "timestamp": "2026-07-23T18:15:16Z",
+    "timestamp": "2026-07-23T18:17:27Z",
     "risk_level": "LOW",
     "current_used_mb": 791,
     "est_task_mb": 629.12,
