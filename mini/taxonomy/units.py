@@ -168,3 +168,19 @@ def convert_area(value: float, from_unit: str, to_unit: str = "ha") -> float | N
         return None
     ha = value * float(area[fu])
     return ha / float(area[tu])
+
+
+def parse_and_convert_unit(value: float, from_unit: str, target_dimension: str = "mass") -> tuple[float | None, str | None]:
+    """Normalizes and converts unit to canonical form for dimension (e.g. mass -> kg, area -> ha)."""
+    norm = normalize_unit_token(from_unit)
+    if not norm:
+        return None, None
+
+    if target_dimension == "mass":
+        res = convert_mass(value, from_unit, "kg")
+        return res, "kg" if res is not None else None
+    elif target_dimension == "area":
+        res = convert_area(value, from_unit, "ha")
+        return res, "ha" if res is not None else None
+    return value, norm
+
