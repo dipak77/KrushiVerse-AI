@@ -780,18 +780,34 @@ def train_v3_pro_tokenizer(vocab_size: int = 8192, version: str = "v3-8k-pro") -
         for word in re.findall(r"[\w\u0900-\u097F]+|[^\s\w]", line, re.UNICODE):
             counter[word.lower()] += 1
 
-    # Force include domain symbols
+    # Force include domain symbols & natural chat words
     symbols = collect_user_defined_symbols(max_symbols=1500)
     for sym in symbols:
-        counter[sym.lower()] += 100
+        if not re.search(r"advisory|doc_|chunk_|tpl_|gap_", sym, re.IGNORECASE):
+            counter[sym.lower()] += 100
+
+    # Natural Marathi & English Conversational Words
+    chat_words = [
+        "नमस्कार", "मी", "माझे", "नाव", "कृषी", "कृषीमित्र", "आहे", "तुम्ही", "कसे", "आहात",
+        "पुणे", "हवामान", "असेल", "उद्या", "शेतकरी", "पिक", "पिके", "खत", "खते", "कीड", "रोग",
+        "पाणी", "सल्ला", "प्रमाण", "डोस", "कापूस", "तूर", "तीळ", "मूग", "उडीद", "बटाटा", "द्राक्ष",
+        "केळी", "ड्रोन", "ऊस", "ठिबक", "अनुदान", "hi", "hello", "mini", "krushiverse", "assistant",
+        "weather", "yourself", "name", "who", "are", "you", "good", "morning"
+    ]
+    for cw in chat_words:
+        counter[cw.lower()] += 10000
 
     # Build vocab mapping
     vocab: dict[str, int] = {}
     for idx, tok in enumerate(special_tokens):
         vocab[tok] = idx
 
-    most_common = counter.most_common(vocab_size - len(special_tokens))
-    for word, _ in most_common:
+    for word, _ in counter.most_common(vocab_size * 2):
+        if len(vocab) >= vocab_size:
+            break
+        # Reject raw advisory / doc IDs
+        if re.search(r"advisory|doc_|chunk_|tpl_|gap_\d+", word, re.IGNORECASE):
+            continue
         if word not in vocab:
             vocab[word] = len(vocab)
 
