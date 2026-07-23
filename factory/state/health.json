@@ -1,0 +1,24 @@
+{
+  "timestamp": "2026-07-23T18:15:16Z",
+  "status": "HEALTHY",
+  "vram_budget_safe": true,
+  "target_vram_budget_mb": 3600,
+  "gpu": {
+    "cuda_available": true,
+    "device_name": "NVIDIA GeForce RTX 2050",
+    "vram_total_mb": 4095,
+    "vram_used_mb": 791,
+    "vram_free_mb": 3304,
+    "vram_pct": 19.32,
+    "temp_c": null,
+    "gpu_util": null,
+    "power_w": null
+  },
+  "system": {
+    "cpu_pct": 19.7,
+    "ram_total_gb": 15.68,
+    "ram_used_gb": 14.0,
+    "ram_pct": 89.3,
+    "disk_free_gb": 19.22
+  }
+}

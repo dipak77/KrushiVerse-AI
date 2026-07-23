@@ -1,0 +1,10 @@
+{
+  "timestamp": "2026-07-23T18:15:16Z",
+  "risk_level": "LOW",
+  "current_used_mb": 791,
+  "est_task_mb": 629.12,
+  "max_vram_budget_mb": 3600,
+  "recommended_action": "CONTINUE",
+  "suggested_batch_size": 8,
+  "suggested_grad_accum": 4
+}
