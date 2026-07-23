@@ -128,3 +128,19 @@
 2026-07-24 00:12:22,813 [INFO] Risk evaluation [LOW]: VRAM=1933MB | Action=CONTINUE
 2026-07-24 00:12:22,975 [INFO] Risk evaluation [LOW]: VRAM=1933MB | Action=CONTINUE
 2026-07-24 00:12:23,135 [INFO] Risk evaluation [LOW]: VRAM=1933MB | Action=CONTINUE
+2026-07-24 00:12:50,745 [INFO] Risk evaluation [LOW]: VRAM=700MB | Action=CONTINUE
+2026-07-24 00:12:50,746 [WARNING] Risk evaluation [HIGH]: VRAM=3700MB | Action=REDUCE_BATCH
+2026-07-24 00:12:50,747 [WARNING] Risk evaluation [CRITICAL]: VRAM=3900MB | Action=PAUSE
+2026-07-24 00:12:50,755 [INFO] Quarantined corrupt file: C:\Users\haran\AppData\Local\Temp\pytest-of-haran\pytest-10\test_risk_manager_quarantine0\corrupt_data.pdf -> C:\Users\haran\source\repos\KrushiVerse-AI\data\lake\quarantine\corrupt_data_1784832170.pdf | Reason: Test invalid format
+2026-07-24 00:12:50,759 [INFO] Zombie cleanup completed: {'timestamp': '2026-07-23T18:42:50Z', 'tmp_files_removed': 1, 'zombies_removed': 0}
+2026-07-24 00:12:50,764 [INFO] Risk evaluation [LOW]: VRAM=791MB | Action=CONTINUE
+2026-07-24 00:12:56,759 [INFO] Risk evaluation [LOW]: VRAM=857MB | Action=CONTINUE
+2026-07-24 00:12:57,160 [INFO] Risk evaluation [LOW]: VRAM=1703MB | Action=CONTINUE
+2026-07-24 00:12:57,326 [INFO] Risk evaluation [LOW]: VRAM=1869MB | Action=CONTINUE
+2026-07-24 00:12:57,494 [INFO] Risk evaluation [LOW]: VRAM=1933MB | Action=CONTINUE
+2026-07-24 00:12:57,660 [INFO] Risk evaluation [LOW]: VRAM=1933MB | Action=CONTINUE
+2026-07-24 00:12:57,815 [INFO] Risk evaluation [LOW]: VRAM=1933MB | Action=CONTINUE
+2026-07-24 00:12:57,982 [INFO] Risk evaluation [LOW]: VRAM=1933MB | Action=CONTINUE
+2026-07-24 00:12:58,137 [INFO] Risk evaluation [LOW]: VRAM=1933MB | Action=CONTINUE
+2026-07-24 00:12:58,305 [INFO] Risk evaluation [LOW]: VRAM=1933MB | Action=CONTINUE
+2026-07-24 00:12:58,466 [INFO] Risk evaluation [LOW]: VRAM=1933MB | Action=CONTINUE
