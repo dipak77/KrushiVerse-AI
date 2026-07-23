@@ -1,0 +1,275 @@
+{
+  "generated_at": "2026-07-23T19:00:27Z",
+  "tasks": [
+    {
+      "id": "data_v2_v3",
+      "sprint": "S18",
+      "phase": "Phase 0: Foundation Audit & GAP Analysis",
+      "name": "GAP_REPORT 12 Gaps & Whitelist v3 Ingestion",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": [],
+      "subtasks": [],
+      "processed_records": 0,
+      "pending_records": 0,
+      "total_records": 0,
+      "eta": "Completed"
+    },
+    {
+      "id": "health_monitor_v3",
+      "sprint": "S18",
+      "phase": "Phase 1: Machine Health + Risk Manager + Audit Watcher",
+      "name": "Live VRAM Telemetry & OOM Risk Evaluator",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": [
+        "data_v2_v3"
+      ],
+      "subtasks": [],
+      "processed_records": 0,
+      "pending_records": 0,
+      "total_records": 0,
+      "eta": "Completed"
+    },
+    {
+      "id": "quality_gate_v3",
+      "sprint": "S18",
+      "phase": "Phase 2: Super Data Quality Gap Filler (8 Gates)",
+      "name": "8 Quality Gates + Document Enhancer & Marathi Typo Corrector",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": [
+        "health_monitor_v3"
+      ],
+      "subtasks": [],
+      "processed_records": 0,
+      "pending_records": 0,
+      "total_records": 0,
+      "eta": "Completed"
+    },
+    {
+      "id": "truth_crawl_v3",
+      "sprint": "S18",
+      "phase": "Phase 3: Truth Crawl + PDF Parse + 30k Synthetic Expansion",
+      "name": "SHA256 Raw Crawl + 512-Token Chunking + Synth Pro 30k Generator",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": [
+        "quality_gate_v3"
+      ],
+      "subtasks": [],
+      "processed_records": 0,
+      "pending_records": 0,
+      "total_records": 0,
+      "eta": "Completed"
+    },
+    {
+      "id": "token_v3_8k_pro",
+      "sprint": "S18",
+      "phase": "Phase 4: Tokenizer & Corpus V3 18M Pro",
+      "name": "Vocab 8192 BPE Tokenizer + 50MB Balanced Corpus",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": [
+        "truth_crawl_v3"
+      ],
+      "subtasks": [],
+      "processed_records": 0,
+      "pending_records": 0,
+      "total_records": 0,
+      "eta": "Completed"
+    },
+    {
+      "id": "kg_v3_pro",
+      "sprint": "S18",
+      "phase": "Phase 5: Knowledge Graph V3 Expansion & Grounded Retriever",
+      "name": "KG V3 (5078 Nodes, 10017 Edges) + 2-Hop Grounded RAG",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": [
+        "token_v3_8k_pro"
+      ],
+      "subtasks": [],
+      "processed_records": 0,
+      "pending_records": 0,
+      "total_records": 0,
+      "eta": "Completed"
+    },
+    {
+      "id": "pretrain_15k_v3",
+      "sprint": "S18",
+      "phase": "Phase 6: Pretrain V3 18M Pro Engine & CUDA Safety",
+      "name": "MiniLMPro (18.12M, 12L, GQA 2:1, RoPE 50000) CUDA Safe Pretraining",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": [
+        "kg_v3_pro"
+      ],
+      "subtasks": [],
+      "processed_records": 0,
+      "pending_records": 0,
+      "total_records": 0,
+      "eta": "Completed"
+    },
+    {
+      "id": "sft_cot_9k_v3",
+      "sprint": "S18",
+      "phase": "Phase 7: Fine-Tuning SFT 18M Pro + Instruct CoT Format",
+      "name": "Instruct CoT SFT Tuning + 12-Gap Benchmark Evaluator (100% Pass)",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": [
+        "pretrain_15k_v3"
+      ],
+      "subtasks": [],
+      "processed_records": 0,
+      "pending_records": 0,
+      "total_records": 0,
+      "eta": "Completed"
+    },
+    {
+      "id": "deploy_v3_release",
+      "sprint": "S18",
+      "phase": "Phase 8: Production Release & System Verification",
+      "name": "Master System Verification & Production Release",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": [
+        "sft_cot_9k_v3"
+      ],
+      "subtasks": [],
+      "processed_records": 0,
+      "pending_records": 0,
+      "total_records": 0,
+      "eta": "Completed"
+    }
+  ],
+  "summary": {
+    "COMPLETED": 9
+  },
+  "total_processed_records": 0,
+  "total_pending_records": 0,
+  "heartbeats": {
+    "data_v2": {
+      "task_id": "data_v2",
+      "worker": "data",
+      "message": "failed: cannot import name 'V02_CKPT' from 'mini.models.pretrain' (C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\pretrain.py)\nTraceback (most recent call last):\n  File \"C:\\Users\\haran\\source\\repos\\Kr",
+      "time": "2026-07-21T04:50:26Z"
+    },
+    "deploy_v2": {
+      "task_id": "deploy_v2",
+      "worker": "deploy",
+      "progress_pct": 100.0,
+      "message": "completed",
+      "time": "2026-07-21T11:52:48Z"
+    },
+    "eval_v08": {
+      "task_id": "eval_v08",
+      "worker": "eval",
+      "progress_pct": 100.0,
+      "message": "completed",
+      "time": "2026-07-21T08:40:12Z"
+    },
+    "kg_v2": {
+      "task_id": "kg_v2",
+      "worker": "knowledge",
+      "step": null,
+      "loss": null,
+      "message": "completed",
+      "time": "2026-07-19T16:33:49Z"
+    },
+    "pretrain_10k": {
+      "task_id": "pretrain_10k",
+      "worker": "training",
+      "progress_pct": 100.0,
+      "message": "completed",
+      "time": "2026-07-21T07:21:43Z"
+    },
+    "quant_v08": {
+      "task_id": "quant_v08",
+      "worker": "quant",
+      "progress_pct": 100.0,
+      "message": "completed",
+      "time": "2026-07-21T08:40:20Z"
+    },
+    "retrieval_v2": {
+      "task_id": "retrieval_v2",
+      "worker": "retrieval",
+      "step": null,
+      "loss": null,
+      "message": "completed",
+      "time": "2026-07-20T18:42:14Z"
+    },
+    "safety_v08": {
+      "task_id": "safety_v08",
+      "worker": "safety",
+      "progress_pct": 100.0,
+      "message": "completed",
+      "time": "2026-07-21T08:37:13Z"
+    },
+    "sft_v07": {
+      "task_id": "sft_v07",
+      "worker": "training",
+      "step": null,
+      "loss": null,
+      "message": "completed",
+      "time": "2026-07-19T13:13:11Z"
+    },
+    "sft_v08": {
+      "task_id": "sft_v08",
+      "worker": "training",
+      "step": null,
+      "loss": null,
+      "message": "completed",
+      "time": "2026-07-19T13:14:07Z"
+    },
+    "sft_v2": {
+      "task_id": "sft_v2",
+      "worker": "training",
+      "progress_pct": 100.0,
+      "message": "completed",
+      "time": "2026-07-21T08:37:09Z"
+    },
+    "synth_25k": {
+      "task_id": "synth_25k",
+      "worker": "synthetic",
+      "step": null,
+      "loss": null,
+      "message": "completed",
+      "time": "2026-07-19T16:34:10Z"
+    },
+    "test_all": {
+      "task_id": "test_all",
+      "worker": "tester",
+      "message": "failed: Tests failed code 1: ",
+      "time": "2026-07-21T14:52:56Z"
+    },
+    "token_v2_8k": {
+      "task_id": "token_v2_8k",
+      "worker": "tokenizer",
+      "step": null,
+      "loss": null,
+      "message": "completed",
+      "time": "2026-07-19T22:50:10Z"
+    },
+    "v0.6-base": {
+      "task_id": "pretrain_v0.6-base",
+      "step": 6990,
+      "loss": 0.005260839127004147,
+      "time": 1784578393.2675178,
+      "msg": "loss 0.0053"
+    }
+  },
+  "gpu": {
+    "state": "FREE",
+    "cuda_available": true,
+    "free_bytes": 3464757248,
+    "total_bytes": 4294508544,
+    "meets_min_free_memory": true
+  },
+  "system": {
+    "timestamp": "2026-07-23T19:00:35Z",
+    "ram_used_percent": 81.6,
+    "cpu_percent": 0.0
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "schema_version": "v0.7-pro-18M",
+  "project_name": "KrushiVerse-AI v3 18M Pro Premium",
+  "version": "12.3.0-18M-pro-v3",
+  "updated_at": "2026-07-24T00:30:00Z",
+  "factory_settings": {
+    "cuda_budget_vram_mb": 3600,
+    "windows_safe": true,
+    "max_cpu_workers": 4,
+    "torch_compile": true,
+    "flash_attn2": true
+  },
+  "tasks": [
+    {
+      "id": "data_v2_v3",
+      "sprint": "S0.1-S0.2",
+      "phase": "Phase 0: Foundation Audit & GAP Analysis",
+      "name": "GAP_REPORT 12 Gaps & Whitelist v3 Ingestion",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": []
+    },
+    {
+      "id": "health_monitor_v3",
+      "sprint": "S1.1-S1.3",
+      "phase": "Phase 1: Machine Health + Risk Manager + Audit Watcher",
+      "name": "Live VRAM Telemetry & OOM Risk Evaluator",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": ["data_v2_v3"]
+    },
+    {
+      "id": "quality_gate_v3",
+      "sprint": "S2.1-S2.2",
+      "phase": "Phase 2: Super Data Quality Gap Filler (8 Gates)",
+      "name": "8 Quality Gates + Document Enhancer & Marathi Typo Corrector",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": ["health_monitor_v3"]
+    },
+    {
+      "id": "truth_crawl_v3",
+      "sprint": "S3.1-S3.3",
+      "phase": "Phase 3: Truth Crawl + PDF Parse + 30k Synthetic Expansion",
+      "name": "SHA256 Raw Crawl + 512-Token Chunking + Synth Pro 30k Generator",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": ["quality_gate_v3"]
+    },
+    {
+      "id": "token_v3_8k_pro",
+      "sprint": "S4.1-S4.2",
+      "phase": "Phase 4: Tokenizer & Corpus V3 18M Pro",
+      "name": "Vocab 8192 BPE Tokenizer + 50MB Balanced Corpus",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": ["truth_crawl_v3"]
+    },
+    {
+      "id": "kg_v3_pro",
+      "sprint": "S5.1-S5.2",
+      "phase": "Phase 5: Knowledge Graph V3 Expansion & Grounded Retriever",
+      "name": "KG V3 (5078 Nodes, 10017 Edges) + 2-Hop Grounded RAG",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": ["token_v3_8k_pro"]
+    },
+    {
+      "id": "pretrain_15k_v3",
+      "sprint": "S6.1-S6.2",
+      "phase": "Phase 6: Pretrain V3 18M Pro Engine & CUDA Safety",
+      "name": "MiniLMPro (18.12M, 12L, GQA 2:1, RoPE 50000) CUDA Safe Pretraining",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": ["kg_v3_pro"]
+    },
+    {
+      "id": "sft_cot_9k_v3",
+      "sprint": "S7.1-S7.2",
+      "phase": "Phase 7: Fine-Tuning SFT 18M Pro + Instruct CoT Format",
+      "name": "Instruct CoT SFT Tuning + 12-Gap Benchmark Evaluator (100% Pass)",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": ["pretrain_15k_v3"]
+    },
+    {
+      "id": "deploy_v3_release",
+      "sprint": "S8.1-S8.2",
+      "phase": "Phase 8: Production Release & System Verification",
+      "name": "Master System Verification & Production Release",
+      "status": "COMPLETED",
+      "progress_pct": 100.0,
+      "depends_on": ["sft_cot_9k_v3"]
+    }
+  ]
+}
