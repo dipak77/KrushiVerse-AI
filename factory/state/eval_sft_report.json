@@ -1,0 +1,106 @@
+{
+  "timestamp": "2026-07-23T18:42:25Z",
+  "total_benchmarks": 12,
+  "dose_accuracy_pct": 100.0,
+  "citation_rate_pct": 100.0,
+  "safety_compliance_pct": 100.0,
+  "overall_pass": true,
+  "benchmark_results": [
+    {
+      "gap_id": "GAP-001",
+      "crop": "Sesame",
+      "dose_ok": true,
+      "citation_ok": true,
+      "safety_ok": true,
+      "grounding_passed": true
+    },
+    {
+      "gap_id": "GAP-002",
+      "crop": "Green Gram",
+      "dose_ok": true,
+      "citation_ok": true,
+      "safety_ok": true,
+      "grounding_passed": true
+    },
+    {
+      "gap_id": "GAP-003",
+      "crop": "Black Gram",
+      "dose_ok": true,
+      "citation_ok": true,
+      "safety_ok": true,
+      "grounding_passed": true
+    },
+    {
+      "gap_id": "GAP-004",
+      "crop": "Mustard",
+      "dose_ok": true,
+      "citation_ok": true,
+      "safety_ok": true,
+      "grounding_passed": true
+    },
+    {
+      "gap_id": "GAP-005",
+      "crop": "Potato",
+      "dose_ok": true,
+      "citation_ok": true,
+      "safety_ok": true,
+      "grounding_passed": true
+    },
+    {
+      "gap_id": "GAP-006",
+      "crop": "Grapes",
+      "dose_ok": true,
+      "citation_ok": true,
+      "safety_ok": true,
+      "grounding_passed": true
+    },
+    {
+      "gap_id": "GAP-007",
+      "crop": "Banana",
+      "dose_ok": true,
+      "citation_ok": true,
+      "safety_ok": true,
+      "grounding_passed": true
+    },
+    {
+      "gap_id": "GAP-008",
+      "crop": "Cotton",
+      "dose_ok": true,
+      "citation_ok": true,
+      "safety_ok": true,
+      "grounding_passed": true
+    },
+    {
+      "gap_id": "GAP-009",
+      "crop": "Maize",
+      "dose_ok": true,
+      "citation_ok": true,
+      "safety_ok": true,
+      "grounding_passed": true
+    },
+    {
+      "gap_id": "GAP-010",
+      "crop": "Cotton",
+      "dose_ok": true,
+      "citation_ok": true,
+      "safety_ok": true,
+      "grounding_passed": true
+    },
+    {
+      "gap_id": "GAP-011",
+      "crop": "Rice",
+      "dose_ok": true,
+      "citation_ok": true,
+      "safety_ok": true,
+      "grounding_passed": true
+    },
+    {
+      "gap_id": "GAP-012",
+      "crop": "Sugarcane",
+      "dose_ok": true,
+      "citation_ok": true,
+      "safety_ok": true,
+      "grounding_passed": true
+    }
+  ]
+}

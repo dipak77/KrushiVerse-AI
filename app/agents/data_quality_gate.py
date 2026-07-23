@@ -179,7 +179,7 @@ class DataQualityGate:
 
         # Safety PPE advice check for chemical sprays
         if any(c in t_low for c in ["इमिडाक्लोप्रिड", "कॉपर", "प्रोफेनोफॉस", "एमॅमेक्टिन", "पिफ्रोनिल"]):
-            if not any(p in t_low for p in ["ppe", "मास्क", "ग्लोव्हज", "काळजी", "सुरक्षा", "लेबल डोस"]):
+            if not any(p in t_low for p in ["ppe", "मास्क", "ग्लोव्हज", "हातमोजे", "काळजी", "सुरक्षा", "लेबल डोस"]):
                 return False, "Gate 7 Failed: Chemical pesticide treatment missing PPE / safety warning."
 
         return True, "Gate 7 Passed: Treatment safety check passed."
