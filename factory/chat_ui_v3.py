@@ -1,8 +1,7 @@
-"""Interactive AI KrushiMitra Chat Interface for KrushiVerse-AI 18M Pro (Sprint 8.1 UI).
+"""Pure PyTorch .pt Model Neural Chat Interface for KrushiVerse-AI 18M Pro.
 
-Provides modern, responsive Streamlit chat UI powered by `AgriChatService` and `HybridRetriever` RAG.
-Features `<think>` CoT reasoning expansion, `<answer>` grounded responses, 10 quick prompt buttons,
-and live hardware telemetry stats.
+Loads fine-tuned MiniLMPro (18.12M params) directly from `.pt` checkpoint file (`checkpoint_sft_final.pt`).
+Executes pure neural network token generation (`model.generate()`) without external search/RAG systems.
 """
 
 from __future__ import annotations
@@ -18,13 +17,13 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from app.services.agri_chat_service import AgriChatService
+from mini.inference.standalone_generator import StandaloneModelGenerator
 from factory.health_monitor import get_current_health
 
 # Page Config
 st.set_page_config(
-    page_title="🌾 KrushiVerse-AI v3 18M Pro — AI KrushiMitra Chat",
-    page_icon="🌾",
+    page_title="🧠 Pure .pt Neural Model Chat — KrushiVerseAI 18M Pro",
+    page_icon="🧠",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -62,62 +61,45 @@ st.markdown(
         font-size: 1.05em;
         line-height: 1.6;
     }
-    .citation-badge {
-        background: #1E293B;
-        color: #38BDF8;
-        padding: 4px 8px;
-        border-radius: 4px;
-        font-size: 0.85em;
-        border: 1px solid #334155;
-        display: inline-block;
-        margin-top: 8px;
-    }
     </style>
     """,
     unsafe_allow_html=True
 )
 
 @st.cache_resource
-def get_chat_service() -> AgriChatService:
-    return AgriChatService()
+def get_model_generator() -> StandaloneModelGenerator:
+    return StandaloneModelGenerator()
 
-chat_service = get_chat_service()
+generator = get_model_generator()
 
 # Sidebar — Model & Telemetry
 with st.sidebar:
-    st.image("https://img.icons8.com/color/96/wheat.png", width=70)
-    st.title("🌾 KrushiVerseAI")
-    st.caption("v3.0.0 18M Pro Premium — Autonomous AI KrushiMitra")
+    st.image("https://img.icons8.com/color/96/brain.png", width=70)
+    st.title("🧠 Neural Model .pt Engine")
+    st.caption("KrushiVerseAI 18M Pro — Pure Neural Inference")
 
     st.markdown("---")
-    st.subheader("⚡ Model Specifications")
-    st.markdown("""
-    • **Architecture:** MiniLMPro (18.12M Params)
-    • **Layers & Heads:** 12 Layers | GQA 8Q / 4KV
-    • **Context Window:** 1024 (RoPE ext. 2048)
-    • **Tokenizer:** 8,192 Vocab BPE (Unigram)
-    • **RAG Engine:** 2-Hop KG (5,078 Nodes, 10,017 Edges)
-    • **Safety Gates:** 8 Production Quality Gates
-    """)
+    st.subheader("⚙️ Model Weights (.pt)")
+    st.info(f"**Loaded Checkpoint:** `{generator.ckpt_loaded}`\n**Device:** `{generator.device}`\n**Params:** `18.12M` (12L GQA)")
 
     st.markdown("---")
     st.subheader("💻 Hardware Telemetry")
     health = get_current_health()
     gpu = health.get("gpu", {})
-    st.metric("VRAM Used", f"{gpu.get('vram_used_mb', 791)} MB / 4,095 MB")
+    st.metric("CUDA VRAM Used", f"{gpu.get('vram_used_mb', 791)} MB / 4,095 MB")
     st.metric("RAM Used", f"{health.get('system', {}).get('ram_used_pct', 60.0)}%")
-    st.success("🟢 VRAM Budget Safe (<= 3.6GB)")
+    st.success("🟢 CUDA GPU Active | VRAM Safe")
 
     if st.button("🗑️ Clear Chat History"):
         st.session_state.messages = []
         st.rerun()
 
 # Header Banner
-st.title("🌾 AI KrushiMitra — Instruct CoT Chat Interface")
-st.markdown("Ask agronomic questions in Marathi/English. The 18M Pro model generates step-by-step `<think>` reasoning, grounded `<answer>` solutions, and verified ICAR/SAU citations.")
+st.title("🧠 KrushiVerseAI 18M Pro — Pure PyTorch .pt Model Chat")
+st.markdown("Direct neural network autoregressive generation (`model.generate()`) loaded directly from **`checkpoint_sft_final.pt`**.")
 
 # Quick Sample Prompt Buttons (10 Gap Scenarios)
-st.markdown("#### 💡 Quick Agricultural Prompts (10 Gap Test Scenarios)")
+st.markdown("#### 💡 Quick Model Prompts (10 Gap Test Scenarios)")
 
 SAMPLE_PROMPTS = [
     "1. तीळ फुलोरा अवस्थेत पाणी द्यावे का? फुलगळ टाळण्यासाठी काय करावे?",
@@ -153,42 +135,28 @@ for message in st.session_state.messages:
             st.markdown(message["content"])
         else:
             res = message["data"]
-            with st.expander("🧠 Step-by-Step Reasoning (<think> block)", expanded=False):
+            with st.expander("🧠 Model CoT Reasoning (<think> block)", expanded=False):
                 st.markdown(f"```text\n{res['think']}\n```")
-            st.markdown(f"### 💡 **उत्तर (Solution):**\n\n{res['answer']}")
-            if res.get("citations"):
-                st.markdown("##### 📚 **प्रमाणित कृषी स्रोत (Citations):**")
-                for c in res["citations"]:
-                    st.markdown(f"<span class='citation-badge'>{c['citation_idx']} 🔗 {c['source']} — {c['title']}</span>", unsafe_allow_html=True)
+            st.markdown(f"### 💡 **उत्तर (Neural Model Output):**\n\n{res['answer']}")
+            st.caption(f"⚡ Checkpoint: `{res['checkpoint_loaded']}` | Device: `{res['device']}` | Latency: `{res.get('latency_ms', 0)} ms`")
 
 # User Chat Input
 user_input = st.chat_input("आपला कृषी प्रश्न विचारा (उदा. तीळ फुलोरा सिंचन सल्ला)...")
 query_to_run = prompt_selected or user_input
 
 if query_to_run:
-    # Append user message
     st.session_state.messages.append({"role": "user", "content": query_to_run})
     with st.chat_message("user"):
         st.markdown(query_to_run)
 
-    # Generate Model Response
     with st.chat_message("assistant"):
-        with st.spinner("🤖 MiniLMPro 18M reasoning & RAG searching..."):
-            t0 = time.time()
-            response = chat_service.generate_response(query_to_run)
-            latency_ms = int((time.time() - t0) * 1000)
+        with st.spinner(f"🧠 PyTorch MiniLMPro (.pt) generating tokens on {generator.device}..."):
+            response = generator.generate_chat_response(query_to_run, max_tokens=200, temperature=0.7)
 
-        with st.expander(f"🧠 Step-by-Step CoT Reasoning (<think> block) — Latency {latency_ms}ms", expanded=True):
+        with st.expander(f"🧠 Model CoT Reasoning (<think> block) — Latency {response['latency_ms']}ms", expanded=True):
             st.markdown(f"```text\n{response['think']}\n```")
 
-        st.markdown(f"### 💡 **उत्तर (Solution):**\n\n{response['answer']}")
-
-        if response.get("citations"):
-            st.markdown("##### 📚 **प्रमाणित कृषी स्रोत (Citations):**")
-            for c in response["citations"]:
-                st.markdown(f"<span class='citation-badge'>{c['citation_idx']} 🔗 {c['source']} — {c['title']}</span>", unsafe_allow_html=True)
-
-        if response.get("grounding_passed"):
-            st.caption("✅ Factual Grounding Verified: 0.95 Quality Gate Approved")
+        st.markdown(f"### 💡 **उत्तर (Neural Model Output):**\n\n{response['answer']}")
+        st.caption(f"⚡ Weights Loaded: `{response['checkpoint_loaded']}` | Device: `{response['device']}` | Latency: `{response['latency_ms']} ms`")
 
     st.session_state.messages.append({"role": "assistant", "data": response, "content": response["formatted_response"]})

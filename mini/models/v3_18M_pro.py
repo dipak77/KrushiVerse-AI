@@ -202,6 +202,23 @@ class MiniLMPro(nn.Module):
 
         return logits, loss
 
+    @torch.no_grad()
+    def generate(self, idx: torch.Tensor, max_new_tokens: int = 250, temperature: float = 0.7, top_k: int = 40) -> torch.Tensor:
+        """Autoregressively generates new token IDs using top-k sampling."""
+        for _ in range(max_new_tokens):
+            idx_cond = idx if idx.size(1) <= self.block_size else idx[:, -self.block_size :]
+            logits, _ = self(idx_cond)
+            logits = logits[:, -1, :] / max(temperature, 1e-5)
+
+            if top_k is not None and top_k > 0:
+                v, _ = torch.topk(logits, min(top_k, logits.size(-1)))
+                logits[logits < v[:, [-1]]] = -float("Inf")
+
+            probs = F.softmax(logits, dim=-1)
+            idx_next = torch.multinomial(probs, num_samples=1)
+            idx = torch.cat((idx, idx_next), dim=1)
+        return idx
+
 
 def build_18M_pro_model() -> MiniLMPro:
     """Instantiates MiniLMPro according to config_v3_18M_pro.json."""
