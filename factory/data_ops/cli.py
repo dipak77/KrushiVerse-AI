@@ -1,0 +1,68 @@
+"""CLI: python -m factory.data_ops.cli <command>"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description="KrushiVerse super data quality ops")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("inventory", help="Storage + dataset inventory")
+    c = sub.add_parser("cleanup", help="Safe storage cleanup")
+    c.add_argument("--aggressive", action="store_true")
+    c.add_argument("--dry-run", action="store_true")
+    a = sub.add_parser("audit", help="8-gate quality audit")
+    a.add_argument("--sample", type=int, default=5000)
+    e = sub.add_parser("enhance-gold", help="Enhance + export gold sets")
+    e.add_argument("--limit", type=int, default=None)
+    e.add_argument("--min-gold", type=int, default=8000)
+    sub.add_parser("sq0", help="Run inventory + cleanup + audit (Phase SQ-0)")
+    s1 = sub.add_parser("sq1-3", help="Run enhance-gold pipeline (Phases SQ-1..3)")
+    s1.add_argument("--limit", type=int, default=None)
+
+    args = p.parse_args(argv)
+
+    if args.cmd == "inventory":
+        from factory.data_ops.inventory import run_inventory
+
+        print(json.dumps(run_inventory(), indent=2, ensure_ascii=False)[:8000])
+        return 0
+    if args.cmd == "cleanup":
+        from factory.data_ops.cleanup import run_cleanup
+
+        print(json.dumps(run_cleanup(aggressive=args.aggressive, dry_run=args.dry_run), indent=2))
+        return 0
+    if args.cmd == "audit":
+        from factory.data_ops.audit import run_quality_audit
+
+        print(json.dumps(run_quality_audit(sample_size=args.sample), indent=2, ensure_ascii=False)[:8000])
+        return 0
+    if args.cmd == "enhance-gold":
+        from factory.data_ops.enhance import run_enhance_and_gold
+
+        print(json.dumps(run_enhance_and_gold(limit=args.limit, min_gold=args.min_gold), indent=2, ensure_ascii=False))
+        return 0
+    if args.cmd == "sq0":
+        from factory.data_ops.inventory import run_inventory
+        from factory.data_ops.cleanup import run_cleanup
+        from factory.data_ops.audit import run_quality_audit
+
+        inv = run_inventory()
+        clean = run_cleanup(aggressive=False, dry_run=False)
+        audit = run_quality_audit(sample_size=5000)
+        print(json.dumps({"inventory_mb_sample": inv["directories"][:5], "cleanup": clean, "audit_go": audit.get("go_no_go"), "blockers": audit.get("blockers")}, indent=2, ensure_ascii=False))
+        return 0
+    if args.cmd == "sq1-3":
+        from factory.data_ops.enhance import run_enhance_and_gold
+
+        print(json.dumps(run_enhance_and_gold(limit=args.limit), indent=2, ensure_ascii=False))
+        return 0
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

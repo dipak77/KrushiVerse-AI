@@ -1,0 +1,631 @@
+{
+  "timestamp": "2026-07-24T04:18:10Z",
+  "phase": "SQ-0-inventory",
+  "directories": [
+    {
+      "path": "data",
+      "exists": true,
+      "bytes": 86135731,
+      "files": 3146,
+      "mb": 82.15
+    },
+    {
+      "path": "data\\lake\\training",
+      "exists": true,
+      "bytes": 51292130,
+      "files": 6,
+      "mb": 48.92
+    },
+    {
+      "path": "data\\lake\\validation",
+      "exists": true,
+      "bytes": 6010025,
+      "files": 4,
+      "mb": 5.73
+    },
+    {
+      "path": "data\\lake\\test",
+      "exists": true,
+      "bytes": 6083765,
+      "files": 4,
+      "mb": 5.8
+    },
+    {
+      "path": "data\\lake\\quarantine",
+      "exists": true,
+      "bytes": 146031,
+      "files": 1319,
+      "mb": 0.14
+    },
+    {
+      "path": "data\\lake\\reports",
+      "exists": true,
+      "bytes": 9973715,
+      "files": 829,
+      "mb": 9.51
+    },
+    {
+      "path": "data\\lake\\manifests",
+      "exists": true,
+      "bytes": 273090,
+      "files": 834,
+      "mb": 0.26
+    },
+    {
+      "path": "data\\lake\\raw",
+      "exists": true,
+      "bytes": 880452,
+      "files": 62,
+      "mb": 0.84
+    },
+    {
+      "path": "data\\lake\\processed",
+      "exists": true,
+      "bytes": 722354,
+      "files": 51,
+      "mb": 0.69
+    },
+    {
+      "path": "data\\lake_balanced_50MB",
+      "exists": true,
+      "bytes": 7272241,
+      "files": 1,
+      "mb": 6.94
+    },
+    {
+      "path": "factory\\checkpoints",
+      "exists": true,
+      "bytes": 353379713,
+      "files": 6,
+      "mb": 337.01
+    },
+    {
+      "path": "mini\\models",
+      "exists": true,
+      "bytes": 717091226,
+      "files": 100,
+      "mb": 683.87
+    },
+    {
+      "path": "mini\\models\\v0.2-base",
+      "exists": true,
+      "bytes": 5498351,
+      "files": 4,
+      "mb": 5.24
+    },
+    {
+      "path": "mini\\models\\v0.3-instruct",
+      "exists": true,
+      "bytes": 60156515,
+      "files": 5,
+      "mb": 57.37
+    },
+    {
+      "path": "mini\\models\\v0.4-agri-qa",
+      "exists": true,
+      "bytes": 60158973,
+      "files": 5,
+      "mb": 57.37
+    },
+    {
+      "path": "mini\\models\\v0.5-quant",
+      "exists": true,
+      "bytes": 95125093,
+      "files": 10,
+      "mb": 90.72
+    },
+    {
+      "path": "mini\\models\\v0.6-base",
+      "exists": true,
+      "bytes": 180391501,
+      "files": 8,
+      "mb": 172.03
+    },
+    {
+      "path": "mini\\models\\serve",
+      "exists": true,
+      "bytes": 310000208,
+      "files": 36,
+      "mb": 295.64
+    }
+  ],
+  "datasets": [
+    {
+      "path": "data\\lake\\training\\synth_records.jsonl",
+      "exists": true,
+      "lines": 20000,
+      "scanned_cap": 20000,
+      "mb": 46.17,
+      "thin_answers_lt_120": 9176,
+      "top_categories": [
+        [
+          "weather",
+          9373
+        ],
+        [
+          "crop",
+          4126
+        ],
+        [
+          "irrigation",
+          2612
+        ],
+        [
+          "disease",
+          957
+        ],
+        [
+          "fertilizer",
+          730
+        ],
+        [
+          "advisory",
+          672
+        ],
+        [
+          "pest",
+          588
+        ],
+        [
+          "soil",
+          424
+        ],
+        [
+          "scheme",
+          156
+        ],
+        [
+          "general",
+          96
+        ],
+        [
+          "finance",
+          72
+        ],
+        [
+          "seed",
+          72
+        ]
+      ],
+      "top_crops": [
+        [
+          "Onion",
+          1036
+        ],
+        [
+          "Mango",
+          1018
+        ],
+        [
+          "Gram",
+          1012
+        ],
+        [
+          "Tomato",
+          1011
+        ],
+        [
+          "Pomegranate",
+          1007
+        ],
+        [
+          "Grapes",
+          1000
+        ],
+        [
+          "Cotton",
+          996
+        ],
+        [
+          "Tur",
+          996
+        ],
+        [
+          "Soybean",
+          981
+        ],
+        [
+          "Groundnut",
+          975
+        ],
+        [
+          "Sugarcane",
+          972
+        ],
+        [
+          "Wheat",
+          970
+        ]
+      ]
+    },
+    {
+      "path": "data\\lake\\training\\standard_records.jsonl",
+      "exists": true,
+      "lines": 975,
+      "scanned_cap": null,
+      "mb": 1.0,
+      "thin_answers_lt_120": 365,
+      "top_categories": [
+        [
+          "disease",
+          400
+        ],
+        [
+          "advisory",
+          350
+        ],
+        [
+          "crop",
+          102
+        ],
+        [
+          "general",
+          28
+        ],
+        [
+          "scheme",
+          28
+        ],
+        [
+          "fertilizer",
+          24
+        ],
+        [
+          "market",
+          14
+        ],
+        [
+          "soil",
+          10
+        ],
+        [
+          "seed",
+          9
+        ],
+        [
+          "irrigation",
+          5
+        ],
+        [
+          "weather",
+          5
+        ]
+      ],
+      "top_crops": [
+        [
+          "NA",
+          404
+        ],
+        [
+          "Grapes",
+          35
+        ],
+        [
+          "Onion",
+          33
+        ],
+        [
+          "Tomato",
+          33
+        ],
+        [
+          "Chilli",
+          33
+        ],
+        [
+          "Sugarcane",
+          32
+        ],
+        [
+          "Wheat",
+          30
+        ],
+        [
+          "Soybean",
+          29
+        ],
+        [
+          "Groundnut",
+          29
+        ],
+        [
+          "Orange",
+          28
+        ],
+        [
+          "Banana",
+          26
+        ],
+        [
+          "Cotton",
+          25
+        ]
+      ]
+    },
+    {
+      "path": "data\\lake\\training\\synth_pro_30k.jsonl",
+      "exists": true,
+      "lines": 88,
+      "scanned_cap": null,
+      "mb": 0.37,
+      "thin_answers_lt_120": 0,
+      "top_categories": [
+        [
+          "qa instruction",
+          88
+        ]
+      ],
+      "top_crops": [
+        [
+          "Cotton",
+          16
+        ],
+        [
+          "Sesame",
+          8
+        ],
+        [
+          "Green Gram",
+          8
+        ],
+        [
+          "Black Gram",
+          8
+        ],
+        [
+          "Mustard",
+          8
+        ],
+        [
+          "Potato",
+          8
+        ],
+        [
+          "Grapes",
+          8
+        ],
+        [
+          "Maize",
+          8
+        ],
+        [
+          "Rice",
+          8
+        ],
+        [
+          "Sugarcane",
+          8
+        ]
+      ]
+    },
+    {
+      "path": "data\\lake\\validation\\synth_records.jsonl",
+      "exists": true,
+      "lines": 5000,
+      "scanned_cap": 5000,
+      "mb": 5.48,
+      "thin_answers_lt_120": 1866,
+      "top_categories": [
+        [
+          "soil",
+          1412
+        ],
+        [
+          "weather",
+          1365
+        ],
+        [
+          "irrigation",
+          962
+        ],
+        [
+          "crop",
+          556
+        ],
+        [
+          "market",
+          364
+        ],
+        [
+          "disease",
+          79
+        ],
+        [
+          "fertilizer",
+          69
+        ],
+        [
+          "finance",
+          53
+        ],
+        [
+          "pest",
+          48
+        ],
+        [
+          "scheme",
+          39
+        ],
+        [
+          "advisory",
+          35
+        ],
+        [
+          "seed",
+          8
+        ]
+      ],
+      "top_crops": [
+        [
+          "Wheat",
+          304
+        ],
+        [
+          "Banana",
+          273
+        ],
+        [
+          "Rice",
+          267
+        ],
+        [
+          "Sugarcane",
+          249
+        ],
+        [
+          "Bajra",
+          248
+        ],
+        [
+          "Maize",
+          242
+        ],
+        [
+          "Grapes",
+          241
+        ],
+        [
+          "Chilli",
+          240
+        ],
+        [
+          "Turmeric",
+          239
+        ],
+        [
+          "Tur",
+          237
+        ],
+        [
+          "Orange",
+          232
+        ],
+        [
+          "Onion",
+          225
+        ]
+      ]
+    },
+    {
+      "path": "data\\lake\\test\\synth_records.jsonl",
+      "exists": true,
+      "lines": 5000,
+      "scanned_cap": 5000,
+      "mb": 5.6,
+      "thin_answers_lt_120": 1937,
+      "top_categories": [
+        [
+          "weather",
+          1467
+        ],
+        [
+          "soil",
+          1452
+        ],
+        [
+          "irrigation",
+          878
+        ],
+        [
+          "crop",
+          356
+        ],
+        [
+          "market",
+          308
+        ],
+        [
+          "disease",
+          230
+        ],
+        [
+          "fertilizer",
+          100
+        ],
+        [
+          "advisory",
+          70
+        ],
+        [
+          "pest",
+          68
+        ],
+        [
+          "finance",
+          47
+        ],
+        [
+          "machinery",
+          9
+        ],
+        [
+          "seed",
+          8
+        ]
+      ],
+      "top_crops": [
+        [
+          "Sugarcane",
+          292
+        ],
+        [
+          "Groundnut",
+          268
+        ],
+        [
+          "Wheat",
+          261
+        ],
+        [
+          "Tur",
+          254
+        ],
+        [
+          "Grapes",
+          253
+        ],
+        [
+          "Onion",
+          252
+        ],
+        [
+          "Soybean",
+          249
+        ],
+        [
+          "Maize",
+          247
+        ],
+        [
+          "Gram",
+          242
+        ],
+        [
+          "Cotton",
+          235
+        ],
+        [
+          "Turmeric",
+          227
+        ],
+        [
+          "Banana",
+          226
+        ]
+      ]
+    }
+  ],
+  "corpus": {
+    "exists": true,
+    "path": "data/lake_balanced_50MB/corpus.txt",
+    "lines": 80042,
+    "mb": 6.94,
+    "note": "Name says 50MB; measure actual mb field"
+  },
+  "recommendations": [
+    "Do not train on raw synth until Phase D gold filter passes",
+    "synth_pro_30k.jsonl is a sample (~88 lines) — do not treat as 30k",
+    "Prefer quality gold over expanding model size",
+    "Safe cleanup: reports/manifests spam, quarantine junk, pycache; optional archive v0.2-v0.5"
+  ]
+}

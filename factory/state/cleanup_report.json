@@ -1,0 +1,31 @@
+{
+  "timestamp": "2026-07-24T04:18:28Z",
+  "phase": "SQ-0-cleanup",
+  "dry_run": false,
+  "aggressive": true,
+  "deleted_count": 10,
+  "freed_mb": 216.04,
+  "deleted_sample": [
+    "app\\agents\\__pycache__/",
+    "factory\\__pycache__/",
+    "factory\\data_ops\\__pycache__/",
+    "mini\\__pycache__/",
+    "mini\\taxonomy\\__pycache__/",
+    "ARCHIVED:mini\\models\\v0.2-base",
+    "ARCHIVED:mini\\models\\v0.3-instruct",
+    "ARCHIVED:mini\\models\\v0.4-agri-qa",
+    "ARCHIVED:mini\\models\\v0.5-quant",
+    "ARCHIVED:mini\\models\\checkpoints"
+  ],
+  "archived": [
+    "mini\\models\\v0.2-base",
+    "mini\\models\\v0.3-instruct",
+    "mini\\models\\v0.4-agri-qa",
+    "mini\\models\\v0.5-quant",
+    "mini\\models\\checkpoints"
+  ],
+  "skipped": [],
+  "actions": [
+    "Aggressive archive of old mini model versions complete (v0.6-base + serve retained)"
+  ]
+}

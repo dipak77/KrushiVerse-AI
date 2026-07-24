@@ -1,0 +1,250 @@
+{
+  "timestamp": "2026-07-24T04:18:18Z",
+  "phase": "SQ-0-audit",
+  "path": "data\\lake\\training\\synth_records.jsonl",
+  "sampled": 5000,
+  "gate_pass_count": 0,
+  "gate_pass_rate": 0.0,
+  "fail_by_gate": {
+    "1": 5000,
+    "4": 4814,
+    "2": 3369,
+    "6": 378,
+    "7": 57
+  },
+  "thin_lt_120": 982,
+  "en_only_approx": 4100,
+  "length_histogram": {
+    "300-799": 48,
+    "<100": 547,
+    "100-299": 4405
+  },
+  "top_categories": [
+    [
+      "crop",
+      1560
+    ],
+    [
+      "irrigation",
+      1269
+    ],
+    [
+      "weather",
+      963
+    ],
+    [
+      "disease",
+      854
+    ],
+    [
+      "scheme",
+      156
+    ],
+    [
+      "fertilizer",
+      130
+    ],
+    [
+      "market",
+      68
+    ]
+  ],
+  "top_crops": [
+    [
+      "Onion",
+      351
+    ],
+    [
+      "Cotton",
+      340
+    ],
+    [
+      "Gram",
+      339
+    ],
+    [
+      "Tur",
+      334
+    ],
+    [
+      "Wheat",
+      326
+    ],
+    [
+      "Pomegranate",
+      322
+    ],
+    [
+      "Soybean",
+      318
+    ],
+    [
+      "Sugarcane",
+      316
+    ],
+    [
+      "Rice",
+      306
+    ],
+    [
+      "Maize",
+      304
+    ],
+    [
+      "Groundnut",
+      292
+    ],
+    [
+      "NA",
+      202
+    ],
+    [
+      "Tomato",
+      169
+    ],
+    [
+      "Grapes",
+      142
+    ],
+    [
+      "Chilli",
+      120
+    ]
+  ],
+  "failure_examples": [
+    {
+      "id": "syn_c491f1c720ba085ee5e1",
+      "crop": "Cotton",
+      "category": "crop",
+      "ans_len": 302,
+      "source": "qa_synth:crop:data\\lake\\processed\\crop\\platform_crops_diseases\\crops_and_diseases.json",
+      "reasons": [
+        "Gate 1 Failed: Source 'qa_synth:crop:data\\lake\\processed\\crop\\platform_crops_diseases\\crops_and_diseases.json' not in Whitelist v3.",
+        "Gate 4 Failed: Lacks standard agricultural units (Acre / 10L / Kg)."
+      ]
+    },
+    {
+      "id": "syn_843e2f66c0256cf0fb2a",
+      "crop": "Cotton",
+      "category": "crop",
+      "ans_len": 80,
+      "source": "qa_synth:crop:data\\lake\\processed\\crop\\platform_crops_diseases\\crops_and_diseases.json",
+      "reasons": [
+        "Gate 1 Failed: Source 'qa_synth:crop:data\\lake\\processed\\crop\\platform_crops_diseases\\crops_and_diseases.json' not in Whitelist v3.",
+        "Gate 2 Failed: Text length (80 chars) < min 150 chars.",
+        "Gate 4 Failed: Lacks standard agricultural units (Acre / 10L / Kg)."
+      ]
+    },
+    {
+      "id": "syn_95901235de166670ef8b",
+      "crop": "Cotton",
+      "category": "crop",
+      "ans_len": 107,
+      "source": "qa_synth:crop:data\\lake\\processed\\crop\\platform_crops_diseases\\crops_and_diseases.json",
+      "reasons": [
+        "Gate 1 Failed: Source 'qa_synth:crop:data\\lake\\processed\\crop\\platform_crops_diseases\\crops_and_diseases.json' not in Whitelist v3.",
+        "Gate 2 Failed: Text length (107 chars) < min 150 chars.",
+        "Gate 4 Failed: Lacks standard agricultural units (Acre / 10L / Kg)."
+      ]
+    },
+    {
+      "id": "syn_4282443a75f683248e36",
+      "crop": "Cotton",
+      "category": "crop",
+      "ans_len": 113,
+      "source": "qa_synth:crop:data\\lake\\processed\\crop\\platform_crops_diseases\\crops_and_diseases.json",
+      "reasons": [
+        "Gate 1 Failed: Source 'qa_synth:crop:data\\lake\\processed\\crop\\platform_crops_diseases\\crops_and_diseases.json' not in Whitelist v3.",
+        "Gate 2 Failed: Text length (113 chars) < min 150 chars.",
+        "Gate 4 Failed: Lacks standard agricultural units (Acre / 10L / Kg).",
+        "Gate 6 Failed: Entity not found in taxonomy crop or facet catalog."
+      ]
+    },
+    {
+      "id": "syn_3d76dbbe6a2a1dc92127",
+      "crop": "Cotton",
+      "category": "crop",
+      "ans_len": 103,
+      "source": "qa_synth:crop:data\\lake\\processed\\crop\\platform_crops_diseases\\crops_and_diseases.json",
+      "reasons": [
+        "Gate 1 Failed: Source 'qa_synth:crop:data\\lake\\processed\\crop\\platform_crops_diseases\\crops_and_diseases.json' not in Whitelist v3.",
+        "Gate 2 Failed: Text length (103 chars) < min 150 chars.",
+        "Gate 4 Failed: Lacks standard agricultural units (Acre / 10L / Kg).",
+        "Gate 6 Failed: Entity not found in taxonomy crop or facet catalog."
+      ]
+    },
+    {
+      "id": "syn_1ebc9c6eb54c2251c29a",
+      "crop": "Cotton",
+      "category": "crop",
+      "ans_len": 135,
+      "source": "qa_synth:crop:data\\lake\\processed\\crop\\platform_crops_diseases\\crops_and_diseases.json",
+      "reasons": [
+        "Gate 1 Failed: Source 'qa_synth:crop:data\\lake\\processed\\crop\\platform_crops_diseases\\crops_and_diseases.json' not in Whitelist v3.",
+        "Gate 2 Failed: Text length (135 chars) < min 150 chars.",
+        "Gate 4 Failed: Lacks standard agricultural units (Acre / 10L / Kg).",
+        "Gate 6 Failed: Entity not found in taxonomy crop or facet catalog."
+      ]
+    },
+    {
+      "id": "syn_1b6b8cc22bd56fdd24c7",
+      "crop": "Cotton",
+      "category": "crop",
+      "ans_len": 113,
+      "source": "qa_synth:crop:data\\lake\\processed\\crop\\platform_crops_diseases\\crops_and_diseases.json",
+      "reasons": [
+        "Gate 1 Failed: Source 'qa_synth:crop:data\\lake\\processed\\crop\\platform_crops_diseases\\crops_and_diseases.json' not in Whitelist v3.",
+        "Gate 2 Failed: Text length (113 chars) < min 150 chars.",
+        "Gate 4 Failed: Lacks standard agricultural units (Acre / 10L / Kg)."
+      ]
+    },
+    {
+      "id": "syn_27e3b253a85374c12095",
+      "crop": "Cotton",
+      "category": "crop",
+      "ans_len": 147,
+      "source": "qa_synth:crop:data\\lake\\processed\\crop\\platform_crops_diseases\\crops_and_diseases.json",
+      "reasons": [
+        "Gate 1 Failed: Source 'qa_synth:crop:data\\lake\\processed\\crop\\platform_crops_diseases\\crops_and_diseases.json' not in Whitelist v3.",
+        "Gate 2 Failed: Text length (147 chars) < min 150 chars.",
+        "Gate 4 Failed: Lacks standard agricultural units (Acre / 10L / Kg)."
+      ]
+    }
+  ],
+  "category_gaps_vs_config": [
+    {
+      "category": "Soil",
+      "have_in_sample": 0,
+      "target": 15,
+      "deficit": 15
+    },
+    {
+      "category": "Advisory",
+      "have_in_sample": 0,
+      "target": 150,
+      "deficit": 150
+    },
+    {
+      "category": "Seed Variety",
+      "have_in_sample": 0,
+      "target": 30,
+      "deficit": 30
+    }
+  ],
+  "synth_pro_30k_actual_lines": 88,
+  "synth_pro_30k_is_misnamed": true,
+  "ready_for_training": false,
+  "go_no_go": "NO-GO",
+  "blockers": [
+    "gate_pass_rate 0.0 < 0.85 — run enhance + gold filter",
+    "thin answers 982/5000 — enhance Phase C",
+    "synth_pro_30k has only 88 lines — do not use as 30k SFT",
+    "3 category gaps vs super_quality_config"
+  ],
+  "next_phases": [
+    "SQ-1 provenance",
+    "SQ-2 enhance",
+    "SQ-3 gold filter",
+    "SQ-4 corpus/tokenizer"
+  ]
+}
