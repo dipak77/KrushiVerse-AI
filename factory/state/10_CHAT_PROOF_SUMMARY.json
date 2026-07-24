@@ -1,0 +1,83 @@
+{
+  "timestamp": "2026-07-24T06:09:42Z",
+  "total": 10,
+  "checkpoint": "checkpoint_sft_final.pt (gapfill refresh step 1500)",
+  "avg_latency_ms": 1954.2,
+  "proofs_meta": [
+    {
+      "num": 1,
+      "topic": "Sesame Flowering & Irrigation",
+      "lat": 2268,
+      "crop_token_hits": 1,
+      "answer_len": 563
+    },
+    {
+      "num": 2,
+      "topic": "Green Gram Sowing & Seed Rate",
+      "lat": 1977,
+      "crop_token_hits": 0,
+      "answer_len": 336
+    },
+    {
+      "num": 3,
+      "topic": "Black Gram YMV Safety Check",
+      "lat": 1890,
+      "crop_token_hits": 0,
+      "answer_len": 252
+    },
+    {
+      "num": 4,
+      "topic": "Mustard Sulfur Dosage",
+      "lat": 1907,
+      "crop_token_hits": 0,
+      "answer_len": 332
+    },
+    {
+      "num": 5,
+      "topic": "Potato Tuber Cut Spacing",
+      "lat": 1896,
+      "crop_token_hits": 0,
+      "answer_len": 259
+    },
+    {
+      "num": 6,
+      "topic": "Grapes Bordeaux Paste 10%",
+      "lat": 1947,
+      "crop_token_hits": 1,
+      "answer_len": 445
+    },
+    {
+      "num": 7,
+      "topic": "Banana Desuckering & Maintenance",
+      "lat": 1923,
+      "crop_token_hits": 1,
+      "answer_len": 269
+    },
+    {
+      "num": 8,
+      "topic": "Cotton + Tur 6:1 Intercropping",
+      "lat": 1915,
+      "crop_token_hits": 0,
+      "answer_len": 249
+    },
+    {
+      "num": 9,
+      "topic": "Drone Spraying Regulations",
+      "lat": 1892,
+      "crop_token_hits": 0,
+      "answer_len": 244
+    },
+    {
+      "num": 10,
+      "topic": "Drip Irrigation Math & Subsidy",
+      "lat": 1927,
+      "crop_token_hits": 1,
+      "answer_len": 224
+    }
+  ],
+  "paths": {
+    "md": "docs/10_CHAT_PROOF_RESULTS.md",
+    "json": "factory/state/10_CHAT_PROOF_RESULTS.json"
+  },
+  "honest_note": "Post-gapfill model strongly recalls bulk30-style answers; some proofs show topic mix/cross-talk. Bulk30 keyword improved; open-ended proofs still need broader gold + less oversample."
+}
