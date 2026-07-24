@@ -75,6 +75,88 @@ def clean_generated_text(text: str) -> str:
     return out.strip()
 
 
+# --- Chat intent routing (18M model is agri-only; not a general chatbot) ---
+_GREET_RE = re.compile(
+    r"^\s*(hi|hello|hey|hii|helo|नमस्कार|नमस्ते|हाय|हॅलो|good\s*(morning|evening|afternoon)|how\s+are\s+you|कसे\s*आहात|काय\s*चाललं)\s*[!.?]*\s*$",
+    re.I,
+)
+_IDENTITY_RE = re.compile(
+    r"(your\s+name|who\s+are\s+you|what\s+are\s+you|tell\s+me\s+about\s+(your\s*self|yourself)|"
+    r"introduce\s+yourself|तुझे?\s*नाव|तुम्ही\s*कोण|आपण\s*कोण|तुमचे\s*नाव|"
+    r"about\s+yourself|what\s+can\s+you\s+do|help\s*me|तुम्ही\s*काय\s*करू\s*शकता)",
+    re.I,
+)
+_THANKS_RE = re.compile(r"^\s*(thanks|thank\s*you|धन्यवाद| thrx|thx)\s*[!.?]*\s*$", re.I)
+_AGRI_HINT_RE = re.compile(
+    r"(पिक|पीक|खत|युरिया|पाणी|सिंचन|ठिबक|कीड|रोग|बियाणे|एकर|मंडी|भाव|योजना|PMFBY|"
+    r"कापूस|सोयाबीन|तीळ|मूग|उडीद|कांदा|ऊस|भात|गहू|द्राक्ष|केळी|डाळिंब|आंबा|"
+    r"crop|fertiliz|irrigat|pest|disease|seed|farm|soil|mandi|cotton|soy|onion|"
+    r"rice|wheat|spray|dose|किलो|ग्रॅम|मिली|फवार|लागवड|पेरणी|साठवण|अनुदान)",
+    re.I,
+)
+
+
+def classify_chat_intent(user_prompt: str) -> str:
+    """Return greeting | identity | thanks | agri | other."""
+    t = (user_prompt or "").strip()
+    if not t:
+        return "other"
+    if _GREET_RE.search(t) or len(t) <= 12 and t.lower() in {"hi", "hello", "hey", "yo", "sup"}:
+        return "greeting"
+    if _THANKS_RE.search(t):
+        return "thanks"
+    if _IDENTITY_RE.search(t):
+        return "identity"
+    if _AGRI_HINT_RE.search(t):
+        return "agri"
+    # short non-agri smalltalk
+    if len(t.split()) <= 6 and not re.search(r"[\u0900-\u097F]{4,}", t):
+        # English short phrases without agri hints
+        if re.search(r"^(what|who|where|when|why|how|can|do|are|is)\b", t, re.I):
+            return "identity" if re.search(r"you|your|name|self", t, re.I) else "other"
+    return "other" if not _AGRI_HINT_RE.search(t) else "agri"
+
+
+def router_response(user_prompt: str, intent: str) -> dict[str, str]:
+    """Deterministic helpful replies for non-agri chat (model has no chat training)."""
+    if intent == "greeting":
+        return {
+            "think": "User greeted; 18M model is agri-domain only — use chat router.",
+            "answer": (
+                "नमस्कार! मी **KrushiVerseAI Mini (18M Pro)** — महाराष्ट्र/भारतीय शेती सल्ला सहाय्यक.\n\n"
+                "मी **पिके, खत, सिंचन, कीड-रोग, योजना, बियाणे** याबद्दल मदत करतो.\n"
+                "उदा.: *तीळ फुलोरा अवस्थेत पाणी द्यावे का?* किंवा *कापूस बोंड अळी निंबोळी अर्क डोस?*\n\n"
+                "Hello! Ask me an **agriculture** question for best results."
+            ),
+        }
+    if intent == "identity":
+        return {
+            "think": "Identity / capability question — not in neural agri training set.",
+            "answer": (
+                "मी **KrushiVerseAI Mini v3 — 18M Pro** आहे.\n\n"
+                "- **Type:** Small on-device neural model (MiniLMPro, ~16–18M params, CUDA)\n"
+                "- **Focus:** Marathi/English **agri advisory** (crops, fertilizer, irrigation, pests, schemes)\n"
+                "- **Not:** General chatbot (ChatGPT-style chit-chat / world knowledge)\n"
+                "- **Weights:** `checkpoint_sft_final.pt` (gold + gap-fill SFT)\n\n"
+                "तुमचा **शेती प्रश्न** विचारा — मी neural generate करून उत्तर देईन."
+            ),
+        }
+    if intent == "thanks":
+        return {
+            "think": "Thanks message.",
+            "answer": "आपले स्वागत आहे! आणखी शेती प्रश्न असल्यास विचारा. / You're welcome — ask another farm question anytime.",
+        }
+    # other non-agri
+    return {
+        "think": "Out-of-domain for agri-only 18M model.",
+        "answer": (
+            "हा प्रश्न सामान्य संभाषणाचा वाटतो. मी मुख्यतः **शेती/कृषी** प्रश्नांसाठी प्रशिक्षित आहे.\n\n"
+            "कृपया पिक, खत, पाणी, कीड, रोग, योजना याबद्दल विचारा.\n"
+            "Example: *सोयाबीनला फुले येताना 19:19:19 किती?*"
+        ),
+    }
+
+
 class StandaloneModelGenerator:
     """Pure PyTorch neural inference for 18M Pro SFT checkpoint."""
 
@@ -191,9 +273,34 @@ class StandaloneModelGenerator:
         max_tokens: int = 90,
         temperature: float = 0.25,
         top_k: int = 30,
+        *,
+        force_neural: bool = False,
     ) -> dict[str, Any]:
         t0 = time.time()
-        # Prefer direct assistant answer to reduce think-tag garbage
+        intent = classify_chat_intent(user_prompt)
+
+        # Non-agri chat: do NOT call the 18M agri model (it will dump farm templates)
+        if not force_neural and intent in ("greeting", "identity", "thanks", "other"):
+            rr = router_response(user_prompt, intent)
+            latency_ms = int((time.time() - t0) * 1000)
+            return {
+                "query": user_prompt,
+                "checkpoint_loaded": self.ckpt_loaded,
+                "think": rr["think"],
+                "answer": rr["answer"],
+                "formatted_response": f"<answer>\n{rr['answer']}\n</answer>",
+                "latency_ms": latency_ms,
+                "device": str(self.device),
+                "params": f"{round(self.model.get_num_params()/1e6, 2)}M",
+                "tokenizer": "sentencepiece" if self.sp is not None else "word_vocab",
+                "gen_tokens": 0,
+                "mode": f"chat_router:{intent}",
+                "intent": intent,
+                "neural_used": False,
+                "timestamp": utc_now(),
+            }
+
+        # Agri path: pure neural generate
         formatted_prompt = f"<|user|>\n{user_prompt}\n<|assistant|>\n"
         input_ids = self.encode(formatted_prompt)
         if len(input_ids) > 900:
@@ -230,7 +337,6 @@ class StandaloneModelGenerator:
         if not answer_text:
             answer_text = clean_generated_text(gen_text) or "(empty generation)"
 
-        # Cap very long answers for UI readability
         if len(answer_text) > 600:
             answer_text = answer_text[:600].rsplit(" ", 1)[0] + "…"
 
@@ -251,6 +357,9 @@ class StandaloneModelGenerator:
             "params": f"{round(self.model.get_num_params()/1e6, 2)}M",
             "tokenizer": "sentencepiece" if self.sp is not None else "word_vocab",
             "gen_tokens": len(gen_tokens),
+            "mode": "neural_agri",
+            "intent": intent,
+            "neural_used": True,
             "timestamp": utc_now(),
         }
 

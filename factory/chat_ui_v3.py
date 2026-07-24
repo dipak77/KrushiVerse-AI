@@ -108,8 +108,8 @@ with st.sidebar:
 # Header Banner
 st.title("🧠 KrushiVerseAI 18M Pro — Pure PyTorch .pt Model Chat")
 st.markdown(
-    "Neural `model.generate()` from **`checkpoint_sft_final.pt`** "
-    "(gap-fill SFT). Decode uses stop tokens + cleanup."
+    "This app uses a **small agri-only neural model** (`checkpoint_sft_final.pt` on CUDA). "
+    "Greetings / “who are you” use a **chat helper**; farm questions use **neural generate**."
 )
 
 # Quick Sample Prompt Buttons (10 Gap Scenarios)
@@ -175,11 +175,13 @@ if query_to_run:
             with st.expander(f"🧠 Model CoT Reasoning — Latency {response['latency_ms']}ms", expanded=False):
                 st.markdown(f"```text\n{response['think']}\n```")
 
-        st.markdown(f"### 💡 **उत्तर (Neural Model Output):**\n\n{response['answer']}")
+        mode = response.get("mode") or ("neural" if response.get("neural_used", True) else "router")
+        label = "Neural (agri model)" if response.get("neural_used", True) else f"Chat helper ({mode})"
+        st.markdown(f"### 💡 **उत्तर — {label}:**\n\n{response['answer']}")
         st.caption(
             f"⚡ `{Path(str(response['checkpoint_loaded'])).name}` | "
             f"{response['device']} | {response['latency_ms']} ms | "
-            f"tok={response.get('gen_tokens')} | {response.get('tokenizer')}"
+            f"mode={mode} | tok={response.get('gen_tokens')} | {response.get('tokenizer')}"
         )
 
     st.session_state.messages.append({"role": "assistant", "data": response, "content": response["formatted_response"]})
