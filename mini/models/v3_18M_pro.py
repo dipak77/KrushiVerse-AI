@@ -208,8 +208,19 @@ class MiniLMPro(nn.Module):
         return logits, loss
 
     @torch.no_grad()
-    def generate(self, idx: torch.Tensor, max_new_tokens: int = 250, temperature: float = 0.7, top_k: int = 40) -> torch.Tensor:
-        """Autoregressively generates new token IDs using top-k sampling."""
+    def generate(
+        self,
+        idx: torch.Tensor,
+        max_new_tokens: int = 250,
+        temperature: float = 0.7,
+        top_k: int = 40,
+        eos_token_id: int | None = 3,
+        stop_token_ids: list[int] | None = None,
+    ) -> torch.Tensor:
+        """Autoregressively generates token IDs; stops early on EOS / stop ids."""
+        stops = set(int(x) for x in (stop_token_ids or []))
+        if eos_token_id is not None:
+            stops.add(int(eos_token_id))
         for _ in range(max_new_tokens):
             idx_cond = idx if idx.size(1) <= self.block_size else idx[:, -self.block_size :]
             logits, _ = self(idx_cond)
@@ -222,6 +233,8 @@ class MiniLMPro(nn.Module):
             probs = F.softmax(logits, dim=-1)
             idx_next = torch.multinomial(probs, num_samples=1)
             idx = torch.cat((idx, idx_next), dim=1)
+            if stops and int(idx_next.item()) in stops:
+                break
         return idx
 
 

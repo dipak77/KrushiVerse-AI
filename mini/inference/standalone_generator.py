@@ -2,6 +2,7 @@
 
 Loads fine-tuned MiniLMPro from factory/checkpoints/v3_18M_pro_sft/checkpoint_sft_final.pt
 Uses SentencePiece (gold tokenizer) when available — matches SFT training path.
+Decode cleanup: stop tokens, tag stripping, repetition/cross-talk filters.
 """
 
 from __future__ import annotations
@@ -40,17 +41,50 @@ if not logger.handlers:
     _h.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
     logger.addHandler(_h)
 
+# Text stop markers (post-decode)
+_STOP_STRINGS = [
+    "</answer>",
+    "<|user|>",
+    "<|assistant|>",
+    "\n\n###",
+    "\nUser:",
+    "\nQ:",
+]
+
+
+def clean_generated_text(text: str) -> str:
+    """Strip control tags, halt markers, and heavy repetition."""
+    if not text:
+        return ""
+    out = text
+    # Cut at first hard stop string (keep content before)
+    for s in _STOP_STRINGS:
+        if s in out:
+            out = out.split(s, 1)[0]
+    # Remove leaked special tags
+    out = re.sub(r"</?(?:think|answer|user|assistant)\|?>", " ", out, flags=re.I)
+    out = re.sub(r"<\|/?[^>]+\|>", " ", out)
+    out = re.sub(r"\s+</?answer>\s*", " ", out, flags=re.I)
+    # Collapse repeated phrases (same 8+ char chunk 3+ times)
+    out = re.sub(r"(.{8,}?)(\s*\1){2,}", r"\1", out)
+    # Collapse noisy percent spam like "5% N at 5% N at"
+    out = re.sub(r"(?:\d+%\s*){3,}", " ", out)
+    out = re.sub(r"(?:N at \d+%\s*){2,}", " ", out)
+    out = re.sub(r"[ \t]{2,}", " ", out)
+    out = re.sub(r"\n{3,}", "\n\n", out)
+    return out.strip()
+
 
 class StandaloneModelGenerator:
     """Pure PyTorch neural inference for 18M Pro SFT checkpoint."""
 
     def __init__(self, ckpt_path: str | Path | None = None) -> None:
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        # Always 8192 to match pretrain/SFT checkpoints
         self.model = build_18M_pro_model(vocab_size=8192).to(self.device)
         self.sp = self._load_sp()
         self.vocab, self.id_to_token = self._load_vocab()
         self.ckpt_loaded = self._load_checkpoint(Path(ckpt_path) if ckpt_path else None)
+        self._stop_ids = self._build_stop_ids()
 
     def _load_sp(self):
         for p in SP_CANDIDATES:
@@ -66,6 +100,19 @@ class StandaloneModelGenerator:
                 logger.warning("SP load failed %s: %s", p, exc)
         logger.warning("No SentencePiece model — falling back to word vocab")
         return None
+
+    def _build_stop_ids(self) -> list[int]:
+        ids = [3]  # eos
+        if self.sp is not None:
+            for piece in ("</s>", "<eos>", "\n\n"):
+                try:
+                    # encode without bos
+                    enc = self.sp.encode(piece, out_type=int)
+                    if len(enc) == 1:
+                        ids.append(int(enc[0]))
+                except Exception:
+                    pass
+        return sorted(set(ids))
 
     def _load_checkpoint(self, explicit: Path | None) -> str:
         candidates = []
@@ -108,9 +155,8 @@ class StandaloneModelGenerator:
     def encode(self, text: str) -> list[int]:
         if self.sp is not None:
             ids = list(self.sp.encode(text or "", out_type=int))
-            # model emb is 8192; SP may be smaller — clamp
             ids = [min(int(i), 8191) for i in ids]
-            return [2] + ids  # bos
+            return [2] + ids
         tokens: list[int] = [self.vocab.get("<bos>", 2)]
         words = re.findall(r"[\w\u0900-\u097F]+|[^\s\w]", text, re.UNICODE)
         for w in words:
@@ -123,13 +169,11 @@ class StandaloneModelGenerator:
 
     def decode(self, token_ids: list[int]) -> str:
         if self.sp is not None:
-            # drop specials
             clean = [int(t) for t in token_ids if int(t) not in (0, 1, 2, 3) and int(t) < 8192]
-            # SP only knows ids < its vocab
             sp_vs = self.sp.vocab_size()
             clean = [t for t in clean if t < sp_vs]
             try:
-                return self.sp.decode(clean)
+                return clean_generated_text(self.sp.decode(clean))
             except Exception:
                 pass
         words = []
@@ -139,18 +183,19 @@ class StandaloneModelGenerator:
             tok_str = str(self.id_to_token.get(int(t), ""))
             if tok_str and not re.search(r"advisory|doc_|chunk_|tpl_|gap_\d+", tok_str, re.IGNORECASE):
                 words.append(tok_str)
-        return " ".join(words)
+        return clean_generated_text(" ".join(words))
 
     def generate_chat_response(
         self,
         user_prompt: str,
-        max_tokens: int = 150,
-        temperature: float = 0.7,
+        max_tokens: int = 90,
+        temperature: float = 0.25,
+        top_k: int = 30,
     ) -> dict[str, Any]:
         t0 = time.time()
-        formatted_prompt = f"<|user|>\n{user_prompt}\n<|assistant|>\n<think>\n"
+        # Prefer direct assistant answer to reduce think-tag garbage
+        formatted_prompt = f"<|user|>\n{user_prompt}\n<|assistant|>\n"
         input_ids = self.encode(formatted_prompt)
-        # context window safety
         if len(input_ids) > 900:
             input_ids = input_ids[-900:]
         idx_tensor = torch.tensor([input_ids], dtype=torch.long, device=self.device)
@@ -161,7 +206,9 @@ class StandaloneModelGenerator:
                     idx_tensor,
                     max_new_tokens=max_tokens,
                     temperature=max(temperature, 1e-5),
-                    top_k=40,
+                    top_k=top_k,
+                    eos_token_id=3,
+                    stop_token_ids=self._stop_ids,
                 )
 
         gen_tokens = output_tensor[0].cpu().tolist()[len(input_ids) :]
@@ -170,16 +217,28 @@ class StandaloneModelGenerator:
 
         if "<answer>" in gen_text:
             parts = gen_text.split("<answer>", 1)
-            think_text = parts[0].replace("</think>", "").strip()
-            answer_text = parts[1].replace("</answer>", "").strip()
+            think_text = clean_generated_text(parts[0].replace("</think>", ""))
+            answer_text = clean_generated_text(parts[1].replace("</answer>", ""))
+        elif "<think>" in gen_text:
+            parts = gen_text.split("</think>", 1)
+            think_text = clean_generated_text(parts[0].replace("<think>", ""))
+            answer_text = clean_generated_text(parts[1] if len(parts) > 1 else "")
         else:
-            think_text = gen_text[:200].strip()
-            answer_text = gen_text.strip()
+            think_text = ""
+            answer_text = clean_generated_text(gen_text)
 
         if not answer_text:
-            answer_text = gen_text.strip() or "(empty generation)"
+            answer_text = clean_generated_text(gen_text) or "(empty generation)"
 
-        formatted_resp = f"<think>\n{think_text}\n</think>\n\n<answer>\n{answer_text}\n</answer>"
+        # Cap very long answers for UI readability
+        if len(answer_text) > 600:
+            answer_text = answer_text[:600].rsplit(" ", 1)[0] + "…"
+
+        formatted_resp = (
+            f"<think>\n{think_text}\n</think>\n\n<answer>\n{answer_text}\n</answer>"
+            if think_text
+            else f"<answer>\n{answer_text}\n</answer>"
+        )
 
         return {
             "query": user_prompt,
@@ -191,15 +250,23 @@ class StandaloneModelGenerator:
             "device": str(self.device),
             "params": f"{round(self.model.get_num_params()/1e6, 2)}M",
             "tokenizer": "sentencepiece" if self.sp is not None else "word_vocab",
+            "gen_tokens": len(gen_tokens),
             "timestamp": utc_now(),
         }
 
 
 def main() -> None:
     generator = StandaloneModelGenerator()
-    res = generator.generate_chat_response("तीळ फुलोरा अवस्थेत पाणी व्यवस्थापन कसे करावे?")
-    print(json.dumps({k: res[k] for k in ("checkpoint_loaded", "device", "latency_ms", "tokenizer", "answer")}, ensure_ascii=False, indent=2))
-    print(res["formatted_response"][:800])
+    for q in (
+        "तीळ फुलोरा अवस्थेत पाणी व्यवस्थापन कसे करावे?",
+        "मूग पेरणीची खरीप वेळ व एकरी बियाणे दर किती?",
+    ):
+        res = generator.generate_chat_response(q)
+        print(json.dumps(
+            {k: res[k] for k in ("checkpoint_loaded", "device", "latency_ms", "gen_tokens", "answer")},
+            ensure_ascii=False,
+            indent=2,
+        ))
 
 
 if __name__ == "__main__":

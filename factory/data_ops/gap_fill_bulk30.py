@@ -106,35 +106,37 @@ def build_gap_records() -> list[dict[str, Any]]:
         }
         records.append(base)
 
-        # Paraphrase variants for oversampling (same answer, rephrased question)
+        # Diverse paraphrases (question + light answer rephrase) — avoid identical answer spam
+        ans_short = answer
+        if "स्रोत:" in answer:
+            ans_short = answer.split("स्रोत:")[0].strip() + " स्रोत: ICAR/SAU."
         records.append(
             {
                 **base,
-                "id": f"gapfill_{qid}_v2",
-                "question": f"{query} कृपया थोडक्यात सांगा.",
+                "id": f"gapfill_{qid}_ask",
+                "question": f"शेतकरी प्रश्न: {query}",
+                "answer": ans_short,
+                "think": f"{think} (थोडक्यात)",
             }
         )
         records.append(
             {
                 **base,
-                "id": f"gapfill_{qid}_v3",
-                "question": f"{crop} बद्दल: {query}",
-            }
-        )
-        # English-mix prompt variant (model saw EN in gold)
-        records.append(
-            {
-                **base,
-                "id": f"gapfill_{qid}_en",
-                "language": "en-mr",
-                "question": f"{crop} farmer question: {query}",
+                "id": f"gapfill_{qid}_how",
+                "question": f"{crop} — कसे करावे? {query}",
+                "answer": answer if not answer.startswith("गणित") else answer,
             }
         )
     return records
 
 
-def merge_gold(*, oversample: int = 1, keep_old_frac: float = 0.35) -> dict[str, Any]:
-    """Write gapfill file and mixed gold SFT for refresh training."""
+def merge_gold(
+    *,
+    oversample: int = 1,
+    keep_old_frac: float = 0.55,
+    max_gap_share: float = 0.35,
+) -> dict[str, Any]:
+    """Balanced mix: cap gap share so model does not only memorize bulk30."""
     gap = build_gap_records()
     GAP_OUT.parent.mkdir(parents=True, exist_ok=True)
     with GAP_OUT.open("w", encoding="utf-8") as f:
@@ -148,28 +150,55 @@ def merge_gold(*, oversample: int = 1, keep_old_frac: float = 0.35) -> dict[str,
                 if not line.strip():
                     continue
                 try:
-                    old.append(json.loads(line))
+                    rec = json.loads(line)
                 except Exception:
                     continue
-                if i >= 20000:
+                # Prefer non-gapfill old gold for diversity
+                rid = str(rec.get("id") or "")
+                if rid.startswith("gapfill_"):
+                    continue
+                old.append(rec)
+                if len(old) >= 20000:
                     break
 
-    # Keep a slice of old gold to avoid catastrophic forgetting
-    keep_n = int(len(old) * keep_old_frac) if old else 0
-    kept = old[:keep_n] if keep_n else []
+    import random
 
-    mixed: list[dict[str, Any]] = []
-    # Oversample gap records
+    rng = random.Random(42)
+    rng.shuffle(old)
+
+    # Oversample gap lightly
+    gap_pool: list[dict[str, Any]] = []
     for _ in range(max(1, oversample)):
-        mixed.extend(gap)
-    mixed.extend(kept)
+        gap_pool.extend(gap)
+    rng.shuffle(gap_pool)
+
+    # Target mix size ~ old keep + gap, with gap share <= max_gap_share
+    keep_n = max(500, int(len(old) * keep_old_frac)) if old else 0
+    kept = old[:keep_n]
+
+    if kept:
+        max_gap_n = max(len(gap), int(len(kept) * max_gap_share / max(1e-6, 1 - max_gap_share)))
+    else:
+        max_gap_n = len(gap_pool)
+    gap_used = gap_pool[: min(len(gap_pool), max_gap_n)]
+
+    mixed = gap_used + kept
+    rng.shuffle(mixed)
 
     with GOLD_MIX.open("w", encoding="utf-8") as f:
         for r in mixed:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
-    # Also append gap to main gold file (dedupe by id)
-    existing_ids = {str(r.get("id")) for r in old}
+    existing_ids = set()
+    if GOLD_SFT.exists():
+        with GOLD_SFT.open(encoding="utf-8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                try:
+                    existing_ids.add(str(json.loads(line).get("id")))
+                except Exception:
+                    pass
     appended = 0
     with GOLD_SFT.open("a", encoding="utf-8") as f:
         for r in gap:
@@ -178,24 +207,32 @@ def merge_gold(*, oversample: int = 1, keep_old_frac: float = 0.35) -> dict[str,
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
             appended += 1
 
+    gap_share = round(len(gap_used) / max(1, len(mixed)), 3)
     report = {
         "timestamp": utc_now(),
-        "phase": "gapfill-bulk30",
-        "gap_records": len(gap),
+        "phase": "gapfill-bulk30-balanced",
+        "gap_records_unique_variants": len(gap),
         "unique_bulk_ids": len({r.get("bulk_id") for r in gap}),
+        "gap_used_in_mix": len(gap_used),
+        "kept_old_gold": len(kept),
+        "mix_total": len(mixed),
+        "gap_share": gap_share,
+        "max_gap_share_target": max_gap_share,
+        "oversample": oversample,
+        "keep_old_frac": keep_old_frac,
         "gap_file": str(GAP_OUT.relative_to(REPO_ROOT)),
         "mix_file": str(GOLD_MIX.relative_to(REPO_ROOT)),
-        "mix_total": len(mixed),
-        "kept_old_gold": len(kept),
         "appended_to_main_gold": appended,
-        "oversample": oversample,
+        "balanced_ok": gap_share <= max_gap_share + 0.05,
     }
     atomic_write_json(REPORT, report)
     return report
 
 
 def main() -> None:
-    rep = merge_gold(oversample=3, keep_old_frac=0.25)
+    # Balanced: enough gap for bulk30 recall, majority diverse gold to reduce cross-talk
+    # ~15–25% gap share target via oversample + cap
+    rep = merge_gold(oversample=12, keep_old_frac=0.50, max_gap_share=0.22)
     print(json.dumps(rep, indent=2, ensure_ascii=False))
 
 

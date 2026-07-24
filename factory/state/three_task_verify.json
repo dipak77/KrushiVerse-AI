@@ -1,0 +1,52 @@
+{
+  "timestamp": "2026-07-24T06:19:24Z",
+  "task1_balance": {
+    "timestamp": "2026-07-24T06:14:12Z",
+    "phase": "gapfill-bulk30-balanced",
+    "gap_records_unique_variants": 90,
+    "unique_bulk_ids": 30,
+    "gap_used_in_mix": 1080,
+    "kept_old_gold": 8107,
+    "mix_total": 9187,
+    "gap_share": 0.118,
+    "max_gap_share_target": 0.22,
+    "oversample": 12,
+    "keep_old_frac": 0.5,
+    "gap_file": "data\\lake\\gold\\gapfill_bulk30.jsonl",
+    "mix_file": "data\\lake\\gold\\sft_instruct_gapmix.jsonl",
+    "appended_to_main_gold": 0,
+    "balanced_ok": true
+  },
+  "task2_decode": {
+    "status": "PASS",
+    "checks": [
+      "stop_ids",
+      "clean_tags",
+      "max_tokens<=90",
+      "non_empty"
+    ]
+  },
+  "task3_chat_ui": {
+    "status": "PASS",
+    "checks": [
+      "ast_parse",
+      "streamlit_import",
+      "health_cuda",
+      "generator_ckpt",
+      "agri_chat"
+    ]
+  },
+  "post_balance_bulk15_metrics": {
+    "n": 15,
+    "empty_rate": 0.0,
+    "dose_ok_rate": 1.0,
+    "safety_ok_rate": 1.0,
+    "avg_keyword_score": 0.933,
+    "crop_hit_rate": 0.6,
+    "avg_latency_ms": 1326.7,
+    "p95_latency_ms": 1425,
+    "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+    "device": "cuda"
+  },
+  "sft_refresh_steps": 800
+}

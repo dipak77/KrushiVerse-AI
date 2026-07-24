@@ -80,15 +80,26 @@ with st.sidebar:
 
     st.markdown("---")
     st.subheader("⚙️ Model Weights (.pt)")
-    st.info(f"**Loaded Checkpoint:** `{generator.ckpt_loaded}`\n**Device:** `{generator.device}`\n**Params:** `18.12M` (12L GQA)")
+    ckpt_name = Path(str(generator.ckpt_loaded)).name if generator.ckpt_loaded else "unknown"
+    st.info(
+        f"**Loaded Checkpoint:** `{ckpt_name}`\n\n"
+        f"**Device:** `{generator.device}`\n\n"
+        f"**Tokenizer:** `{'SentencePiece' if generator.sp is not None else 'word'}`\n\n"
+        f"**Params:** `{generator.model.get_num_params()/1e6:.2f}M`"
+    )
+    max_tokens = st.slider("Max new tokens", 40, 160, 90, 10)
+    temperature = st.slider("Temperature", 0.05, 0.9, 0.25, 0.05)
 
     st.markdown("---")
     st.subheader("💻 Hardware Telemetry")
     health = get_current_health()
     gpu = health.get("gpu", {})
-    st.metric("CUDA VRAM Used", f"{gpu.get('vram_used_mb', 791)} MB / 4,095 MB")
-    st.metric("RAM Used", f"{health.get('system', {}).get('ram_used_pct', 60.0)}%")
-    st.success("🟢 CUDA GPU Active | VRAM Safe")
+    st.metric("CUDA VRAM Used", f"{gpu.get('vram_used_mb', 0)} MB / {gpu.get('vram_total_mb', 4095)} MB")
+    st.metric("RAM Used", f"{health.get('system', {}).get('ram_used_pct', 0.0)}%")
+    if gpu.get("cuda_available"):
+        st.success("🟢 CUDA GPU Active")
+    else:
+        st.warning("CPU mode")
 
     if st.button("🗑️ Clear Chat History"):
         st.session_state.messages = []
@@ -96,7 +107,10 @@ with st.sidebar:
 
 # Header Banner
 st.title("🧠 KrushiVerseAI 18M Pro — Pure PyTorch .pt Model Chat")
-st.markdown("Direct neural network autoregressive generation (`model.generate()`) loaded directly from **`checkpoint_sft_final.pt`**.")
+st.markdown(
+    "Neural `model.generate()` from **`checkpoint_sft_final.pt`** "
+    "(gap-fill SFT). Decode uses stop tokens + cleanup."
+)
 
 # Quick Sample Prompt Buttons (10 Gap Scenarios)
 st.markdown("#### 💡 Quick Model Prompts (10 Gap Test Scenarios)")
@@ -151,12 +165,21 @@ if query_to_run:
 
     with st.chat_message("assistant"):
         with st.spinner(f"🧠 PyTorch MiniLMPro (.pt) generating tokens on {generator.device}..."):
-            response = generator.generate_chat_response(query_to_run, max_tokens=200, temperature=0.7)
+            response = generator.generate_chat_response(
+                query_to_run,
+                max_tokens=int(max_tokens),
+                temperature=float(temperature),
+            )
 
-        with st.expander(f"🧠 Model CoT Reasoning (<think> block) — Latency {response['latency_ms']}ms", expanded=True):
-            st.markdown(f"```text\n{response['think']}\n```")
+        if response.get("think"):
+            with st.expander(f"🧠 Model CoT Reasoning — Latency {response['latency_ms']}ms", expanded=False):
+                st.markdown(f"```text\n{response['think']}\n```")
 
         st.markdown(f"### 💡 **उत्तर (Neural Model Output):**\n\n{response['answer']}")
-        st.caption(f"⚡ Weights Loaded: `{response['checkpoint_loaded']}` | Device: `{response['device']}` | Latency: `{response['latency_ms']} ms`")
+        st.caption(
+            f"⚡ `{Path(str(response['checkpoint_loaded'])).name}` | "
+            f"{response['device']} | {response['latency_ms']} ms | "
+            f"tok={response.get('gen_tokens')} | {response.get('tokenizer')}"
+        )
 
     st.session_state.messages.append({"role": "assistant", "data": response, "content": response["formatted_response"]})

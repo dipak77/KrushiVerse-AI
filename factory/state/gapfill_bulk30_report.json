@@ -1,12 +1,17 @@
 {
-  "timestamp": "2026-07-24T05:49:48Z",
-  "phase": "gapfill-bulk30",
-  "gap_records": 120,
+  "timestamp": "2026-07-24T06:14:12Z",
+  "phase": "gapfill-bulk30-balanced",
+  "gap_records_unique_variants": 90,
   "unique_bulk_ids": 30,
+  "gap_used_in_mix": 1080,
+  "kept_old_gold": 8107,
+  "mix_total": 9187,
+  "gap_share": 0.118,
+  "max_gap_share_target": 0.22,
+  "oversample": 12,
+  "keep_old_frac": 0.5,
   "gap_file": "data\\lake\\gold\\gapfill_bulk30.jsonl",
   "mix_file": "data\\lake\\gold\\sft_instruct_gapmix.jsonl",
-  "mix_total": 4443,
-  "kept_old_gold": 4083,
   "appended_to_main_gold": 0,
-  "oversample": 3
+  "balanced_ok": true
 }
