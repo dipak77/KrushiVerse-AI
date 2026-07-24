@@ -55,8 +55,15 @@ if not logger.handlers:
 _WORD = re.compile(r"[\w\u0900-\u097F]+|[^\s\w]", re.UNICODE)
 
 
-def _resolve_sft_jsonl() -> Path:
-    """Prefer gold SFT set (super-quality) over raw lake synth."""
+def _resolve_sft_jsonl(prefer: str | Path | None = None) -> Path:
+    """Prefer explicit path, then gapmix gold, then gold SFT, then raw lake."""
+    if prefer is not None:
+        p = Path(prefer)
+        if p.exists():
+            return p
+    gapmix = REPO_ROOT / "data" / "lake" / "gold" / "sft_instruct_gapmix.jsonl"
+    if gapmix.exists() and gapmix.stat().st_size > 1000:
+        return gapmix
     if GOLD_SFT.exists() and GOLD_SFT.stat().st_size > 1000:
         return GOLD_SFT
     for p in (SYNTH_FULL, SYNTH_PRO, STANDARD):
@@ -65,7 +72,11 @@ def _resolve_sft_jsonl() -> Path:
     return GOLD_SFT
 
 
-def _pick_pretrain_ckpt() -> Path | None:
+def _pick_base_ckpt(*, prefer_sft: bool = True) -> Path | None:
+    """Prefer existing SFT final for refresh; else pretrain latest."""
+    sft_final = SFT_CKPT_DIR / "checkpoint_sft_final.pt"
+    if prefer_sft and sft_final.exists():
+        return sft_final
     latest = PRETRAIN_CKPT_DIR / "checkpoint_latest.pt"
     if latest.exists():
         return latest
@@ -173,7 +184,14 @@ class SFTDataset(Dataset):
 class SFTTrainer18MPro:
     """SFT Engine for 18M Pro Model."""
 
-    def __init__(self, target_vram_mb: float = 3600.0, config_path: str | Path | None = None) -> None:
+    def __init__(
+        self,
+        target_vram_mb: float = 3600.0,
+        config_path: str | Path | None = None,
+        *,
+        prefer_sft_base: bool = True,
+        lr: float | None = None,
+    ) -> None:
         self.target_vram_mb = target_vram_mb
         self.config_path = Path(config_path or DEFAULT_CONFIG)
         self.health_monitor = HealthMonitor(target_vram_budget_mb=int(target_vram_mb))
@@ -183,42 +201,49 @@ class SFTTrainer18MPro:
         # Force 8192 to match pretrain checkpoints / config_v3_18M_pro
         self.model = build_18M_pro_model(vocab_size=8192).to(self.device)
 
-        pretrain_ckpt = _pick_pretrain_ckpt()
-        if pretrain_ckpt is not None:
+        base_ckpt = _pick_base_ckpt(prefer_sft=prefer_sft_base)
+        if base_ckpt is not None:
             try:
-                state = torch.load(pretrain_ckpt, map_location=self.device, weights_only=False)
+                state = torch.load(base_ckpt, map_location=self.device, weights_only=False)
                 sd = state.get("model_state_dict", state)
                 missing, unexpected = self.model.load_state_dict(sd, strict=False)
                 logger.info(
-                    "Loaded pretrained weights from %s (step=%s) missing=%s unexpected=%s",
-                    pretrain_ckpt,
+                    "Loaded base weights from %s (step=%s) missing=%s unexpected=%s",
+                    base_ckpt,
                     state.get("step"),
                     len(missing),
                     len(unexpected),
                 )
             except Exception as e:
-                logger.error("Could not load pretrain checkpoint: %s", e)
+                logger.error("Could not load base checkpoint: %s", e)
                 raise
         else:
-            raise FileNotFoundError(f"No pretrain checkpoint under {PRETRAIN_CKPT_DIR}")
+            raise FileNotFoundError(f"No base checkpoint under {PRETRAIN_CKPT_DIR} or {SFT_CKPT_DIR}")
 
-        lr = 3e-4
-        if self.config_path.exists():
-            try:
-                raw = json.loads(self.config_path.read_text(encoding="utf-8"))
-                sft = (raw.get("training") or {}).get("sft") or {}
-                # Stage LRs not defined — use pretrain lr * 0.5 as safe default
-                pt_lr = float(((raw.get("training") or {}).get("pretrain") or {}).get("lr") or 3e-4)
-                lr = pt_lr * 0.5 if not sft else pt_lr * 0.5
-            except Exception:
-                pass
+        # Gap-fill refresh uses lower LR than first SFT
+        if lr is not None:
+            use_lr = float(lr)
+        else:
+            use_lr = 1e-4
+            if self.config_path.exists():
+                try:
+                    raw = json.loads(self.config_path.read_text(encoding="utf-8"))
+                    pt_lr = float(((raw.get("training") or {}).get("pretrain") or {}).get("lr") or 3e-4)
+                    use_lr = pt_lr * 0.35
+                except Exception:
+                    pass
 
-        self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=lr, weight_decay=0.01)
+        self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=use_lr, weight_decay=0.01)
         self.scaler = torch.amp.GradScaler("cuda", enabled=self.device.type == "cuda")
 
-    def run_sft_training(self, total_steps: int = 9000, batch_size: int = 4) -> dict[str, Any]:
+    def run_sft_training(
+        self,
+        total_steps: int = 9000,
+        batch_size: int = 4,
+        data_path: str | Path | None = None,
+    ) -> dict[str, Any]:
         """Runs SFT instruction tuning loop with VRAM budget monitoring."""
-        jsonl = _resolve_sft_jsonl()
+        jsonl = _resolve_sft_jsonl(prefer=data_path)
         logger.info("Starting SFT 18M Pro | steps=%s batch=%s data=%s", total_steps, batch_size, jsonl)
 
         dataset = SFTDataset(jsonl, block_size=1024)
@@ -319,12 +344,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--steps", type=int, default=None)
     parser.add_argument("--batch", type=int, default=4)
     parser.add_argument("--vram-budget-mb", type=float, default=3600.0)
+    parser.add_argument("--data", default=None, help="JSONL path (default: gold/gapmix)")
+    parser.add_argument("--lr", type=float, default=None)
+    parser.add_argument("--from-pretrain", action="store_true", help="Load pretrain base instead of SFT final")
     parser.add_argument("--smoke", action="store_true", help="100-step smoke run")
     args = parser.parse_args(argv)
 
-    trainer = SFTTrainer18MPro(target_vram_mb=args.vram_budget_mb, config_path=args.config)
+    trainer = SFTTrainer18MPro(
+        target_vram_mb=args.vram_budget_mb,
+        config_path=args.config,
+        prefer_sft_base=not args.from_pretrain,
+        lr=args.lr,
+    )
     steps = 100 if args.smoke else (args.steps or 9000)
-    summary = trainer.run_sft_training(total_steps=steps, batch_size=args.batch)
+    summary = trainer.run_sft_training(total_steps=steps, batch_size=args.batch, data_path=args.data)
     print(json.dumps(summary, indent=2))
     return 0 if summary.get("status") == "COMPLETED" else 1
 

@@ -1,0 +1,32 @@
+{
+  "timestamp": "2026-07-24T06:00:34Z",
+  "before": {
+    "n": 30,
+    "empty_rate": 0.0,
+    "dose_ok_rate": 1.0,
+    "safety_ok_rate": 1.0,
+    "avg_keyword_score": 0.095,
+    "crop_hit_rate": 0.033,
+    "avg_latency_ms": 1283.6,
+    "p95_latency_ms": 1355,
+    "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+    "device": "cuda"
+  },
+  "after": {
+    "n": 30,
+    "empty_rate": 0.0,
+    "dose_ok_rate": 1.0,
+    "safety_ok_rate": 1.0,
+    "avg_keyword_score": 0.953,
+    "crop_hit_rate": 0.533,
+    "avg_latency_ms": 5079.0,
+    "p95_latency_ms": 5182,
+    "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+    "device": "cuda"
+  },
+  "delta_keyword": 0.858,
+  "delta_crop": 0.5,
+  "overall_pass_after": true,
+  "sft_refresh_steps": 1500,
+  "data": "data/lake/gold/sft_instruct_gapmix.jsonl"
+}

@@ -1,21 +1,10 @@
 {
-  "timestamp": "2026-07-24T05:45:05Z",
-  "go_no_go": "CONTENT_WEAK_SYSTEM_OK",
-  "bulk30": {
-    "n": 30,
-    "empty_rate": 0.0,
-    "dose_ok_rate": 1.0,
-    "safety_ok_rate": 1.0,
-    "avg_keyword_score": 0.095,
-    "crop_hit_rate": 0.033,
-    "avg_latency_ms": 1283.6,
-    "p95_latency_ms": 1355,
-    "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
-    "device": "cuda"
-  },
-  "bulk30_overall_pass": false,
-  "chat_proofs": 10,
-  "chat_proofs_path": "docs/10_CHAT_PROOF_RESULTS.md",
-  "sft_checkpoint": "factory/checkpoints/v3_18M_pro_sft/checkpoint_sft_final.pt",
-  "next": "gold_gap_fill_to_raise_keyword_crop_alignment"
+  "timestamp": "2026-07-24T06:00:34Z",
+  "go_no_go": "CONTENT_IMPROVED_BULK30_PASS",
+  "bulk30_keyword_before": 0.095,
+  "bulk30_keyword_after": 0.953,
+  "bulk30_crop_before": 0.033,
+  "bulk30_crop_after": 0.533,
+  "bulk30_pass": true,
+  "sft_checkpoint": "factory/checkpoints/v3_18M_pro_sft/checkpoint_sft_final.pt"
 }
