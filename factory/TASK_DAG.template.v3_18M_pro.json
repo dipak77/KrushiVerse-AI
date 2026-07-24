@@ -1,0 +1,237 @@
+{
+  "schema_version": "v3.2-18M-pro-executable",
+  "description": "Executable factory DAG for config_v3_18M_pro.json — MiniLMPro 18M on RTX 2050 4GB. Runtime copy: TASK_DAG.json",
+  "project_name": "KrushiVerse-AI v3 18M Pro Premium",
+  "version": "3.0.0-18M-pro",
+  "config_path": "configs/config_v3_18M_pro.json",
+  "factory_settings": {
+    "gpu_total": 1,
+    "gpu_name": "RTX 2050 4GB",
+    "cuda_budget_vram_mb": 3600,
+    "max_cpu_workers": 2,
+    "default_num_workers": 0,
+    "windows_safe": true,
+    "resume_enabled": true,
+    "torch_compile": false,
+    "flash_attn2": true
+  },
+  "tasks": [
+    {
+      "id": "data_v3_audit",
+      "worker": "data",
+      "deps": [],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 100,
+      "max_attempts": 2,
+      "task_args": {
+        "num_workers": 0,
+        "seed": 42,
+        "profile": "v3_18m_pro"
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "super_quality_gold_v3",
+      "worker": "quality",
+      "deps": ["data_v3_audit"],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 98,
+      "max_attempts": 2,
+      "task_args": {
+        "mode": "all",
+        "sample": 5000,
+        "min_gold": 8000,
+        "aggressive_cleanup": false,
+        "num_workers": 0
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "token_v3_8k",
+      "worker": "tokenizer",
+      "deps": ["super_quality_gold_v3"],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 90,
+      "max_attempts": 2,
+      "task_args": {
+        "version": "v3-8k-pro",
+        "vocab_size": 8192,
+        "model_type": "unigram",
+        "character_coverage": 0.9995,
+        "config_path": "configs/config_v3_18M_pro.json",
+        "corpus_path": "data/lake/gold/pretrain_corpus.txt",
+        "num_workers": 0
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "kg_v3_pro",
+      "worker": "knowledge",
+      "deps": ["super_quality_gold_v3"],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 85,
+      "max_attempts": 2,
+      "task_args": {
+        "write_platform_seed": false,
+        "include_districts": true,
+        "num_workers": 0
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "synth_v3_expand",
+      "worker": "synthetic",
+      "deps": ["kg_v3_pro"],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 80,
+      "max_attempts": 2,
+      "task_args": {
+        "target_min_total": 25000,
+        "dedup_threshold": 0.92,
+        "num_workers": 0
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "pretrain_15k_v3",
+      "worker": "training",
+      "deps": ["token_v3_8k", "super_quality_gold_v3"],
+      "status": "PENDING",
+      "gpu": true,
+      "priority": 95,
+      "max_attempts": 3,
+      "task_args": {
+        "stage": "pretrain",
+        "engine": "18m_pro",
+        "config_path": "configs/config_v3_18M_pro.json",
+        "steps": 15000,
+        "max_steps": 15000,
+        "batch": 8,
+        "batch_size": 8,
+        "grad_accum": 4,
+        "block_size": 1024,
+        "lr": 0.0003,
+        "warmup": 1000,
+        "weight_decay": 0.01,
+        "fp16": true,
+        "gradient_checkpointing": true,
+        "eval_every": 500,
+        "save_every": 500,
+        "resume": true,
+        "seed": 42,
+        "num_workers": 0,
+        "vram_budget_mb": 3600,
+        "windows_safe": true
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "sft_cot_9k_v3",
+      "worker": "training",
+      "deps": ["pretrain_15k_v3", "synth_v3_expand"],
+      "status": "PENDING",
+      "gpu": true,
+      "priority": 70,
+      "max_attempts": 2,
+      "task_args": {
+        "stage": "sft",
+        "engine": "18m_pro",
+        "config_path": "configs/config_v3_18M_pro.json",
+        "steps": 9000,
+        "sft_steps": 9000,
+        "batch_size": 4,
+        "grad_accum": 4,
+        "block_size": 1024,
+        "resume": true,
+        "seed": 42,
+        "vram_budget_mb": 3600,
+        "num_workers": 0
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "retrieval_v3",
+      "worker": "retrieval",
+      "deps": ["kg_v3_pro"],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 60,
+      "max_attempts": 2,
+      "task_args": {
+        "top_k": 2,
+        "num_workers": 0
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "eval_v3",
+      "worker": "eval",
+      "deps": ["sft_cot_9k_v3", "retrieval_v3"],
+      "status": "PENDING",
+      "gpu": true,
+      "priority": 50,
+      "max_attempts": 2,
+      "task_args": {
+        "profile": "strict",
+        "config_path": "configs/config_v3_18M_pro.json",
+        "latency_target_ms": 900
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "safety_v3",
+      "worker": "safety",
+      "deps": ["eval_v3"],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 40,
+      "max_attempts": 2,
+      "task_args": {},
+      "progress": 0.0
+    },
+    {
+      "id": "quant_v3",
+      "worker": "quant",
+      "deps": ["safety_v3"],
+      "status": "PENDING",
+      "gpu": true,
+      "priority": 30,
+      "max_attempts": 2,
+      "task_args": {
+        "format": "int8"
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "test_all_v3",
+      "worker": "tester",
+      "deps": ["quant_v3"],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 20,
+      "max_attempts": 2,
+      "task_args": {
+        "suite": "bulk_30"
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "deploy_v3",
+      "worker": "deploy",
+      "deps": ["test_all_v3"],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 10,
+      "max_attempts": 1,
+      "task_args": {
+        "target": "api+frontend"
+      },
+      "progress": 0.0
+    }
+  ]
+}

@@ -95,25 +95,27 @@ class SuperQualityWorker:
                     f"• {crop} लागवड खरीप/रब्बी हंगामात शिफारशीत वेळेत करावी. दोन ओळीतील अंतर ३० ते ४५ सेंमी व दोन रोपातील अंतर १० ते १५ सेंमी ठेवावे."
                 )
 
-            # 2. NPK Fertilizer math enhancement
-            enhancement_blocks.append(
-                f"**२. खत व्यवस्थापन व NPK गणित:**\n"
-                f"• प्रति एकर मात्रा: युरिया १०० किलो (४६ किलो नत्र) + SSP १५० किलो (२४ किलो स्फुरद) + MOP ४० किलो (२४ किलो पालाश) पेरावा.\n"
-                f"• सूक्ष्म अन्नद्रव्ये: झिंक सल्फेट ५ किलो/एकर शेणखतात मिसळून द्या."
-            )
+            # Crop-aware NPK / IPM — avoid one-size-fits-all urea for every crop
+            try:
+                from factory.data_ops.enhance import CROP_TEMPLATES, _crop_key
 
-            # 3. Organic & Chemical pest control
-            enhancement_blocks.append(
-                f"**३. एकात्मिक कीड-रोग नियंत्रण (IPM):**\n"
-                f"• सेंद्रिय: निंबोळी अर्क ५% (५० मिली/१० लिटर) किंवा दशपर्णी अर्क फवारा. पिवळे सापळे ५०/एकर लावा.\n"
-                f"• रासायनिक: प्रादुर्भाव दिसल्यास इमिडाक्लोप्रिड १७.८% SL ०.३ मिली/लिटर (१० लिटर पाण्यात ३ मिली) फवारा. लेबल डोस पाळा व PPE किट (मास्क, ग्लोव्हज) वापरा."
-            )
-
-            # 4. Evapotranspiration Drip Irrigation
-            enhancement_blocks.append(
-                f"**४. हवामान व ठिबक सिंचन वेळापत्रक (ET0):**\n"
-                f"• हवामान अंदाजानुसार दर आड दिवशी १.५ तास ठिबक सिंचन (प्रति झाड २० लिटर) द्यावे."
-            )
+                tmpl = CROP_TEMPLATES[_crop_key(str(crop))]
+                enhancement_blocks.append(f"**२. खत व्यवस्थापन (माती चाचणी आधारित):**\n• {tmpl['npk']}")
+                enhancement_blocks.append(f"**३. एकात्मिक कीड-रोग नियंत्रण (IPM):**\n• {tmpl['ipm']}\n• रसायन असल्यास PPE (मास्क, ग्लोव्हज) व लेबल डोस अनिवार्य.")
+                enhancement_blocks.append(
+                    f"**४. बियाणे व सिंचन:**\n• {tmpl['seed']}\n"
+                    f"• हवामानानुसार ठिबक/वाफसा; अति सिंचन टाळा."
+                )
+            except Exception:
+                enhancement_blocks.append(
+                    "**२. खत व्यवस्थापन:** माती चाचणीनंतर NPK; डोस कृषी विभाग/लेबलनुसार (एकच युरिया डोस सर्व पिकांसाठी लागू नाही)."
+                )
+                enhancement_blocks.append(
+                    "**३. IPM:** निरीक्षण + ETL; रसायन असल्यास PPE व लेबल डोस."
+                )
+                enhancement_blocks.append(
+                    "**४. सिंचन:** हवामानानुसार ठिबक/वाफसा; अति पाणी टाळा."
+                )
 
             corrected_content += "\n\n" + "\n\n".join(enhancement_blocks)
 

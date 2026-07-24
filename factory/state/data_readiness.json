@@ -1,0 +1,10 @@
+{
+  "timestamp": "2026-07-24T04:19:19Z",
+  "ready_for_model_factory": true,
+  "intermediate_ok": true,
+  "go_no_go": "GO",
+  "gold_sft_rows": 16215,
+  "pretrain_mb": 32.19,
+  "blockers": [],
+  "report": "data\\lake\\gold\\QUALITY_READY.json"
+}

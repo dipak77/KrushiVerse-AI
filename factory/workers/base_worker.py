@@ -42,13 +42,16 @@ class FactoryWorker(ABC):
             # Remove None to keep file small
             payload = {k:v for k,v in payload.items() if v is not None}
             atomic_write_json(self.factory_dir / "heartbeats" / f"{self.task_id}.json", payload)
-            # Also update PROGRESS.json for monitor.py pretrain live tracking
-            if self.task_id == "pretrain_10k" and step is not None:
-                prog_path = Path.cwd() / "mini" / "models" / "v0.6-base" / "PROGRESS.json"
-                prog_path.parent.mkdir(parents=True, exist_ok=True)
-                total = int(self.task_args.get("max_steps") or 10000)
-                pct_calc = round(100.0 * step / max(1,total), 1)
+            # Live PROGRESS for monitor — support both v2 pretrain_10k and v3 pretrain_15k_v3
+            if self.task_id in ("pretrain_10k", "pretrain_15k_v3", "pretrain_15k") and step is not None:
+                total = int(
+                    self.task_args.get("max_steps")
+                    or self.task_args.get("steps")
+                    or (15000 if "15k" in self.task_id or "v3" in self.task_id else 10000)
+                )
+                pct_calc = round(100.0 * step / max(1, total), 1)
                 prog = {
+                    "task_id": self.task_id,
                     "step": step,
                     "steps": total,
                     "pct": pct_calc,
@@ -56,12 +59,17 @@ class FactoryWorker(ABC):
                     "val_ppl": 0,
                     "tokens_per_sec": tokens_per_sec or 0,
                     "eta_human": message,
-                    "updated_at": utc_now()
+                    "updated_at": utc_now(),
                 }
-                try:
-                    atomic_write_json(prog_path, prog)
-                except Exception:
-                    pass
+                for prog_path in (
+                    Path.cwd() / "factory" / "checkpoints" / "v3_18M_pro" / "PROGRESS.json",
+                    Path.cwd() / "mini" / "models" / "v0.6-base" / "PROGRESS.json",
+                ):
+                    try:
+                        prog_path.parent.mkdir(parents=True, exist_ok=True)
+                        atomic_write_json(prog_path, prog)
+                    except Exception:
+                        pass
         except Exception:
             pass  # heartbeat must never crash worker
 

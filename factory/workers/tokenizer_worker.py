@@ -7,7 +7,16 @@ class TokenizerWorker(MiniAdapterWorker):
     def execute(self, *, dry_run: bool):
         # Force vocab 8192 for prod
         self.task_args.setdefault("vocab_size", 8192)
-        self.task_args.setdefault("config_path", "configs/config_v2_12M_fixed.json")
+        # Prefer v3 18M pro config when present
+        if "config_path" not in self.task_args:
+            for cand in (
+                "configs/config_v3_18M_pro.json",
+                "configs/config_v2_12M_fixed.json",
+            ):
+                from pathlib import Path
+                if Path(cand).exists():
+                    self.task_args["config_path"] = cand
+                    break
         return super().execute(dry_run=dry_run)
 
 if __name__ == "__main__":

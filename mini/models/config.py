@@ -105,11 +105,21 @@ class MiniConfig:
                 tr = d["training"]
                 if isinstance(tr.get("pretrain"), dict):
                     pt = tr["pretrain"]
-                    for kk in ("learning_rate", "weight_decay", "max_steps", "batch_size", "grad_accum"):
+                    # Canonical keys
+                    for kk in ("learning_rate", "weight_decay", "max_steps", "batch_size", "grad_accum", "seed"):
                         if kk not in merged and kk in pt:
                             merged[kk] = pt[kk]
-                    if "steps" in pt and "max_steps" not in merged:
+                    # Aliases used by config_v3_18M_pro.json
+                    if "learning_rate" not in merged and "lr" in pt:
+                        merged["learning_rate"] = pt["lr"]
+                    if "batch_size" not in merged and "batch" in pt:
+                        merged["batch_size"] = pt["batch"]
+                    if "max_steps" not in merged and "steps" in pt:
                         merged["max_steps"] = pt["steps"]
+                    if "gradient_checkpointing" not in merged and "gradient_checkpointing" in pt:
+                        merged["gradient_checkpointing"] = bool(pt["gradient_checkpointing"])
+                    if "use_amp" not in merged and str(pt.get("dtype", "")).lower() in ("fp16", "float16", "half"):
+                        merged["use_amp"] = True
             d = merged
 
         if "tie_weights" not in d and "weight_tying" in d:

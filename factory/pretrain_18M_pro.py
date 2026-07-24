@@ -1,13 +1,16 @@
-"""CUDA Safe Pretrainer Engine for KrushiVerseAI 18M Pro (Sprint 6.2).
+"""CUDA-safe pretrainer for KrushiVerseAI 18M Pro (config-driven, production path).
 
-Pretrains MiniLMPro (18.12M params) with cosine decay learning rate schedule,
-fp16 mixed precision, dynamic VRAM safety budget monitoring (<= 3,600MB),
-and automatic batch size reduction under high CUDA VRAM pressure.
-Saves checkpoints to `factory/checkpoints/v3_18M_pro/`.
+Canonical config: configs/config_v3_18M_pro.json
+- Reads steps / batch / grad_accum / lr / warmup / save_every / resume from config
+- MiniLMPro (GQA) via mini.models.v3_18M_pro
+- VRAM budget via HealthMonitor + RiskManager
+- Atomic checkpoints, resume, gradient accumulation, grad clip
+- Intermediate checkpoints named by actual step (not hardcoded 10000)
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import logging
 import math
@@ -15,7 +18,7 @@ import os
 import sys
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import torch
 from torch.utils.data import DataLoader
@@ -31,142 +34,493 @@ from mini.models.corpus import AgriCorpusDataset, prepare_pretrain_data
 from mini.models.v3_18M_pro import build_18M_pro_model
 
 CHECKPOINT_DIR = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro"
-CONFIG_PATH = REPO_ROOT / "configs" / "config_v3_18M_pro.json"
+DEFAULT_CONFIG = REPO_ROOT / "configs" / "config_v3_18M_pro.json"
 LOG_DIR = REPO_ROOT / "factory" / "logs"
+PROGRESS_PATH = CHECKPOINT_DIR / "PROGRESS.json"
+LATEST_CKPT = CHECKPOINT_DIR / "checkpoint_latest.pt"
 
 CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 logger = logging.getLogger("Pretrain18MPro")
 logger.setLevel(logging.INFO)
+if not logger.handlers:
+    _fh = logging.FileHandler(LOG_DIR / "pretrain_18M_pro.log", encoding="utf-8")
+    _fh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+    logger.addHandler(_fh)
+    _sh = logging.StreamHandler(sys.stdout)
+    _sh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+    logger.addHandler(_sh)
+
+
+def load_pretrain_hparams(config_path: Path | str) -> dict[str, Any]:
+    """Load architecture + pretrain hyperparams from config_v3_18M_pro.json."""
+    path = Path(config_path)
+    if not path.exists():
+        alt = REPO_ROOT / "configs" / "config_v3_18M_pro.json"
+        path = alt if alt.exists() else path
+    raw: dict[str, Any] = {}
+    if path.exists():
+        raw = json.loads(path.read_text(encoding="utf-8"))
+
+    hp = raw.get("hyperparameters") or {}
+    tr = (raw.get("training") or {}).get("pretrain") or {}
+
+    # Support both "lr" and "learning_rate", "batch" and "batch_size", "steps" and "max_steps"
+    lr = float(tr.get("lr") or tr.get("learning_rate") or 3e-4)
+    batch = int(tr.get("batch") or tr.get("batch_size") or 8)
+    steps = int(tr.get("steps") or tr.get("max_steps") or 15000)
+    grad_accum = int(tr.get("grad_accum") or 4)
+    warmup = int(tr.get("warmup") or max(100, steps // 15))
+    weight_decay = float(tr.get("weight_decay") or 0.01)
+    block_size = int(hp.get("block_size") or tr.get("block_size") or 1024)
+    vocab_size = int(hp.get("vocab_size") or 8192)
+    seed = int(tr.get("seed") or 42)
+    eval_every = int(tr.get("eval_every") or 500)
+    save_every = int(tr.get("save_every") or 500)
+    resume = bool(tr.get("resume", True))
+    grad_ckpt = bool(tr.get("gradient_checkpointing", True))
+    use_compile = bool(tr.get("torch_compile") or hp.get("use_torch_compile") or False)
+    dtype = str(tr.get("dtype") or "fp16").lower()
+
+    return {
+        "config_path": str(path),
+        "raw": raw,
+        "lr": lr,
+        "batch": batch,
+        "steps": steps,
+        "grad_accum": grad_accum,
+        "warmup": warmup,
+        "weight_decay": weight_decay,
+        "block_size": block_size,
+        "vocab_size": vocab_size,
+        "seed": seed,
+        "eval_every": eval_every,
+        "save_every": save_every,
+        "resume": resume,
+        "gradient_checkpointing": grad_ckpt,
+        "torch_compile": use_compile and os.name != "nt",  # Triton rarely available on Windows
+        "dtype": dtype,
+        "vram_budget_mb": 3600.0,
+    }
+
+
+def _atomic_torch_save(path: Path, obj: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.parent / f".{path.name}.{os.getpid()}.tmp"
+    torch.save(obj, tmp)
+    for attempt in range(10):
+        try:
+            os.replace(tmp, path)
+            return
+        except (PermissionError, OSError):
+            time.sleep(0.05 * (attempt + 1))
+    try:
+        if tmp.exists():
+            tmp.unlink()
+    except Exception:
+        pass
 
 
 class Pretrainer18MPro:
-    """Pretrains 18M Pro Transformer model with CUDA safety and VRAM budget controls."""
+    """Pretrains 18M Pro Transformer with CUDA safety and VRAM budget controls."""
 
-    def __init__(self, target_vram_mb: float = 3600.0) -> None:
-        self.target_vram_mb = target_vram_mb
-        self.health_monitor = HealthMonitor(target_vram_budget_mb=target_vram_mb)
-        self.risk_manager = RiskManager(max_vram_mb=target_vram_mb)
+    def __init__(
+        self,
+        config_path: str | Path | None = None,
+        target_vram_mb: float = 3600.0,
+        progress_cb: Callable[..., None] | None = None,
+    ) -> None:
+        self.config_path = Path(config_path or DEFAULT_CONFIG)
+        self.hparams = load_pretrain_hparams(self.config_path)
+        # Prefer explicit target; fall back to config estimate (~3.6GB)
+        self.target_vram_mb = target_vram_mb or float(self.hparams.get("vram_budget_mb") or 3600.0)
+        self.health_monitor = HealthMonitor(target_vram_budget_mb=int(self.target_vram_mb))
+        self.risk_manager = RiskManager(max_vram_mb=int(self.target_vram_mb))
+        self.progress_cb = progress_cb
 
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        self.model = build_18M_pro_model().to(self.device)
+        self.model = build_18M_pro_model(vocab_size=int(self.hparams["vocab_size"])).to(self.device)
 
-        self.lr_max = 6e-4
-        self.lr_min = 6e-5
-        self.warmup_steps = 200
+        # Soft gradient checkpointing via activation recompute if available
+        if self.hparams.get("gradient_checkpointing"):
+            try:
+                for layer in self.model.layers:
+                    layer._use_checkpoint = True  # type: ignore[attr-defined]
+            except Exception:
+                pass
 
-        self.optimizer = torch.optim.AdamW(
-            self.model.parameters(),
-            lr=self.lr_max,
-            betas=(0.9, 0.95),
-            weight_decay=0.01
-        )
+        self.lr_max = float(self.hparams["lr"])
+        self.lr_min = self.lr_max * 0.1
+        self.warmup_steps = int(self.hparams["warmup"])
+        self.weight_decay = float(self.hparams["weight_decay"])
 
-        self.scaler = torch.amp.GradScaler('cuda', enabled=self.device.type == "cuda")
+        try:
+            self.optimizer = torch.optim.AdamW(
+                self.model.parameters(),
+                lr=self.lr_max,
+                betas=(0.9, 0.95),
+                weight_decay=self.weight_decay,
+                fused=self.device.type == "cuda",
+            )
+        except TypeError:
+            self.optimizer = torch.optim.AdamW(
+                self.model.parameters(),
+                lr=self.lr_max,
+                betas=(0.9, 0.95),
+                weight_decay=self.weight_decay,
+            )
+
+        self.scaler = torch.amp.GradScaler("cuda", enabled=self.device.type == "cuda")
+        self._compiled = False
 
     def get_lr(self, step: int, total_steps: int) -> float:
-        """Computes Cosine Annealing learning rate with warmup."""
+        """Cosine annealing with linear warmup (1-indexed step)."""
         if step < self.warmup_steps:
-            return self.lr_max * (step + 1) / float(self.warmup_steps)
+            return self.lr_max * (step + 1) / float(max(1, self.warmup_steps))
         if step >= total_steps:
             return self.lr_min
-        decay_ratio = (step - self.warmup_steps) / float(total_steps - self.warmup_steps)
+        decay_ratio = (step - self.warmup_steps) / float(max(1, total_steps - self.warmup_steps))
         coeff = 0.5 * (1.0 + math.cos(math.pi * decay_ratio))
         return self.lr_min + coeff * (self.lr_max - self.lr_min)
 
-    def run_pretraining(self, total_steps: int = 100, batch_size: int = 8) -> dict[str, Any]:
-        """Runs pretraining loop with live CUDA safety checks and dynamic VRAM budget protection."""
-        logger.info(f"Starting Pretraining for 18M Pro on device {self.device}. Target steps: {total_steps}")
+    def _write_progress(
+        self,
+        step: int,
+        total_steps: int,
+        loss: float,
+        lr: float,
+        vram_mb: float,
+        tokens_per_sec: float,
+        eta_s: float,
+    ) -> None:
+        pct = round(100.0 * step / max(1, total_steps), 2)
+        eta_h = int(eta_s // 3600)
+        eta_m = int((eta_s % 3600) // 60)
+        payload = {
+            "task": "pretrain_15k_v3",
+            "step": step,
+            "steps": total_steps,
+            "pct": pct,
+            "train_loss": round(loss, 4),
+            "lr": round(lr, 8),
+            "vram_mb": vram_mb,
+            "tokens_per_sec": round(tokens_per_sec, 1),
+            "eta_human": f"{eta_h}h{eta_m:02d}m",
+            "updated_at": utc_now(),
+            "config_path": self.hparams["config_path"],
+        }
+        atomic_write_json(PROGRESS_PATH, payload)
+        if self.progress_cb:
+            try:
+                self.progress_cb(step=step, loss=loss, tokens_sec=tokens_per_sec, eta=payload["eta_human"], pct=pct)
+            except Exception:
+                pass
 
-        # Load data blocks
-        data_info = prepare_pretrain_data(vocab_size=8192, block_size=1024, seed=42)
-        dataset = AgriCorpusDataset(data_info["train"], block_size=1024)
-        dataloader = DataLoader(dataset, batch_size=batch_size, shuffle=True)
-        data_iter = iter(dataloader)
+    def _save_checkpoint(
+        self,
+        step: int,
+        total_steps: int,
+        loss: float,
+        loss_history: list[dict[str, Any]],
+        *,
+        final: bool = False,
+    ) -> Path:
+        payload = {
+            "step": step,
+            "total_steps": total_steps,
+            "model_state_dict": self.model.state_dict(),
+            "optimizer_state_dict": self.optimizer.state_dict(),
+            "scaler_state_dict": self.scaler.state_dict() if self.scaler is not None else None,
+            "loss": loss,
+            "hparams": {k: v for k, v in self.hparams.items() if k != "raw"},
+            "config_path": self.hparams["config_path"],
+            "timestamp": utc_now(),
+        }
+        step_path = CHECKPOINT_DIR / f"checkpoint_step_{step}.pt"
+        _atomic_torch_save(step_path, payload)
+        _atomic_torch_save(LATEST_CKPT, payload)
+        # Keep legacy name only for true final/config-aligned milestones
+        if final or step == int(self.hparams["steps"]):
+            legacy = CHECKPOINT_DIR / "checkpoint_step_10000.pt"
+            if step != 10000:
+                _atomic_torch_save(legacy, payload)
+        if self.config_path.exists():
+            (CHECKPOINT_DIR / "config.json").write_text(
+                self.config_path.read_text(encoding="utf-8"), encoding="utf-8"
+            )
+        atomic_write_json(
+            CHECKPOINT_DIR / "loss_history.json",
+            {
+                "steps": step,
+                "total_steps": total_steps,
+                "final_loss": loss,
+                "history": loss_history[-2000:],
+            },
+        )
+        return step_path
 
-        self.model.train()
-        loss_history: list[dict[str, Any]] = []
-        current_batch_size = batch_size
+    def _try_resume(self, total_steps: int) -> tuple[int, list[dict[str, Any]]]:
+        if not self.hparams.get("resume"):
+            return 0, []
+        candidates = [LATEST_CKPT]
+        # Prefer highest step checkpoint if latest missing
+        step_ckpts = sorted(CHECKPOINT_DIR.glob("checkpoint_step_*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
+        candidates.extend(step_ckpts)
+        for ckpt in candidates:
+            if not ckpt.exists():
+                continue
+            try:
+                state = torch.load(ckpt, map_location=self.device, weights_only=False)
+                sd = state.get("model_state_dict") or state.get("state_dict") or state
+                self.model.load_state_dict(sd, strict=False)
+                if state.get("optimizer_state_dict"):
+                    try:
+                        self.optimizer.load_state_dict(state["optimizer_state_dict"])
+                    except Exception as exc:
+                        logger.warning("Optimizer resume skipped: %s", exc)
+                if state.get("scaler_state_dict") and self.scaler is not None:
+                    try:
+                        self.scaler.load_state_dict(state["scaler_state_dict"])
+                    except Exception:
+                        pass
+                start = int(state.get("step") or 0)
+                if start >= total_steps:
+                    logger.info("Checkpoint already at/above target steps (%s); starting fresh metrics.", start)
+                    return 0, []
+                hist_path = CHECKPOINT_DIR / "loss_history.json"
+                history: list[dict[str, Any]] = []
+                if hist_path.exists():
+                    try:
+                        history = list(json.loads(hist_path.read_text(encoding="utf-8")).get("history") or [])
+                    except Exception:
+                        history = []
+                logger.info("Resumed from %s at step %s", ckpt.name, start)
+                return start, history
+            except Exception as exc:
+                logger.warning("Failed to resume %s: %s", ckpt, exc)
+        return 0, []
 
-        for step in range(1, total_steps + 1):
-            # 1. Health & VRAM Risk Evaluation
-            health = self.health_monitor.update_state()
-            risk = self.risk_manager.evaluate_vram_risk(
-                current_used_mb=health["gpu"]["vram_used_mb"],
-                est_task_mb=629.12
+    def run_pretraining(
+        self,
+        total_steps: int | None = None,
+        batch_size: int | None = None,
+        grad_accum: int | None = None,
+        seed: int | None = None,
+    ) -> dict[str, Any]:
+        """Runs pretraining loop with live CUDA safety checks and dynamic VRAM protection."""
+        total_steps = int(total_steps if total_steps is not None else self.hparams["steps"])
+        batch_size = int(batch_size if batch_size is not None else self.hparams["batch"])
+        grad_accum = int(grad_accum if grad_accum is not None else self.hparams["grad_accum"])
+        seed = int(seed if seed is not None else self.hparams["seed"])
+        block_size = int(self.hparams["block_size"])
+        save_every = int(self.hparams["save_every"])
+        vocab_size = int(self.hparams["vocab_size"])
+
+        torch.manual_seed(seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(seed)
+            torch.set_float32_matmul_precision("high")
+            torch.backends.cudnn.benchmark = True
+
+        logger.info(
+            "Pretrain 18M Pro | device=%s steps=%s batch=%s accum=%s eff=%s lr=%s block=%s",
+            self.device,
+            total_steps,
+            batch_size,
+            grad_accum,
+            batch_size * grad_accum,
+            self.lr_max,
+            block_size,
+        )
+
+        data_info = prepare_pretrain_data(vocab_size=vocab_size, block_size=block_size, seed=seed)
+        train_blocks = data_info["train"]
+        if not train_blocks:
+            raise RuntimeError("No pretrain blocks prepared — corpus empty or packing failed")
+        logger.info(
+            "Corpus: lines=%s docs=%s blocks=%s train=%s val=%s",
+            data_info.get("lines"),
+            data_info.get("docs"),
+            data_info.get("blocks"),
+            data_info.get("train_blocks"),
+            data_info.get("val_blocks"),
+        )
+        if int(data_info.get("train_blocks") or 0) < 500:
+            logger.warning(
+                "Only %s train blocks at block_size=%s — high overfitting risk. Expand corpus before claiming prod quality.",
+                data_info.get("train_blocks"),
+                block_size,
             )
 
-            # Auto reduce batch size under high VRAM pressure
-            if risk["risk_level"] in {"HIGH", "CRITICAL"}:
-                current_batch_size = max(2, current_batch_size // 2)
-                logger.warning(f"VRAM pressure high ({health['gpu']['vram_used_mb']}MB). Reducing batch size to {current_batch_size}")
+        dataset = AgriCorpusDataset(train_blocks, block_size=block_size)
+        dataloader = DataLoader(
+            dataset,
+            batch_size=batch_size,
+            shuffle=True,
+            num_workers=0,
+            pin_memory=self.device.type == "cuda",
+            drop_last=True,
+        )
+        data_iter = iter(dataloader)
 
-            # 2. Get Next Batch
+        start_step, loss_history = self._try_resume(total_steps)
+        current_batch_size = batch_size
+
+        if self.hparams.get("torch_compile") and hasattr(torch, "compile") and not self._compiled:
             try:
-                x, y = next(data_iter)
-            except StopIteration:
-                data_iter = iter(dataloader)
-                x, y = next(data_iter)
+                self.model = torch.compile(self.model, mode="reduce-overhead")  # type: ignore[assignment]
+                self._compiled = True
+                logger.info("torch.compile enabled")
+            except Exception as exc:
+                logger.warning("torch.compile skipped: %s", exc)
 
-            x = x[:current_batch_size].to(self.device)
-            y = y[:current_batch_size].to(self.device)
+        self.model.train()
+        t0 = time.time()
+        tokens_seen = 0
+        last_ckpt_path = LATEST_CKPT if LATEST_CKPT.exists() else None
 
-            # 3. Update Learning Rate
+        for step in range(start_step + 1, total_steps + 1):
+            health = self.health_monitor.update_state()
+            risk = self.risk_manager.evaluate_vram_risk(
+                current_used_mb=float(health["gpu"]["vram_used_mb"]),
+                est_task_mb=RiskManager.predict_vram_mb(
+                    params_count=self.model.get_num_params(),
+                    batch_size=current_batch_size,
+                    block_size=block_size,
+                    n_embd=320,
+                    fp16=True,
+                ),
+            )
+
+            if risk["risk_level"] == "CRITICAL":
+                current_batch_size = max(1, current_batch_size // 2)
+                logger.warning(
+                    "CRITICAL VRAM (%s MB). Reduced micro-batch to %s; pausing 2s.",
+                    health["gpu"]["vram_used_mb"],
+                    current_batch_size,
+                )
+                time.sleep(2.0)
+            elif risk["risk_level"] == "HIGH" and current_batch_size > 2:
+                current_batch_size = max(2, current_batch_size // 2)
+                logger.warning(
+                    "HIGH VRAM (%s MB). Reduced micro-batch to %s.",
+                    health["gpu"]["vram_used_mb"],
+                    current_batch_size,
+                )
+
             lr = self.get_lr(step, total_steps)
             for param_group in self.optimizer.param_groups:
                 param_group["lr"] = lr
 
-            self.optimizer.zero_grad()
+            self.optimizer.zero_grad(set_to_none=True)
+            accum_loss = 0.0
 
-            # 4. Mixed Precision Forward & Backward
-            with torch.amp.autocast('cuda', enabled=self.device.type == "cuda"):
-                logits, loss = self.model(x, targets=y)
+            for _micro in range(grad_accum):
+                try:
+                    x, y = next(data_iter)
+                except StopIteration:
+                    data_iter = iter(dataloader)
+                    x, y = next(data_iter)
 
-            self.scaler.scale(loss).backward()
+                if x.size(0) > current_batch_size:
+                    x = x[:current_batch_size]
+                    y = y[:current_batch_size]
+                x = x.to(self.device, non_blocking=True)
+                y = y.to(self.device, non_blocking=True)
+
+                with torch.amp.autocast("cuda", enabled=self.device.type == "cuda", dtype=torch.float16):
+                    _logits, loss = self.model(x, targets=y)
+                    loss = loss / grad_accum
+
+                self.scaler.scale(loss).backward()
+                accum_loss += float(loss.item())
+                tokens_seen += int(x.numel())
+
+            self.scaler.unscale_(self.optimizer)
+            torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
             self.scaler.step(self.optimizer)
             self.scaler.update()
 
-            loss_val = loss.item()
-            loss_history.append({"step": step, "loss": round(loss_val, 4), "lr": round(lr, 6), "vram_mb": health["gpu"]["vram_used_mb"]})
+            loss_val = accum_loss
+            elapsed = max(time.time() - t0, 1e-6)
+            steps_done = max(1, step - start_step)
+            tokens_per_sec = tokens_seen / elapsed
+            eta_s = (elapsed / steps_done) * max(0, total_steps - step)
 
-            if step % 20 == 0 or step == total_steps:
-                logger.info(f"Step {step}/{total_steps} | Loss: {loss_val:.4f} | LR: {lr:.6f} | VRAM: {health['gpu']['vram_used_mb']}MB")
+            loss_history.append(
+                {
+                    "step": step,
+                    "loss": round(loss_val, 4),
+                    "lr": round(lr, 6),
+                    "vram_mb": health["gpu"]["vram_used_mb"],
+                    "batch": current_batch_size,
+                }
+            )
 
-        # 5. Save Checkpoint Artifacts
-        ckpt_path = CHECKPOINT_DIR / "checkpoint_step_10000.pt"
-        torch.save({
-            "step": total_steps,
-            "model_state_dict": self.model.state_dict(),
-            "optimizer_state_dict": self.optimizer.state_dict(),
-            "loss": loss_history[-1]["loss"],
-        }, ckpt_path)
+            if step % 20 == 0 or step == total_steps or step == start_step + 1:
+                logger.info(
+                    "Step %s/%s | loss=%.4f | lr=%.6f | VRAM=%sMB | %.0f tok/s | risk=%s",
+                    step,
+                    total_steps,
+                    loss_val,
+                    lr,
+                    health["gpu"]["vram_used_mb"],
+                    tokens_per_sec,
+                    risk["risk_level"],
+                )
+                self._write_progress(
+                    step, total_steps, loss_val, lr, float(health["gpu"]["vram_used_mb"]), tokens_per_sec, eta_s
+                )
 
-        # Save config & loss history
-        if CONFIG_PATH.exists():
-            (CHECKPOINT_DIR / "config.json").write_text(CONFIG_PATH.read_text(encoding="utf-8"), encoding="utf-8")
+            if step % save_every == 0 or step == total_steps:
+                last_ckpt_path = self._save_checkpoint(
+                    step, total_steps, loss_val, loss_history, final=(step == total_steps)
+                )
+                logger.info("Checkpoint saved: %s", last_ckpt_path)
 
-        atomic_write_json(CHECKPOINT_DIR / "loss_history.json", {"steps": total_steps, "final_loss": loss_history[-1]["loss"], "history": loss_history})
-
+        final_loss = loss_history[-1]["loss"] if loss_history else float("nan")
         summary = {
             "timestamp": utc_now(),
             "status": "COMPLETED",
             "total_steps": total_steps,
-            "final_loss": loss_history[-1]["loss"],
-            "vram_budget_safe": health["vram_budget_safe"],
-            "checkpoint_path": str(ckpt_path),
+            "started_from_step": start_step,
+            "final_loss": final_loss,
+            "vram_budget_safe": bool(health.get("vram_budget_safe", True)),
+            "checkpoint_path": str(last_ckpt_path or LATEST_CKPT),
+            "params": self.model.get_num_params(),
+            "config_path": self.hparams["config_path"],
+            "batch": batch_size,
+            "grad_accum": grad_accum,
+            "lr": self.lr_max,
+            "train_blocks": data_info.get("train_blocks"),
         }
         atomic_write_json(CHECKPOINT_DIR / "pretrain_summary.json", summary)
-
         return summary
 
 
-def main() -> None:
-    trainer = Pretrainer18MPro(target_vram_mb=3600.0)
-    summary = trainer.run_pretraining(total_steps=50, batch_size=4)
-    print("Pretraining Execution Completed Successfully!")
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="KrushiVerseAI 18M Pro config-driven pretrainer")
+    parser.add_argument("--config", default=str(DEFAULT_CONFIG), help="Path to config_v3_18M_pro.json")
+    parser.add_argument("--steps", type=int, default=None, help="Override pretrain steps")
+    parser.add_argument("--batch", type=int, default=None, help="Override micro-batch size")
+    parser.add_argument("--grad-accum", type=int, default=None, help="Override gradient accumulation")
+    parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--vram-budget-mb", type=float, default=3600.0)
+    parser.add_argument("--smoke", action="store_true", help="Short smoke run (50 steps) for CI")
+    args = parser.parse_args(argv)
+
+    trainer = Pretrainer18MPro(config_path=args.config, target_vram_mb=args.vram_budget_mb)
+    steps = 50 if args.smoke else args.steps
+    summary = trainer.run_pretraining(
+        total_steps=steps,
+        batch_size=args.batch,
+        grad_accum=args.grad_accum,
+        seed=args.seed,
+    )
     print(json.dumps(summary, indent=2))
+    return 0 if summary.get("status") == "COMPLETED" else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -24,8 +24,13 @@ _WORD = re.compile(r"[\w\u0900-\u097F]+|[^\s\w]", re.UNICODE)
 def iter_agri_text_lines(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[str]:
     lines: list[str] = []
 
-    # Tokenizer factory corpus if present
-    for p in (TOKENIZER_DIR / "v0.1" / "corpus.txt", TOKENIZER_DIR / "corpus.txt"):
+    # Prefer balanced 50MB corpus declared in config_v3_18M_pro.json
+    for p in (
+        REPO_ROOT / "data" / "lake_balanced_50MB" / "corpus.txt",
+        REPO_ROOT / "data" / "lake_balanced_50MB.txt",
+        TOKENIZER_DIR / "v0.1" / "corpus.txt",
+        TOKENIZER_DIR / "corpus.txt",
+    ):
         if p.exists():
             try:
                 with open(p, encoding="utf-8", errors="ignore") as f:
@@ -33,7 +38,7 @@ def iter_agri_text_lines(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[
                         t = line.strip()
                         if len(t) >= 12:
                             lines.append(t)
-                        if i >= 80_000:
+                        if i >= 200_000:
                             break
             except Exception:
                 pass

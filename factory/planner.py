@@ -17,6 +17,7 @@ from factory.state import TaskStore, utc_now
 
 WORKER_MODULES = {
     "data": "data_worker",
+    "quality": "quality_worker",
     "tokenizer": "tokenizer_worker",
     "knowledge": "knowledge_worker",
     "training": "training_worker",
@@ -180,8 +181,31 @@ class FactoryPlanner:
         }
 
 
-def template_path() -> Path:
-    return Path(__file__).with_name("TASK_DAG.template.json")
+def template_path(name: str | None = None) -> Path:
+    """Resolve DAG template. Use --template v3_18m_pro for config_v3_18M_pro path."""
+    base = Path(__file__).resolve().parent
+    aliases = {
+        "default": base / "TASK_DAG.template.json",
+        "v2": base / "TASK_DAG.template.json",
+        "v3": base / "TASK_DAG.template.v3_18M_pro.json",
+        "v3_18m": base / "TASK_DAG.template.v3_18M_pro.json",
+        "v3_18m_pro": base / "TASK_DAG.template.v3_18M_pro.json",
+        "18m": base / "TASK_DAG.template.v3_18M_pro.json",
+        "18m_pro": base / "TASK_DAG.template.v3_18M_pro.json",
+        "pro": base / "TASK_DAG.template.pro.json",
+    }
+    if not name:
+        return aliases["default"]
+    key = str(name).strip().lower().replace("-", "_")
+    if key in aliases:
+        return aliases[key]
+    candidate = Path(name)
+    if candidate.exists():
+        return candidate
+    maybe = base / name
+    if maybe.exists():
+        return maybe
+    raise FileNotFoundError(f"Unknown factory template '{name}'. Known: {sorted(aliases)}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -194,10 +218,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--interval", type=float, default=10.0)
     parser.add_argument("--max-cpu-workers", type=int, default=2)
     parser.add_argument("--overwrite", action="store_true", help="Overwrite TASK_DAG.json when initializing")
+    parser.add_argument(
+        "--template",
+        default=None,
+        help="DAG template for init: default|v2|v3_18m_pro|18m|path/to.json",
+    )
     args = parser.parse_args(argv)
     planner = FactoryPlanner(args.factory_dir, max_cpu_workers=args.max_cpu_workers)
     if args.command == "init":
-        path = planner.store.initialize(template_path(), overwrite=args.overwrite)
+        path = planner.store.initialize(template_path(args.template), overwrite=args.overwrite)
         print(path)
         return 0
     if args.command == "status":

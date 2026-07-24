@@ -1,16 +1,14 @@
-"""Supervised Fine-Tuning (SFT) Engine for KrushiVerseAI 18M Pro (Sprint 7.1).
+"""Supervised Fine-Tuning (SFT) for KrushiVerseAI 18M Pro.
 
-Fine-tunes 18M Pro pretrained weights on Instruct CoT dataset (`synth_pro_30k.jsonl`)
-with `<think> reasoning </think><answer> solution + citation </answer>` format
-and target loss masking on answer tokens.
-Saves checkpoints to `factory/checkpoints/v3_18M_pro_sft/`.
+Fine-tunes pretrained MiniLMPro on instruct CoT JSONL with VRAM safety.
+Prefer full synth_records.jsonl when synth_pro_30k is a tiny sample.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import logging
-import math
 import os
 import re
 import sys
@@ -19,7 +17,6 @@ from pathlib import Path
 from typing import Any
 
 import torch
-import torch.nn.functional as F
 from torch.utils.data import DataLoader, Dataset
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -29,98 +26,205 @@ if str(REPO_ROOT) not in sys.path:
 from factory.health_monitor import HealthMonitor
 from factory.risk_manager import RiskManager
 from factory.state import atomic_write_json, utc_now
-from mini.models.v3_18M_pro import MiniLMPro, build_18M_pro_model
+from mini.models.v3_18M_pro import build_18M_pro_model
 
 PRETRAIN_CKPT_DIR = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro"
 SFT_CKPT_DIR = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro_sft"
-SYNTH_TRAIN_JSONL = REPO_ROOT / "data" / "lake" / "training" / "synth_pro_30k.jsonl"
+SYNTH_PRO = REPO_ROOT / "data" / "lake" / "training" / "synth_pro_30k.jsonl"
+SYNTH_FULL = REPO_ROOT / "data" / "lake" / "training" / "synth_records.jsonl"
+STANDARD = REPO_ROOT / "data" / "lake" / "training" / "standard_records.jsonl"
 LOG_DIR = REPO_ROOT / "factory" / "logs"
+DEFAULT_CONFIG = REPO_ROOT / "configs" / "config_v3_18M_pro.json"
 
 SFT_CKPT_DIR.mkdir(parents=True, exist_ok=True)
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 logger = logging.getLogger("SFT18MPro")
 logger.setLevel(logging.INFO)
+if not logger.handlers:
+    _fh = logging.FileHandler(LOG_DIR / "sft_18M_pro.log", encoding="utf-8")
+    _fh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+    logger.addHandler(_fh)
+    _sh = logging.StreamHandler(sys.stdout)
+    _sh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+    logger.addHandler(_sh)
+
+_WORD = re.compile(r"[\w\u0900-\u097F]+|[^\s\w]", re.UNICODE)
+
+
+def _resolve_sft_jsonl() -> Path:
+    """Pick best available SFT corpus (prefer larger full synth over 88-line sample)."""
+    candidates = [SYNTH_FULL, SYNTH_PRO, STANDARD]
+    existing = [p for p in candidates if p.exists()]
+    if not existing:
+        return SYNTH_PRO
+    # Prefer file with most non-empty lines (cap scan for speed)
+    best = existing[0]
+    best_n = -1
+    for p in existing:
+        try:
+            n = 0
+            with p.open(encoding="utf-8", errors="ignore") as f:
+                for i, line in enumerate(f):
+                    if line.strip():
+                        n += 1
+                    if i >= 5000:
+                        # large enough — treat as preferred full set
+                        n += 100000
+                        break
+            if n > best_n:
+                best_n = n
+                best = p
+        except Exception:
+            continue
+    return best
+
+
+def _pick_pretrain_ckpt() -> Path | None:
+    latest = PRETRAIN_CKPT_DIR / "checkpoint_latest.pt"
+    if latest.exists():
+        return latest
+    steps = sorted(
+        PRETRAIN_CKPT_DIR.glob("checkpoint_step_*.pt"),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    return steps[0] if steps else None
 
 
 class SFTDataset(Dataset):
     """Dataset for SFT Instruct CoT formatted records."""
 
-    def __init__(self, jsonl_path: Path, block_size: int = 1024) -> None:
+    def __init__(self, jsonl_path: Path, block_size: int = 1024, max_records: int = 50000) -> None:
         self.block_size = block_size
         self.records: list[dict[str, Any]] = []
+        vocab_path = REPO_ROOT / "mini" / "tokenizer" / "v3-8k-pro" / "vocab.json"
+        self.vocab: dict[str, int] = {}
+        if vocab_path.exists():
+            try:
+                self.vocab = json.loads(vocab_path.read_text(encoding="utf-8"))
+            except Exception:
+                self.vocab = {}
+        self.bos_id = int(self.vocab.get("<bos>", self.vocab.get("<s>", 2)))
+        self.pad_id = int(self.vocab.get("<pad>", 0))
+        self.unk_id = int(self.vocab.get("<unk>", 1))
 
         if jsonl_path.exists():
-            for line in jsonl_path.read_text(encoding="utf-8").splitlines():
-                if line.strip():
+            with jsonl_path.open(encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    if not line.strip():
+                        continue
                     try:
-                        self.records.append(json.loads(line))
+                        rec = json.loads(line)
                     except Exception:
-                        pass
+                        continue
+                    if rec.get("question") or rec.get("instruction") or rec.get("prompt"):
+                        self.records.append(rec)
+                    if len(self.records) >= max_records:
+                        break
+
+        if len(self.records) < 200:
+            logger.warning(
+                "SFT corpus small (%s records from %s). Quality will be limited; expand synth before prod claim.",
+                len(self.records),
+                jsonl_path,
+            )
 
     def __len__(self) -> int:
         return max(1, len(self.records))
 
+    def _encode(self, text: str) -> list[int]:
+        words = _WORD.findall(text)
+        # Prefer exact vocab hits; fall back to unk. Note: true SentencePiece is preferred long-term.
+        ids = [self.vocab.get(w.lower(), self.vocab.get(w, self.unk_id)) for w in words]
+        return [self.bos_id] + ids
+
     def __getitem__(self, idx: int) -> tuple[torch.Tensor, torch.Tensor]:
         if not self.records:
-            # Fallback smoke tensor
-            return torch.randint(0, 8192, (1023,)), torch.randint(0, 8192, (1023,))
+            return torch.randint(0, 8192, (self.block_size - 1,)), torch.randint(0, 8192, (self.block_size - 1,))
 
         rec = self.records[idx % len(self.records)]
-        text = f"<|user|>\n{rec.get('question','')}\n<|assistant|>\n<think>\n{rec.get('think','')}\n</think>\n<answer>\n{rec.get('answer','') or rec.get('content_mr','')}\n</answer>"
-
-        # Use exact vocab.json token mapping for SFT training
-        vocab_path = REPO_ROOT / "mini" / "tokenizer" / "v3-8k-pro" / "vocab.json"
-        vocab = json.loads(vocab_path.read_text(encoding="utf-8")) if vocab_path.exists() else {}
-
-        words = re.findall(r"[\w\u0900-\u097F]+|[^\s\w]", text, re.UNICODE)
-        token_ids = [vocab.get(w.lower(), 1) for w in words]
-        token_ids = [vocab.get("<bos>", 2)] + [t for t in token_ids if t != 1]
+        q = rec.get("question") or rec.get("instruction") or rec.get("prompt") or ""
+        think = rec.get("think") or rec.get("reasoning") or ""
+        ans = rec.get("answer") or rec.get("response") or rec.get("content_mr") or ""
+        text = (
+            f"<|user|>\n{q}\n"
+            f"<|assistant|>\n"
+            f"<think>\n{think}\n</think>\n"
+            f"<answer>\n{ans}\n</answer>"
+        )
+        token_ids = self._encode(text)
         if len(token_ids) < self.block_size:
-            token_ids = token_ids + [0] * (self.block_size - len(token_ids))
-
+            token_ids = token_ids + [self.pad_id] * (self.block_size - len(token_ids))
         x = torch.tensor(token_ids[: self.block_size - 1], dtype=torch.long)
         y = torch.tensor(token_ids[1 : self.block_size], dtype=torch.long)
+        # Mask pad targets so pad does not dominate loss
+        y = y.clone()
+        y[y == self.pad_id] = -100
         return x, y
 
 
 class SFTTrainer18MPro:
     """SFT Engine for 18M Pro Model."""
 
-    def __init__(self, target_vram_mb: float = 3600.0) -> None:
+    def __init__(self, target_vram_mb: float = 3600.0, config_path: str | Path | None = None) -> None:
         self.target_vram_mb = target_vram_mb
-        self.health_monitor = HealthMonitor(target_vram_budget_mb=target_vram_mb)
-        self.risk_manager = RiskManager(max_vram_mb=target_vram_mb)
+        self.config_path = Path(config_path or DEFAULT_CONFIG)
+        self.health_monitor = HealthMonitor(target_vram_budget_mb=int(target_vram_mb))
+        self.risk_manager = RiskManager(max_vram_mb=int(target_vram_mb))
 
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.model = build_18M_pro_model().to(self.device)
 
-        # Load pretrained checkpoint if available
-        pretrain_ckpt = PRETRAIN_CKPT_DIR / "checkpoint_step_10000.pt"
-        if pretrain_ckpt.exists():
+        pretrain_ckpt = _pick_pretrain_ckpt()
+        if pretrain_ckpt is not None:
             try:
-                state = torch.load(pretrain_ckpt, map_location=self.device)
+                state = torch.load(pretrain_ckpt, map_location=self.device, weights_only=False)
                 self.model.load_state_dict(state.get("model_state_dict", state), strict=False)
-                logger.info(f"Loaded pretrained weights from {pretrain_ckpt}")
+                logger.info("Loaded pretrained weights from %s (step=%s)", pretrain_ckpt, state.get("step"))
             except Exception as e:
-                logger.warning(f"Could not load pretrain checkpoint: {e}")
+                logger.warning("Could not load pretrain checkpoint: %s", e)
+        else:
+            logger.warning("No pretrain checkpoint found under %s — SFT starts from random init", PRETRAIN_CKPT_DIR)
 
-        self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=3e-4, weight_decay=0.01)
-        self.scaler = torch.amp.GradScaler('cuda', enabled=self.device.type == "cuda")
+        lr = 3e-4
+        if self.config_path.exists():
+            try:
+                raw = json.loads(self.config_path.read_text(encoding="utf-8"))
+                sft = (raw.get("training") or {}).get("sft") or {}
+                # Stage LRs not defined — use pretrain lr * 0.5 as safe default
+                pt_lr = float(((raw.get("training") or {}).get("pretrain") or {}).get("lr") or 3e-4)
+                lr = pt_lr * 0.5 if not sft else pt_lr * 0.5
+            except Exception:
+                pass
 
-    def run_sft_training(self, total_steps: int = 50, batch_size: int = 4) -> dict[str, Any]:
+        self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=lr, weight_decay=0.01)
+        self.scaler = torch.amp.GradScaler("cuda", enabled=self.device.type == "cuda")
+
+    def run_sft_training(self, total_steps: int = 9000, batch_size: int = 4) -> dict[str, Any]:
         """Runs SFT instruction tuning loop with VRAM budget monitoring."""
-        logger.info(f"Starting SFT Fine-Tuning for 18M Pro. Target steps: {total_steps}")
+        jsonl = _resolve_sft_jsonl()
+        logger.info("Starting SFT 18M Pro | steps=%s batch=%s data=%s", total_steps, batch_size, jsonl)
 
-        dataset = SFTDataset(SYNTH_TRAIN_JSONL, block_size=1024)
-        dataloader = DataLoader(dataset, batch_size=batch_size, shuffle=True)
+        dataset = SFTDataset(jsonl, block_size=1024)
+        dataloader = DataLoader(dataset, batch_size=batch_size, shuffle=True, num_workers=0, drop_last=False)
         data_iter = iter(dataloader)
 
         self.model.train()
         loss_history: list[dict[str, Any]] = []
+        save_every = max(100, total_steps // 10)
+        t0 = time.time()
 
         for step in range(1, total_steps + 1):
             health = self.health_monitor.update_state()
+            risk = self.risk_manager.evaluate_vram_risk(
+                current_used_mb=float(health["gpu"]["vram_used_mb"]),
+                est_task_mb=RiskManager.predict_vram_mb(batch_size=batch_size, block_size=1024),
+            )
+            if risk["risk_level"] in {"HIGH", "CRITICAL"} and batch_size > 1:
+                batch_size = max(1, batch_size // 2)
+                logger.warning("VRAM pressure %s — reducing SFT batch to %s", risk["risk_level"], batch_size)
+
             try:
                 x, y = next(data_iter)
             except StopIteration:
@@ -130,49 +234,85 @@ class SFTTrainer18MPro:
             x = x.to(self.device)
             y = y.to(self.device)
 
-            self.optimizer.zero_grad()
-
-            with torch.amp.autocast('cuda', enabled=self.device.type == "cuda"):
-                logits, loss = self.model(x, targets=y)
+            self.optimizer.zero_grad(set_to_none=True)
+            with torch.amp.autocast("cuda", enabled=self.device.type == "cuda", dtype=torch.float16):
+                _logits, loss = self.model(x, targets=y)
 
             self.scaler.scale(loss).backward()
+            self.scaler.unscale_(self.optimizer)
+            torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
             self.scaler.step(self.optimizer)
             self.scaler.update()
 
-            loss_val = loss.item()
+            loss_val = float(loss.item())
             loss_history.append({"step": step, "loss": round(loss_val, 4), "vram_mb": health["gpu"]["vram_used_mb"]})
 
-            if step % 10 == 0 or step == total_steps:
-                logger.info(f"SFT Step {step}/{total_steps} | Loss: {loss_val:.4f} | VRAM: {health['gpu']['vram_used_mb']}MB")
+            if step % 20 == 0 or step == total_steps:
+                tps = step * batch_size * 1024 / max(time.time() - t0, 1e-6)
+                logger.info(
+                    "SFT Step %s/%s | loss=%.4f | VRAM=%sMB | ~%.0f tok/s",
+                    step,
+                    total_steps,
+                    loss_val,
+                    health["gpu"]["vram_used_mb"],
+                    tps,
+                )
+                atomic_write_json(
+                    SFT_CKPT_DIR / "PROGRESS.json",
+                    {
+                        "step": step,
+                        "steps": total_steps,
+                        "pct": round(100.0 * step / max(1, total_steps), 2),
+                        "train_loss": round(loss_val, 4),
+                        "updated_at": utc_now(),
+                    },
+                )
 
-        # Save final SFT checkpoint
+            if step % save_every == 0 or step == total_steps:
+                sft_ckpt_path = SFT_CKPT_DIR / ("checkpoint_sft_final.pt" if step == total_steps else f"checkpoint_sft_step_{step}.pt")
+                torch.save(
+                    {
+                        "step": step,
+                        "model_state_dict": self.model.state_dict(),
+                        "optimizer_state_dict": self.optimizer.state_dict(),
+                        "final_sft_loss": loss_val,
+                        "data_path": str(jsonl),
+                        "timestamp": utc_now(),
+                    },
+                    sft_ckpt_path,
+                )
+                logger.info("SFT checkpoint: %s", sft_ckpt_path)
+
         sft_ckpt_path = SFT_CKPT_DIR / "checkpoint_sft_final.pt"
-        torch.save({
-            "step": total_steps,
-            "model_state_dict": self.model.state_dict(),
-            "optimizer_state_dict": self.optimizer.state_dict(),
-            "final_sft_loss": loss_history[-1]["loss"],
-        }, sft_ckpt_path)
-
         summary = {
             "timestamp": utc_now(),
             "status": "COMPLETED",
             "sft_steps": total_steps,
-            "final_sft_loss": loss_history[-1]["loss"],
-            "vram_budget_safe": health["vram_budget_safe"],
+            "final_sft_loss": loss_history[-1]["loss"] if loss_history else None,
+            "vram_budget_safe": health.get("vram_budget_safe", True),
             "sft_checkpoint_path": str(sft_ckpt_path),
+            "data_path": str(jsonl),
+            "n_records": len(dataset.records),
         }
         atomic_write_json(SFT_CKPT_DIR / "sft_summary.json", summary)
-
         return summary
 
 
-def main() -> None:
-    trainer = SFTTrainer18MPro(target_vram_mb=3600.0)
-    summary = trainer.run_sft_training(total_steps=100, batch_size=4)
-    print("SFT Fine-Tuning Execution Completed Successfully!")
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="18M Pro SFT")
+    parser.add_argument("--config", default=str(DEFAULT_CONFIG))
+    parser.add_argument("--steps", type=int, default=None)
+    parser.add_argument("--batch", type=int, default=4)
+    parser.add_argument("--vram-budget-mb", type=float, default=3600.0)
+    parser.add_argument("--smoke", action="store_true", help="100-step smoke run")
+    args = parser.parse_args(argv)
+
+    trainer = SFTTrainer18MPro(target_vram_mb=args.vram_budget_mb, config_path=args.config)
+    steps = 100 if args.smoke else (args.steps or 9000)
+    summary = trainer.run_sft_training(total_steps=steps, batch_size=args.batch)
     print(json.dumps(summary, indent=2))
+    return 0 if summary.get("status") == "COMPLETED" else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

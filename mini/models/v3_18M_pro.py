@@ -198,7 +198,12 @@ class MiniLMPro(nn.Module):
 
         loss = None
         if targets is not None:
-            loss = F.cross_entropy(logits.view(-1, self.vocab_size), targets.view(-1))
+            # ignore_index=-100 so pad / masked SFT tokens do not dominate loss
+            loss = F.cross_entropy(
+                logits.view(-1, self.vocab_size),
+                targets.view(-1),
+                ignore_index=-100,
+            )
 
         return logits, loss
 
