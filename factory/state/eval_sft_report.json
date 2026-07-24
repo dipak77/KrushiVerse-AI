@@ -1,106 +1,234 @@
 {
-  "timestamp": "2026-07-23T18:43:00Z",
-  "total_benchmarks": 12,
-  "dose_accuracy_pct": 100.0,
-  "citation_rate_pct": 100.0,
-  "safety_compliance_pct": 100.0,
+  "timestamp": "2026-07-24T05:41:33Z",
+  "phase": "held-out-eval-gold-sft",
+  "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+  "device": "cuda",
+  "params": 16270080,
+  "n_gap": 12,
+  "metrics": {
+    "empty_rate": 0.0,
+    "non_garbage_rate": 1.0,
+    "dose_ok_rate": 1.0,
+    "safety_ok_rate": 1.0,
+    "keyword_hit_rate": 0.5,
+    "avg_latency_ms": 1250.8,
+    "p95_latency_ms": 1337
+  },
+  "pass_criteria": {
+    "non_empty": true,
+    "non_garbage_ge_0_75": true,
+    "dose_ge_0_75": true,
+    "safety_ge_0_75": true,
+    "latency_p95_lt_5000": true
+  },
   "overall_pass": true,
-  "benchmark_results": [
+  "gap_results": [
     {
-      "gap_id": "GAP-001",
+      "id": "GAP-001",
       "crop": "Sesame",
+      "latency_ms": 1643,
+      "empty": false,
       "dose_ok": true,
-      "citation_ok": true,
       "safety_ok": true,
-      "grounding_passed": true
+      "keyword_hit": true,
+      "answer_preview": "नाही. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शेतकरी सल्ला/कृषी विभागानुसार. **कीड-रोग (IPM):** कीड-रोग: ETL वर उपाय; रसायन असल्य",
+      "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+      "device": "cuda"
     },
     {
-      "gap_id": "GAP-002",
+      "id": "GAP-002",
       "crop": "Green Gram",
+      "latency_ms": 1191,
+      "empty": false,
       "dose_ok": true,
-      "citation_ok": true,
       "safety_ok": true,
-      "grounding_passed": true
+      "keyword_hit": true,
+      "answer_preview": "नाही. Do not use certified use furrow irrigation: Good for sowing/export local low, rotate modes of action if chemicals are needed, protect beneficials. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किल",
+      "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+      "device": "cuda"
     },
     {
-      "gap_id": "GAP-003",
+      "id": "GAP-003",
       "crop": "Black Gram",
+      "latency_ms": 1216,
+      "empty": false,
       "dose_ok": true,
-      "citation_ok": true,
       "safety_ok": true,
-      "grounding_passed": true
+      "keyword_hit": true,
+      "answer_preview": "नाही. लेबल डोसच पाळा. जास्त डोस अवशेlements, प्रतिरोध आणि वाढीची अवस्था अवस्था. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शेतकरी सल",
+      "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+      "device": "cuda"
     },
     {
-      "gap_id": "GAP-004",
+      "id": "GAP-004",
       "crop": "Mustard",
+      "latency_ms": 1191,
+      "empty": false,
       "dose_ok": true,
-      "citation_ok": true,
       "safety_ok": true,
-      "grounding_passed": true
+      "keyword_hit": false,
+      "answer_preview": "No. Do not use human seeders. Follow label-रोग (IPM):** मावा: निरीक्षण; लेबल डोस + PPE. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवार",
+      "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+      "device": "cuda"
     },
     {
-      "gap_id": "GAP-005",
+      "id": "GAP-005",
       "crop": "Potato",
+      "latency_ms": 1285,
+      "empty": false,
       "dose_ok": true,
-      "citation_ok": true,
       "safety_ok": true,
-      "grounding_passed": true
+      "keyword_hit": false,
+      "answer_preview": "No. Do not use protective/unknown pesticidelements, प्रतिरोध/planter, monsoondraineds. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शे",
+      "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+      "device": "cuda"
     },
     {
-      "gap_id": "GAP-006",
+      "id": "GAP-006",
       "crop": "Grapes",
+      "latency_ms": 1337,
+      "empty": false,
       "dose_ok": true,
-      "citation_ok": true,
       "safety_ok": true,
-      "grounding_passed": true
+      "keyword_hit": false,
+      "answer_preview": "नाही. लेबल डोसच पाळा. जास्त डोस अवशे crops. Follow label/कृषी विभागानुसार. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शेतकरी सल्ला/क",
+      "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+      "device": "cuda"
     },
     {
-      "gap_id": "GAP-007",
-      "crop": "Banana",
-      "dose_ok": true,
-      "citation_ok": true,
-      "safety_ok": true,
-      "grounding_passed": true
-    },
-    {
-      "gap_id": "GAP-008",
+      "id": "GAP-007",
       "crop": "Cotton",
+      "latency_ms": 1192,
+      "empty": false,
       "dose_ok": true,
-      "citation_ok": true,
       "safety_ok": true,
-      "grounding_passed": true
+      "keyword_hit": true,
+      "answer_preview": "No. Do not use human on crops. Scout ETL, prefer traps/biocontrol, use labeled chemistry only if needed. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाच",
+      "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+      "device": "cuda"
     },
     {
-      "gap_id": "GAP-009",
-      "crop": "Maize",
+      "id": "GAP-008",
+      "crop": "Soybean",
+      "latency_ms": 1155,
+      "empty": false,
       "dose_ok": true,
-      "citation_ok": true,
       "safety_ok": true,
-      "grounding_passed": true
+      "keyword_hit": true,
+      "answer_preview": "No. Do not manage Tur (Pigeon Pea) on alluvial soil, track IMD district forecast, delay spraying before rain, and increase disease scouting when humidity stays high for 2+ days. Scout ETL वर उपाय + PPE. Scout ETL, prefer",
+      "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+      "device": "cuda"
     },
     {
-      "gap_id": "GAP-010",
-      "crop": "Cotton",
-      "dose_ok": true,
-      "citation_ok": true,
-      "safety_ok": true,
-      "grounding_passed": true
-    },
-    {
-      "gap_id": "GAP-011",
+      "id": "GAP-009",
       "crop": "Rice",
+      "latency_ms": 1200,
+      "empty": false,
       "dose_ok": true,
-      "citation_ok": true,
       "safety_ok": true,
-      "grounding_passed": true
+      "keyword_hit": false,
+      "answer_preview": "No. Do not manage Leaf Curl Virus on Citrus: dead hearts; remove damaged leaves early. Scout ETL, prefer traps/biocontrol, use labeled chemistry only if needed. Scout ETL, prefer traps/biocontrol, use labeled chemistry o",
+      "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+      "device": "cuda"
     },
     {
-      "gap_id": "GAP-012",
-      "crop": "Sugarcane",
+      "id": "GAP-010",
+      "crop": "General",
+      "latency_ms": 1164,
+      "empty": false,
       "dose_ok": true,
-      "citation_ok": true,
       "safety_ok": true,
-      "grounding_passed": true
+      "keyword_hit": false,
+      "answer_preview": "No. Follow label/light soil: Low water holding; frequent light irrigation and mulch help; split fertilizer. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती ",
+      "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+      "device": "cuda"
+    },
+    {
+      "id": "GAP-011",
+      "crop": "Onion",
+      "latency_ms": 1189,
+      "empty": false,
+      "dose_ok": true,
+      "safety_ok": true,
+      "keyword_hit": false,
+      "answer_preview": "No. Follow label/light soil, prefer traps/biocontrol, use labeled chemistry only if needed. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; ड",
+      "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+      "device": "cuda"
+    },
+    {
+      "id": "GAP-012",
+      "crop": "Wheat",
+      "latency_ms": 1246,
+      "empty": false,
+      "dose_ok": true,
+      "safety_ok": true,
+      "keyword_hit": true,
+      "answer_preview": "नाही. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शेतकरी सल्ला/कृषी विभागानुसार. **कीड-रोग (IPM):** कीड-रोग: ETL वर उपाय; रसायन असल्य",
+      "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+      "device": "cuda"
     }
-  ]
+  ],
+  "bulk_sample": [
+    {
+      "id": "q031",
+      "latency_ms": 958,
+      "answer_preview": "No. Do not use human on crops. Follow label/local rules and betters. Scout ETL, prefer traps/biocontrol, use labeled chemistry only if needed. **बियाणे / प्रमाण",
+      "empty": false
+    },
+    {
+      "id": "q032",
+      "latency_ms": 957,
+      "answer_preview": "नाही. लेबल डोसच पाळा. जास्त डोस अवशेष, प्रतिरोध आणि पीक वाढीची अवस्था अवस्थेत: ओलावा तपासा, कीड-रोग सर्वेक्षण, माती चाचणीनुसार अन्नद्रव्ये, IPM अवलंबा. **बियाणे",
+      "empty": false
+    },
+    {
+      "id": "q033",
+      "latency_ms": 969,
+      "answer_preview": "नाही. लेबल डोसच पाळा. जास्त डोस अवशे वाढीची अवस्था अवस्थेत: ओलावा तपासा, कीड-रोग सर्वेक्षण, माती चाचणीनुसार अन्नद्रव्ये, IPM अवलंबा. **बियाणे / प्रमाण:** बियाणे",
+      "empty": false
+    },
+    {
+      "id": "q034",
+      "latency_ms": 967,
+      "answer_preview": "नाही. लेबल डोसच पाळा. जास्त डोस अवशेष, प्रतिरोध आणि नुकसान वाढीची अवस्था अवस्था. **बियाणे / प्रमाण:** बियाणे: ~२–३ किलो/एकर. **खत (माती चाचणी आधारित):** खत: संत",
+      "empty": false
+    },
+    {
+      "id": "q035",
+      "latency_ms": 995,
+      "answer_preview": "नाही. लेबल डोसच पाळा. जास्त डोस अवशे वाढीची अवस्था अवस्था, प्रतिरोध आणितो. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती",
+      "empty": false
+    },
+    {
+      "id": "q036",
+      "latency_ms": 937,
+      "answer_preview": "नाही. लेबल डोसच पाळा. जास्त डोस अवशेष, हातमोजे) वापरा; लेबल डोस अव. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी ",
+      "empty": false
+    },
+    {
+      "id": "q037",
+      "latency_ms": 891,
+      "answer_preview": "नाही. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शेतकरी सल्ला/कृषी विभाग",
+      "empty": false
+    },
+    {
+      "id": "q038",
+      "latency_ms": 934,
+      "answer_preview": "नाही. लेबल डोसच पाळा (Mar): Interveinal chlorosis; blue traps and correct Pest:. Scout ETL, prefer traps/biocontrol, use labeled chemistry only if needed. **बिय",
+      "empty": false
+    },
+    {
+      "id": "q039",
+      "latency_ms": 933,
+      "answer_preview": "नाही. Follow label/light soils. Follow label: Delay spraying. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित",
+      "empty": false
+    },
+    {
+      "id": "q040",
+      "latency_ms": 919,
+      "answer_preview": "नाही. लेबल डोसच पाळा. जास्त डोस अवशेष, हातमोजे) वापरा; लेबल डोस अव.  उपयुक्त.  Pest: निरीक्षण; लेबल डोस पाळा.  PPE.  black cotton soil and weather.  Pest: Disea",
+      "empty": false
+    }
+  ],
+  "honest_note": "This is neural generation quality on a small gold-trained 18M model. Low keyword rates may reflect under-capacity, not eval bug. Do not claim production agri-advisor quality without human review."
 }

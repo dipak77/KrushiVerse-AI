@@ -1,8 +1,20 @@
 {
-  "timestamp": "2026-07-24T05:36:40Z",
-  "ready_for_model_factory": true,
-  "model_build_status": "SFT_COMPLETED",
-  "go_no_go": "EVAL-NEXT",
-  "sft_checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
-  "pretrain_status": "EARLY_STOP_MEMORIZATION"
+  "timestamp": "2026-07-24T05:42:12Z",
+  "go_no_go": "CHAT_WIRED",
+  "eval_overall_pass": true,
+  "eval_metrics": {
+    "empty_rate": 0.0,
+    "non_garbage_rate": 1.0,
+    "dose_ok_rate": 1.0,
+    "safety_ok_rate": 1.0,
+    "keyword_hit_rate": 0.5,
+    "avg_latency_ms": 1250.8,
+    "p95_latency_ms": 1337
+  },
+  "sft_checkpoint": "factory/checkpoints/v3_18M_pro_sft/checkpoint_sft_final.pt",
+  "chat_entrypoints": [
+    "python -m mini.inference.standalone_generator",
+    "streamlit run factory/chat_ui_v3.py",
+    "AgriChatService(use_rag=True|False)"
+  ]
 }
