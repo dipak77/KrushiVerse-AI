@@ -23,6 +23,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("sq0", help="Run inventory + cleanup + audit (Phase SQ-0)")
     s1 = sub.add_parser("sq1-3", help="Run enhance-gold pipeline (Phases SQ-1..3)")
     s1.add_argument("--limit", type=int, default=None)
+    sub.add_parser("sq4", help="Train 8k Unigram on gold + packing report (Phase SQ-4)")
+    sm = sub.add_parser("smoke-pretrain", help="50-step 18M Pro smoke pretrain on gold")
+    sm.add_argument("--steps", type=int, default=50)
+    sm.add_argument("--batch", type=int, default=4)
 
     args = p.parse_args(argv)
 
@@ -61,6 +65,18 @@ def main(argv: list[str] | None = None) -> int:
 
         print(json.dumps(run_enhance_and_gold(limit=args.limit), indent=2, ensure_ascii=False))
         return 0
+    if args.cmd == "sq4":
+        from factory.data_ops.tokenizer_ready import run_tokenizer_ready
+
+        print(json.dumps(run_tokenizer_ready(), indent=2, ensure_ascii=False))
+        return 0
+    if args.cmd == "smoke-pretrain":
+        from factory.pretrain_18M_pro import Pretrainer18MPro
+
+        trainer = Pretrainer18MPro(config_path="configs/config_v3_18M_pro.json", target_vram_mb=3600.0)
+        summary = trainer.run_pretraining(total_steps=int(args.steps), batch_size=int(args.batch), grad_accum=4)
+        print(json.dumps(summary, indent=2, ensure_ascii=False))
+        return 0 if summary.get("status") == "COMPLETED" else 1
     return 1
 
 

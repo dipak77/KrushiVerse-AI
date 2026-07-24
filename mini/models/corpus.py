@@ -255,6 +255,59 @@ def split_blocks(blocks: list[list[int]], *, val_frac: float = 0.1, seed: int = 
     return train, val
 
 
+class SentencePieceDomainTokenizer:
+    """Production SentencePiece wrapper with DomainTokenizer-compatible API."""
+
+    def __init__(self, model_path: Path, *, vocab_size: int = 8192):
+        import sentencepiece as spm
+
+        self.model_path = Path(model_path)
+        self.sp = spm.SentencePieceProcessor(model_file=str(self.model_path))
+        self.vocab_size = int(self.sp.vocab_size() or vocab_size)
+        self.pad_id = 0
+        self.unk_id = 1
+        self.bos_id = 2
+        self.eos_id = 3
+
+    def encode(self, text: str, *, add_special: bool = True) -> list[int]:
+        ids = list(self.sp.encode(text or "", out_type=int))
+        if add_special:
+            return [self.bos_id] + ids + [self.eos_id]
+        return ids
+
+    def decode(self, ids: list[int]) -> str:
+        clean = [int(i) for i in ids if int(i) not in (self.pad_id, self.bos_id, self.eos_id)]
+        return self.sp.decode(clean)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "type": "sentencepiece",
+            "model_path": str(self.model_path),
+            "vocab_size": self.vocab_size,
+            "pad_id": self.pad_id,
+            "unk_id": self.unk_id,
+            "bos_id": self.bos_id,
+            "eos_id": self.eos_id,
+        }
+
+    def save(self, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(self.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
+        return path
+
+
+def _resolve_sp_model() -> Path | None:
+    candidates = [
+        REPO_ROOT / "mini" / "tokenizer" / "v3-8k-gold" / "tok_8k_unigram.model",
+        REPO_ROOT / "artifacts" / "tok_8k_unigram.model",
+        REPO_ROOT / "mini" / "tokenizer" / "tok_8k_unigram.model",
+    ]
+    for p in candidates:
+        if p.exists():
+            return p
+    return None
+
+
 def prepare_pretrain_data(*, vocab_size: int = 4096, block_size: int = 512, seed: int = 42, max_qa: int = 30_000):
     lines = iter_agri_text_lines(max_qa=max_qa)
     if len(lines) < 50:
@@ -265,12 +318,37 @@ def prepare_pretrain_data(*, vocab_size: int = 4096, block_size: int = 512, seed
                 lines.append(f"{c} advisory: {t}. Maharashtra package of practice.")
                 lines.append(f"{c} \u0936\u0947\u0924\u0940 \u0938\u0932\u094d\u0932\u093e: {t}")
 
-    tok = DomainTokenizer(vocab_size=vocab_size).build(lines, min_freq=1 if len(lines) < 500 else 2)
+    sp_path = _resolve_sp_model()
+    tokenizer_type = "word"
+    if sp_path is not None:
+        try:
+            tok = SentencePieceDomainTokenizer(sp_path, vocab_size=vocab_size)
+            tokenizer_type = "sentencepiece"
+            vocab_size = tok.vocab_size
+        except Exception:
+            tok = DomainTokenizer(vocab_size=vocab_size).build(lines, min_freq=1 if len(lines) < 500 else 2)
+            tokenizer_type = "word"
+    else:
+        tok = DomainTokenizer(vocab_size=vocab_size).build(lines, min_freq=1 if len(lines) < 500 else 2)
+
     docs_ids = [tok.encode(ln) for ln in lines]
     docs_ids = [d for d in docs_ids if len(d) >= 6]
     blocks = pack_token_ids(docs_ids, block_size=block_size, pad_id=tok.pad_id, bos_id=tok.bos_id, eos_id=tok.eos_id)
     train, val = split_blocks(blocks, val_frac=0.1, seed=seed)
-    return {"lines": len(lines), "docs": len(docs_ids), "blocks": len(blocks), "train_blocks": len(train), "val_blocks": len(val), "vocab_size": vocab_size, "block_size": block_size, "tokenizer": tok, "train": train, "val": val}
+    return {
+        "lines": len(lines),
+        "docs": len(docs_ids),
+        "blocks": len(blocks),
+        "train_blocks": len(train),
+        "val_blocks": len(val),
+        "vocab_size": vocab_size,
+        "block_size": block_size,
+        "tokenizer": tok,
+        "tokenizer_type": tokenizer_type,
+        "sp_model": str(sp_path) if sp_path else None,
+        "train": train,
+        "val": val,
+    }
 
 
 def build_balanced_lake_50mb() -> Path:

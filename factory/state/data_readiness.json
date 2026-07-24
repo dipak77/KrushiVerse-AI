@@ -1,10 +1,10 @@
 {
-  "timestamp": "2026-07-24T04:19:19Z",
+  "timestamp": "2026-07-24T04:25:36Z",
   "ready_for_model_factory": true,
-  "intermediate_ok": true,
+  "ready_for_smoke_pretrain": true,
   "go_no_go": "GO",
-  "gold_sft_rows": 16215,
-  "pretrain_mb": 32.19,
-  "blockers": [],
-  "report": "data\\lake\\gold\\QUALITY_READY.json"
+  "sp_model": "mini\\tokenizer\\v3-8k-gold\\tok_8k_unigram.model",
+  "vocab_size": 3506,
+  "train_blocks_est": 3939,
+  "overfit_risk": "MEDIUM"
 }

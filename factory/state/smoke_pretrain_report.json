@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-07-24T04:26:58Z",
+  "phase": "M-smoke",
+  "status": "COMPLETED",
+  "steps": 50,
+  "final_loss": 8.3685,
+  "loss_start_approx": 9.1,
+  "loss_delta": 0.7315,
+  "vram_mb_peak_observed": 2853,
+  "vram_budget_mb": 3600,
+  "vram_budget_safe": true,
+  "train_blocks": 4471,
+  "params": 16270080,
+  "tokenizer_vocab": 3506,
+  "tokenizer_type": "sentencepiece_unigram",
+  "overfit_signal": "none",
+  "pass": true,
+  "next": "M-full 15k pretrain after approval",
+  "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro\\checkpoint_step_50.pt"
+}
