@@ -11,6 +11,7 @@ import json
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -37,30 +38,35 @@ PROMPT_SUITE = [
 ]
 
 
-def generate_10_proofs() -> list[dict[str, Any]]:
-    chat_service = AgriChatService()
+def generate_10_proofs(*, use_rag: bool = False) -> list[dict[str, Any]]:
+    # Pure neural by default so proofs reflect SFT checkpoint, not RAG paste
+    chat_service = AgriChatService(use_rag=use_rag)
     results: list[dict[str, Any]] = []
     md_lines: list[str] = [
         "# 🌾 KrushiVerseAI v3 18M Pro — 10 Chat Verification Proof Results\n",
-        f"**Generated At:** `{utc_now()}` | **Model:** `MiniLMPro (18.12M)` | **Architecture:** `12L GQA 8Q/4KV RoPE 50000`\n",
+        f"**Generated At:** `{utc_now()}` | **Model:** `MiniLMPro SFT gold` | **ckpt:** `checkpoint_sft_final.pt`\n",
+        f"**Mode:** neural_generate + use_rag={use_rag}\n",
         "---\n"
     ]
 
     for p in PROMPT_SUITE:
         t0 = time.time()
         res = chat_service.generate_response(p["query"])
-        latency_ms = int((time.time() - t0) * 1000)
+        latency_ms = int(res.get("latency_ms") or (time.time() - t0) * 1000)
 
         record = {
             "num": p["num"],
             "topic": p["topic"],
             "query": p["query"],
             "latency_ms": latency_ms,
-            "think": res["think"],
-            "answer": res["answer"],
-            "formatted_response": res["formatted_response"],
-            "citations": res["citations"],
-            "grounding_passed": res["grounding_passed"]
+            "think": res.get("think"),
+            "answer": res.get("answer"),
+            "formatted_response": res.get("formatted_response"),
+            "citations": res.get("citations") or [],
+            "grounding_passed": res.get("grounding_passed"),
+            "checkpoint_loaded": res.get("checkpoint_loaded"),
+            "device": res.get("device"),
+            "tokenizer": res.get("tokenizer"),
         }
         results.append(record)
 
@@ -81,7 +87,13 @@ def generate_10_proofs() -> list[dict[str, Any]]:
         if res.get("citations"):
             md_lines.append("**Citations:**\n")
             for c in res["citations"]:
-                md_lines.append(f"- `{c['citation_idx']}` **{c['title']}** — {c['source']}\n")
+                md_lines.append(
+                    f"- `{c.get('citation_idx')}` **{c.get('title') or ''}** — {c.get('source') or ''}\n"
+                )
+        md_lines.append(
+            f"**Checkpoint:** `{res.get('checkpoint_loaded')}` | **Device:** `{res.get('device')}` | "
+            f"**Tokenizer:** `{res.get('tokenizer')}`\n"
+        )
 
         md_lines.append("\n---\n")
 

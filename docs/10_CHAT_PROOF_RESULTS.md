@@ -1,6 +1,8 @@
 # 🌾 KrushiVerseAI v3 18M Pro — 10 Chat Verification Proof Results
 
-**Generated At:** `2026-07-23T19:16:30Z` | **Model:** `MiniLMPro (18.12M)` | **Architecture:** `12L GQA 8Q/4KV RoPE 50000`
+**Generated At:** `2026-07-24T05:44:33Z` | **Model:** `MiniLMPro SFT gold` | **ckpt:** `checkpoint_sft_final.pt`
+
+**Mode:** neural_generate + use_rag=False
 
 ---
 
@@ -8,27 +10,21 @@
 
 **User Question:** `तीळ फुलोरा अवस्थेत पाणी द्यावे का? फुलगळ टाळण्यासाठी काय करावे?`
 
-**Latency:** `0 ms` | **Grounding Verified:** `True`
+**Latency:** `2450 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-शेतकऱ्याचा प्रश्न: 'तीळ फुलोरा अवस्थेत पाणी द्यावे का? फुलगळ टाळण्यासाठी काय करावे?'
-RAG संदर्भ जोडणी: 2 कागदपत्रे व 0 KG नोड्स जोडले.
-तथ्य पडताळणी: Passed factual grounding.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2450ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-तीळ - फुलोरा व पाणी व्यवस्थापन. १. पेरणीनंतर ३५ ते ४५ दिवसांनी (फुलोरा अवस्था) पाण्याचा ताण पडू देऊ नका | २. दर आड दिवशी १.५ तास ठिबक सिंचन द्यावे | ३. फुलगळ रोखण्यासाठी १९:१९:१९ ५ ग्रॅम/लिटर फवारा | ४. फवारणी करताना मास्क व PPE किट वापरा.
+No. Follow label PPE वापरा, avoid evening sprays. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शेतकरी सल्ला/कृषी विभागानुसार. **कीड-रोग (IPM):** कीड-रोग: ETL वर उपाय; रसायन असल्यास मास्क-ग्लोव्हज (PPE) व लेबल डोस. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.  /बुरशीनाशक + PPE. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस
 
 
-**Citations:**
-
-- `[1]` **तीळ फुलोरा सिंचन व फुलगळ नियंत्रण** — https://dgr.icar.gov.in / ICAR-DGR Sesame Package
-
-- `[2]` **तीळ फुलोरा अवस्थेत पाणी द्यावे का? फुलगळ टाळण्यासाठी काय करावे?** — https://dgr.icar.gov.in / ICAR-DGR Sesame Package
+**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
 
 
 ---
@@ -37,27 +33,21 @@ RAG संदर्भ जोडणी: 2 कागदपत्रे व 0 KG �
 
 **User Question:** `मूग पेरणीची खरीप वेळ व एकरी बियाणे दर किती?`
 
-**Latency:** `7 ms` | **Grounding Verified:** `True`
+**Latency:** `1960 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-शेतकऱ्याचा प्रश्न: 'मूग पेरणीची खरीप वेळ व एकरी बियाणे दर किती?'
-RAG संदर्भ जोडणी: 2 कागदपत्रे व 3 KG नोड्स जोडले.
-तथ्य पडताळणी: Passed factual grounding.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1960ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-मूग - खरीप पेरणी वेळ व लागवड तंत्रज्ञान. १. महाराष्ट्रात पेरणी वेळ: १५ जून ते १० जुलै | २. अंतर: दोन ओळीत ३० सेंमी व दोन रोपात १० सेंमी | ३. बियाणे दर: ६ किलो/एकर | ४. बीजप्रक्रिया: रायझोबियम व PSB २५ ग्रॅम/किलो चोळा | ५. सुरक्षा काळजी: लेबल डोस पाळा.
+नाही. लेबल डोसच पाळा. जास्त डोस अवशे वाढीची अवस्था अवस्थेत: ओलावा तपासा, कीड-रोग सर्वेक्षण, माती चाचणीनुसार अन्नद्रव्ये, IPM अवलंबा. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शेतकरी सल्ला/कृषी विभागानुसार. **कीड-रोग (IPM):** कीड-रोग: ETL वर उपाय; रसायन असल्यास मास्क-ग्लोव्हज (PPE) व लेबल डोस. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.  soil
 
 
-**Citations:**
-
-- `[1]` **मूग खरीप पेरणी वेळ व अंतर शिफारस** — https://iipr.icar.gov.in / ICAR-IIPR Pulse Package
-
-- `[2]` **मूग पेरणी वेळ खरीप हंगामात महाराष्ट्रात कधी असते?** — https://iipr.icar.gov.in / ICAR-IIPR Pulse Package
+**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
 
 
 ---
@@ -66,39 +56,21 @@ RAG संदर्भ जोडणी: 2 कागदपत्रे व 3 KG �
 
 **User Question:** `उडीद पिकावर पिवळा मोझॅक विषाणू असल्यास स्ट्रेप्टोसायक्लीन वापरावे का?`
 
-**Latency:** `0 ms` | **Grounding Verified:** `True`
+**Latency:** `1986 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-शेतकऱ्याचा प्रश्न: 'उडीद पिकावर पिवळा मोझॅक विषाणू असल्यास स्ट्रेप्टोसायक्लीन वापरावे का?'
-RAG संदर्भ जोडणी: 2 कागदपत्रे व 0 KG नोड्स जोडले.
-तथ्य पडताळणी: Passed factual grounding.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1986ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-### 🩺 **उडीद - पिवळा मोझॅक विषाणू (YMV) नियंत्रण सल्ला**
-
-**१. तात्काळ उपाय (२४ तासात):**
-• बाधित पिवळी झालेली रोपे उपटून प्लास्टिक पिशवीत भरून शेताबाहेर जाळा.
-
-**२. वाहक (पांढरी माशी) रासायनिक नियंत्रण:**
-• इमिडाक्लोप्रिड १७.८% SL ०.३ मिली/लिटर (१० लिटर पाण्यात ३ मिली) किंवा ॲसिटामिप्रीड ०.५ ग्रॅम/लिटर फवारा.
-• शेतात ५० पिवळे चिकट सापळे प्रति एकर लावा.
-
-**३. सुरक्षा काळजी:**
-• फवारणी करताना मास्क व PPE किट वापरा. स्ट्रेप्टोसायक्लीन वापरू नका.
-
-**स्रोत:** [1] ICAR-IIPR Black Gram Package — local_hybrid [2] Disease Guide: Black Gram YMV — local_hybrid
+नाही. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शेतकरी सल्ला/कृषी विभागानुसार. **कीड-रोग (IPM):** कीड-रोग: ETL वर उपाय; रसायन असल्यास मास्क-ग्लोव्हज (PPE) व लेबल डोस. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा. : monitor soil moisture, prefer traps/biocontrol, use certified seed storage: Follow label/SSP/MOP लेबलनुसार विभागून. **कीड-रोग (IPM):** मावा: निरीक्षण; लेबल डोस + PPE. **सिंचन:** हवामान
 
 
-**Citations:**
-
-- `[1]` **उडीद पिकावर पिवळा मोझॅक विषाणू रोग उपाय काय?** — https://iipr.icar.gov.in / ICAR-IIPR Black Gram Package
-
-- `[2]` **उडीद पिकावरील पिवळा मोझॅक विषाणू (YMV) नियंत्रण** — https://iipr.icar.gov.in / ICAR-IIPR Black Gram Package
+**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
 
 
 ---
@@ -107,38 +79,21 @@ RAG संदर्भ जोडणी: 2 कागदपत्रे व 0 KG �
 
 **User Question:** `मोहरी पिकात तेलाचे प्रमाण वाढवण्यासाठी गंधक किती किलो प्रति एकर द्यावे?`
 
-**Latency:** `0 ms` | **Grounding Verified:** `True`
+**Latency:** `1992 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-शेतकऱ्याचा प्रश्न: 'मोहरी पिकात तेलाचे प्रमाण वाढवण्यासाठी गंधक किती किलो प्रति एकर द्यावे?'
-RAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG नोड्स जोडले.
-तथ्य पडताळणी: Passed factual grounding.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1992ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-### 🌱 **मोहरी - गंधक (Sulfur) व खत व्यवस्थापन वेळापत्रक**
-
-**१. गंधक खत मात्रा (तेल वाढीसाठी):**
-• पेरणीच्या वेळी बेन्टॉनाईट सल्फर १०.० किलो/एकर किंवा elemental गंधक २०.० किलो/एकर जमिनीत मिसळून द्यावे.
-
-**२. मुख्य NPK खत डोस (प्रति एकर):**
-• युरिया: ८७ किलो | सिंगल सुपर फॉस्फेट (SSP): १२५ किलो | म्युरिएट ऑफ पोटॅश (MOP): ३३ किलो.
-
-**३. सुरक्षा काळजी:**
-• खत दिल्यानंतर हलके सिंचन द्यावे. अति युरिया वापर टाळावा.
-
-**स्रोत:** [1] ICAR-DRMR Mustard Package — local_hybrid [2] Fertilizer Guide: Mustard — local_hybrid
+नाही. Follow label PPE, avoid distress sale without arrivals/price check. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शेतकरी सल्ला/कृषी विभागानुसार. **कीड-रोग (IPM):** कीड-रोग: ETL वर उपाय; रसायन असल्यास मास्क-ग्लोव्हज (PPE) व लेबल डोस. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.   PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.   /कृषी विभागानुसार.
 
 
-**Citations:**
-
-- `[1]` **मोहरी पिकाला तेल वाढीसाठी गंधक खत किती किलो प्रति एकर द्यावे?** — https://drmr.icar.gov.in / ICAR-DRMR Mustard Package
-
-- `[2]` **मोहरी पिकात तेल वाढीसाठी गंधक (Sulfur) खत डोस** — https://drmr.icar.gov.in / ICAR-DRMR Mustard Package
+**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
 
 
 ---
@@ -147,39 +102,21 @@ RAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG �
 
 **User Question:** `बटाटा कंद कापून लागवड करताना डोळे व अंतर काय ठेवावे?`
 
-**Latency:** `13 ms` | **Grounding Verified:** `True`
+**Latency:** `1945 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-शेतकऱ्याचा प्रश्न: 'बटाटा कंद कापून लागवड करताना डोळे व अंतर काय ठेवावे?'
-RAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG नोड्स जोडले.
-तथ्य पडताळणी: Passed factual grounding.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1945ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-### 💡 **बटाटा - कंद कापून लागवड व अंतर तंत्रज्ञान**
-
-**१. बियाणे कंद कापणे व प्रक्रिया:**
-• प्रत्येक तुकड्यात २ ते ३ निरोगी डोळे ठेवावेत (وزन ४०-५० ग्रॅम).
-• कापलेले कंद मँकोझेब ७५% WP ३ ग्रॅम/लिटर पाण्यात १० मिनिटे बुडवून सावलीत वाळवावेत.
-
-**२. सरंब्या व लागवड अंतर:**
-• दोन सरंब्यांमधील अंतर: ५० सेंमी | सरंब्यावरील दोन कंदांमधील अंतर: २० सेंमी.
-
-**३. सुरक्षा काळजी:**
-• कापणीची सुरी निर्जंतुक करा व बुरशीनाशक हाताळताना हातमोजे वापरा.
-
-**स्रोत:** [1] ICAR-IIVR Potato Package — local_hybrid [2] Crop Guide: Potato Planting — local_hybrid
+नाही. Follow label/कृषी विभागानुसार. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शेतकरी सल्ला/कृषी विभागानुसार. **कीड-रोग (IPM):** कीड-रोग: ETL वर उपाय; रसायन असल्यास मास्क-ग्लोव्हज (PPE) व लेबल डोस. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा. : monitor soil moisture, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.    /planter — युरिया/SSP/MOP लेबलनुसार). **
 
 
-**Citations:**
-
-- `[1]` **बटाटा कंद कापून लागवड करताना अंतर किती ठेवावे?** — https://iivr.icar.gov.in / ICAR-IIVR Potato Package
-
-- `[2]` **बटाटा कंद कापून लागवड व बुरशीनाशक प्रक्रिया** — https://iivr.icar.gov.in / ICAR-IIVR Potato Package
+**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
 
 
 ---
@@ -188,27 +125,21 @@ RAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG �
 
 **User Question:** `द्राक्ष छाटणी नंतर १०% बोर्डो पेस्ट कशी बनवावी?`
 
-**Latency:** `0 ms` | **Grounding Verified:** `True`
+**Latency:** `2007 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-शेतकऱ्याचा प्रश्न: 'द्राक्ष छाटणी नंतर १०% बोर्डो पेस्ट कशी बनवावी?'
-RAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG नोड्स जोडले.
-तथ्य पडताळणी: Passed factual grounding.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2007ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-द्राक्ष - छाटणीनंतर १०% बोर्डो पेस्ट. १. छाटणीच्या ताज्या जखमांवर १०% बोर्डो पेस्ट (१ किलो मोरचूद + १ किलो चुना १० लिटर पाण्यात) लेप द्यावा | २. मुळे सड रोखण्यासाठी कॉपर ऑक्सिक्लोराईड २ ग्रॅम/लिटर ड्रेंचिंग करा | ३. हातमोजे व गॉगल वापरा.
+नाही. लेबल डोसच पाळा. जास्त डोस अवशेशेष, प्रतिरोध आणि पीक वाढीची अवस्था काय करा. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शेतकरी सल्ला/कृषी विभागानुसार. **कीड-रोग (IPM):** कीड-रोग: ETL वर उपाय; रसायन असल्यास मास्क-ग्लोव्हज (PPE) व लेबल डोस. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.      Leaf Curl Virus in Maharashtra. **सुरक्षा:** रसायन वापरताना PPE
 
 
-**Citations:**
-
-- `[1]` **द्राक्ष छाटणीनंतर १०% बोर्डो पेस्ट लेप** — https://nrcgrapes.icar.gov.in / ICAR-NRCG Bordeaux Guide
-
-- `[2]` **द्राक्ष बागेत छाटणी नंतर बोर्डो पेस्ट कशी लावावी?** — https://nrcgrapes.icar.gov.in / ICAR-NRCG Grapes Package
+**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
 
 
 ---
@@ -217,39 +148,21 @@ RAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG �
 
 **User Question:** `केळी बागेत पिल्ले कशी काढावीत आणि काय टाकावे?`
 
-**Latency:** `0 ms` | **Grounding Verified:** `True`
+**Latency:** `1937 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-शेतकऱ्याचा प्रश्न: 'केळी बागेत पिल्ले कशी काढावीत आणि काय टाकावे?'
-RAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG नोड्स जोडले.
-तथ्य पडताळणी: Passed factual grounding.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1937ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-### 🩺 **उडीद - पिवळा मोझॅक विषाणू (YMV) नियंत्रण सल्ला**
-
-**१. तात्काळ उपाय (२४ तासात):**
-• बाधित पिवळी झालेली रोपे उपटून प्लास्टिक पिशवीत भरून शेताबाहेर जाळा.
-
-**२. वाहक (पांढरी माशी) रासायनिक नियंत्रण:**
-• इमिडाक्लोप्रिड १७.८% SL ०.३ मिली/लिटर (१० लिटर पाण्यात ३ मिली) किंवा ॲसिटामिप्रीड ०.५ ग्रॅम/लिटर फवारा.
-• शेतात ५० पिवळे चिकट सापळे प्रति एकर लावा.
-
-**३. सुरक्षा काळजी:**
-• फवारणी करताना मास्क व PPE किट वापरा. स्ट्रेप्टोसायक्लीन वापरू नका.
-
-**स्रोत:** [1] ICAR-IIPR Black Gram Package — local_hybrid [2] Disease Guide: Black Gram YMV — local_hybrid
+नाही. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शेतकरी सल्ला/कृषी विभागानुसार. **कीड-रोग (IPM):** कीड-रोग: ETL वर उपाय; रसायन असल्यास मास्क-ग्लोव्हज (PPE) व लेबल डोस. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.  black cotton soil moisture and weather. **सुरक्षा:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.
 
 
-**Citations:**
-
-- `[1]` **उडीद पिकावर पिवळा मोझॅक विषाणू रोग उपाय काय?** — https://iipr.icar.gov.in / ICAR-IIPR Black Gram Package
-
-- `[2]` **मोहरी पिकाला तेल वाढीसाठी गंधक खत किती किलो प्रति एकर द्यावे?** — https://drmr.icar.gov.in / ICAR-DRMR Mustard Package
+**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
 
 
 ---
@@ -258,27 +171,21 @@ RAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG �
 
 **User Question:** `कापूस + तूर आंतरपीक ६:१ लागवड कशी करावी?`
 
-**Latency:** `14 ms` | **Grounding Verified:** `True`
+**Latency:** `2002 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-शेतकऱ्याचा प्रश्न: 'कापूस + तूर आंतरपीक ६:१ लागवड कशी करावी?'
-RAG संदर्भ जोडणी: 2 कागदपत्रे व 3 KG नोड्स जोडले.
-तथ्य पडताळणी: Passed factual grounding.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2002ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-कापूस - कापूस + तूर ६:१ आंतरपीक. १. कापसाच्या ६ ओळींनंतर तुरीची १ ओळ (६:१) पेरावी | २. जमीन सुपीकता वाढते व गुलाबी बोंड अळीचा धोका कमी होतो | ३. अंतर: कापूस १२०x४५ सेंमी | ४. लेबल डोस पाळून खत द्यावे.
+No. Do not use human traps and only. Scout ETL, prefer traps/biocontrol, use labeled chemistry only if needed. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शेतकरी सल्ला/कृषी विभागानुसार. **कीड-रोग (IPM):** कीड-रोग: ETL वर उपाय; रसायन असल्यास मास्क-ग्लोव्हज (PPE) व लेबल डोस. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.   PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा. /कृषी
 
 
-**Citations:**
-
-- `[1]` **कापूस + तूर ६:१ आंतरपीक पद्धत** — https://cicr.org.in / ICAR-CICR Intercropping Guide
-
-- `[2]` **कापूस + तूर आंतरपीक फायदा आणि ओळीतील अंतर किती ठेवावे?** — https://cicr.org.in / ICAR-CICR Cotton Package
+**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
 
 
 ---
@@ -287,40 +194,21 @@ RAG संदर्भ जोडणी: 2 कागदपत्रे व 3 KG �
 
 **User Question:** `ड्रोनने कापसावर फवारणी करताना किती उंची व पाणी लागते?`
 
-**Latency:** `5 ms` | **Grounding Verified:** `True`
+**Latency:** `2004 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-शेतकऱ्याचा प्रश्न: 'ड्रोनने कापसावर फवारणी करताना किती उंची व पाणी लागते?'
-RAG संदर्भ जोडणी: 2 कागदपत्रे व 3 KG नोड्स जोडले.
-तथ्य पडताळणी: Passed factual grounding.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2004ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-### 💡 **कृषी ड्रोन फवारणी नियम व मानक कार्यपद्धती (DGCA SOP)**
-
-**१. फवारणी तांत्रिक मानके (प्रति एकर):**
-• ड्रोनची उंची: कापूस पिकाच्या टोकापासून २.० मीटर वर.
-• ड्रोनचा वेग: ३.० मीटर/सेकंद | पाणी प्रमाण: १० लिटर प्रति एकर.
-
-**२. सुरक्षा व बफर झोन नियम:**
-• विहीर, पिण्याचे पाणी व जनावरांच्या गोठ्यापासून १० मीटर बफर झोन सोडावा.
-• वाऱ्याचा वेग ८ किमी/तासापेक्षा जास्त असताना फवारणी करू नये.
-
-**३. सुरक्षा काळजी:**
-• ऑपरेटरने प्रमाणित पायलट परवाना बाळगावा व PPE किट (मास्क, ग्लोव्हज) वापरावे.
-
-**स्रोत:** [1] DGCA Agriculture Drone SOP — local_hybrid [2] DGCA Rules: Drone Spraying — local_hybrid
+नाही. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शेतकरी सल्ला/कृषी विभागानुसार. **कीड-रोग (IPM):** कीड-रोग: ETL वर उपाय; रसायन असल्यास मास्क-ग्लोव्हज (PPE) व लेबल डोस. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा. : monitor soil moisture and nutrition to stage of cultivation? <|assistant|>   <answer> Banana cultivation requires suitable soil moisture, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात
 
 
-**Citations:**
-
-- `[1]` **ड्रोनने कापसावर कीटकनाशक फवारणी करता येईल का? काय नियम आहेत?** — https://dgca.gov.in / DGCA Agriculture Drone SOP
-
-- `[2]` **कृषी ड्रोन फवारणी नियम व मानक कार्यपद्धती (SOP)** — https://dgca.gov.in / DGCA Agri Drone SOP
+**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
 
 
 ---
@@ -329,47 +217,21 @@ RAG संदर्भ जोडणी: 2 कागदपत्रे व 3 KG �
 
 **User Question:** `३ एकर ऊस ठिबक संचाचा एकूण खर्च व ५०% अनुदान हिशोब करा.`
 
-**Latency:** `2 ms` | **Grounding Verified:** `True`
+**Latency:** `2018 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-शेतकऱ्याचा प्रश्न: '३ एकर ऊस ठिबक संचाचा एकूण खर्च व ५०% अनुदान हिशोब करा.'
-RAG संदर्भ जोडणी: 2 कागदपत्रे व 2 KG नोड्स जोडले.
-तथ्य पडताळणी: Passed factual grounding.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2018ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-### 🧮 **ऊस - ३ एकर ठिबक सिंचन खर्च व गणितीय हिशोब**
-
-**<think>**
-१ एकर ठिबक खर्च = ₹५०,०००
-३ एकर ठिबक खर्च = ३ × ₹५०,००० = ₹१,५०,००० (एकूण खर्च)
-PMKSY योजना ५०% अनुदान = ₹७५,००० अनुदान
-शेतकरी निव्वळ खर्च = ₹७५,०००
-**</think>**
-
-**१. एकूण खर्च हिशोब (३.० एकर):**
-• प्रति एकर ठिबक संच खर्च: ₹५०,०००
-• ३ एकरसाठी एकूण खर्च: **₹१,५०,०००**
-
-**२. शासकीय अनुदान सवलत (PMKSY / महाडीबीटी ५०%):**
-• शासकीय अनुदान लाभ: ₹७५,०००
-• **शेतकऱ्याचा निव्वळ खर्च (प्रति एकर / ३ एकर):** **₹७५,०००**
-
-**३. अर्ज प्रक्रिया:**
-• महाडीबीटी पोर्टलवर (mahadbt.maharashtra.gov.in) ७/१२ उताऱ्यासह अर्ज करा.
-
-**स्रोत:** [1] Government Scheme: PMKSY Micro-Irrigation — local_hybrid [2] Drip Cost Calculator: Sugarcane — local_hybrid
+नाही. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शेतकरी सल्ला/कृषी विभागानुसार. **कीड-रोग (IPM):** कीड-रोग: ETL वर उपाय; रसायन असल्यास मास्क-ग्लोव्हज (PPE) व लेबल डोस. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा. : As; लेबल डोस पाळा; फवारणीनंतर हात धुवा. /local rules. **सुरक्षा:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा
 
 
-**Citations:**
-
-- `[1]` **३ एकर ऊसासाठी ठिबक खर्च काढा — १ एकर ५०००० तर ३ एकरचा किती?** — https://agriwelfare.gov.in / PMKSY Micro-Irrigation
-
-- `[2]` **मूग पेरणी वेळ खरीप हंगामात महाराष्ट्रात कधी असते?** — https://iipr.icar.gov.in / ICAR-IIPR Pulse Package
+**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
 
 
 ---
