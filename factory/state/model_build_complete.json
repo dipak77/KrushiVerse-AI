@@ -1,0 +1,46 @@
+{
+  "timestamp": "2026-07-24T05:36:40Z",
+  "pipeline": "v3_18M_pro_gold_smart_small",
+  "status": "MODEL_BUILD_PHASE_COMPLETE",
+  "pretrain": {
+    "timestamp": "2026-07-24T05:16:27Z",
+    "status": "EARLY_STOP_MEMORIZATION",
+    "total_steps": 600,
+    "target_steps": 15000,
+    "final_loss": 0.4416589140892029,
+    "reason": "Train loss near-zero by ~600 steps on ~4.5k blocks — further pretrain is memorization only.",
+    "recommendation": "SFT on gold instruct set using this checkpoint.",
+    "checkpoint_path": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro\\checkpoint_latest.pt",
+    "vram_budget_safe": true,
+    "batch": 8,
+    "grad_accum": 2
+  },
+  "sft": {
+    "timestamp": "2026-07-24T05:36:24Z",
+    "status": "COMPLETED",
+    "sft_steps": 3000,
+    "final_sft_loss": 0.0618,
+    "vram_budget_safe": true,
+    "sft_checkpoint_path": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+    "data_path": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\data\\lake\\gold\\sft_instruct.jsonl",
+    "n_records": 16215
+  },
+  "artifacts": {
+    "pretrain_ckpt": "factory/checkpoints/v3_18M_pro/checkpoint_latest.pt",
+    "sft_ckpt": "factory/checkpoints/v3_18M_pro_sft/checkpoint_sft_final.pt",
+    "tokenizer": "artifacts/tok_8k_unigram.model",
+    "gold_sft": "data/lake/gold/sft_instruct.jsonl",
+    "gold_pretrain": "data/lake/gold/pretrain_corpus.txt"
+  },
+  "honest_limits": [
+    "Pretrain early-stopped ~600 steps due to memorization on ~4.5k blocks",
+    "SFT 3000 steps on 16215 gold records; train loss very low (overfit risk on instruct set)",
+    "Need held-out eval / bulk_30 before claiming production chat quality",
+    "Next quality leap = more unique gold tokens, not more pretrain steps on same data"
+  ],
+  "next_recommended": [
+    "held-out eval / bulk_30",
+    "optional more SFT stages",
+    "gap-fill gold categories"
+  ]
+}

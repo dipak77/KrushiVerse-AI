@@ -1,10 +1,8 @@
 {
-  "timestamp": "2026-07-24T04:25:36Z",
+  "timestamp": "2026-07-24T05:36:40Z",
   "ready_for_model_factory": true,
-  "ready_for_smoke_pretrain": true,
-  "go_no_go": "GO",
-  "sp_model": "mini\\tokenizer\\v3-8k-gold\\tok_8k_unigram.model",
-  "vocab_size": 3506,
-  "train_blocks_est": 3939,
-  "overfit_risk": "MEDIUM"
+  "model_build_status": "SFT_COMPLETED",
+  "go_no_go": "EVAL-NEXT",
+  "sft_checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+  "pretrain_status": "EARLY_STOP_MEMORIZATION"
 }
