@@ -67,12 +67,27 @@ class HealthMonitor:
                 free_b, total_b = torch.cuda.mem_get_info()
                 total_mb = int(total_b / (1024 * 1024))
                 free_mb = int(free_b / (1024 * 1024))
-                used_mb = total_mb - free_mb
+                # PyTorch caching often makes free≈0 while reserved << total.
+                # Prefer process reserved/allocated for training risk decisions.
+                reserved_mb = int(torch.cuda.memory_reserved() / (1024 * 1024))
+                allocated_mb = int(torch.cuda.memory_allocated() / (1024 * 1024))
+                driver_used_mb = max(0, total_mb - free_mb)
+                # Risk signal: max of process reserved and driver used, but never
+                # force full-card when process only holds ~2–3GB.
+                used_mb = max(allocated_mb, reserved_mb)
+                if used_mb < 256 and driver_used_mb > 0:
+                    used_mb = driver_used_mb
+                # Cap absurd full-card reports when process reserved is lower
+                if reserved_mb > 0 and driver_used_mb >= total_mb - 32:
+                    used_mb = max(reserved_mb, allocated_mb)
                 pct = round((used_mb / total_mb) * 100, 2) if total_mb > 0 else 0.0
 
                 telemetry["vram_total_mb"] = total_mb
                 telemetry["vram_used_mb"] = used_mb
                 telemetry["vram_free_mb"] = free_mb
+                telemetry["vram_reserved_mb"] = reserved_mb
+                telemetry["vram_allocated_mb"] = allocated_mb
+                telemetry["vram_driver_used_mb"] = driver_used_mb
                 telemetry["vram_pct"] = pct
         except Exception as err:
             logger.warning(f"Error querying torch.cuda memory: {err}")

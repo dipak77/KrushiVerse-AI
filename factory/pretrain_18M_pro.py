@@ -322,9 +322,21 @@ class Pretrainer18MPro:
             torch.cuda.manual_seed_all(seed)
             torch.set_float32_matmul_precision("high")
             torch.backends.cudnn.benchmark = True
+            # RTX 20-series speed: TF32-style matmul paths + cuDNN autotune
+            try:
+                torch.backends.cuda.matmul.allow_tf32 = True
+                torch.backends.cudnn.allow_tf32 = True
+            except Exception:
+                pass
+            try:
+                torch.backends.cuda.enable_flash_sdp(True)
+                torch.backends.cuda.enable_mem_efficient_sdp(True)
+                torch.backends.cuda.enable_math_sdp(True)
+            except Exception:
+                pass
 
         logger.info(
-            "Pretrain 18M Pro | device=%s steps=%s batch=%s accum=%s eff=%s lr=%s block=%s",
+            "Pretrain 18M Pro | device=%s steps=%s batch=%s accum=%s eff=%s lr=%s block=%s SPEED_OPT",
             self.device,
             total_steps,
             batch_size,
@@ -354,6 +366,7 @@ class Pretrainer18MPro:
             )
 
         dataset = AgriCorpusDataset(train_blocks, block_size=block_size)
+        # pin_memory + persistent_workers=false; num_workers=0 is correct on Windows
         dataloader = DataLoader(
             dataset,
             batch_size=batch_size,
@@ -367,7 +380,8 @@ class Pretrainer18MPro:
         start_step, loss_history = self._try_resume(total_steps)
         current_batch_size = batch_size
 
-        if self.hparams.get("torch_compile") and hasattr(torch, "compile") and not self._compiled:
+        # torch.compile is slow/unstable on Windows without Triton — skip by default
+        if self.hparams.get("torch_compile") and os.name != "nt" and hasattr(torch, "compile") and not self._compiled:
             try:
                 self.model = torch.compile(self.model, mode="reduce-overhead")  # type: ignore[assignment]
                 self._compiled = True
@@ -379,88 +393,92 @@ class Pretrainer18MPro:
         t0 = time.time()
         tokens_seen = 0
         last_ckpt_path = LATEST_CKPT if LATEST_CKPT.exists() else None
+        # Health telemetry every N steps only (no auto batch-cut that stalls ETA)
+        health = {"gpu": {"vram_used_mb": 0}, "vram_budget_safe": True}
+        risk = {"risk_level": "LOW"}
+        health_every = 50
+        oom_strikes = 0
 
         for step in range(start_step + 1, total_steps + 1):
-            health = self.health_monitor.update_state()
-            risk = self.risk_manager.evaluate_vram_risk(
-                current_used_mb=float(health["gpu"]["vram_used_mb"]),
-                est_task_mb=RiskManager.predict_vram_mb(
-                    params_count=self.model.get_num_params(),
-                    batch_size=current_batch_size,
-                    block_size=block_size,
-                    n_embd=320,
-                    fp16=True,
-                ),
-            )
-
-            if risk["risk_level"] == "CRITICAL":
-                current_batch_size = max(1, current_batch_size // 2)
-                logger.warning(
-                    "CRITICAL VRAM (%s MB). Reduced micro-batch to %s; pausing 2s.",
-                    health["gpu"]["vram_used_mb"],
-                    current_batch_size,
+            if step == start_step + 1 or step % health_every == 0:
+                health = self.health_monitor.update_state()
+                risk = self.risk_manager.evaluate_vram_risk(
+                    current_used_mb=float(health["gpu"].get("vram_reserved_mb") or health["gpu"]["vram_used_mb"]),
+                    est_task_mb=None,
                 )
-                time.sleep(2.0)
-            elif risk["risk_level"] == "HIGH" and current_batch_size > 2:
-                current_batch_size = max(2, current_batch_size // 2)
-                logger.warning(
-                    "HIGH VRAM (%s MB). Reduced micro-batch to %s.",
-                    health["gpu"]["vram_used_mb"],
-                    current_batch_size,
-                )
+                # Do NOT auto-reduce batch on noisy CRITICAL telemetry — only on real OOM
 
             lr = self.get_lr(step, total_steps)
             for param_group in self.optimizer.param_groups:
                 param_group["lr"] = lr
 
             self.optimizer.zero_grad(set_to_none=True)
-            accum_loss = 0.0
+            accum_loss_t = None
+            step_tokens = 0
 
-            for _micro in range(grad_accum):
-                try:
-                    x, y = next(data_iter)
-                except StopIteration:
-                    data_iter = iter(dataloader)
-                    x, y = next(data_iter)
+            try:
+                for _micro in range(grad_accum):
+                    try:
+                        x, y = next(data_iter)
+                    except StopIteration:
+                        data_iter = iter(dataloader)
+                        x, y = next(data_iter)
 
-                if x.size(0) > current_batch_size:
-                    x = x[:current_batch_size]
-                    y = y[:current_batch_size]
-                x = x.to(self.device, non_blocking=True)
-                y = y.to(self.device, non_blocking=True)
+                    if x.size(0) > current_batch_size:
+                        x = x[:current_batch_size]
+                        y = y[:current_batch_size]
+                    x = x.to(self.device, non_blocking=True)
+                    y = y.to(self.device, non_blocking=True)
 
-                with torch.amp.autocast("cuda", enabled=self.device.type == "cuda", dtype=torch.float16):
-                    _logits, loss = self.model(x, targets=y)
-                    loss = loss / grad_accum
+                    with torch.amp.autocast("cuda", enabled=self.device.type == "cuda", dtype=torch.float16):
+                        _logits, loss = self.model(x, targets=y)
+                        loss = loss / grad_accum
 
-                self.scaler.scale(loss).backward()
-                accum_loss += float(loss.item())
-                tokens_seen += int(x.numel())
+                    self.scaler.scale(loss).backward()
+                    # Defer .item() to avoid CUDA sync on every micro-step
+                    accum_loss_t = loss.detach() if accum_loss_t is None else (accum_loss_t + loss.detach())
+                    step_tokens += int(x.numel())
 
-            self.scaler.unscale_(self.optimizer)
-            torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
-            self.scaler.step(self.optimizer)
-            self.scaler.update()
+                self.scaler.unscale_(self.optimizer)
+                torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
+                self.scaler.step(self.optimizer)
+                self.scaler.update()
+                tokens_seen += step_tokens
+                oom_strikes = 0
+            except torch.cuda.OutOfMemoryError:
+                oom_strikes += 1
+                self.optimizer.zero_grad(set_to_none=True)
+                self.scaler.update()
+                torch.cuda.empty_cache()
+                current_batch_size = max(2, current_batch_size // 2)
+                logger.warning(
+                    "CUDA OOM at step %s — micro-batch reduced to %s (strike %s)",
+                    step,
+                    current_batch_size,
+                    oom_strikes,
+                )
+                if oom_strikes >= 5:
+                    raise
+                continue
 
-            loss_val = accum_loss
+            loss_val = float(accum_loss_t.item()) if accum_loss_t is not None else 0.0
             elapsed = max(time.time() - t0, 1e-6)
             steps_done = max(1, step - start_step)
             tokens_per_sec = tokens_seen / elapsed
             eta_s = (elapsed / steps_done) * max(0, total_steps - step)
 
-            loss_history.append(
-                {
-                    "step": step,
-                    "loss": round(loss_val, 4),
-                    "lr": round(lr, 6),
-                    "vram_mb": health["gpu"]["vram_used_mb"],
-                    "batch": current_batch_size,
-                }
-            )
-
             if step % 20 == 0 or step == total_steps or step == start_step + 1:
+                loss_history.append(
+                    {
+                        "step": step,
+                        "loss": round(loss_val, 4),
+                        "lr": round(lr, 6),
+                        "vram_mb": health["gpu"]["vram_used_mb"],
+                        "batch": current_batch_size,
+                    }
+                )
                 logger.info(
-                    "Step %s/%s | loss=%.4f | lr=%.6f | VRAM=%sMB | %.0f tok/s | risk=%s",
+                    "Step %s/%s | loss=%.4f | lr=%.6f | VRAM=%sMB | %.0f tok/s | risk=%s | batch=%s",
                     step,
                     total_steps,
                     loss_val,
@@ -468,6 +486,7 @@ class Pretrainer18MPro:
                     health["gpu"]["vram_used_mb"],
                     tokens_per_sec,
                     risk["risk_level"],
+                    current_batch_size,
                 )
                 self._write_progress(
                     step, total_steps, loss_val, lr, float(health["gpu"]["vram_used_mb"]), tokens_per_sec, eta_s

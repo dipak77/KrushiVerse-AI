@@ -368,22 +368,32 @@ try:
     from torch.utils.data import Dataset
 
     class AgriCorpusDataset(Dataset):
-        """PyTorch Dataset for Causal LM training (18M Pro configuration)."""
+        """PyTorch Dataset for Causal LM training (18M Pro configuration).
+
+        Pre-materializes blocks as a single LongTensor for fast DataLoader batching
+        (avoids per-step Python list → tensor conversion on the hot path).
+        """
 
         def __init__(self, blocks: list[list[int]], block_size: int = 1024) -> None:
-            self.blocks = blocks
             self.block_size = block_size
+            if not blocks:
+                self.data = torch.zeros((0, block_size), dtype=torch.long)
+            else:
+                rows = []
+                for chunk in blocks:
+                    if len(chunk) < block_size:
+                        chunk = list(chunk) + [0] * (block_size - len(chunk))
+                    else:
+                        chunk = chunk[:block_size]
+                    rows.append(chunk)
+                self.data = torch.tensor(rows, dtype=torch.long)
 
         def __len__(self) -> int:
-            return len(self.blocks)
+            return int(self.data.shape[0])
 
         def __getitem__(self, idx: int) -> tuple[torch.Tensor, torch.Tensor]:
-            chunk = self.blocks[idx]
-            if len(chunk) < self.block_size:
-                chunk = chunk + [0] * (self.block_size - len(chunk))
-            x = torch.tensor(chunk[: self.block_size - 1], dtype=torch.long)
-            y = torch.tensor(chunk[1 : self.block_size], dtype=torch.long)
-            return x, y
+            chunk = self.data[idx]
+            return chunk[:-1], chunk[1:]
 except ImportError:
     pass
 
