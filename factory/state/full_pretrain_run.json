@@ -1,32 +1,8 @@
 {
-  "timestamp": "2026-07-24T04:32:37Z",
+  "timestamp": "2026-07-24T05:16:27Z",
   "phase": "M-full-15k",
-  "status": "RUNNING",
-  "config": "configs/config_v3_18M_pro.json",
-  "steps_target": 15000,
-  "batch": 4,
-  "grad_accum": 8,
-  "eff_batch": 32,
-  "lr": 0.0003,
-  "resume_from_step": 50,
-  "device": "cuda",
-  "log": "factory/logs/pretrain_full_15k.log",
-  "progress_path": "factory/checkpoints/v3_18M_pro/PROGRESS.json",
-  "latest_progress": {
-    "task": "pretrain_15k_v3",
-    "step": 120,
-    "steps": 15000,
-    "pct": 0.8,
-    "train_loss": 6.1889,
-    "lr": 3.63e-05,
-    "vram_mb": 2707.0,
-    "tokens_per_sec": 14142.0,
-    "eta_human": "9h34m",
-    "updated_at": "2026-07-24T04:32:05Z",
-    "config_path": "configs\\config_v3_18M_pro.json"
-  },
-  "control": {
-    "how_to_watch": "Get-Content factory/checkpoints/v3_18M_pro/PROGRESS.json",
-    "how_to_log": "Get-Content factory/logs/pretrain_full_15k.log -Wait"
-  }
+  "status": "EARLY_STOP",
+  "step": 600,
+  "final_loss": 0.4416589140892029,
+  "next": "sft_9k_gold"
 }

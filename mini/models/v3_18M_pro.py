@@ -226,20 +226,23 @@ class MiniLMPro(nn.Module):
 
 
 def build_18M_pro_model(vocab_size: int | None = None) -> MiniLMPro:
-    """Instantiates MiniLMPro according to config_v3_18M_pro.json."""
+    """Instantiates MiniLMPro according to config_v3_18M_pro.json.
+
+    Default vocab_size is always 8192 (config). Do not infer from partial
+    vocab.json files — that breaks checkpoint load vs pretrain.
+    """
     if vocab_size is None:
-        vocab_path = Path(__file__).resolve().parent.parent / "tokenizer" / "v3-8k-pro" / "vocab.json"
-        if vocab_path.exists():
+        cfg_path = Path(__file__).resolve().parent.parent.parent / "configs" / "config_v3_18M_pro.json"
+        vocab_size = 8192
+        if cfg_path.exists():
             try:
-                v = json.loads(vocab_path.read_text(encoding="utf-8"))
-                vocab_size = len(v)
+                hp = json.loads(cfg_path.read_text(encoding="utf-8")).get("hyperparameters") or {}
+                vocab_size = int(hp.get("vocab_size") or 8192)
             except Exception:
                 vocab_size = 8192
-        else:
-            vocab_size = 8192
 
     return MiniLMPro(
-        vocab_size=vocab_size,
+        vocab_size=int(vocab_size),
         n_embd=320,
         n_layer=12,
         n_head=8,

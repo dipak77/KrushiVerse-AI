@@ -30,11 +30,14 @@ from mini.models.v3_18M_pro import build_18M_pro_model
 
 PRETRAIN_CKPT_DIR = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro"
 SFT_CKPT_DIR = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro_sft"
+GOLD_SFT = REPO_ROOT / "data" / "lake" / "gold" / "sft_instruct.jsonl"
 SYNTH_PRO = REPO_ROOT / "data" / "lake" / "training" / "synth_pro_30k.jsonl"
 SYNTH_FULL = REPO_ROOT / "data" / "lake" / "training" / "synth_records.jsonl"
 STANDARD = REPO_ROOT / "data" / "lake" / "training" / "standard_records.jsonl"
 LOG_DIR = REPO_ROOT / "factory" / "logs"
 DEFAULT_CONFIG = REPO_ROOT / "configs" / "config_v3_18M_pro.json"
+SP_MODEL = REPO_ROOT / "artifacts" / "tok_8k_unigram.model"
+SP_MODEL_ALT = REPO_ROOT / "mini" / "tokenizer" / "v3-8k-gold" / "tok_8k_unigram.model"
 
 SFT_CKPT_DIR.mkdir(parents=True, exist_ok=True)
 LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -53,31 +56,13 @@ _WORD = re.compile(r"[\w\u0900-\u097F]+|[^\s\w]", re.UNICODE)
 
 
 def _resolve_sft_jsonl() -> Path:
-    """Pick best available SFT corpus (prefer larger full synth over 88-line sample)."""
-    candidates = [SYNTH_FULL, SYNTH_PRO, STANDARD]
-    existing = [p for p in candidates if p.exists()]
-    if not existing:
-        return SYNTH_PRO
-    # Prefer file with most non-empty lines (cap scan for speed)
-    best = existing[0]
-    best_n = -1
-    for p in existing:
-        try:
-            n = 0
-            with p.open(encoding="utf-8", errors="ignore") as f:
-                for i, line in enumerate(f):
-                    if line.strip():
-                        n += 1
-                    if i >= 5000:
-                        # large enough — treat as preferred full set
-                        n += 100000
-                        break
-            if n > best_n:
-                best_n = n
-                best = p
-        except Exception:
-            continue
-    return best
+    """Prefer gold SFT set (super-quality) over raw lake synth."""
+    if GOLD_SFT.exists() and GOLD_SFT.stat().st_size > 1000:
+        return GOLD_SFT
+    for p in (SYNTH_FULL, SYNTH_PRO, STANDARD):
+        if p.exists():
+            return p
+    return GOLD_SFT
 
 
 def _pick_pretrain_ckpt() -> Path | None:
@@ -93,21 +78,36 @@ def _pick_pretrain_ckpt() -> Path | None:
 
 
 class SFTDataset(Dataset):
-    """Dataset for SFT Instruct CoT formatted records."""
+    """Dataset for SFT Instruct CoT formatted records (SentencePiece when available)."""
 
     def __init__(self, jsonl_path: Path, block_size: int = 1024, max_records: int = 50000) -> None:
         self.block_size = block_size
         self.records: list[dict[str, Any]] = []
-        vocab_path = REPO_ROOT / "mini" / "tokenizer" / "v3-8k-pro" / "vocab.json"
+        self.sp = None
+        for sp_path in (SP_MODEL, SP_MODEL_ALT):
+            if sp_path.exists():
+                try:
+                    import sentencepiece as spm
+
+                    self.sp = spm.SentencePieceProcessor(model_file=str(sp_path))
+                    logger.info("SFT using SentencePiece %s vocab=%s", sp_path, self.sp.vocab_size())
+                    break
+                except Exception as exc:
+                    logger.warning("SP load failed %s: %s", sp_path, exc)
+        self.bos_id = 2
+        self.pad_id = 0
+        self.unk_id = 1
         self.vocab: dict[str, int] = {}
-        if vocab_path.exists():
-            try:
-                self.vocab = json.loads(vocab_path.read_text(encoding="utf-8"))
-            except Exception:
-                self.vocab = {}
-        self.bos_id = int(self.vocab.get("<bos>", self.vocab.get("<s>", 2)))
-        self.pad_id = int(self.vocab.get("<pad>", 0))
-        self.unk_id = int(self.vocab.get("<unk>", 1))
+        if self.sp is None:
+            vocab_path = REPO_ROOT / "mini" / "tokenizer" / "v3-8k-pro" / "vocab.json"
+            if vocab_path.exists():
+                try:
+                    self.vocab = json.loads(vocab_path.read_text(encoding="utf-8"))
+                except Exception:
+                    self.vocab = {}
+            self.bos_id = int(self.vocab.get("<bos>", self.vocab.get("<s>", 2)))
+            self.pad_id = int(self.vocab.get("<pad>", 0))
+            self.unk_id = int(self.vocab.get("<unk>", 1))
 
         if jsonl_path.exists():
             with jsonl_path.open(encoding="utf-8", errors="ignore") as f:
@@ -129,13 +129,19 @@ class SFTDataset(Dataset):
                 len(self.records),
                 jsonl_path,
             )
+        else:
+            logger.info("SFT loaded %s records from %s", len(self.records), jsonl_path)
 
     def __len__(self) -> int:
         return max(1, len(self.records))
 
     def _encode(self, text: str) -> list[int]:
+        if self.sp is not None:
+            ids = list(self.sp.encode(text or "", out_type=int))
+            # Clamp to model vocab 8192 if SP is smaller
+            ids = [min(i, 8191) for i in ids]
+            return [self.bos_id] + ids
         words = _WORD.findall(text)
-        # Prefer exact vocab hits; fall back to unk. Note: true SentencePiece is preferred long-term.
         ids = [self.vocab.get(w.lower(), self.vocab.get(w, self.unk_id)) for w in words]
         return [self.bos_id] + ids
 
@@ -174,18 +180,27 @@ class SFTTrainer18MPro:
         self.risk_manager = RiskManager(max_vram_mb=int(target_vram_mb))
 
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        self.model = build_18M_pro_model().to(self.device)
+        # Force 8192 to match pretrain checkpoints / config_v3_18M_pro
+        self.model = build_18M_pro_model(vocab_size=8192).to(self.device)
 
         pretrain_ckpt = _pick_pretrain_ckpt()
         if pretrain_ckpt is not None:
             try:
                 state = torch.load(pretrain_ckpt, map_location=self.device, weights_only=False)
-                self.model.load_state_dict(state.get("model_state_dict", state), strict=False)
-                logger.info("Loaded pretrained weights from %s (step=%s)", pretrain_ckpt, state.get("step"))
+                sd = state.get("model_state_dict", state)
+                missing, unexpected = self.model.load_state_dict(sd, strict=False)
+                logger.info(
+                    "Loaded pretrained weights from %s (step=%s) missing=%s unexpected=%s",
+                    pretrain_ckpt,
+                    state.get("step"),
+                    len(missing),
+                    len(unexpected),
+                )
             except Exception as e:
-                logger.warning("Could not load pretrain checkpoint: %s", e)
+                logger.error("Could not load pretrain checkpoint: %s", e)
+                raise
         else:
-            logger.warning("No pretrain checkpoint found under %s — SFT starts from random init", PRETRAIN_CKPT_DIR)
+            raise FileNotFoundError(f"No pretrain checkpoint under {PRETRAIN_CKPT_DIR}")
 
         lr = 3e-4
         if self.config_path.exists():
