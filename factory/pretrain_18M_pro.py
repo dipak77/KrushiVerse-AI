@@ -473,11 +473,19 @@ class Pretrainer18MPro:
                     step, total_steps, loss_val, lr, float(health["gpu"]["vram_used_mb"]), tokens_per_sec, eta_s
                 )
 
+            # Named milestone every save_every; also refresh checkpoint_latest often for crash safety
+            latest_every = max(50, min(100, save_every // 5))
             if step % save_every == 0 or step == total_steps:
                 last_ckpt_path = self._save_checkpoint(
                     step, total_steps, loss_val, loss_history, final=(step == total_steps)
                 )
                 logger.info("Checkpoint saved: %s", last_ckpt_path)
+            elif step % latest_every == 0:
+                # Lightweight resume point (same full payload as latest)
+                last_ckpt_path = self._save_checkpoint(
+                    step, total_steps, loss_val, loss_history, final=False
+                )
+                logger.info("Resume checkpoint refreshed: %s (step %s)", LATEST_CKPT.name, step)
 
         final_loss = loss_history[-1]["loss"] if loss_history else float("nan")
         summary = {
