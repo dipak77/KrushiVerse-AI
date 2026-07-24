@@ -24,8 +24,9 @@ _WORD = re.compile(r"[\w\u0900-\u097F]+|[^\s\w]", re.UNICODE)
 def iter_agri_text_lines(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[str]:
     lines: list[str] = []
 
-    # Prefer balanced 50MB corpus declared in config_v3_18M_pro.json
+    # Prefer super-quality gold corpus (Phase SQ-3), then balanced lake, then tokenizer corpus
     for p in (
+        REPO_ROOT / "data" / "lake" / "gold" / "pretrain_corpus.txt",
         REPO_ROOT / "data" / "lake_balanced_50MB" / "corpus.txt",
         REPO_ROOT / "data" / "lake_balanced_50MB.txt",
         TOKENIZER_DIR / "v0.1" / "corpus.txt",
