@@ -28,7 +28,7 @@
 
 ### Sprint 0.1 — Project Health Check (1 day)
 - **Tasks:**
-  - Read `PROJECT_GRAPH_INDEX.json` and `docs/PROJECT_GRAPH_INDEX.md` directory maps.
+  - Read `PROJECT_GRAPH_INDEX.json` and `docs/reference/PROJECT_GRAPH_INDEX.md` directory maps.
   - Verify `factory/TASK_DAG.json` vs `factory/TASK_DAG.template.pro.json`.
   - Audit `data/lake/` file sizes and clean up zombie `.tmp` status files in `factory/` and `mini/models/checkpoints/`.
   - Audit `bulk_tester_master.py` benchmark gaps (Sesame flowering, Green Gram sowing, Black Gram, Mustard).

@@ -499,7 +499,7 @@ Same factory family (do not fork pipelines):
 
 | Doc | Purpose |
 |---|---|
-| [`docs/KRUSHIVERSE_MINI_SPRINT_PLAN.md`](KRUSHIVERSE_MINI_SPRINT_PLAN.md) | Full program plan & success criteria |
+| [`docs/plans/v1_mini_sprint_plan.md`](../../plans/v1_mini_sprint_plan.md) | Full program plan & success criteria |
 | [`docs/sprint-notes/`](sprint-notes/) | Per-sprint delivery notes S00–S17 |
 | [`mini/README.md`](../mini/README.md) | Factory CLI quickstart |
 | [`mini/release/RUNBOOK.md`](../mini/release/RUNBOOK.md) | Ops / rollback (after `release --execute`) |
