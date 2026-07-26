@@ -23,8 +23,13 @@ from mini.paths import MODELS_DIR, REPO_ROOT
 
 IGNORE_INDEX = -100
 
-CONFIG_V2_15M_PATH = MODELS_DIR / "config_v2_15M.json"
-CONFIG_V2_15M_DOCS = REPO_ROOT / "docs" / "Next 15M Gen Plan" / "config_v2_15M.json"
+# ``v2_15m`` is a legacy public method name.  The canonical, versioned source
+# config is the 12M-fixed profile in ``configs/``.  Keeping the legacy lookup
+# as a final fallback lets existing local installations continue to work while
+# avoiding a silent fallback to hard-coded hyperparameters in fresh clones.
+CONFIG_V2_12M_PATH = REPO_ROOT / "configs" / "config_v2_12M_fixed.json"
+LEGACY_CONFIG_V2_15M_PATH = MODELS_DIR / "config_v2_15M.json"
+LEGACY_CONFIG_V2_15M_DOCS = REPO_ROOT / "docs" / "Next 15M Gen Plan" / "config_v2_15M.json"
 
 
 @dataclass
@@ -138,8 +143,19 @@ class MiniConfig:
     @classmethod
     def v2_15m(cls) -> "MiniConfig":
         """Canonical 12.3M production config (previously called 15M)."""
-        path = CONFIG_V2_15M_PATH if CONFIG_V2_15M_PATH.exists() else CONFIG_V2_15M_DOCS
-        if path.exists():
+        path = next(
+            (
+                candidate
+                for candidate in (
+                    CONFIG_V2_12M_PATH,
+                    LEGACY_CONFIG_V2_15M_PATH,
+                    LEGACY_CONFIG_V2_15M_DOCS,
+                )
+                if candidate.exists()
+            ),
+            None,
+        )
+        if path is not None:
             try:
                 raw = json.loads(path.read_text(encoding="utf-8"))
                 cfg = cls.from_dict(raw)

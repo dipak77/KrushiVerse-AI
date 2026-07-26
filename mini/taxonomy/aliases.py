@@ -46,6 +46,16 @@ BASE_ALIASES: dict[str, list[str]] = {
 
 CROP_ALIASES = BASE_ALIASES # backwards compat
 
+# Older platform data contains display labels as well as canonical entity IDs.
+# The resolver is a public boundary, so always return the stable entity ID.
+DISPLAY_NAME_TO_CANONICAL = {
+    "Tur (Pigeon Pea)": "Tur",
+    "Gram (Chickpea)": "Gram",
+    "Sorghum (Jowar)": "Sorghum",
+    "Bajra (Pearl Millet)": "Bajra",
+    "Orange (Nagpur Santra)": "Orange",
+}
+
 CATEGORY_ALIASES: dict[str, list[str]] = {
     "disease": ["disease", "pest", "रोग", "कीड", "अळी", "करपा", "तांबेरा", "भुरी", "विषाणू", "बुरशी", "औषध", "फवारणी"],
     "irrigation": ["irrigation", "drip", "water", "ठिबक", "पाणी", "सिंचन"],
@@ -113,6 +123,7 @@ def tokenize(text: str) -> list[str]:
 # Lookup maps
 BASE_LOOKUP: dict[str, str] = {}
 for canon, phrase_list in BASE_ALIASES.items():
+    canon = DISPLAY_NAME_TO_CANONICAL.get(canon, canon)
     for p in phrase_list:
         BASE_LOOKUP[p.lower()] = canon
 
