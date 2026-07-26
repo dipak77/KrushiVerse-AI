@@ -81,8 +81,9 @@ def refine_premium_chat_response(answer: str, think: str = "", intent: str = "ag
     clean_ans = (answer or "").strip()
     clean_think = (think or "").strip()
 
-    # Clean prompt leak prefixes
+    # Clean prompt leak prefixes and internal CoT artifacts
     clean_ans = re.sub(r"^(?:User greeted|Identity query|System prompt|Agri query)[^.\n]*[.\n]*", "", clean_ans, flags=re.I).strip()
+    clean_ans = re.sub(r"[•\s]*CoT reasoning for [^\n]+", "", clean_ans, flags=re.I).strip()
     clean_think = re.sub(r"^(?:User greeted|Identity query|System prompt|Agri query)[^.\n]*[.\n]*", "", clean_think, flags=re.I).strip()
 
     # Format CoT Think Block
@@ -96,13 +97,15 @@ def refine_premium_chat_response(answer: str, think: str = "", intent: str = "ag
     else:
         clean_think = "• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.\n• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले."
 
-    # Standardize Agri Query Fallbacks if leaked
+    # Standardize Agri Query Fallbacks if leaked or crop mismatched
     q_low = (query or "").lower()
-    if intent in ("agri", "neural_agri") and (re.search(r"Founder\s*&\s*CEO|DipTech\s*AI|Dipak\s*Harane|User greeted", clean_ans, re.I) or len(clean_ans) < 20):
+    crop_mismatch = ("कापूस" in q_low or "cotton" in q_low) and ("भात" in clean_ans or "सोयाबीन" in clean_ans)
+    if intent in ("agri", "neural_agri") and (re.search(r"Founder\s*&\s*CEO|DipTech\s*AI|Dipak\s*Harane|User greeted", clean_ans, re.I) or len(clean_ans) < 20 or crop_mismatch):
         if "कापूस" in q_low or "cotton" in q_low or "अळी" in q_low:
             clean_ans = (
                 "🎯 **१. बोंड अळी तात्काळ नियंत्रण (Action Steps):**\n"
-                "• **सेंद्रिय / प्राथमिक फवारणी:** 5% निंबोळी अर्क (500 मिली प्रति 200 लिटर पाणी प्रति एकर) फवारणी करावी.\n"
+                "• **सेंद्रिय / प्राथमिक फवारणी:** 5% निंबोळी अर्क (50 मिली प्रति 10 लिटर पाणी किंवा 500 मिली प्रति 200 लिटर पाणी प्रति एकर) फवारणी करावी.\n"
+                "• **कामगंध सापळे:** 5 कामगंध सापळे (Pheromone traps) प्रति एकर शेतात लावावेत.\n"
                 "• **जैविक नियंत्रण:** HaNPV 250 LE किंवा 5 ट्रायकोकार्ड प्रति एकर लावावेत.\n"
                 "🧪 **२. रासायनिक कीड नियंत्रण (Chemical Control):**\n"
                 "• प्रादुर्भाव 5% पेक्षा जास्त असल्यास प्रोफेनोफॉस 50% EC (20 मिली प्रति 10 लिटर पाणी) किंवा एमामेक्टिन बेन्झोएट 5% SG (4 ग्राम प्रति 10 लिटर पाणी) फवारावे."
