@@ -134,6 +134,10 @@ mini/tokenizer/**
 !functions/
 !functions/**
 
+# Ignore virtual environments inside functions
+functions/venv/
+functions/.venv/
+
 # Firebase temp/log files
 .firebase/
 firebase-debug.log
