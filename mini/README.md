@@ -1,15 +1,17 @@
-# KrushiVerseAI Mini Factory — **v1.0 shipped · v2 15M in progress**
+# KrushiVerseAI Mini Factory — **v1.0 shipped · v3 18M Pro active**
 
 | Field | Value |
 |---|---|
-| Version | **2.0.0-dev** (v1.0.0 still supported) |
-| Sprint | **S18 — v2 15M foundation** |
-| Feature phase | **v2-15M** |
-| v1 plan | [`docs/KRUSHIVERSE_MINI_SPRINT_PLAN.md`](../docs/KRUSHIVERSE_MINI_SPRINT_PLAN.md) |
-| **v2 15M plan** | **[`docs/Next 15M Gen Plan/IMPLEMENTATION_PLAN.md`](../docs/Next%2015M%20Gen%20Plan/IMPLEMENTATION_PLAN.md)** |
-| Config | [`mini/models/config_v2_15M.json`](models/config_v2_15M.json) |
+| Current model | **v3 18M Pro Premium** (18.12M params, GQA, FlashAttn2) |
+| Previous model | v1 1M Mini (shipped Sprint 17) |
+| v3 config | [`configs/config_v3_18M_pro.json`](../configs/config_v3_18M_pro.json) |
+| v1 plan | [`docs/plans/v1_mini_sprint_plan.md`](../docs/plans/v1_mini_sprint_plan.md) |
+| v2 15M plan (archived) | [`docs/archive/v2_15M_plan/`](../docs/archive/v2_15M_plan/) |
+| Model guide (v1) | [`docs/models/v1_1M_mini/MINI_MODEL_v1_GUIDE.md`](../docs/models/v1_1M_mini/MINI_MODEL_v1_GUIDE.md) |
+| v3 chat proofs | [`docs/models/v3_18M_pro/CHAT_PROOF_RESULTS_v3.md`](../docs/models/v3_18M_pro/CHAT_PROOF_RESULTS_v3.md) |
+| Version catalog | [`configs/model_versions.json`](../configs/model_versions.json) |
 | Runbook | [`mini/release/RUNBOOK.md`](release/RUNBOOK.md) |
-| **Model guide (v1)** | **[`docs/MINI_MODEL.md`](../docs/MINI_MODEL.md)** |
+| Versioning guide | [`docs/MODEL_AND_DATA_VERSIONING.md`](../docs/MODEL_AND_DATA_VERSIONING.md) |
 
 ## Disk cleanup (local)
 
@@ -18,11 +20,20 @@ python -m mini.orchestrator cleanup              # dry-run
 python -m mini.orchestrator cleanup --execute    # free GB from mini/datasets/versions
 ```
 
-## v2 tokenizer (8k unigram)
+## Artifact catalog & dataset retention
 
 ```bash
-python -m mini.orchestrator token --execute --version v2-8k --vocab-size 8192 --model-type unigram
+python -m factory.data_ops.cli catalog                       # inspect model versions + local artifacts
+python -m factory.data_ops.cli dataset-retention --keep 2    # preview retention plan
+python -m factory.data_ops.cli dataset-retention --keep 2 --apply  # apply (delete oldest)
 ```
+
+## v3 tokenizer (8k unigram)
+
+```bash
+python -m mini.orchestrator token --execute --version v3-8k-pro --vocab-size 8192 --model-type unigram
+```
+
 ## Product
 
 ```bash
@@ -53,11 +64,17 @@ python -m mini.orchestrator deploy --execute --force
 python -m mini.orchestrator release --execute
 ```
 
-## Sprint 0–17 complete
+## Sprint 0–17 complete (v1 1M Mini)
 
 - [x] Lake, QA, KG, tokenizer, ~1M pretrain, SFT, eval, quant, deploy  
 - [x] Grounded Mini+RAG inference + platform chat + feature flag  
 - [x] **v1.0 RC gate + checklist + load smoke + version matrix + scale decision**  
+
+## v3 18M Pro (current)
+
+- [x] Phase 0–7: Foundation audit, health monitor, data quality, truth crawl, tokenizer v3, pretrain 15k, SFT 3-stage, eval & deploy
+- [x] Super data quality 8-gate pipeline
+- [x] Neural chat with `<think>`/`<answer>` reasoning
 
 **Local-only:** data lake, model weights, eval/infer/release JSON dumps.
 
