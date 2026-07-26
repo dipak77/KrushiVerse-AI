@@ -143,8 +143,8 @@ class MiniAdapterWorker(FactoryWorker):
         from mini.workers.base import get_worker
         # Ensure config_path default to fixed 12M config if not provided
         if "config_path" not in self.task_args and self.mini_worker_id in ("W-PRETRAIN", "W-TOKEN"):
-            # Prefer fixed config if exists
-            for cand in ["configs/config_v2_12M_fixed.json", "models/config_v2_15M.json", "models/config_v2_15M_FIXED.json"]:
+            # Prefer canonical configs/ directory
+            for cand in ["configs/config_v3_18M_pro.json", "configs/config_v2_12M_fixed.json"]:
                 if Path(cand).exists():
                     self.task_args["config_path"] = cand
                     break

@@ -43,9 +43,7 @@ class TrainingWorker(FactoryWorker):
         if not Path(config_path).exists():
             for cand in (
                 "configs/config_v3_18M_pro.json",
-                "factory/config_v3_18M_pro.json",
                 "configs/config_v2_12M_fixed.json",
-                "models/config_v2_12M_fixed.json",
             ):
                 if Path(cand).exists():
                     config_path = cand
