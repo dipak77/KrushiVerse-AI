@@ -20,6 +20,10 @@ def main(argv: list[str] | None = None) -> int:
     cg.add_argument("--dry-run", action="store_true")
     cg.add_argument("--pretrain-only", action="store_true")
     cg.add_argument("--sft-only", action="store_true")
+    sub.add_parser("catalog", help="Inspect committed model versions and local artifact availability")
+    retention = sub.add_parser("dataset-retention", help="Plan retention for explicitly versioned datasets")
+    retention.add_argument("--keep", type=int, default=2)
+    retention.add_argument("--apply", action="store_true", help="Delete only the candidates shown by the retention plan")
 
     a = sub.add_parser("audit", help="8-gate quality audit")
     a.add_argument("--sample", type=int, default=5000)
@@ -61,6 +65,21 @@ def main(argv: list[str] | None = None) -> int:
                 indent=2,
             )
         )
+        return 0
+    if args.cmd == "catalog":
+        from factory.data_ops.catalog import build_artifact_catalog
+
+        print(json.dumps(build_artifact_catalog(), indent=2, ensure_ascii=False))
+        return 0
+    if args.cmd == "dataset-retention":
+        from factory.data_ops.retention import apply_dataset_retention, plan_dataset_retention
+
+        report = (
+            apply_dataset_retention(keep=int(args.keep))
+            if args.apply
+            else plan_dataset_retention(keep=int(args.keep))
+        )
+        print(json.dumps(report, indent=2, ensure_ascii=False))
         return 0
 
     if args.cmd == "audit":
