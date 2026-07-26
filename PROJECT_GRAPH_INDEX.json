@@ -747,6 +747,12 @@
       ]
     }
   ],
+  "maintenance": {
+    "model_version_catalog": "configs/model_versions.json",
+    "runtime_artifact_inventory": "factory.data_ops.catalog",
+    "dataset_retention": "factory.data_ops.retention (preview by default; retains two explicit versions per dataset family)",
+    "documentation": "docs/MODEL_AND_DATA_VERSIONING.md"
+  },
   "graph_edges": [
     {"source": "app/main.py", "target": "app/agents/planner.py", "relation": "invokes"},
     {"source": "app/main.py", "target": "app/knowledge/advanced_rag.py", "relation": "uses"},
