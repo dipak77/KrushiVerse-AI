@@ -150,24 +150,53 @@ The test suite validates:
 
 ```
 KrushiVerse-AI/
-├── app/
-│   ├── config.py                 # Platform settings & configuration
-│   ├── main.py                   # FastAPI application entrypoint & REST API
-│   ├── agents/                   # Planner Agent & 9 Specialized Sub-Agents
-│   ├── knowledge/                # Hybrid Search (BM25+Vector), GraphRAG & KB Loader
-│   ├── memory/                   # Personalized Farm Memory Store
-│   ├── live_feeds/               # IMD Weather, APMC Mandi, IoT & Sentinel Satellite Feeds
-│   ├── vision/                   # Leaf Disease Vision Classifier & Soil Card OCR
-│   ├── predictive/               # Yield, Pest Risk, Irrigation & Fertilizer Models
-│   ├── workflows/                # Automated Telemetry Audits & Alert Dispatch
-│   └── llm/                      # Marathi & English Response Synthesizer
-├── data/                         # Built-in Datasets (ICAR Advisories, Mandis, Schemes, Graph)
-├── ui/                           # Streamlit Web UI Dashboard
-├── tests/                        # Comprehensive PyTest Suite
+├── app/                              # Core Application Layer
+│   ├── config.py                     # Platform settings & configuration
+│   ├── main.py                       # FastAPI application entrypoint & REST API
+│   ├── ui_dashboard.py               # Streamlit UI dashboard
+│   ├── agents/                       # Planner Agent & 9 Specialized Sub-Agents
+│   ├── knowledge/                    # Hybrid Search (BM25+Vector), GraphRAG & KB Loader
+│   ├── services/                     # Chat service & hybrid retriever
+│   ├── memory/                       # Personalized Farm Memory Store
+│   ├── live_feeds/                   # Weather, Mandi, IoT & Satellite Feeds
+│   ├── vision/                       # Leaf Disease Classifier & Soil Card OCR
+│   ├── predictive/                   # Yield, Pest Risk, Irrigation & Fertilizer Models
+│   ├── workflows/                    # Automated Telemetry Audits & Alert Dispatch
+│   ├── workers/                      # Knowledge, truth crawler, quality workers
+│   └── llm/                          # Marathi & English Response Synthesizer
+├── configs/                          # ⚙️ Canonical Config Directory (single source of truth)
+│   ├── config_v3_18M_pro.json        # v3 18M Pro Premium model config (ACTIVE)
+│   ├── config_v2_12M_fixed.json      # v2 12M Base model config (legacy)
+│   └── super_quality_config.json     # Data quality gate thresholds
+├── data/                             # Built-in Datasets (ICAR Advisories, Mandis, Schemes, KG)
+├── mini/                             # 🤖 Mini LLM Factory Package
+│   ├── models/                       # Model architecture, training, SFT, quantization
+│   ├── eval/                         # Evaluation harness, gold sets, metrics
+│   ├── inference/                    # Pipeline, RAG wrap, standalone generator
+│   ├── tokenizer/                    # Domain SentencePiece tokenizer
+│   ├── taxonomy/                     # Crop domains, aliases, units, regions
+│   ├── release/                      # RC gate, checklist, version matrix
+│   └── orchestrator/                 # DAG-based worker orchestration
+├── factory/                          # 🏭 v3 Autonomous Training Factory
+│   ├── pretrain_18M_pro.py           # v3 18M Pro pretrainer
+│   ├── sft_18M_pro.py               # v3 18M Pro SFT trainer
+│   ├── data_ops/                     # Data pipeline: audit, enhance, cleanup, build
+│   ├── workers/                      # Factory worker adapters
+│   └── health_monitor.py             # GPU/RAM health monitoring
+├── docs/                             # 📚 Documentation (see docs/README.md for index)
+│   ├── models/v1_1M_mini/            # v1 Mini model guide
+│   ├── models/v3_18M_pro/            # v3 18M Pro: quality plan, chat proofs, prompts
+│   ├── plans/                        # Implementation & sprint plans
+│   ├── archive/v2_15M_plan/          # Historical v2 15M planning docs
+│   ├── sprint-notes/                 # Sprint completion notes (S00–S20)
+│   └── reference/                    # Codebase structural index
+├── tests/                            # Comprehensive PyTest Suite (44 test files)
+├── ui/                               # Streamlit Dashboard & React Web UI
+├── eval/                             # Standalone evaluation scripts
+├── ARCHITECTURE.md                   # Full 9-layer Architecture Blueprint
+├── PHASE_WISE_SPRINT_PLAN_V3_18M_PRO.md  # Current v3 phase plan
 ├── requirements.txt
-├── run.sh                        # Service Launcher Script
-├── ARCHITECTURE.md               # Full Architecture Specification
-└── README.md
+└── run.sh                            # Service Launcher Script
 ```
 
 ---
@@ -177,26 +206,19 @@ Released under the MIT License.
 
 ## 📐 Production architecture
 
-See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the complete 2026 nine-layer Agentic GraphRAG blueprint, multilingual voice flow, safety/governance requirements, evaluation plan, observability, and staged production roadmap. Its latency, accuracy, scale, and cost figures are explicitly treated as targets until validated by benchmark and production evidence.
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the complete 2026 nine-layer Agentic GraphRAG blueprint, multilingual voice flow, safety/governance requirements, evaluation plan, observability, and staged production roadmap.
 
-## 🧠 KrushiVerseAI Mini (1M) — Sprint plan
+## 📚 Documentation
 
-End-to-end implementation roadmap for the ~1M-parameter agriculture Mini LLM, data lake, automated workers, training/eval, and RAG-coupled inference:
+→ **[`docs/README.md`](docs/README.md)** — Central documentation index with all docs organized by model version
 
-→ **[`docs/KRUSHIVERSE_MINI_SPRINT_PLAN.md`](docs/KRUSHIVERSE_MINI_SPRINT_PLAN.md)**  
-→ Factory package: [`mini/README.md`](mini/README.md)  
-→ Sprint 0 notes: [`docs/sprint-notes/S00.md`](docs/sprint-notes/S00.md)
+### Key docs by model version:
 
-Summary: **6 epics · 18 two-week sprints · automated worker DAG** (ingest → clean → QA → KG → tokenizer → train → eval → deploy), reusing the existing v10.2 multi-source RAG platform. The Mini model is one worker component, not the only intelligence.
-
-### Sprint 0–11 (factory through Mini domain pretrain v0.2) — done
-
-```bash
-python -m mini.orchestrator pretrain --execute --mode domain --steps 200 --seed 42
-python -m mini.orchestrator run sprint11 --execute
-```
-
-API: `/api/taxonomy` · `/api/lake/*` · `/api/lake/tokenizer` · `/api/lake/pretrain`
+| Model | Key Documents |
+|-------|---------------|
+| **v3 18M Pro** (current) | [Phase Plan](PHASE_WISE_SPRINT_PLAN_V3_18M_PRO.md) · [Data Quality](docs/models/v3_18M_pro/DATA_QUALITY_PLAN_v3.md) · [Chat Proofs](docs/models/v3_18M_pro/CHAT_PROOF_RESULTS_v3.md) |
+| **v1 1M Mini** (shipped) | [Model Guide](docs/models/v1_1M_mini/MINI_MODEL_v1_GUIDE.md) · [Sprint Plan](docs/plans/v1_mini_sprint_plan.md) |
+| **v2 15M** (archived) | [Archive](docs/archive/v2_15M_plan/) |
 
 ### React OS UI (reference design)
 
@@ -208,4 +230,5 @@ npm run build
 # dev: npm run dev  → http://127.0.0.1:5173  (API proxy to :8000)
 ```
 
-**Do not push:** `data/lake/**`, `mini/datasets/**`, tokenizer model binaries, `mini/models/checkpoints/**`, `ui/web/node_modules/**`.
+**Do not push:** `data/lake/**`, `mini/datasets/**`, tokenizer model binaries, `mini/models/checkpoints/**`, `ui/web/node_modules/**`, `prod_ready/`, `scratch/`, `factory/state/`, `factory/logs/`.
+
