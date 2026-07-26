@@ -68,6 +68,15 @@
 
 ---
 
+## 🔄 Versioning & Governance
+
+| Document | Description |
+|----------|-------------|
+| [MODEL_AND_DATA_VERSIONING.md](MODEL_AND_DATA_VERSIONING.md) | Model & dataset versioning policy, catalog CLI, retention guide |
+| [configs/model_versions.json](../configs/model_versions.json) | Committed source-of-truth catalog for model configs & artifact roots |
+
+---
+
 ## 📁 Config Files (Canonical Location: `configs/`)
 
 | Config | Model | Status |
@@ -75,3 +84,4 @@
 | `configs/config_v3_18M_pro.json` | v3 18M Pro Premium (GQA, FlashAttn2) | **Active** |
 | `configs/config_v2_12M_fixed.json` | v2 12M Base (10L, 10H, legacy) | Legacy |
 | `configs/super_quality_config.json` | Data quality gate thresholds | Active |
+| `configs/model_versions.json` | Model version catalog | Active |
