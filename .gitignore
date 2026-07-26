@@ -97,6 +97,28 @@ factory/heartbeats/
 factory/checkpoints/
 factory/.task_dag.lock
 
+# Factory runtime logs (all generated during training/monitoring)
+factory/logs/
+factory/state/
+
+# Factory one-off / generated scripts
+factory/server.py
+factory/chunk_pretrain_plan.py
+
+# --- Scratch / dev utility scripts (not part of core codebase) ---
+scratch/
+
+# --- Production-ready training data (local only, too large to track) ---
+prod_ready/
+
+# --- Generated evaluation reports at project root ---
+bulk_report.csv
+bulk_report.html
+
+# --- Generated docs / design assets (not source) ---
+docs/Ai-Krushi-Mitra-Ultra-Premium-UI.html
+docs/UiDesignForCharAndFormat.png
+
 # Tokenizer: keep train.py code only; models/vocab/corpus local
 mini/tokenizer/**
 !mini/tokenizer/

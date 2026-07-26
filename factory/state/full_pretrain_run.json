@@ -1,8 +1,0 @@
-{
-  "timestamp": "2026-07-24T05:16:27Z",
-  "phase": "M-full-15k",
-  "status": "EARLY_STOP",
-  "step": 600,
-  "final_loss": 0.4416589140892029,
-  "next": "sft_9k_gold"
-}
