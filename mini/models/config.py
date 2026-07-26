@@ -29,7 +29,7 @@ IGNORE_INDEX = -100
 # avoiding a silent fallback to hard-coded hyperparameters in fresh clones.
 CONFIG_V2_12M_PATH = REPO_ROOT / "configs" / "config_v2_12M_fixed.json"
 LEGACY_CONFIG_V2_15M_PATH = MODELS_DIR / "config_v2_15M.json"
-LEGACY_CONFIG_V2_15M_DOCS = REPO_ROOT / "docs" / "Next 15M Gen Plan" / "config_v2_15M.json"
+LEGACY_CONFIG_V2_15M_DOCS = REPO_ROOT / "docs" / "archive" / "v2_15M_plan" / "config_v2_15M.json"
 
 
 @dataclass
@@ -208,7 +208,7 @@ def load_config_json(path: str | Path | None = None) -> MiniConfig:
         return MiniConfig.v2_15m()
     p = Path(path)
     if not p.is_absolute():
-        for base in (REPO_ROOT, MODELS_DIR, REPO_ROOT / "docs" / "Next 15M Gen Plan", Path.cwd(), Path.cwd() / "configs"):
+        for base in (REPO_ROOT, MODELS_DIR, REPO_ROOT / "docs" / "archive" / "v2_15M_plan", Path.cwd(), Path.cwd() / "configs"):
             cand = base / p
             if cand.exists():
                 p = cand

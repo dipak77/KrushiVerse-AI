@@ -2,7 +2,7 @@
 
 Queries `AgriChatService` across 10 distinct gap topics, emitting formatted outputs with
 `<think>` reasoning blocks, `<answer>` solutions, and ICAR/SAU citations.
-Saves markdown report to `docs/10_CHAT_PROOF_RESULTS.md`.
+Saves markdown report to `docs/models/v3_18M_pro/CHAT_PROOF_RESULTS_v3.md`.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ if str(REPO_ROOT) not in sys.path:
 from app.services.agri_chat_service import AgriChatService
 from factory.state import atomic_write_json, utc_now
 
-PROOF_MD_PATH = REPO_ROOT / "docs" / "10_CHAT_PROOF_RESULTS.md"
+PROOF_MD_PATH = REPO_ROOT / "docs" / "models" / "v3_18M_pro" / "CHAT_PROOF_RESULTS_v3.md"
 PROOF_JSON_PATH = REPO_ROOT / "factory" / "state" / "10_CHAT_PROOF_RESULTS.json"
 PROOF_MD_PATH.parent.mkdir(parents=True, exist_ok=True)
 

@@ -178,7 +178,7 @@ def run_quality_audit(
         "gate_pass_rate_sample": pass_rate,
         "blockers": report["blockers"],
         "quality_audit": str(AUDIT_PATH.relative_to(REPO_ROOT)),
-        "plan": "docs/SUPER_DATA_QUALITY_PHASE_PLAN.md",
+        "plan": "docs/models/v3_18M_pro/DATA_QUALITY_PLAN_v3.md",
     }
 
     if write:
