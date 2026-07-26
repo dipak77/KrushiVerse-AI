@@ -225,6 +225,8 @@ class Pretrainer18MPro:
         loss_history: list[dict[str, Any]],
         *,
         final: bool = False,
+        write_step_file: bool = True,
+        run_gc: bool = True,
     ) -> Path:
         payload = {
             "step": step,
@@ -237,14 +239,18 @@ class Pretrainer18MPro:
             "config_path": self.hparams["config_path"],
             "timestamp": utc_now(),
         }
-        step_path = CHECKPOINT_DIR / f"checkpoint_step_{step}.pt"
-        _atomic_torch_save(step_path, payload)
+        # Always refresh latest (resume). Named step files only on milestones to save disk.
+        out_path = LATEST_CKPT
         _atomic_torch_save(LATEST_CKPT, payload)
-        # Keep legacy name only for true final/config-aligned milestones
-        if final or step == int(self.hparams["steps"]):
-            legacy = CHECKPOINT_DIR / "checkpoint_step_10000.pt"
-            if step != 10000:
-                _atomic_torch_save(legacy, payload)
+        if write_step_file or final:
+            step_path = CHECKPOINT_DIR / f"checkpoint_step_{step}.pt"
+            _atomic_torch_save(step_path, payload)
+            out_path = step_path
+        # Canonical main mirror (replaces wasteful legacy checkpoint_step_10000.pt)
+        if final or write_step_file or step == int(self.hparams["steps"]):
+            _atomic_torch_save(CHECKPOINT_DIR / "checkpoint_main.pt", payload)
+        if final:
+            _atomic_torch_save(CHECKPOINT_DIR / "checkpoint_early_stop.pt", payload)
         if self.config_path.exists():
             (CHECKPOINT_DIR / "config.json").write_text(
                 self.config_path.read_text(encoding="utf-8"), encoding="utf-8"
@@ -258,7 +264,20 @@ class Pretrainer18MPro:
                 "history": loss_history[-2000:],
             },
         )
-        return step_path
+        # Trim intermediates: main + last 3 step files only
+        if run_gc and (write_step_file or final):
+            try:
+                from factory.data_ops.checkpoint_gc import run_checkpoint_gc
+
+                gc_rep = run_checkpoint_gc(
+                    keep_recent=3, dry_run=False, include_pretrain=True, include_sft=False
+                )
+                if gc_rep.get("freed_mb", 0) > 0:
+                    logger.info("Checkpoint GC freed %.1f MB", gc_rep.get("freed_mb"))
+            except Exception as exc:
+                logger.warning("Checkpoint GC skipped: %s", exc)
+        return out_path
+
 
     def _try_resume(self, total_steps: int) -> tuple[int, list[dict[str, Any]]]:
         if not self.hparams.get("resume"):
@@ -307,8 +326,17 @@ class Pretrainer18MPro:
         batch_size: int | None = None,
         grad_accum: int | None = None,
         seed: int | None = None,
+        *,
+        lr: float | None = None,
+        eval_every: int | None = None,
+        early_stop_train_loss: float | None = 0.35,
+        early_stop_val_patience: int = 3,
+        chunk_id: str | None = None,
     ) -> dict[str, Any]:
-        """Runs pretraining loop with live CUDA safety checks and dynamic VRAM protection."""
+        """Runs pretraining until total_steps (absolute), resume-aware, with val early-stop.
+
+        total_steps is the **end step index** (e.g. resume@600 + chunk 3000 => total_steps=3600).
+        """
         total_steps = int(total_steps if total_steps is not None else self.hparams["steps"])
         batch_size = int(batch_size if batch_size is not None else self.hparams["batch"])
         grad_accum = int(grad_accum if grad_accum is not None else self.hparams["grad_accum"])
@@ -316,6 +344,10 @@ class Pretrainer18MPro:
         block_size = int(self.hparams["block_size"])
         save_every = int(self.hparams["save_every"])
         vocab_size = int(self.hparams["vocab_size"])
+        eval_every = int(eval_every if eval_every is not None else self.hparams.get("eval_every") or 100)
+        if lr is not None:
+            self.lr_max = float(lr)
+            self.lr_min = self.lr_max * 0.1
 
         torch.manual_seed(seed)
         if torch.cuda.is_available():
@@ -376,9 +408,30 @@ class Pretrainer18MPro:
             drop_last=True,
         )
         data_iter = iter(dataloader)
+        val_blocks = data_info.get("val") or []
+        val_loader = None
+        if val_blocks:
+            val_ds = AgriCorpusDataset(val_blocks, block_size=block_size)
+            val_loader = DataLoader(
+                val_ds,
+                batch_size=max(1, min(batch_size, 4)),
+                shuffle=False,
+                num_workers=0,
+                pin_memory=self.device.type == "cuda",
+            )
 
         start_step, loss_history = self._try_resume(total_steps)
         current_batch_size = batch_size
+        if start_step >= total_steps:
+            logger.info("Already at/above target steps %s (start=%s)", total_steps, start_step)
+            return {
+                "timestamp": utc_now(),
+                "status": "ALREADY_COMPLETE",
+                "total_steps": total_steps,
+                "started_from_step": start_step,
+                "final_loss": None,
+                "chunk_id": chunk_id,
+            }
 
         # torch.compile is slow/unstable on Windows without Triton — skip by default
         if self.hparams.get("torch_compile") and os.name != "nt" and hasattr(torch, "compile") and not self._compiled:
@@ -398,6 +451,28 @@ class Pretrainer18MPro:
         risk = {"risk_level": "LOW"}
         health_every = 50
         oom_strikes = 0
+        best_val = float("inf")
+        val_worse = 0
+        stop_reason = "completed_chunk"
+
+        def _eval_val() -> float | None:
+            if not val_loader:
+                return None
+            self.model.eval()
+            total_l = 0.0
+            n = 0
+            with torch.no_grad():
+                for i, (vx, vy) in enumerate(val_loader):
+                    if i >= 40:  # cap eval cost
+                        break
+                    vx = vx.to(self.device, non_blocking=True)
+                    vy = vy.to(self.device, non_blocking=True)
+                    with torch.amp.autocast("cuda", enabled=self.device.type == "cuda", dtype=torch.float16):
+                        _, vloss = self.model(vx, targets=vy)
+                    total_l += float(vloss.item())
+                    n += 1
+            self.model.train()
+            return total_l / max(1, n)
 
         for step in range(start_step + 1, total_steps + 1):
             if step == start_step + 1 or step % health_every == 0:
@@ -492,27 +567,91 @@ class Pretrainer18MPro:
                     step, total_steps, loss_val, lr, float(health["gpu"]["vram_used_mb"]), tokens_per_sec, eta_s
                 )
 
-            # Named milestone every save_every; also refresh checkpoint_latest often for crash safety
+            # Val eval + early stop (memorization / val rise)
+            if step % eval_every == 0 or step == total_steps:
+                vloss = _eval_val()
+                if vloss is not None:
+                    logger.info("Val @ step %s | val_loss=%.4f | train_loss=%.4f", step, vloss, loss_val)
+                    loss_history.append({"step": step, "val_loss": round(vloss, 4), "train_loss": round(loss_val, 4)})
+                    if vloss + 1e-4 < best_val:
+                        best_val = vloss
+                        val_worse = 0
+                    else:
+                        val_worse += 1
+                    if val_worse >= early_stop_val_patience and step > start_step + eval_every:
+                        stop_reason = f"early_stop_val_patience_{early_stop_val_patience}"
+                        logger.warning("Early stop: val loss not improving (%s)", stop_reason)
+                        last_ckpt_path = self._save_checkpoint(step, total_steps, loss_val, loss_history, final=True)
+                        break
+                # Memorization stop (small packs only).
+                # Large unique packs still hit low CE on an 18M agri model because of
+                # distribution overlap — use val patience there, not train_loss floor.
+                train_blocks_n = int(data_info.get("train_blocks") or 0)
+                thr = early_stop_train_loss
+                if thr is not None and train_blocks_n >= 18_000:
+                    thr = None  # val early-stop only
+                if (
+                    thr is not None
+                    and loss_val < thr
+                    and (step - start_step) >= 200
+                ):
+                    stop_reason = f"early_stop_train_loss_lt_{thr}"
+                    logger.warning(
+                        "Early stop: train loss %.4f < %.4f after +%s steps (blocks=%s)",
+                        loss_val,
+                        thr,
+                        step - start_step,
+                        train_blocks_n,
+                    )
+                    last_ckpt_path = self._save_checkpoint(step, total_steps, loss_val, loss_history, final=True)
+                    break
+
+
+
+            # Named milestone every save_every; lightweight latest-only refresh more often
             latest_every = max(50, min(100, save_every // 5))
             if step % save_every == 0 or step == total_steps:
                 last_ckpt_path = self._save_checkpoint(
-                    step, total_steps, loss_val, loss_history, final=(step == total_steps)
+                    step,
+                    total_steps,
+                    loss_val,
+                    loss_history,
+                    final=(step == total_steps),
+                    write_step_file=True,
+                    run_gc=True,
                 )
                 logger.info("Checkpoint saved: %s", last_ckpt_path)
             elif step % latest_every == 0:
-                # Lightweight resume point (same full payload as latest)
                 last_ckpt_path = self._save_checkpoint(
-                    step, total_steps, loss_val, loss_history, final=False
+                    step,
+                    total_steps,
+                    loss_val,
+                    loss_history,
+                    final=False,
+                    write_step_file=False,  # only latest — avoids 186MB step spam
+                    run_gc=False,
                 )
                 logger.info("Resume checkpoint refreshed: %s (step %s)", LATEST_CKPT.name, step)
 
-        final_loss = loss_history[-1]["loss"] if loss_history else float("nan")
+
+        final_loss = loss_history[-1]["loss"] if loss_history and "loss" in loss_history[-1] else (
+            loss_history[-1].get("train_loss") if loss_history else float("nan")
+        )
+        # recover last train loss if needed
+        for h in reversed(loss_history):
+            if "loss" in h:
+                final_loss = h["loss"]
+                break
+        status = "COMPLETED" if stop_reason == "completed_chunk" else "EARLY_STOP"
         summary = {
             "timestamp": utc_now(),
-            "status": "COMPLETED",
+            "status": status,
+            "stop_reason": stop_reason,
             "total_steps": total_steps,
+            "ended_step": int(locals().get("step") or total_steps),
             "started_from_step": start_step,
             "final_loss": final_loss,
+            "best_val_loss": None if best_val == float("inf") else round(best_val, 4),
             "vram_budget_safe": bool(health.get("vram_budget_safe", True)),
             "checkpoint_path": str(last_ckpt_path or LATEST_CKPT),
             "params": self.model.get_num_params(),
@@ -521,6 +660,8 @@ class Pretrainer18MPro:
             "grad_accum": grad_accum,
             "lr": self.lr_max,
             "train_blocks": data_info.get("train_blocks"),
+            "val_blocks": data_info.get("val_blocks"),
+            "chunk_id": chunk_id,
         }
         atomic_write_json(CHECKPOINT_DIR / "pretrain_summary.json", summary)
         return summary
@@ -529,24 +670,58 @@ class Pretrainer18MPro:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="KrushiVerseAI 18M Pro config-driven pretrainer")
     parser.add_argument("--config", default=str(DEFAULT_CONFIG), help="Path to config_v3_18M_pro.json")
-    parser.add_argument("--steps", type=int, default=None, help="Override pretrain steps")
+    parser.add_argument("--steps", type=int, default=None, help="Absolute end step (e.g. 3600 for chunk ending at 3600)")
+    parser.add_argument("--chunk-steps", type=int, default=None, help="Train +N steps from current resume (e.g. 3000)")
     parser.add_argument("--batch", type=int, default=None, help="Override micro-batch size")
     parser.add_argument("--grad-accum", type=int, default=None, help="Override gradient accumulation")
+    parser.add_argument("--lr", type=float, default=None, help="Override max LR for this chunk")
+    parser.add_argument("--eval-every", type=int, default=100)
+    parser.add_argument("--no-early-stop", action="store_true")
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--vram-budget-mb", type=float, default=3600.0)
+    parser.add_argument("--chunk-id", default=None)
+    parser.add_argument("--log-file", default=None, help="Chunk-specific log file path")
     parser.add_argument("--smoke", action="store_true", help="Short smoke run (50 steps) for CI")
     args = parser.parse_args(argv)
 
+    if args.log_file:
+        lf_path = Path(args.log_file)
+        lf_path.parent.mkdir(parents=True, exist_ok=True)
+        chunk_fh = logging.FileHandler(lf_path, encoding="utf-8")
+        chunk_fh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+        logger.addHandler(chunk_fh)
+
     trainer = Pretrainer18MPro(config_path=args.config, target_vram_mb=args.vram_budget_mb)
-    steps = 50 if args.smoke else args.steps
+    # Resolve absolute end step
+    if args.smoke:
+        end_steps = 50
+    elif args.chunk_steps is not None:
+        import torch as _torch
+
+        cur = 0
+        if LATEST_CKPT.exists():
+            try:
+                cur = int(_torch.load(LATEST_CKPT, map_location="cpu", weights_only=False).get("step") or 0)
+            except Exception:
+                cur = 0
+        end_steps = cur + int(args.chunk_steps)
+        logger.info("Chunk train: resume@%s + %s => end@%s", cur, args.chunk_steps, end_steps)
+    else:
+        end_steps = args.steps
+
     summary = trainer.run_pretraining(
-        total_steps=steps,
+        total_steps=end_steps,
         batch_size=args.batch,
         grad_accum=args.grad_accum,
         seed=args.seed,
+        lr=args.lr,
+        eval_every=args.eval_every,
+        early_stop_train_loss=None if args.no_early_stop else 0.35,
+        early_stop_val_patience=3 if not args.no_early_stop else 10**9,
+        chunk_id=args.chunk_id,
     )
     print(json.dumps(summary, indent=2))
-    return 0 if summary.get("status") == "COMPLETED" else 1
+    return 0 if summary.get("status") in ("COMPLETED", "ALREADY_COMPLETE", "EARLY_STOP") else 1
 
 
 if __name__ == "__main__":

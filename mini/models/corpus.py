@@ -22,34 +22,41 @@ _WORD = re.compile(r"[\w\u0900-\u097F]+|[^\s\w]", re.UNICODE)
 
 
 def iter_agri_text_lines(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[str]:
+    """Merge all available unique agri text sources (data-first expansion friendly)."""
     lines: list[str] = []
+    seen: set[str] = set()
 
-    # Prefer super-quality gold corpus (Phase SQ-3), then balanced lake, then tokenizer corpus
+    def _push(t: str, min_len: int = 12) -> None:
+        t = re.sub(r"\s+", " ", (t or "").strip())
+        if len(t) < min_len or t in seen:
+            return
+        seen.add(t)
+        lines.append(t)
+
+    # Prefer expanded corpus if present, then standard gold/balanced — MERGE all files
     for p in (
+        REPO_ROOT / "data" / "lake" / "gold" / "pretrain_corpus_expanded.txt",
         REPO_ROOT / "data" / "lake" / "gold" / "pretrain_corpus.txt",
         REPO_ROOT / "data" / "lake_balanced_50MB" / "corpus.txt",
         REPO_ROOT / "data" / "lake_balanced_50MB.txt",
         TOKENIZER_DIR / "v0.1" / "corpus.txt",
         TOKENIZER_DIR / "corpus.txt",
     ):
-        if p.exists():
-            try:
-                with open(p, encoding="utf-8", errors="ignore") as f:
-                    for i, line in enumerate(f):
-                        t = line.strip()
-                        if len(t) >= 12:
-                            lines.append(t)
-                        if i >= 200_000:
-                            break
-            except Exception:
-                pass
-            if lines:
-                break
+        if not p.exists():
+            continue
+        try:
+            with open(p, encoding="utf-8", errors="ignore") as f:
+                for i, line in enumerate(f):
+                    _push(line)
+                    if i >= 400_000:
+                        break
+        except Exception:
+            pass
 
-    # QA — ONLY training split
+    # QA — training split (and light validation text for LM only)
     n_qa = 0
     for base in (LAKE_TRAINING,):
-        for name in ("synth_records.jsonl", "standard_records.jsonl"):
+        for name in ("synth_records.jsonl", "standard_records.jsonl", "synth_pro_30k.jsonl"):
             path = base / name
             if not path.exists():
                 continue
@@ -65,18 +72,29 @@ def iter_agri_text_lines(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[
                             row = json.loads(line)
                         except Exception:
                             continue
-                        for k in ("question", "answer"):
+                        for k in ("question", "answer", "think", "content_mr"):
                             t = str(row.get(k) or "").strip()
                             if len(t) >= 12:
-                                lines.append(t)
-                                n_qa += 1
+                                prev = len(lines)
+                                _push(t)
+                                if len(lines) > prev:
+                                    n_qa += 1
             except Exception:
                 continue
 
     # Platform KB JSON
     data_dir = REPO_ROOT / "data"
     n_kb = 0
-    for name in ("crops_and_diseases.json","soil_and_fertilizers.json","government_schemes.json","agri_advisories.json","irrigation_practices.json","seed_varieties.json","market_prices.json"):
+    for name in (
+        "crops_and_diseases.json",
+        "soil_and_fertilizers.json",
+        "government_schemes.json",
+        "agri_advisories.json",
+        "irrigation_practices.json",
+        "seed_varieties.json",
+        "market_prices.json",
+        "climate_zones.json",
+    ):
         p = data_dir / name
         if not p.exists():
             continue
@@ -87,8 +105,10 @@ def iter_agri_text_lines(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[
         for s in _walk_strings(obj):
             s = re.sub(r"\s+", " ", s).strip()
             if len(s) >= 20:
-                lines.append(s)
-                n_kb += 1
+                prev = len(lines)
+                _push(s, min_len=20)
+                if len(lines) > prev:
+                    n_kb += 1
                 if n_kb >= max_kb:
                     break
         if n_kb >= max_kb:
@@ -99,7 +119,7 @@ def iter_agri_text_lines(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[
         try:
             with open(triples, encoding="utf-8") as f:
                 for i, line in enumerate(f):
-                    if i >= 3000:
+                    if i >= 8000:
                         break
                     try:
                         row = json.loads(line)
@@ -107,19 +127,11 @@ def iter_agri_text_lines(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[
                         continue
                     t = str(row.get("text") or row.get("answer") or "").strip()
                     if len(t) >= 12:
-                        lines.append(t)
+                        _push(t)
         except Exception:
             pass
 
-    # Dedup preserve order
-    seen = set()
-    out = []
-    for ln in lines:
-        if ln in seen:
-            continue
-        seen.add(ln)
-        out.append(ln)
-    return out
+    return lines
 
 
 def _walk_strings(obj: Any, out: list[str] | None = None) -> list[str]:

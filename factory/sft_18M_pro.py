@@ -310,18 +310,27 @@ class SFTTrainer18MPro:
 
             if step % save_every == 0 or step == total_steps:
                 sft_ckpt_path = SFT_CKPT_DIR / ("checkpoint_sft_final.pt" if step == total_steps else f"checkpoint_sft_step_{step}.pt")
-                torch.save(
-                    {
-                        "step": step,
-                        "model_state_dict": self.model.state_dict(),
-                        "optimizer_state_dict": self.optimizer.state_dict(),
-                        "final_sft_loss": loss_val,
-                        "data_path": str(jsonl),
-                        "timestamp": utc_now(),
-                    },
-                    sft_ckpt_path,
-                )
+                payload = {
+                    "step": step,
+                    "model_state_dict": self.model.state_dict(),
+                    "optimizer_state_dict": self.optimizer.state_dict(),
+                    "final_sft_loss": loss_val,
+                    "data_path": str(jsonl),
+                    "timestamp": utc_now(),
+                }
+                torch.save(payload, sft_ckpt_path)
+                # Always refresh main/final so chat uses latest good weights
+                if step == total_steps or step % save_every == 0:
+                    torch.save(payload, SFT_CKPT_DIR / "checkpoint_sft_final.pt")
+                    torch.save(payload, SFT_CKPT_DIR / "checkpoint_sft_main.pt")
                 logger.info("SFT checkpoint: %s", sft_ckpt_path)
+                try:
+                    from factory.data_ops.checkpoint_gc import run_checkpoint_gc
+
+                    run_checkpoint_gc(keep_recent=3, dry_run=False, include_pretrain=False, include_sft=True)
+                except Exception as exc:
+                    logger.warning("SFT checkpoint GC skipped: %s", exc)
+
 
         sft_ckpt_path = SFT_CKPT_DIR / "checkpoint_sft_final.pt"
         summary = {
