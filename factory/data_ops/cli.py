@@ -15,6 +15,12 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("cleanup", help="Safe storage cleanup")
     c.add_argument("--aggressive", action="store_true")
     c.add_argument("--dry-run", action="store_true")
+    cg = sub.add_parser("checkpoint-gc", help="Keep main+recent checkpoints; free intermediate .pt")
+    cg.add_argument("--keep-recent", type=int, default=3)
+    cg.add_argument("--dry-run", action="store_true")
+    cg.add_argument("--pretrain-only", action="store_true")
+    cg.add_argument("--sft-only", action="store_true")
+
     a = sub.add_parser("audit", help="8-gate quality audit")
     a.add_argument("--sample", type=int, default=5000)
     e = sub.add_parser("enhance-gold", help="Enhance + export gold sets")
@@ -24,6 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     s1 = sub.add_parser("sq1-3", help="Run enhance-gold pipeline (Phases SQ-1..3)")
     s1.add_argument("--limit", type=int, default=None)
     sub.add_parser("sq4", help="Train 8k Unigram on gold + packing report (Phase SQ-4)")
+    sub.add_parser("expand-pretrain", help="Data-first: expand unique pretrain corpus")
     sm = sub.add_parser("smoke-pretrain", help="50-step 18M Pro smoke pretrain on gold")
     sm.add_argument("--steps", type=int, default=50)
     sm.add_argument("--batch", type=int, default=4)
@@ -40,6 +47,22 @@ def main(argv: list[str] | None = None) -> int:
 
         print(json.dumps(run_cleanup(aggressive=args.aggressive, dry_run=args.dry_run), indent=2))
         return 0
+    if args.cmd == "checkpoint-gc":
+        from factory.data_ops.checkpoint_gc import run_checkpoint_gc
+
+        print(
+            json.dumps(
+                run_checkpoint_gc(
+                    keep_recent=int(args.keep_recent),
+                    dry_run=bool(args.dry_run),
+                    include_pretrain=not args.sft_only,
+                    include_sft=not args.pretrain_only,
+                ),
+                indent=2,
+            )
+        )
+        return 0
+
     if args.cmd == "audit":
         from factory.data_ops.audit import run_quality_audit
 
@@ -69,6 +92,11 @@ def main(argv: list[str] | None = None) -> int:
         from factory.data_ops.tokenizer_ready import run_tokenizer_ready
 
         print(json.dumps(run_tokenizer_ready(), indent=2, ensure_ascii=False))
+        return 0
+    if args.cmd == "expand-pretrain":
+        from factory.data_ops.expand_pretrain_corpus import run_expand
+
+        print(json.dumps(run_expand(activate=True), indent=2, ensure_ascii=False))
         return 0
     if args.cmd == "smoke-pretrain":
         from factory.pretrain_18M_pro import Pretrainer18MPro

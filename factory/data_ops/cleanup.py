@@ -173,6 +173,23 @@ def run_cleanup(*, aggressive: bool = False, dry_run: bool = False) -> dict[str,
     else:
         skipped.append("aggressive mini/models delete skipped (pass aggressive=True)")
 
+    # Checkpoint GC: both pretrain + SFT — keep main/latest + last 3 steps
+    ckpt_gc: dict[str, Any] = {}
+    try:
+        from factory.data_ops.checkpoint_gc import run_checkpoint_gc
+
+        ckpt_gc = run_checkpoint_gc(keep_recent=3, dry_run=dry_run)
+        freed.append(int(ckpt_gc.get("freed_bytes") or 0))
+        act(
+            f"checkpoint_gc freed_mb={ckpt_gc.get('freed_mb')} "
+            f"dry_run={dry_run} keep_recent=3 (pretrain+sft)"
+        )
+        for tree in ckpt_gc.get("trees") or []:
+            for name in tree.get("deleted") or []:
+                deleted.append(f"ckpt:{name}")
+    except Exception as exc:
+        skipped.append(f"checkpoint_gc_failed:{exc}")
+
     report = {
         "timestamp": utc_now(),
         "phase": "SQ-0-cleanup",
@@ -184,10 +201,12 @@ def run_cleanup(*, aggressive: bool = False, dry_run: bool = False) -> dict[str,
         "archived": archived,
         "skipped": skipped,
         "actions": actions[:100],
+        "checkpoint_gc": ckpt_gc,
     }
     if not dry_run:
         atomic_write_json(REPORT_PATH, report)
     return report
+
 
 
 if __name__ == "__main__":
