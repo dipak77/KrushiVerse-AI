@@ -651,6 +651,54 @@
         {
           "path": "configs/super_quality_config.json",
           "purpose": "Config for knowledge audit and quality worker."
+        },
+        {
+          "path": "configs/model_versions.json",
+          "purpose": "Versioned source-of-truth catalog for committed model configurations and local artifact roots."
+        }
+      ]
+    },
+    {
+      "id": "docs",
+      "path": "docs/",
+      "type": "directory",
+      "purpose": "Consolidated documentation organized by model version. See docs/README.md for index.",
+      "key_files": [
+        {
+          "path": "docs/README.md",
+          "purpose": "Central documentation index with links organized by model version."
+        },
+        {
+          "path": "docs/MODEL_AND_DATA_VERSIONING.md",
+          "purpose": "Model and dataset versioning policy, catalog CLI, and retention guide."
+        },
+        {
+          "path": "docs/models/v3_18M_pro/DATA_QUALITY_PLAN_v3.md",
+          "purpose": "Super Data Quality pipeline plan for v3 18M Pro."
+        },
+        {
+          "path": "docs/models/v3_18M_pro/CHAT_PROOF_RESULTS_v3.md",
+          "purpose": "10 chat verification proofs from SFT gold checkpoint."
+        },
+        {
+          "path": "docs/models/v1_1M_mini/MINI_MODEL_v1_GUIDE.md",
+          "purpose": "Complete v1 Mini model guide: architecture, training, inference."
+        },
+        {
+          "path": "docs/plans/v1_mini_sprint_plan.md",
+          "purpose": "18-sprint implementation plan for v1 Mini LLM."
+        },
+        {
+          "path": "docs/reference/PROJECT_GRAPH_INDEX.md",
+          "purpose": "Human-readable structural codebase map."
+        },
+        {
+          "path": "docs/archive/v2_15M_plan/",
+          "purpose": "Historical v2 15M planning docs (superseded by v3 18M Pro)."
+        },
+        {
+          "path": "docs/sprint-notes/",
+          "purpose": "Per-sprint delivery notes S00-S20."
         }
       ]
     },
