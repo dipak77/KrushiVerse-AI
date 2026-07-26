@@ -138,14 +138,11 @@ mini/tokenizer/**
 functions/venv/
 functions/.venv/
 functions/__pycache__/
-functions/factory/*.log
-functions/factory/*.json
-functions/factory/*.zip
-functions/factory/logs/
-functions/factory/state/
-functions/factory/checkpoints/v3_18M_pro_sft/checkpoint_sft_step_*.pt
-functions/factory/checkpoints/v3_18M_pro_sft/checkpoint_sft_main.pt
+functions/.cache/
+functions/app/
 functions/mini/
+functions/factory/*
+!functions/factory/server.py
 
 # Firebase temp/log files
 .firebase/
