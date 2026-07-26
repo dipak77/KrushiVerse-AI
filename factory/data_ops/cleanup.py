@@ -147,29 +147,24 @@ def run_cleanup(*, aggressive: bool = False, dry_run: bool = False) -> dict[str,
             _rm_file(sample, deleted, freed)
             act("Removed duplicate synth_pro_sample.jsonl")
 
-    # 7) aggressive: permanently delete old mini model smoke versions (keeps v0.6-base + serve)
-    # Previous approach moved to _archive_cleanup (same disk → no space freed). Now hard-delete.
+    # 7) aggressive: archive old Mini model smoke versions (keeps v0.6-base + serve).
+    # General cleanup must not permanently remove model artifacts.
     archived: list[str] = []
     if aggressive:
         for name in ("v0.2-base", "v0.3-instruct", "v0.4-agri-qa", "v0.5-quant", "checkpoints"):
             src = REPO_ROOT / "mini" / "models" / name
             if not src.exists():
                 continue
+            destination = ARCHIVE_DIR / utc_now().replace(":", "-") / name
             if dry_run:
-                act(f"DRY would DELETE old model dir {src}")
+                act(f"DRY would archive old model dir {src} -> {destination}")
                 continue
             size = sum(f.stat().st_size for f in src.rglob("*") if f.is_file())
-            shutil.rmtree(src)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(src), str(destination))
             archived.append(str(src.relative_to(REPO_ROOT)))
-            freed.append(size)
-            deleted.append(f"DELETED_OLD_MODEL:{src.relative_to(REPO_ROOT)}")
-        # Remove leftover archive folder if present from older cleanup runs
-        if ARCHIVE_DIR.exists() and not dry_run:
-            size = sum(f.stat().st_size for f in ARCHIVE_DIR.rglob("*") if f.is_file())
-            shutil.rmtree(ARCHIVE_DIR, ignore_errors=True)
-            freed.append(size)
-            deleted.append("DELETED:data/lake/_archive_cleanup/")
-        act("Aggressive cleanup: deleted old mini model versions (v0.6-base + serve retained)")
+            deleted.append(f"ARCHIVED_OLD_MODEL:{src.relative_to(REPO_ROOT)} ({size} bytes)")
+        act("Aggressive cleanup: archived old mini model versions (v0.6-base + serve retained)")
     else:
         skipped.append("aggressive mini/models delete skipped (pass aggressive=True)")
 
