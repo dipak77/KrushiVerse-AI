@@ -136,3 +136,7 @@ docs/UiDesignForCharAndFormat.png
 # --- Firebase temp files ---
 .firebase/
 firebase-debug.log
+
+# Local deploy packages
+deploy/dist/
+

@@ -1,85 +1,85 @@
-# .gcloudignore for Python inference service (krushi-infer)
-# Deploy only what's needed for torch inference
+# .gcloudignore — lightweight Cloud Run source deploy for krushi-infer (MWF)
+# Keep: factory/, core/ (libs + tokenizer models), configs/, requirements.txt, deploy/docker
 
-# Version control
+# Version control / IDE
 .git
 .gitignore
+.gitattributes
+.github
+.vscode
+.idea
+.claude
+.agents
+.firebase
+.pytest_cache
+**/__pycache__
+**/*.pyc
 
-# Virtual environments
+# Virtualenvs
 venv/
 .venv/
-__pycache__/
-*.pyc
-.pytest_cache/
+**/.venv/
 
-# Node.js gateway (deployed separately)
-backend-node/
-node_modules/
-
-# Firebase hosting files
-public/
-.firebase/
-firebase.json
-.firebaserc
-firebase-debug.log
-
-# Frontend
-frontend/
-ui/
-
-# Training data and checkpoints (model is baked into Docker image)
-prod_ready/
-data/lake/
-mini/datasets/
-mini/models/checkpoints/
-mini/models/*.pt
-mini/models/**/*.pt
-factory/checkpoints/
-*.parquet
-*.log
-
-# Development files
-scratch/
-docs/
-.cache/
-*.npz
-bulk_report.csv
-bulk_report.html
-bulk_queries*.json
-test_new_aliases.json
-
-# Factory runtime state
-factory/TASK_DAG.json
-factory/STATUS.json
-factory/gpu.lock
-factory/live.log
-factory/heartbeats/
-factory/logs/
-factory/state/
-factory/planner*.log
-factory/monitor*.log
-factory/status*.log
-
-# Dev scripts
-run_*.cmd
-run.sh
-*.cmd
-
-# Env files (secrets via Cloud Run env vars)
+# Secrets
 .env
 .env.*
 !.env.example
 
-# Tests (not needed in production image)
+# Node gateway (deploy separately from deploy/gateway or apps/krushiverse_chat_app)
+deploy/gateway/node_modules/
+**/node_modules/
+apps/krushiverse_chat_app/node_modules/
+apps/farmer_client_app/ui/web/node_modules/
+apps/farmer_client_app/ui/web/dist/
+
+# Firebase hosting static (not needed in Python image)
+deploy/firebase/public/
+firebase-debug.log
+.firebase/
+
+# Heavy data lake & training artifacts
+data/
+data/**
+core/datasets/
+core/datasets/**
+factory/checkpoints/
+factory/checkpoints/**
+factory/logs/
+factory/heartbeats/
+factory/state/
+factory/_p*_smoke/
+factory/TASK_DAG.json
+factory/STATUS.json
+factory/gpu.lock
+factory/*.log
+*.pt
+*.bin
+*.safetensors
+*.onnx
+*.parquet
+*.jsonl
+!factory/registry/**
+!configs/**
+
+# Large tokenizer corpora
+**/corpus.txt
+core/tokenizer/**/corpus.txt
+
+# Product UIs / secondary apps (infer image only needs factory + core)
+apps/pipeline_monitor_app/
+apps/qa_eval_app/
+apps/farmer_client_app/ui/
 tests/
-eval/
+docs/
+scripts/
+scratch/
+prod_ready/
+*.md
+!requirements.txt
 
-# IDE
-.vscode/
-.idea/
-.claude/
-.agents/
-
-# OS
-.DS_Store
-Thumbs.db
+# Dev / reports
+.cache/
+bulk_report.*
+*.log
+images/
+videos/

@@ -4,7 +4,7 @@
 **Canonical decision:** Factory is the only autonomous stage-wise builder; one `kv-agri-18m` family; `core` is shared library; official releases live in the registry; continuous learning via SFT/LoRA + RAG refresh (not a second parallel model stack).
 
 **Last updated:** 2026-08-01  
-**Current phase:** Phase 6 — deploy readiness (started; live Cloud Run is operator-owned)  
+**Current phase:** Phase 6 — deploy readiness + cloud cost optimizer  
 **Next phase:** Operate + optional live deploy / neural CV  
 
 Use this document as the **source of truth for continue-work**, phase status, and next-plan inputs.
@@ -235,6 +235,9 @@ rag_refresh_daily (parallel, no deps on train)
 | P6-04 | Dockerfile PYTHONPATH/ENV for MWF | ✅ | `deploy/docker/Dockerfile` |
 | P6-05 | Live `gcloud run deploy` | ⬜ | needs GCP project access |
 | P6-06 | Neural CV (optional) | ⬜ | future product |
+| P6-07 | Lightweight Firebase artifact builder | ✅ | `scripts/build_firebase_light.ps1` |
+| P6-08 | `.dockerignore` + tightened `.gcloudignore` | ✅ | exclude data/checkpoints/UI |
+| P6-09 | Cloud cost optimizer (revisions/images/buckets) | ✅ | `scripts/cloud_cost_optimizer.ps1` + doc |
 
 ### Operate runbook (short)
 

@@ -127,13 +127,16 @@
         "**/*.pyc",
         "**/*.log",
         "**/*.parquet",
+        "**/*.pt",
+        "**/*.bin",
+        "**/*.jsonl",
         "**/node_modules/**",
-        "mini/datasets",
-        "mini/eval",
-        "mini/runs",
-        "**/checkpoint_sft_main.pt",
-        "**/checkpoint_sft_step_*.pt",
-        "**/checkpoint_latest.pt"
+        "**/datasets/**",
+        "**/checkpoints/**",
+        "**/data/**",
+        "**/tests/**",
+        "**/docs/**",
+        "**/corpus.txt"
       ]
     }
   ]

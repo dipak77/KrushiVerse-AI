@@ -1,0 +1,17 @@
+# Extra ignore when packaging Firebase from monorepo root (if used)
+**/node_modules/**
+**/.git/**
+**/__pycache__/**
+**/*.pyc
+**/*.pt
+**/*.bin
+**/venv/**
+**/.venv/**
+**/data/**
+**/factory/checkpoints/**
+**/core/datasets/**
+**/docs/**
+**/tests/**
+**/scripts/**
+**/*.log
+**/.cache/**

@@ -56,3 +56,23 @@ Service entry: `factory.server_hardened:app` (see `deploy/docker/Dockerfile`).
 
 1. Point `factory/registry` production to previous version (or redeploy previous image)  
 2. Redeploy gateway if URL changed  
+
+## Cost / storage hygiene (after each deploy wave)
+
+```powershell
+# Dry-run inventory
+.\scripts\cloud_cost_optimizer.ps1 -Project aikrushimitrav1 -Region asia-south1
+
+# Keep last 3 Cloud Run revisions only
+.\scripts\cloud_cost_optimizer.ps1 -Project aikrushimitrav1 -KeepRevisions 3 -Execute
+
+# Minimal Firebase package
+.\scripts\build_firebase_light.ps1
+```
+
+Full guide: `docs/plans/MWF_CLOUD_COST_OPTIMIZER.md`  
+Light ignores: `.gcloudignore`, `.dockerignore`, `firebase.json` functions ignore  
+
+## Do not upload to Firebase / Functions
+
+- `data/`, `*.pt`, `factory/checkpoints/`, `venv/`, `node_modules/`, training corpora
