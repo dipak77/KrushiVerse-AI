@@ -2,8 +2,10 @@
 
   python -m factory run --template continuous --dry-run
   python -m factory run --template continuous --execute --auto
-  python -m factory status
-  python -m factory status --run-id <id>
+  python -m factory status --latest
+  python -m factory status --latest --format json
+  python -m factory lineage
+  python -m factory alert-test
   python -m factory logs --run-id <id>
   python -m factory cancel --run-id <id>
   python -m factory list-runs
@@ -48,30 +50,39 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 
 def cmd_status(args: argparse.Namespace) -> int:
-    from factory.run_store import list_runs, summarize_run, resolve_run_id
+    """P7-E01: human table by default; --format json for machines."""
+    from factory.observability import (
+        detailed_run_status,
+        format_runs_table,
+        format_status_table,
+        list_detailed_runs,
+    )
+    from factory.run_store import resolve_run_id
 
     root = _factory_root()
+    fmt = (args.format or "table").lower()
+    if getattr(args, "json", False):
+        fmt = "json"
+
     if args.run_id or args.latest:
         rid = args.run_id or "latest"
         try:
             rid = resolve_run_id(rid, factory_root=root)
-            print(json.dumps(summarize_run(rid, factory_root=root), indent=2, default=str))
+            detail = detailed_run_status(rid, factory_root=root)
+            if fmt == "json":
+                print(json.dumps(detail, indent=2, default=str))
+            else:
+                print(format_status_table(detail))
             return 0
         except Exception as exc:
             print(json.dumps({"ok": False, "error": str(exc)}), file=sys.stderr)
             return 1
-    # list recent runs summary
-    rows = list_runs(factory_root=root, limit=args.limit or 20)
-    out = []
-    for r in rows:
-        rid = r.get("run_id")
-        if not rid:
-            continue
-        try:
-            out.append(summarize_run(str(rid), factory_root=root))
-        except Exception:
-            out.append(r)
-    print(json.dumps({"runs": out, "count": len(out)}, indent=2, default=str))
+
+    if fmt == "json":
+        out = list_detailed_runs(factory_root=root, limit=args.limit or 20)
+        print(json.dumps({"runs": out, "count": len(out)}, indent=2, default=str))
+    else:
+        print(format_runs_table(factory_root=root, limit=args.limit or 20))
     return 0
 
 
@@ -130,6 +141,28 @@ def cmd_workers(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_lineage(args: argparse.Namespace) -> int:
+    """P7-E01 lineage: run → stages → registry (JSON)."""
+    from factory.observability import lineage_snapshot
+
+    try:
+        snap = lineage_snapshot(args.run_id or "latest", factory_root=_factory_root())
+        print(json.dumps(snap, indent=2, default=str))
+        return 0
+    except Exception as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}), file=sys.stderr)
+        return 1
+
+
+def cmd_alert_test(args: argparse.Namespace) -> int:
+    """P7-E03 dry-run alert webhook smoke."""
+    from factory.alerts import smoke_alert_dry_run
+
+    result = smoke_alert_dry_run()
+    print(json.dumps(result, indent=2, default=str))
+    return 0 if result.get("ok") else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m factory",
@@ -148,10 +181,12 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--max-cpu-workers", type=int, default=2)
     p_run.set_defaults(func=cmd_run)
 
-    p_st = sub.add_parser("status", help="Run status (or list recent runs)")
+    p_st = sub.add_parser("status", help="Run status table (or --format json)")
     p_st.add_argument("--run-id", default=None)
     p_st.add_argument("--latest", action="store_true")
     p_st.add_argument("--limit", type=int, default=20)
+    p_st.add_argument("--format", choices=["table", "json"], default="table")
+    p_st.add_argument("--json", action="store_true", help="Alias for --format json")
     p_st.set_defaults(func=cmd_status)
 
     p_log = sub.add_parser("logs", help="Tail run events.jsonl")
@@ -173,6 +208,13 @@ def main(argv: list[str] | None = None) -> int:
     p_w = sub.add_parser("workers", help="List worker readiness catalog")
     p_w.add_argument("--ready-only", action="store_true")
     p_w.set_defaults(func=cmd_workers)
+
+    p_lin = sub.add_parser("lineage", help="Run lineage snapshot (stages + registry)")
+    p_lin.add_argument("--run-id", default=None)
+    p_lin.set_defaults(func=cmd_lineage)
+
+    p_al = sub.add_parser("alert-test", help="Dry-run alert webhook (Wave E)")
+    p_al.set_defaults(func=cmd_alert_test)
 
     args = parser.parse_args(argv)
     return int(args.func(args) or 0)

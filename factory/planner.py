@@ -339,8 +339,11 @@ class FactoryPlanner:
             try:
                 from factory.run_store import append_event, summarize_run, update_run
 
+                snap_holder: dict[str, Any] = {}
+
                 def mutate(meta: dict[str, Any]) -> None:
                     snap = summarize_run(self.run_id, factory_root=self.gpu_root)
+                    snap_holder.update(snap)
                     meta["status"] = snap.get("status")
                     meta["summary"] = snap.get("summary")
                     meta["progress_pct"] = snap.get("progress_pct")
@@ -351,6 +354,19 @@ class FactoryPlanner:
                         self.root,
                         {"event": "tasks_launched", "run_id": self.run_id, "launched": launched},
                     )
+                # P7-E03: terminal run alert when whole run fails
+                try:
+                    from factory.alerts import notify_run_terminal
+
+                    st = str(snap_holder.get("status") or "")
+                    if st in ("FAILED", "CANCELLED"):
+                        notify_run_terminal(
+                            run_id=self.run_id,
+                            status=st,
+                            summary=snap_holder.get("summary") or summary,
+                        )
+                except Exception:
+                    pass
             except Exception:
                 pass
 

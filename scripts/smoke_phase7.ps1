@@ -138,4 +138,23 @@ assert turns
 print('chat turns', len(turns), turns[-1]['type'])
 "@
 
-Write-Host "PHASE 7 WAVE A+B+C+D SMOKE PASS" -ForegroundColor Green
+Write-Host "=== Wave E: status table + lineage + alerts ===" -ForegroundColor Cyan
+$env:MWF_ALERT_DRY_RUN = "1"
+python -m factory status --latest
+if ($LASTEXITCODE -ne 0) { throw "status table failed" }
+python -c @"
+from factory.observability import detailed_run_status, lineage_snapshot, format_status_table
+from factory.alerts import smoke_alert_dry_run
+d = detailed_run_status('latest')
+assert d.get('ok') is True and 'tasks' in d and 'progress_pct' in d
+print(format_status_table(d).splitlines()[1])
+snap = lineage_snapshot('latest')
+assert snap.get('run_id') and 'registry' in snap
+print('lineage', snap['run_id'], (snap.get('registry') or {}).get('model_variant'))
+r = smoke_alert_dry_run()
+assert r.get('ok') and r.get('dry_run')
+print('alert dry-run ok')
+"@
+if ($LASTEXITCODE -ne 0) { throw "wave E checks failed" }
+
+Write-Host "PHASE 7 WAVE A+B+C+D+E SMOKE PASS" -ForegroundColor Green

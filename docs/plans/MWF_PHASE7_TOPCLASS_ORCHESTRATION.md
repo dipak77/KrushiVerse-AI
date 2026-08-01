@@ -1,6 +1,6 @@
 # Phase 7 — Top-class autonomous Worker Factory orchestration
 
-**Status:** Wave A COMPLETE · Wave B–E pending  
+**Status:** Wave A–E COMPLETE  
 **Priority:** Core product quality — not cloud deploy  
 **Depends on:** Phases 0–6 foundation (builder lock, registry, continuous learning, cleanup)
 
@@ -145,14 +145,26 @@ python -c "from factory.learning.policy import evaluate_promote_policy; print(ev
 # ok, answer, model_variant, citations, safety, latency_ms, chat_path
 ```
 
-### Wave E — Observability & ops UX · 2–3 days
+### Wave E — Observability & ops UX · COMPLETE
 
-| ID | Task | Deliverable |
-|---|---|---|
-| **P7-E01** | `factory status` JSON + human table | Run %, stage, loss, ETA, errors |
-| **P7-E02** | Dashboard read-only | Streamlit or existing monitor reads run store |
-| **P7-E03** | Alert hooks | Optional webhook on FAILED / gate fail |
-| **P7-E04** | Smoke: `scripts/smoke_orchestration.ps1` | Dry full continuous + lineage |
+| ID | Task | Status | Deliverable |
+|---|---|---|---|
+| **P7-E01** | `factory status` JSON + human table | ✅ | `factory/observability.py` + CLI `--format table\|json` |
+| **P7-E02** | Dashboard read-only | ✅ | `factory/dashboard.py` reads run store |
+| **P7-E03** | Alert hooks | ✅ | `factory/alerts.py` webhook on FAILED / gate fail |
+| **P7-E04** | Smoke orchestration | ✅ | `scripts/smoke_orchestration.ps1` + phase7 Wave E block |
+
+```powershell
+python -m factory status --latest
+python -m factory status --latest --format json
+python -m factory lineage
+python -m factory alert-test
+streamlit run factory/dashboard.py
+.\scripts\smoke_orchestration.ps1
+.\scripts\smoke_phase7.ps1
+```
+
+**Alerts env:** `MWF_ALERT_WEBHOOK_URL`, `MWF_ALERTS_ENABLED=1`, `MWF_ALERT_DRY_RUN=1` (smoke)
 
 ---
 

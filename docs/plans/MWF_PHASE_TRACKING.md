@@ -4,8 +4,8 @@
 **Canonical decision:** Factory is the only autonomous stage-wise builder; one `kv-agri-18m` family; `core` is shared library; official releases live in the registry; continuous learning via SFT/LoRA + RAG refresh (not a second parallel model stack).
 
 **Last updated:** 2026-08-01  
-**Current phase:** Phase 7 Wave A–D complete; Wave E next (observability)  
-**Next phase:** Phase 7 Wave E (status dashboard / alerts)
+**Current phase:** Phase 7 Wave A–E COMPLETE (top-class orchestration)  
+**Next phase:** Operate continuous weekly/RAG; optional P6 live Cloud Run / cost dry-run; P5-07 worker prune
 
 Use this document as the **source of truth for continue-work**, phase status, and next-plan inputs.
 
@@ -269,10 +269,10 @@ factory\scripts\run_rag_refresh_daily.cmd
 ## How to continue next session
 
 1. Read **this file** first.  
-2. Read **Phase 7 plan**: `docs/plans/MWF_PHASE7_TOPCLASS_ORCHESTRATION.md`.  
-3. Run `.\scripts\smoke_all.ps1` to confirm foundation.  
-4. **Start Phase 7 Wave A** (run-isolated planner) — core improvement.  
-5. Defer live Cloud Run / cost dry-run until orchestration is top-class.  
+2. Phase 7 Waves A–E are **complete** — run `.\scripts\smoke_phase7.ps1` / `.\scripts\smoke_orchestration.ps1`.  
+3. Operate: weekly continuous (`factory\scripts\run_continuous_weekly.cmd`) + daily RAG.  
+4. Optional next: live Cloud Run (P6-05), cost optimizer dry-run, P5-07 worker prune, neural CV.  
+5. Ops UX: `python -m factory status --latest` · `streamlit run factory/dashboard.py` · set `MWF_ALERT_WEBHOOK_URL` for alerts.  
 6. Do **not** train new production models under `core/models/v0.x`.  
 7. Do **not** start a second model family.  
 
@@ -316,3 +316,4 @@ Next version after continuous learning: `3.1.0` candidate — not a new parallel
 | 2026-08-01 | **7B** | **Wave B complete:** WorkerResultV2, BLOCKED stubs, idempotent skip, workers catalog |
 | 2026-08-01 | **7C** | **Wave C complete:** delta quality gates, nonregression, promote policy, health model_variant |
 | 2026-08-01 | **7D** | **Wave D complete:** unified chat contract, safety footer, farm chat memory, latency meta |
+| 2026-08-01 | **7E** | **Wave E complete:** status table/JSON, run-store dashboard, alert webhooks, orchestration smoke |

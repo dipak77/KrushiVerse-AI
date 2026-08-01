@@ -185,6 +185,12 @@ class FactoryWorker(ABC):
                 error_code=result.error_code or "WORKER_BLOCKED",
                 status=StageStatus.BLOCKED.value,
             )
+            self._notify_alert(
+                status=StageStatus.BLOCKED.value,
+                message=result.message,
+                error_code=result.error_code or "WORKER_BLOCKED",
+                dry_run=dry_run,
+            )
             return 2  # distinct from FAILED=1
 
         if result.ok or status == StageStatus.COMPLETED.value:
@@ -238,6 +244,39 @@ class FactoryWorker(ABC):
             error_code=error_code,
             status=StageStatus.FAILED.value,
         )
+        self._notify_alert(
+            status=StageStatus.FAILED.value,
+            message=error,
+            error_code=error_code,
+            dry_run=dry_run,
+        )
+
+    def _notify_alert(
+        self,
+        *,
+        status: str,
+        message: str = "",
+        error_code: str | None = None,
+        dry_run: bool = False,
+    ) -> None:
+        """P7-E03 best-effort webhook on FAILED/BLOCKED/gate."""
+        try:
+            from factory.alerts import notify_stage_event
+
+            rid = self.run_id
+            if not rid and self.factory_dir.parent.name == "runs":
+                rid = self.factory_dir.name
+            notify_stage_event(
+                run_id=rid,
+                task_id=self.task_id,
+                status=status,
+                message=message,
+                error_code=error_code,
+                worker=str(self.task.get("worker") or type(self).__name__),
+                dry_run_worker=dry_run,
+            )
+        except Exception:
+            pass
 
     def _idempotent_skip(self) -> WorkerResultV2 | None:
         """If task already COMPLETED and force not set, skip re-execution."""
