@@ -4,8 +4,8 @@
 **Canonical decision:** Factory is the only autonomous stage-wise builder; one `kv-agri-18m` family; `core` is shared library; official releases live in the registry; continuous learning via SFT/LoRA + RAG refresh (not a second parallel model stack).
 
 **Last updated:** 2026-08-01  
-**Current phase:** Phase 7 Wave A complete (run engine); Wave B–E pending  
-**Next phase:** Phase 7 Wave B (worker contracts / timeouts)
+**Current phase:** Phase 7 Wave A+B complete; Wave C next (self-learning gates)  
+**Next phase:** Phase 7 Wave C (closed-loop eval + promote policy)
 
 Use this document as the **source of truth for continue-work**, phase status, and next-plan inputs.
 

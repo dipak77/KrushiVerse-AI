@@ -99,17 +99,20 @@ python -m factory logs --tail 20
 .\scripts\smoke_phase7.ps1
 ```
 
-### Wave B — Worker quality bar · 4–6 days
+### Wave B — Worker quality bar · COMPLETE
 
-| ID | Task | Deliverable |
-|---|---|---|
-| **P7-B01** | Worker interface v2 | Typed `WorkerResult` (ok, message, artifacts, metrics, error_code) |
-| **P7-B02** | Harden critical path workers | data, quality, tokenizer, training, continuous_sft, eval, register, gate, promote |
-| **P7-B03** | Stub policy | Non-ready workers return `BLOCKED` with reason (never fake COMPLETED) |
-| **P7-B04** | Idempotency | Re-running completed stage with same inputs is no-op |
-| **P7-B05** | Timeout + heartbeat TTL | Planner marks FAILED if heartbeat stale > N min |
+| ID | Task | Status | Deliverable |
+|---|---|---|---|
+| **P7-B01** | Worker interface v2 | ✅ | `factory/workers/contracts.py` `WorkerResultV2` |
+| **P7-B02** | Harden critical path workers | ✅ | Catalog marks READY vs PARTIAL; adapters honest fail/block |
+| **P7-B03** | Stub policy | ✅ | STUB → `BLOCKED` (never fake COMPLETED on execute) |
+| **P7-B04** | Idempotency | ✅ | Re-run COMPLETED → SKIPPED no-op unless `force` |
+| **P7-B05** | Timeout + heartbeat TTL | ✅ | Planner stale heartbeat FAIL (Wave A) + Wave B apply |
 
-**Exit:** Full `v3_18m_pro` dry-run + continuous dry-run report only real stage outcomes.
+```powershell
+python -m factory workers
+.\scripts\smoke_phase7.ps1
+```
 
 ### Wave C — Self-learning closed loop (measurable) · 4–6 days
 

@@ -116,6 +116,20 @@ def cmd_registry(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_workers(args: argparse.Namespace) -> int:
+    """List worker catalog readiness (Phase 7 Wave B)."""
+    from factory.workers.contracts import WORKER_CATALOG
+
+    rows = [
+        {"worker": name, **meta}
+        for name, meta in sorted(WORKER_CATALOG.items())
+    ]
+    if args.ready_only:
+        rows = [r for r in rows if r.get("readiness") == "ready"]
+    print(json.dumps({"workers": rows, "count": len(rows)}, indent=2))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m factory",
@@ -155,6 +169,10 @@ def main(argv: list[str] | None = None) -> int:
 
     p_reg = sub.add_parser("registry", help="Show model registry status")
     p_reg.set_defaults(func=cmd_registry)
+
+    p_w = sub.add_parser("workers", help="List worker readiness catalog")
+    p_w.add_argument("--ready-only", action="store_true")
+    p_w.set_defaults(func=cmd_workers)
 
     args = parser.parse_args(argv)
     return int(args.func(args) or 0)

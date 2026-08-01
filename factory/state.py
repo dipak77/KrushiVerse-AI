@@ -138,7 +138,13 @@ class TaskStore:
 
     def ready_tasks(self) -> list[dict[str, Any]]:
         tasks = self.read()["tasks"]
-        completed = {task.get("id") for task in tasks if task.get("status") == "COMPLETED"}
+        # COMPLETED and SKIPPED (stored as COMPLETED with skipped flag) unblock deps
+        completed = {
+            task.get("id")
+            for task in tasks
+            if task.get("status") == "COMPLETED"
+        }
+        # BLOCKED deps block the chain (not completed)
         ready = [
             task
             for task in tasks

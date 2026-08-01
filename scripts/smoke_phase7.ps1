@@ -42,4 +42,51 @@ Write-Host "=== registry still works ===" -ForegroundColor Cyan
 python -m factory registry
 if ($LASTEXITCODE -ne 0) { throw "registry failed" }
 
-Write-Host "PHASE 7 WAVE A SMOKE PASS" -ForegroundColor Green
+Write-Host "=== Wave B: worker catalog ===" -ForegroundColor Cyan
+python -m factory workers
+if ($LASTEXITCODE -ne 0) { throw "workers catalog failed" }
+
+Write-Host "=== Wave B: idempotent skip ===" -ForegroundColor Cyan
+python -c @"
+from factory.run_store import create_run, run_dir
+from factory.planner import template_path
+from factory.state import TaskStore, utc_now
+from factory.workers.base_worker import FactoryWorker
+from pathlib import Path
+
+meta = create_run(template_path=template_path('continuous'), template_name='continuous')
+rid = meta['run_id']
+rd = run_dir(rid)
+store = TaskStore(rd)
+# mark feedback_harvest COMPLETED
+def m(t):
+    t['status']='COMPLETED'
+    t['artifacts']=['x']
+    t['metrics']={'seed':1}
+    t['finished_at']=utc_now()
+store.update_task('feedback_harvest', m)
+
+class _T(FactoryWorker):
+    needs_gpu=False
+    def execute(self, *, dry_run):
+        raise RuntimeError('should not run')
+
+code = _T('feedback_harvest', factory_dir=rd).run(dry_run=True)
+assert code == 0, code
+stage = rd / 'stages' / 'feedback_harvest.json'
+assert stage.exists()
+import json
+data=json.loads(stage.read_text(encoding='utf-8'))
+assert data.get('status') in ('SKIPPED','COMPLETED') or data.get('metrics',{}).get('skipped') or 'Idempotent' in (data.get('message') or '')
+print('idempotent ok', data.get('status'), data.get('message'))
+"@
+
+Write-Host "=== Wave B: BLOCKED stub path ===" -ForegroundColor Cyan
+python -c @"
+from factory.workers.contracts import WorkerResultV2, WorkerReadiness
+r = WorkerResultV2.blocked('not implemented', readiness=WorkerReadiness.STUB.value)
+assert r.status == 'BLOCKED' and r.ok is False
+print('blocked contract ok')
+"@
+
+Write-Host "PHASE 7 WAVE A+B SMOKE PASS" -ForegroundColor Green
