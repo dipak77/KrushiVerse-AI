@@ -169,22 +169,36 @@
             projectId: "aikrushimitrav1",
             storageBucket: "aikrushimitrav1.appspot.com"
         };
-        // Flag-based toggle for reCAPTCHA Enterprise (set true in prod when App Check is ready)
-        const ENABLE_RECAPTCHA = false;
+        // P1-4 App Check: enable via window config or query (must match Node ENABLE_APP_CHECK)
+        // window.__KRUSHI_ENABLE_APPCHECK__ = true;
+        // window.__RECAPTCHA_SITE_KEY__ = "6L...";
+        const RECAPTCHA_SITE_KEY = (typeof window !== "undefined" && window.__RECAPTCHA_SITE_KEY__) ||
+            URL_PARAMS.get("recaptcha_site_key") || "";
+        const ENABLE_RECAPTCHA =
+            (typeof window !== "undefined" && window.__KRUSHI_ENABLE_APPCHECK__ === true) ||
+            URL_PARAMS.get("appcheck") === "1" ||
+            (window.location.hostname.endsWith("aikrushimitra.in") &&
+                window.__KRUSHI_ENABLE_APPCHECK__ !== false &&
+                !!RECAPTCHA_SITE_KEY);
 
         if (window.firebase) {
             if (!firebase.apps.length) {
                 try { firebase.initializeApp(firebaseConfig); } catch(e){}
             }
             try {
-                if (ENABLE_RECAPTCHA && firebase.appCheck) {
-                    /*
+                if (ENABLE_RECAPTCHA && firebase.appCheck && RECAPTCHA_SITE_KEY) {
                     const appCheck = firebase.appCheck();
-                    appCheck.activate(
-                        new firebase.appCheck.ReCaptchaEnterpriseProvider('YOUR_SITE_KEY'),
-                        true
-                    );
-                    */
+                    // Prefer Enterprise if available; fall back to standard provider name if present
+                    const Provider = firebase.appCheck.ReCaptchaEnterpriseProvider ||
+                        firebase.appCheck.ReCaptchaV3Provider;
+                    if (Provider) {
+                        appCheck.activate(new Provider(RECAPTCHA_SITE_KEY), true);
+                        console.info("Firebase App Check activated");
+                    } else {
+                        console.warn("App Check provider unavailable in this SDK build");
+                    }
+                } else if (window.location.hostname.endsWith("aikrushimitra.in") && !RECAPTCHA_SITE_KEY) {
+                    console.warn("App Check not configured: set window.__RECAPTCHA_SITE_KEY__");
                 }
             } catch(e) {
                 console.warn("App Check initialization error:", e);
@@ -666,11 +680,11 @@
                 setLoading(true);
                 setErrorMsg("");
 
-                // History is sent for future multi-turn support (gateway may ignore until P1)
+                // P1-1: last 6 turns for multi-turn neural context (Node forwards to /infer)
                 const recentHistory = (currentSession.messages || []).slice(-6).map(m => ({
                     role: m.role,
-                    content: m.content
-                }));
+                    content: typeof m.content === "string" ? m.content.slice(0, 500) : ""
+                })).filter(m => m.content);
 
                 getAuthHeaders().then(authHeaders => {
                     if (!authHeaders.Authorization) {

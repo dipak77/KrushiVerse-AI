@@ -69,4 +69,24 @@ if ($gw -match 'checkpoint:\s*"checkpoint_sft_final\.pt"') {
 }
 Write-Host "gateway markers ok"
 
-Write-Host "CHAT APP P0 SMOKE PASS" -ForegroundColor Green
+Write-Host "=== P1 pure helpers ===" -ForegroundColor Cyan
+node --test apps/krushiverse_chat_app/test/test_p1_chat.mjs
+if ($LASTEXITCODE -ne 0) { throw "P1 chat tests failed" }
+
+node -e @"
+const p1 = require('./apps/krushiverse_chat_app/lib/p1_chat.js');
+const q = p1.buildQueryWithHistory('dose?', [{role:'user',content:'cotton'},{role:'assistant',content:'ok'}]);
+if (!q.includes('Previous conversation') || !q.includes('Current question')) process.exit(1);
+if (p1.maxTokensForIntent('agri_advisory') < 300) process.exit(2);
+const blocked = p1.evaluateFreeTier('u', 30, 30);
+if (blocked.allowed) process.exit(3);
+console.log('p1 helpers ok', p1.maxTokensForIntent('agri_advisory'));
+"@
+if ($LASTEXITCODE -ne 0) { throw "P1 helper check failed" }
+
+$gw = Get-Content -Raw "apps/krushiverse_chat_app/index.js"
+if ($gw -notmatch 'buildQueryWithHistory') { throw "gateway missing history fold" }
+if ($gw -notmatch 'evaluateFreeTier|checkFreeTier') { throw "gateway free-tier not referenced" }
+if ($gw -notmatch 'maxTokensForIntent') { throw "gateway missing maxTokensForIntent" }
+
+Write-Host "CHAT APP P0+P1 SMOKE PASS" -ForegroundColor Green

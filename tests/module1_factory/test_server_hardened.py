@@ -180,10 +180,10 @@ class TestInputValidation:
         assert res.status_code != 422, "HTML-stripped query wrongly rejected"
 
     def test_max_tokens_bounded(self, client, internal_headers):
-        """max_tokens outside [10, 200] must return 422."""
+        """max_tokens outside [10, 512] must return 422 (P1 raised upper bound)."""
         res = client.post(
             "/infer",
-            json={"query": "कापूस रोग", "max_tokens": 500},
+            json={"query": "कापूस रोग", "max_tokens": 900},
             headers=internal_headers,
         )
         assert res.status_code == 422

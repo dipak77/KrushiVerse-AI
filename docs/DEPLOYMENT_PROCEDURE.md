@@ -41,6 +41,19 @@ gcloud secrets list --project=aikrushimitrav1
 - Emergency smoke only: `ALLOW_INSECURE_SECRETS=1` (never on real production).
 - Unit test: `node --test apps/krushiverse_chat_app/test/test_p0_guards.mjs`
 
+### P1 chat quality & limits
+
+| Feature | Env / behavior |
+|---|---|
+| Multi-turn history | Client sends `history[]`; Node folds into `/infer` query |
+| Free tier | `FREE_TIER_DAILY_LIMIT` (default 30) per Firebase UID; admins via `ADMIN_UIDS` unlimited |
+| Agri `max_tokens` | Up to **384** (Python `/infer` allows 10–512) |
+| App Check | Set `ENABLE_APP_CHECK=true` or `ENABLE_RECAPTCHA=true` on Node; frontend `window.__RECAPTCHA_SITE_KEY__` + `__KRUSHI_ENABLE_APPCHECK__=true` |
+
+```powershell
+.\scripts\smoke_chat_p0.ps1   # includes P0+P1 pure tests
+```
+
 ---
 
 ## Step 2: Deploy Python Inference Service (PRIVATE)

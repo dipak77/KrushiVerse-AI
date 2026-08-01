@@ -463,8 +463,11 @@ def build_premium_v8(raw_answer: str, query: str, mode: str, latency_ms: int, de
 class InferRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=MAX_QUERY_LENGTH,
                        description="User query (max 8000 chars)")
-    max_tokens: int = Field(default=120, ge=10, le=200)
+    # P1: higher agri budgets (Node maxTokensForIntent up to 384)
+    max_tokens: int = Field(default=256, ge=10, le=512)
     force_neural: bool = False
+    # Optional multi-turn turns from Node gateway (already sanitized client-side)
+    history: list | None = Field(default=None, description="Optional prior turns [{role, content}]")
 
     @field_validator("query")
     @classmethod
@@ -479,6 +482,26 @@ class InferRequest(BaseModel):
             if blocked in v_lower:
                 raise ValueError(f"Blocked: potentially harmful input detected")
         return v
+
+    @field_validator("history")
+    @classmethod
+    def sanitize_history(cls, v):
+        if v is None:
+            return None
+        if not isinstance(v, list):
+            return None
+        out = []
+        for item in v[-6:]:
+            if not isinstance(item, dict):
+                continue
+            role = item.get("role")
+            content = item.get("content")
+            if role not in ("user", "assistant") or not isinstance(content, str):
+                continue
+            clean = HTML_TAG_RE.sub("", content).strip()[:500]
+            if clean:
+                out.append({"role": role, "content": clean})
+        return out or None
 
 
 # ─── SECURITY MIDDLEWARE ─────────────────────────────────────────────
@@ -621,7 +644,15 @@ async def infer(req: InferRequest, request: Request):
 
     try:
         query = req.query
-        intent, conf = classify_intent(query)
+        # P1: if Node already folded history into query, use as-is; else fold optional history
+        if req.history and "Current question:" not in query and "Previous conversation:" not in query:
+            lines = []
+            for turn in req.history:
+                who = "User" if turn.get("role") == "user" else "Assistant"
+                lines.append(f"{who}: {turn.get('content', '')}")
+            query = f"Previous conversation:\n" + "\n".join(lines) + f"\n\nCurrent question: {req.query}"
+
+        intent, conf = classify_intent(req.query)  # classify on the short user query
 
         # Yellow Mosaic Virus fast-path check
         ymv_res = get_yellow_mosaic_fast_path(query)

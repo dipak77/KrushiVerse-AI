@@ -7,7 +7,8 @@
     "start": "node index.js",
     "dev": "node --watch index.js",
     "test": "node --test test/",
-    "test:p0": "node --test test/test_p0_guards.mjs"
+    "test:p0": "node --test test/test_p0_guards.mjs",
+    "test:p1": "node --test test/test_p1_chat.mjs"
   },
   "engines": {
     "node": ">=20.0.0"

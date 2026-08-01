@@ -24,6 +24,13 @@ const { LRUCache } = require("lru-cache");
 const { v4: uuidv4 } = require("uuid");
 const admin = require("firebase-admin");
 const { assertProductionSecrets, fastPathMeta } = require("./lib/p0_guards");
+const {
+  normalizeHistory,
+  buildQueryWithHistory,
+  maxTokensForIntent,
+  chatCacheKey,
+  evaluateFreeTier,
+} = require("./lib/p1_chat");
 
 // ─── CONFIG ──────────────────────────────────────────────────────────
 const PORT = parseInt(process.env.PORT || "3000", 10);
@@ -720,6 +727,30 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
   const uid = extractUid(req);
 
   try {
+    // 0. Free-tier daily limit (P1-2) — before expensive work
+    const isAdmin = isAdminUser(req);
+    const tierCheck = evaluateFreeTier(uid, uidDailyUsage.get(uid) || 0, FREE_TIER_DAILY_LIMIT, {
+      isAdmin,
+    });
+    if (!tierCheck.allowed) {
+      structuredLog("warn", "Free tier limit exceeded", {
+        requestId,
+        uid,
+        usage: tierCheck.usage,
+        limit: tierCheck.limit,
+        endpoint: "/api/chat",
+        status_code: 429,
+      });
+      res.setHeader("Retry-After", "86400");
+      return res.status(429).json({
+        error: "Daily free-tier limit exceeded",
+        message: tierCheck.message,
+        usage: tierCheck.usage,
+        limit: tierCheck.limit,
+        retry_after_seconds: 86400,
+      });
+    }
+
     // 1. Validate input
     const validation = validateAndSanitize(req.body?.query);
     if (!validation.valid) {
@@ -736,11 +767,14 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
       return res.status(400).json({ error: validation.error });
     }
     const query = validation.query;
+    // P1-1: multi-turn history from client (last 6 turns, sanitized)
+    const history = normalizeHistory(req.body?.history);
 
-    // 2. Dedup cache check
-    const cacheKey = query.trim().toLowerCase().slice(0, 200);
+    // 2. Dedup cache check (include history fingerprint)
+    const cacheKey = chatCacheKey(query, history);
     const cached = queryCache.get(cacheKey);
     if (cached) {
+      if (!isAdmin) incrementUsage(uid);
       structuredLog("info", "Cache hit", {
         requestId,
         uid,
@@ -749,48 +783,59 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
         status_code: 200,
         intent: cached.mode,
         cache: true,
+        history_turns: history.length,
         latency_ms: 8,
         model: cached.premium?.meta?.model_name || cached.mode || "fast-path",
         tokens: cached.premium?.meta?.tokens || 0
       });
-      return res.json({ ...cached, meta: { ...cached.premium?.meta, cache_hit: true } });
+      return res.json({
+        ...cached,
+        meta: { ...cached.premium?.meta, cache_hit: true },
+        free_tier: freeTierSnapshot(uid, isAdmin),
+      });
     }
 
     // 3. Classify intent
     const { intent, confidence } = classifyIntent(query);
 
-    // 4. FAST-PATH: Identity
-    if (intent === "identity") {
-      const response = { ...IDENTITY_RESPONSE };
-      queryCache.set(cacheKey, response);
-      structuredLog("info", "Identity fast-path", {
+    // Helper: record free-tier usage + respond
+    const respondOk = (response, logEvent, extraLog = {}) => {
+      if (!isAdmin) incrementUsage(uid);
+      structuredLog("info", logEvent, {
         requestId,
         uid,
         hashed_ip: hashIp(req.ip),
         endpoint: "/api/chat",
         status_code: 200,
+        history_turns: history.length,
+        ...extraLog,
+      });
+      return res.json({
+        ...response,
+        free_tier: freeTierSnapshot(uid, isAdmin),
+      });
+    };
+
+    // 4. FAST-PATH: Identity
+    if (intent === "identity") {
+      const response = { ...IDENTITY_RESPONSE };
+      queryCache.set(cacheKey, response);
+      return respondOk(response, "Identity fast-path", {
         latency_ms: 5,
         model: "fast-path",
-        tokens: 60
+        tokens: 60,
       });
-      return res.json(response);
     }
 
     // 5. FAST-PATH: Greeting
     if (intent === "greeting") {
       const response = { ...GREETING_RESPONSE };
       queryCache.set(cacheKey, response);
-      structuredLog("info", "Greeting fast-path", {
-        requestId,
-        uid,
-        hashed_ip: hashIp(req.ip),
-        endpoint: "/api/chat",
-        status_code: 200,
+      return respondOk(response, "Greeting fast-path", {
         latency_ms: 10,
         model: "fast-path",
-        tokens: 40
+        tokens: 40,
       });
-      return res.json(response);
     }
 
     // 6. FAST-PATH: Weather (fetch from Open-Meteo, cache 1hr)
@@ -800,40 +845,30 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
       const response = buildWeatherResponse(query, weatherData);
       queryCache.set(cacheKey, response);
       const latency = Date.now() - req.startTime;
-      structuredLog("info", "Weather fast-path", {
-        requestId,
-        uid,
-        hashed_ip: hashIp(req.ip),
-        endpoint: "/api/chat",
-        status_code: 200,
+      return respondOk(response, "Weather fast-path", {
         city: city.name,
         cache_hit: weatherData.cache_hit,
         latency_ms: latency,
         model: "fast-path",
-        tokens: 150
+        tokens: 150,
       });
-      return res.json(response);
     }
 
     // 7. FAST-PATH: Scheme queries
     if (intent === "scheme") {
       const response = getSchemeFastPath(query);
       queryCache.set(cacheKey, response);
-      structuredLog("info", "Scheme fast-path", {
-        requestId,
-        uid,
-        hashed_ip: hashIp(req.ip),
-        endpoint: "/api/chat",
-        status_code: 200,
+      return respondOk(response, "Scheme fast-path", {
         latency_ms: response.latency_ms,
         model: "fast-path",
-        tokens: 120
+        tokens: 120,
       });
-      return res.json(response);
     }
 
-    // 8. SLOW-PATH: Proxy to Python inference service
+    // 8. SLOW-PATH: Proxy to Python inference service (P1-1 history + P1-3 tokens)
     const startProxy = Date.now();
+    const maxTokens = maxTokensForIntent(intent);
+    const queryForInfer = buildQueryWithHistory(query, history);
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 55000); // 55s timeout
@@ -846,8 +881,9 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
           "X-Request-ID": requestId,
         },
         body: JSON.stringify({
-          query,
-          max_tokens: intent === "scheme" ? 150 : 120,
+          query: queryForInfer,
+          history,
+          max_tokens: maxTokens,
           force_neural: req.body?.force_neural || false,
         }),
         signal: controller.signal,
@@ -855,7 +891,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
       clearTimeout(timeout);
 
       if (inferRes.status === 429) {
-        // Python is overloaded — backpressure
+        // Python is overloaded — backpressure (do not burn free-tier)
         structuredLog("warn", "Python service busy (429)", {
           requestId,
           uid,
@@ -877,8 +913,10 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
       const result = await inferRes.json();
       const latency = Date.now() - req.startTime;
 
-      // Cache the result
+      // Cache the result (history-aware key)
       queryCache.set(cacheKey, result);
+
+      if (!isAdmin) incrementUsage(uid);
 
       structuredLog("info", "Inference proxy", {
         requestId,
@@ -888,13 +926,18 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
         status_code: 200,
         intent,
         confidence,
+        history_turns: history.length,
+        max_tokens: maxTokens,
         latency_ms: latency,
         proxy_ms: Date.now() - startProxy,
         model: result.premium?.meta?.model_name || result.mode || "neural",
         tokens: result.premium?.meta?.tokens || 0
       });
 
-      return res.json(result);
+      return res.json({
+        ...result,
+        free_tier: freeTierSnapshot(uid, isAdmin),
+      });
     } catch (proxyErr) {
       if (proxyErr.name === "AbortError") {
         structuredLog("error", "Python inference timeout (55s)", {
@@ -967,13 +1010,22 @@ function validateAndSanitize(query) {
 
 // ─── APP CHECK VERIFICATION ─────────────────────────────────────────
 
+// P1-4: App Check — enable with ENABLE_RECAPTCHA=true (or ENABLE_APP_CHECK=true).
+// Production without it logs a one-time warning at startup (see listen).
+function isAppCheckEnforced() {
+  const on =
+    process.env.ENABLE_RECAPTCHA === "true" ||
+    process.env.ENABLE_APP_CHECK === "true";
+  if (!on) return false;
+  if (NODE_ENV !== "production" && process.env.SKIP_APP_CHECK === "true") return false;
+  return true;
+}
+
 async function verifyAppCheck(req, res, next) {
   // Skip App Check for health endpoints
   if (req.path === "/health" || req.path === "/ready") return next();
 
-  // Flag-based toggle for reCAPTCHA / App Check verification (Set ENABLE_RECAPTCHA=true to enable)
-  const ENABLE_RECAPTCHA = process.env.ENABLE_RECAPTCHA === "true";
-  if (!ENABLE_RECAPTCHA || (NODE_ENV !== "production" && process.env.SKIP_APP_CHECK === "true")) {
+  if (!isAppCheckEnforced()) {
     req.appCheckVerified = false;
     return next();
   }
@@ -1044,24 +1096,38 @@ function extractUid(req) {
   return `anon_${crypto.createHash("sha256").update(req.ip || "unknown").digest("hex").slice(0, 16)}`;
 }
 
-// ─── FREE TIER ENFORCEMENT ──────────────────────────────────────────
+// ─── FREE TIER ENFORCEMENT (P1-2 wired on /api/chat) ────────────────
 
-function checkFreeTier(uid) {
-  const usage = uidDailyUsage.get(uid) || 0;
-  if (usage >= FREE_TIER_DAILY_LIMIT) {
-    return {
-      allowed: false,
-      usage,
-      limit: FREE_TIER_DAILY_LIMIT,
-      message: `दैनिक मर्यादा गाठली (${FREE_TIER_DAILY_LIMIT} चॅट/दिवस). कृपया उद्या पुन्हा प्रयत्न करा किंवा लॉगिन करा.`,
-    };
-  }
-  return { allowed: true, usage, limit: FREE_TIER_DAILY_LIMIT };
+function isAdminUser(req) {
+  if (!req.user) return false;
+  if (req.user.admin || req.user.role === "admin") return true;
+  const adminUids = (process.env.ADMIN_UIDS || "")
+    .split(",")
+    .map((u) => u.trim())
+    .filter(Boolean);
+  return adminUids.includes(req.user.uid);
+}
+
+function checkFreeTier(uid, { isAdmin = false } = {}) {
+  return evaluateFreeTier(uid, uidDailyUsage.get(uid) || 0, FREE_TIER_DAILY_LIMIT, { isAdmin });
 }
 
 function incrementUsage(uid) {
   const current = uidDailyUsage.get(uid) || 0;
   uidDailyUsage.set(uid, current + 1);
+}
+
+function freeTierSnapshot(uid, isAdmin) {
+  const usage = uidDailyUsage.get(uid) || 0;
+  if (isAdmin) {
+    return { unlimited: true, usage, limit: null };
+  }
+  return {
+    unlimited: false,
+    usage,
+    limit: FREE_TIER_DAILY_LIMIT,
+    remaining: Math.max(0, FREE_TIER_DAILY_LIMIT - usage),
+  };
 }
 
 // ─── STRUCTURED LOGGING ─────────────────────────────────────────────
@@ -1273,16 +1339,28 @@ app.use((err, req, res, _next) => {
 // ─── START ──────────────────────────────────────────────────────────
 
 app.listen(PORT, () => {
+  const appCheckOn = isAppCheckEnforced();
   structuredLog("info", `krushi-api-node started on port ${PORT}`, {
     python_infer_url: PYTHON_INFER_URL,
     allowed_origins: ALLOWED_ORIGINS,
     free_tier_daily_limit: FREE_TIER_DAILY_LIMIT,
+    app_check_enforced: appCheckOn,
     environment: NODE_ENV,
   });
+  if (NODE_ENV === "production" && !appCheckOn) {
+    structuredLog("warn", "App Check is OFF in production — set ENABLE_APP_CHECK=true or ENABLE_RECAPTCHA=true", {
+      endpoint: "startup",
+    });
+  }
 });
 
-// Export app + pure helpers for unit tests (P0)
+// Export app + pure helpers for unit tests (P0/P1)
 module.exports = app;
 module.exports.assertProductionSecrets = assertProductionSecrets;
 module.exports.fastPathMeta = fastPathMeta;
 module.exports.p0_guards = require("./lib/p0_guards");
+module.exports.p1_chat = require("./lib/p1_chat");
+module.exports.normalizeHistory = normalizeHistory;
+module.exports.buildQueryWithHistory = buildQueryWithHistory;
+module.exports.maxTokensForIntent = maxTokensForIntent;
+module.exports.evaluateFreeTier = evaluateFreeTier;
