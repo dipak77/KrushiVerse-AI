@@ -5,6 +5,7 @@ import {
   type AppSettings,
   type SettingsTab,
 } from "../../lib/settings";
+import { getRuntimeInfo } from "../../lib/config";
 import { cn } from "../../lib/cn";
 import { Toggle } from "../ui/Toggle";
 import { SelectRow } from "../ui/SelectRow";
@@ -300,6 +301,18 @@ export function SettingsModal({
                     <li>· Founder & CEO: Dipak Harane</li>
                     <li>· UI: Vite + React (ChatGPT-class shell)</li>
                   </ul>
+                  {(() => {
+                    const rt = getRuntimeInfo();
+                    return (
+                      <div className="rounded-xl border border-zinc-800 bg-black/40 p-3 font-mono text-[11px] text-zinc-400 space-y-1">
+                        <div>Firebase project: <span className="text-zinc-200">{rt.projectId}</span></div>
+                        <div>API base: <span className="text-zinc-200">{rt.apiBase}</span></div>
+                        <div>Mode: <span className="text-zinc-200">{rt.mode}</span></div>
+                        <div>Local review mock: <span className="text-zinc-200">{String(rt.localReview)}</span></div>
+                        <div>App Check: <span className="text-zinc-200">{String(rt.appCheck)}</span></div>
+                      </div>
+                    );
+                  })()}
                   <p className="text-xs text-zinc-500">
                     Guidance only — not a medical/agri prescription. Follow label rates and local experts. Use PPE.
                   </p>

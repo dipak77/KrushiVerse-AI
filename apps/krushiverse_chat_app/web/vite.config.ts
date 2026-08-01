@@ -1,25 +1,42 @@
 import path from "node:path";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 
 // Build into Firebase Hosting public dir
-export default defineConfig({
-  plugins: [react()],
-  base: "./",
-  resolve: {
-    alias: { "@": path.resolve(__dirname, "src") },
-  },
-  server: {
-    port: 5174,
-    proxy: {
-      "/api": { target: "http://127.0.0.1:3000", changeOrigin: true },
-      "/health": { target: "http://127.0.0.1:3000", changeOrigin: true },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, path.resolve(__dirname), "");
+  const proxyTarget =
+    env.VITE_API_PROXY_TARGET ||
+    (mode === "development" ? "https://aikrushimitrav1.web.app" : "http://127.0.0.1:3000");
+
+  return {
+    plugins: [react()],
+    base: "./",
+    resolve: {
+      alias: { "@": path.resolve(__dirname, "src") },
     },
-  },
-  build: {
-    outDir: path.resolve(__dirname, "../../../deploy/firebase/public"),
-    emptyOutDir: false, // keep chat-app.js legacy if present; vite overwrites index + assets
-    assetsDir: "assets",
-    sourcemap: false,
-  },
+    server: {
+      port: 5174,
+      host: "127.0.0.1",
+      proxy: {
+        // Real model / gateway (prod Hosting rewrite → Node → infer/farmer)
+        "/api": {
+          target: proxyTarget,
+          changeOrigin: true,
+          secure: true,
+        },
+        "/health": {
+          target: proxyTarget,
+          changeOrigin: true,
+          secure: true,
+        },
+      },
+    },
+    build: {
+      outDir: path.resolve(__dirname, "../../../deploy/firebase/public"),
+      emptyOutDir: false,
+      assetsDir: "assets",
+      sourcemap: false,
+    },
+  };
 });

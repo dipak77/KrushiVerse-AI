@@ -98,11 +98,18 @@ if (_secretCheck.reason === "allow_insecure_override") {
 const ALLOWED_ORIGINS = [
   "https://aikrushimitra.in",
   "https://www.aikrushimitra.in",
+  "https://aikrushimitrav1.web.app",
+  "https://aikrushimitrav1.firebaseapp.com",
 ];
-// In development, also allow localhost
-if (NODE_ENV !== "production") {
-  ALLOWED_ORIGINS.push("http://localhost:3000", "http://localhost:5173", "http://localhost:8501");
-}
+// Local Vite UI (real Firebase tokens against local or proxied API)
+ALLOWED_ORIGINS.push(
+  "http://localhost:3000",
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "http://127.0.0.1:5173",
+  "http://127.0.0.1:5174",
+  "http://localhost:8501"
+);
 
 // ─── FIREBASE INIT ──────────────────────────────────────────────────
 admin.initializeApp();

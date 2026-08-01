@@ -5,6 +5,7 @@ import {
   onAuthStateChanged,
   signInWithPopup,
   signInWithRedirect,
+  getRedirectResult,
   signOut,
   type User,
 } from "firebase/auth";
@@ -15,42 +16,62 @@ import {
   getToken,
   type AppCheck,
 } from "firebase/app-check";
+import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
 import type { UserInfo } from "../types";
-
-const fallbackConfig = {
-  apiKey: (import.meta as any).env?.VITE_FIREBASE_API_KEY || undefined,
-  authDomain: "aikrushimitrav1.firebaseapp.com",
-  projectId: "aikrushimitrav1",
-  storageBucket: "aikrushimitrav1.appspot.com",
-};
-
-function resolveConfig() {
-  // Firebase Hosting injects via /__/firebase/init.js into global firebase.SDK_VERSION apps
-  // For modular SDK we use env or fallback project ids
-  return {
-    apiKey: fallbackConfig.apiKey || "demo-key-replace-in-env",
-    authDomain: fallbackConfig.authDomain,
-    projectId: fallbackConfig.projectId,
-    storageBucket: fallbackConfig.storageBucket,
-    appId: (import.meta as any).env?.VITE_FIREBASE_APP_ID,
-  };
-}
+import {
+  getFirebaseWebConfig,
+  getRecaptchaSiteKey,
+  isAppCheckEnabled,
+  useAnalytics,
+} from "./config";
 
 let app: FirebaseApp | null = null;
 let appCheck: AppCheck | null = null;
+let analytics: Analytics | null = null;
+let initPromise: Promise<FirebaseApp> | null = null;
 
 export function getFirebaseApp(): FirebaseApp {
   if (app) return app;
   if (!getApps().length) {
-    app = initializeApp(resolveConfig());
+    app = initializeApp(getFirebaseWebConfig());
   } else {
     app = getApps()[0]!;
   }
   return app;
 }
 
+/** Idempotent init: App + optional App Check + Analytics */
+export async function initFirebase(): Promise<FirebaseApp> {
+  if (initPromise) return initPromise;
+  initPromise = (async () => {
+    const firebaseApp = getFirebaseApp();
+    initAppCheckIfConfigured();
+    if (useAnalytics() && typeof window !== "undefined") {
+      try {
+        if (await isSupported()) {
+          analytics = getAnalytics(firebaseApp);
+        }
+      } catch (e) {
+        console.warn("Analytics unavailable:", e);
+      }
+    }
+    // Complete redirect sign-in if any
+    try {
+      await getRedirectResult(getAuth(firebaseApp));
+    } catch (e) {
+      console.warn("Auth redirect result:", e);
+    }
+    return firebaseApp;
+  })();
+  return initPromise;
+}
+
 export function getFirebaseAuth() {
   return getAuth(getFirebaseApp());
+}
+
+export function getFirebaseAnalytics() {
+  return analytics;
 }
 
 export function userFromFirebase(u: User): UserInfo {
@@ -66,20 +87,13 @@ export function userFromFirebase(u: User): UserInfo {
 }
 
 export function initAppCheckIfConfigured() {
-  const siteKey =
-    (import.meta as any).env?.VITE_RECAPTCHA_SITE_KEY ||
-    (typeof window !== "undefined" && (window as any).__RECAPTCHA_SITE_KEY__) ||
-    "";
-  const enabled =
-    (import.meta as any).env?.VITE_ENABLE_APPCHECK === "true" ||
-    (typeof window !== "undefined" && (window as any).__KRUSHI_ENABLE_APPCHECK__ === true);
-
+  const siteKey = getRecaptchaSiteKey();
+  const enabled = isAppCheckEnabled();
   if (!enabled || !siteKey || appCheck) return;
 
   try {
     const firebaseApp = getFirebaseApp();
-    // Prefer V3 provider for most web setups; Enterprise if explicitly requested
-    const enterprise = (import.meta as any).env?.VITE_RECAPTCHA_ENTERPRISE === "true";
+    const enterprise = import.meta.env.VITE_RECAPTCHA_ENTERPRISE === "true";
     const provider = enterprise
       ? new ReCaptchaEnterpriseProvider(siteKey)
       : new ReCaptchaV3Provider(siteKey);
@@ -98,7 +112,7 @@ export async function getAuthHeaders(): Promise<Record<string, string>> {
   const user = auth.currentUser;
   if (user) {
     try {
-      const token = await user.getIdToken(false);
+      const token = await user.getIdToken(/* forceRefresh */ false);
       if (token) headers.Authorization = `Bearer ${token}`;
     } catch (e) {
       console.warn("ID token failed", e);
@@ -109,17 +123,20 @@ export async function getAuthHeaders(): Promise<Record<string, string>> {
       const t = await getToken(appCheck, false);
       if (t?.token) headers["X-Firebase-AppCheck"] = t.token;
     } catch {
-      /* optional */
+      /* optional until App Check enforced */
     }
   }
   return headers;
 }
 
 export async function loginWithGoogle(): Promise<User | null> {
+  await initFirebase();
   const auth = getFirebaseAuth();
   const provider = new GoogleAuthProvider();
   provider.addScope("profile");
   provider.addScope("email");
+  provider.setCustomParameters({ prompt: "select_account" });
+
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   try {
     if (isMobile) {

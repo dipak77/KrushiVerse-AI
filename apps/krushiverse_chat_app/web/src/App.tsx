@@ -4,16 +4,16 @@ import {
   deleteSession,
   fetchHealth,
   fetchSessions,
-  isLocalReviewMode,
   loadLocalSessions,
   postChat,
   saveLocalSessions,
   saveSession,
   sessionsFromCloud,
 } from "./lib/api";
+import { isLocalReviewMode, getRuntimeInfo } from "./lib/config";
 import {
   getFirebaseAuth,
-  initAppCheckIfConfigured,
+  initFirebase,
   isLocalHost,
   loginWithGoogle,
   logoutGoogle,
@@ -79,54 +79,58 @@ export default function App() {
   }, [settings]);
 
   useEffect(() => {
-    if (!isLocalReviewMode()) initAppCheckIfConfigured();
-    fetchHealth().then((h) => setHealthOk(Boolean(h?.ok)));
-
-    if (isLocalReviewMode()) {
-      setUser({
-        uid: "local-review-user",
-        displayName: "Local Reviewer",
-        email: "review@localhost",
-        photoURL: "",
-        provider: "local-review",
-        isDemo: true,
-        verified: false,
-      });
-      setLocalGuest(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isLocalReviewMode() || localGuest) return;
-    try {
-      getFirebaseAuth();
-    } catch (e) {
-      console.warn("Firebase auth init", e);
-    }
-    const unsub = watchAuth(async (u) => {
-      if (u) {
-        const info = userFromFirebase(u);
-        setUser(info);
-        setShowLoginGate(false);
-        localStorage.setItem("krushi_user", JSON.stringify(info));
-        const cloud = await fetchSessions();
-        const mapped = sessionsFromCloud(cloud);
-        if (Object.keys(mapped).length) {
-          setSessions((prev) => {
-            const merged = { ...prev, ...mapped };
-            if (settings.saveHistory) saveLocalSessions(merged);
-            return merged;
-          });
-          setCur(Object.keys(mapped)[0]!);
-        }
-      } else {
-        setUser(null);
-        localStorage.removeItem("krushi_user");
-        if (!isLocalReviewMode()) setShowLoginGate(true);
+    let unsub = () => {};
+    (async () => {
+      if (isLocalReviewMode()) {
+        setUser({
+          uid: "local-review-user",
+          displayName: "Local Reviewer",
+          email: "review@localhost",
+          photoURL: "",
+          provider: "local-review",
+          isDemo: true,
+          verified: false,
+        });
+        setLocalGuest(true);
+        fetchHealth().then((h) => setHealthOk(Boolean(h?.ok)));
+        return;
       }
-    });
+
+      try {
+        await initFirebase();
+      } catch (e) {
+        console.error("Firebase init failed", e);
+        setError("Firebase failed to initialize. Check VITE_FIREBASE_* env.");
+      }
+
+      fetchHealth().then((h) => setHealthOk(Boolean(h?.ok)));
+
+      unsub = watchAuth(async (u) => {
+        if (u) {
+          const info = userFromFirebase(u);
+          setUser(info);
+          setShowLoginGate(false);
+          setLocalGuest(false);
+          localStorage.setItem("krushi_user", JSON.stringify(info));
+          const cloud = await fetchSessions();
+          const mapped = sessionsFromCloud(cloud);
+          if (Object.keys(mapped).length) {
+            setSessions((prev) => {
+              const merged = { ...prev, ...mapped };
+              if (settings.saveHistory) saveLocalSessions(merged);
+              return merged;
+            });
+            setCur(Object.keys(mapped)[0]!);
+          }
+        } else {
+          setUser(null);
+          localStorage.removeItem("krushi_user");
+          setShowLoginGate(true);
+        }
+      });
+    })();
     return () => unsub();
-  }, [localGuest, settings.saveHistory]);
+  }, [settings.saveHistory]);
 
   const persist = useCallback(
     (next: Record<string, Session>, sessionId?: string) => {
