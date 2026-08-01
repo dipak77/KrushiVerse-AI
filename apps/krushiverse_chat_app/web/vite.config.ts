@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
-    base: "./",
+    base: "/",
     resolve: {
       alias: { "@": path.resolve(__dirname, "src") },
     },
@@ -33,8 +33,10 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      outDir: path.resolve(__dirname, "../../../deploy/firebase/public"),
-      emptyOutDir: false,
+      // Chat product → chat.aikrushimitra.in (Firebase Hosting target: chat)
+      // Marketing site builds to deploy/firebase/public (main domain)
+      outDir: path.resolve(__dirname, "../../../deploy/firebase/public-chat"),
+      emptyOutDir: true,
       assetsDir: "assets",
       sourcemap: false,
     },

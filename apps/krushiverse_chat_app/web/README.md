@@ -2,6 +2,18 @@
 
 ## Firebase project
 
+## Product surfaces
+
+| Host | Role |
+|------|------|
+| `aikrushimitra.in` | Marketing / product / blog / releases (`apps/krushiverse_marketing`) |
+| `chat.aikrushimitra.in` | **This chat app** |
+| `dashboard.aikrushimitra.in` | Farmer dashboard (later) |
+
+See `docs/PRODUCT_SURFACES.md`.
+
+Build output: `deploy/firebase/public-chat` (Firebase Hosting target **`chat`**).
+
 **`aikrushimitrav1`** — web app config (from Firebase console):
 
 ```js
