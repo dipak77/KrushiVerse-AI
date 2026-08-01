@@ -39,6 +39,13 @@ const {
   normalizeMarketPayload,
   extractMarketCrop,
 } = require("./lib/p2_routing");
+const {
+  freeTierDocId,
+  evaluateFreeTierUsage,
+  snapshotFromUsage,
+  dayKeyUtc,
+  hashUid,
+} = require("./lib/p3_freetier");
 
 // ─── CONFIG ──────────────────────────────────────────────────────────
 const PORT = parseInt(process.env.PORT || "3000", 10);
@@ -815,28 +822,31 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
   const uid = extractUid(req);
 
   try {
-    // 0. Free-tier daily limit (P1-2) — before expensive work
+    // 0. Free-tier daily limit (P3: Firestore primary, memory fallback)
     const isAdmin = isAdminUser(req);
-    const tierCheck = evaluateFreeTier(uid, uidDailyUsage.get(uid) || 0, FREE_TIER_DAILY_LIMIT, {
-      isAdmin,
-    });
-    if (!tierCheck.allowed) {
-      structuredLog("warn", "Free tier limit exceeded", {
-        requestId,
-        uid,
-        usage: tierCheck.usage,
-        limit: tierCheck.limit,
-        endpoint: "/api/chat",
-        status_code: 429,
-      });
-      res.setHeader("Retry-After", "86400");
-      return res.status(429).json({
-        error: "Daily free-tier limit exceeded",
-        message: tierCheck.message,
-        usage: tierCheck.usage,
-        limit: tierCheck.limit,
-        retry_after_seconds: 86400,
-      });
+    let freeTierState = { usage: 0, backend: "pending" };
+    if (!isAdmin) {
+      const gate = await reserveFreeTierSlot(uid);
+      freeTierState = gate;
+      if (!gate.allowed) {
+        structuredLog("warn", "Free tier limit exceeded", {
+          requestId,
+          uid,
+          usage: gate.usage,
+          limit: gate.limit,
+          backend: gate.backend,
+          endpoint: "/api/chat",
+          status_code: 429,
+        });
+        res.setHeader("Retry-After", "86400");
+        return res.status(429).json({
+          error: "Daily free-tier limit exceeded",
+          message: gate.message,
+          usage: gate.usage,
+          limit: gate.limit,
+          retry_after_seconds: 86400,
+        });
+      }
     }
 
     // 1. Validate input
@@ -862,7 +872,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
     const cacheKey = chatCacheKey(query, history);
     const cached = queryCache.get(cacheKey);
     if (cached) {
-      if (!isAdmin) incrementUsage(uid);
+      // slot already reserved above for non-admin
       structuredLog("info", "Cache hit", {
         requestId,
         uid,
@@ -879,16 +889,15 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
       return res.json({
         ...cached,
         meta: { ...cached.premium?.meta, cache_hit: true },
-        free_tier: freeTierSnapshot(uid, isAdmin),
+        free_tier: freeTierSnapshotFromState(uid, isAdmin, freeTierState),
       });
     }
 
     // 3. Classify intent
     const { intent, confidence } = classifyIntent(query);
 
-    // Helper: record free-tier usage + respond
+    // Helper: respond (free-tier already reserved once per request)
     const respondOk = (response, logEvent, extraLog = {}) => {
-      if (!isAdmin) incrementUsage(uid);
       structuredLog("info", logEvent, {
         requestId,
         uid,
@@ -900,7 +909,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
       });
       return res.json({
         ...response,
-        free_tier: freeTierSnapshot(uid, isAdmin),
+        free_tier: freeTierSnapshotFromState(uid, isAdmin, freeTierState),
       });
     };
 
@@ -994,7 +1003,6 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
           language: req.body?.language || "mr",
         });
         queryCache.set(cacheKey, farmerResult);
-        if (!isAdmin) incrementUsage(uid);
         structuredLog("info", "Farmer multi-agent proxy", {
           requestId,
           uid,
@@ -1011,7 +1019,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
         });
         return res.json({
           ...farmerResult,
-          free_tier: freeTierSnapshot(uid, isAdmin),
+          free_tier: freeTierSnapshotFromState(uid, isAdmin, freeTierState),
         });
       } catch (farmerErr) {
         structuredLog("warn", "Farmer proxy failed — falling back to /infer", {
@@ -1074,8 +1082,6 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
       // Cache the result (history-aware key)
       queryCache.set(cacheKey, result);
 
-      if (!isAdmin) incrementUsage(uid);
-
       structuredLog("info", "Inference proxy", {
         requestId,
         uid,
@@ -1094,7 +1100,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
 
       return res.json({
         ...result,
-        free_tier: freeTierSnapshot(uid, isAdmin),
+        free_tier: freeTierSnapshotFromState(uid, isAdmin, freeTierState),
       });
     } catch (proxyErr) {
       if (proxyErr.name === "AbortError") {
@@ -1254,7 +1260,7 @@ function extractUid(req) {
   return `anon_${crypto.createHash("sha256").update(req.ip || "unknown").digest("hex").slice(0, 16)}`;
 }
 
-// ─── FREE TIER ENFORCEMENT (P1-2 wired on /api/chat) ────────────────
+// ─── FREE TIER ENFORCEMENT (P3: Firestore primary + memory fallback) ─
 
 function isAdminUser(req) {
   if (!req.user) return false;
@@ -1266,8 +1272,79 @@ function isAdminUser(req) {
   return adminUids.includes(req.user.uid);
 }
 
+/**
+ * Reserve one free-tier chat for today.
+ * Returns { allowed, usage, limit, backend, message? }
+ * Increments only when allowed (atomic on Firestore).
+ */
+async function reserveFreeTierSlot(uid) {
+  const limit = FREE_TIER_DAILY_LIMIT;
+  // 1) Try Firestore durable counter
+  try {
+    const docId = freeTierDocId(uid);
+    const ref = db.collection("rate_limits").doc(docId);
+    const result = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const prev = snap.exists ? Number(snap.data().count || 0) : 0;
+      const decision = evaluateFreeTierUsage(prev, limit, { isAdmin: false });
+      if (!decision.allowed) {
+        return { ...decision, backend: "firestore" };
+      }
+      const next = prev + 1;
+      tx.set(
+        ref,
+        {
+          count: next,
+          uid_hash: hashUid(uid),
+          day: dayKeyUtc(),
+          kind: "free_tier_daily",
+          expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
+          updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+      return {
+        allowed: true,
+        usage: next,
+        limit,
+        unlimited: false,
+        backend: "firestore",
+      };
+    });
+    // mirror into memory for snapshot consistency within process
+    uidDailyUsage.set(uid, result.usage || 0);
+    return result;
+  } catch (err) {
+    structuredLog("warn", "Free-tier Firestore failed — memory fallback", {
+      uid,
+      error: err.message,
+    });
+  }
+
+  // 2) Memory fallback (P1 behavior)
+  const prev = uidDailyUsage.get(uid) || 0;
+  const decision = evaluateFreeTierUsage(prev, limit, { isAdmin: false });
+  if (!decision.allowed) {
+    return { ...decision, backend: "memory" };
+  }
+  const next = prev + 1;
+  uidDailyUsage.set(uid, next);
+  return { allowed: true, usage: next, limit, unlimited: false, backend: "memory" };
+}
+
+function freeTierSnapshotFromState(uid, isAdmin, state) {
+  if (isAdmin) {
+    return { unlimited: true, usage: 0, limit: null, backend: "admin" };
+  }
+  const usage = state?.usage ?? uidDailyUsage.get(uid) ?? 0;
+  const snap = snapshotFromUsage(usage, FREE_TIER_DAILY_LIMIT, false);
+  return { ...snap, backend: state?.backend || "memory" };
+}
+
+// Back-compat helpers for tests
 function checkFreeTier(uid, { isAdmin = false } = {}) {
-  return evaluateFreeTier(uid, uidDailyUsage.get(uid) || 0, FREE_TIER_DAILY_LIMIT, { isAdmin });
+  if (isAdmin) return evaluateFreeTier(uid, 0, FREE_TIER_DAILY_LIMIT, { isAdmin: true });
+  return evaluateFreeTierUsage(uidDailyUsage.get(uid) || 0, FREE_TIER_DAILY_LIMIT, { isAdmin: false });
 }
 
 function incrementUsage(uid) {
@@ -1276,16 +1353,10 @@ function incrementUsage(uid) {
 }
 
 function freeTierSnapshot(uid, isAdmin) {
-  const usage = uidDailyUsage.get(uid) || 0;
-  if (isAdmin) {
-    return { unlimited: true, usage, limit: null };
-  }
-  return {
-    unlimited: false,
-    usage,
-    limit: FREE_TIER_DAILY_LIMIT,
-    remaining: Math.max(0, FREE_TIER_DAILY_LIMIT - usage),
-  };
+  return freeTierSnapshotFromState(uid, isAdmin, {
+    usage: uidDailyUsage.get(uid) || 0,
+    backend: "memory",
+  });
 }
 
 // ─── STRUCTURED LOGGING ─────────────────────────────────────────────
@@ -1525,4 +1596,6 @@ module.exports.buildQueryWithHistory = buildQueryWithHistory;
 module.exports.maxTokensForIntent = maxTokensForIntent;
 module.exports.evaluateFreeTier = evaluateFreeTier;
 module.exports.p2_routing = require("./lib/p2_routing");
+module.exports.p3_freetier = require("./lib/p3_freetier");
 module.exports.classifyIntent = classifyIntent;
+module.exports.reserveFreeTierSlot = reserveFreeTierSlot;

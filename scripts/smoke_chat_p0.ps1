@@ -116,20 +116,37 @@ $gw = Get-Content -Raw "apps/krushiverse_chat_app/index.js"
 if ($gw -notmatch 'market_price|buildMarketResponse') { throw "gateway missing market path" }
 if ($gw -notmatch 'proxyFarmerQuery|FARMER_API_URL') { throw "gateway missing farmer proxy" }
 
-Write-Host "=== P2 prebuilt UI (no Babel runtime) ===" -ForegroundColor Cyan
+Write-Host "=== P2/P3 prebuilt UI (no Babel runtime) ===" -ForegroundColor Cyan
 $pub = "deploy/firebase/public/index.html"
-$js = "deploy/firebase/public/chat-app.js"
-$src = "apps/krushiverse_chat_app/web/index.source.html"
-if (-not (Test-Path $src)) { throw "missing web/index.source.html source of truth" }
-if (-not (Test-Path $js)) {
-  Write-Host "chat-app.js missing - running build_chat_ui.mjs"
-  node apps/krushiverse_chat_app/scripts/build_chat_ui.mjs
-  if ($LASTEXITCODE -ne 0) { throw "build_chat_ui failed" }
-}
+if (-not (Test-Path $pub)) { throw "missing deploy/firebase/public/index.html" }
 $html = Get-Content -Raw $pub
 if ($html -match "babel\.min\.js") { throw "production index.html still uses Babel runtime" }
 if ($html -match "text/babel") { throw "production index.html still has text/babel script" }
-if ($html -notmatch "chat-app\.js") { throw "production index.html missing chat-app.js" }
-Write-Host "prebuilt UI ok"
+# P3 Vite bundle (assets/) or legacy P2 chat-app.js
+$hasVite = $html -match "assets/"
+$hasLegacy = $html -match "chat-app\.js"
+if (-not $hasVite -and -not $hasLegacy) {
+  throw "production index.html missing Vite assets/ or chat-app.js"
+}
+Write-Host "prebuilt UI ok (vite=$hasVite legacy=$hasLegacy)"
 
-Write-Host "CHAT APP P0+P1+P2 SMOKE PASS" -ForegroundColor Green
+Write-Host "=== P3 free-tier pure helpers ===" -ForegroundColor Cyan
+node --test apps/krushiverse_chat_app/test/test_p3_freetier.mjs
+if ($LASTEXITCODE -ne 0) { throw "P3 freetier tests failed" }
+
+Write-Host "=== P3 Vite UI build artifacts ===" -ForegroundColor Cyan
+$pub = "deploy/firebase/public/index.html"
+if (-not (Test-Path $pub)) { throw "missing public index.html" }
+$pubHtml = Get-Content -Raw $pub
+if ($pubHtml -match "babel\.min\.js|text/babel|unpkg.com/react") {
+  throw "P3 public UI still loads CDN React/Babel - expected Vite bundle"
+}
+if ($pubHtml -notmatch "assets/") {
+  throw "P3 public UI missing Vite assets/"
+}
+if (-not (Test-Path "apps/krushiverse_chat_app/web/src/App.tsx")) {
+  throw "missing Vite App.tsx"
+}
+Write-Host "vite grok ui ok"
+
+Write-Host "CHAT APP P0+P1+P2+P3 SMOKE PASS" -ForegroundColor Green

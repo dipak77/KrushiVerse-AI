@@ -1,19 +1,42 @@
-# AI Krushi Mitra — chat UI source
+# AI Krushi Mitra — chat UI (P3 Vite / Grok shell)
 
-**Source of truth:** `index.source.html` (React via CDN + JSX in a `text/babel` block for editing).
+## Source of truth (P3+)
 
-**Production build** (P2): compiles JSX with esbuild → no Babel runtime in the browser.
-
-```bash
-# from apps/krushiverse_chat_app
-node scripts/build_chat_ui.mjs
-# or
-npm run build:ui
+```text
+web/
+  src/           React + TypeScript (Grok-style UI)
+  index.html
+  package.json
 ```
 
-Outputs:
+Legacy: `index.source.html` + esbuild (`npm run build:ui` from parent) kept for rollback.
 
-- `deploy/firebase/public/index.html` — shell without Babel
-- `deploy/firebase/public/chat-app.js` — minified precompiled app
+## Dev
 
-Edit `index.source.html`, then rebuild before deploy.
+```bash
+cd apps/krushiverse_chat_app/web
+npm install
+npm run dev
+# http://127.0.0.1:5174  (proxies /api → :3000)
+```
+
+Run Node gateway on :3000 with Firebase credentials for full chat.
+
+## Production build → Firebase Hosting
+
+```bash
+cd apps/krushiverse_chat_app/web
+npm install
+npm run build
+# writes deploy/firebase/public/index.html + assets/
+```
+
+Env (optional `.env`):
+
+```
+VITE_FIREBASE_API_KEY=...
+VITE_FIREBASE_APP_ID=...
+VITE_RECAPTCHA_SITE_KEY=...
+VITE_ENABLE_APPCHECK=true
+VITE_API_BASE=
+```

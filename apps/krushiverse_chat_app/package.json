@@ -10,7 +10,9 @@
     "test:p0": "node --test test/test_p0_guards.mjs",
     "test:p1": "node --test test/test_p1_chat.mjs",
     "test:p2": "node --test test/test_p2_routing.mjs",
-    "build:ui": "node scripts/build_chat_ui.mjs"
+    "build:ui": "node scripts/build_chat_ui.mjs",
+    "build:ui:vite": "npm --prefix web run build",
+    "dev:ui": "npm --prefix web run dev"
   },
   "engines": {
     "node": ">=20.0.0"

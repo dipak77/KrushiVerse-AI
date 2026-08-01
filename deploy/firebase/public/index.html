@@ -1,154 +1,22 @@
 <!DOCTYPE html>
 <html lang="mr">
-<head>
-    <meta name="kv-chat-build" data-chat-build="p2-prebuilt" content="no-babel-runtime" />
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>AI Krushi Mitra • DipTech AI Pune — महाराष्ट्रातील सर्वात बुद्धिमान कृषी AI साथी</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-check-compat.js"></script>
-    <script src="/__/firebase/init.js" onerror="console.warn('Firebase init fallback active')"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg-dark: #040805;
-            --panel-bg: rgba(9, 16, 11, 0.92);
-            --card-border: rgba(0, 201, 80, 0.18);
-            --accent-green: #00C950;
-            --accent-glow: rgba(0, 201, 80, 0.35);
-        }
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg-dark); color: #F1F5F9; -webkit-tap-highlight-color: transparent; }
-        .font-heading { font-family: 'Space Grotesk', sans-serif; }
-        
-        .brand-gradient {
-            font-family: 'Space Grotesk', sans-serif;
-            background: linear-gradient(90deg, #FFFFFF 0%, #00C950 45%, #34D399 75%, #00C950 100%);
-            background-size: 200% auto;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            animation: shine 8s linear infinite;
-        }
-        @keyframes shine { 0% { background-position: 0%; } 100% { background-position: 200%; } }
-
-        .glass-panel {
-            background: rgba(8, 15, 10, 0.90);
-            backdrop-filter: blur(24px);
-            border: 1px solid var(--card-border);
-            border-radius: 18px;
-        }
-        .glass-panel-hover {
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .glass-panel-hover:hover {
-            border-color: rgba(0, 201, 80, 0.45);
-            box-shadow: 0 8px 32px rgba(0, 201, 80, 0.15);
-            transform: translateY(-2px);
-        }
-
-        /* Hero Central Orb Animation */
-        .orb-wrapper {
-            position: relative;
-            width: 140px;
-            height: 140px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .orb-glow {
-            position: absolute;
-            inset: -10px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(0, 201, 80, 0.4) 0%, rgba(0, 201, 80, 0) 70%);
-            animation: orb-pulse 3s ease-in-out infinite alternate;
-        }
-        .orb-ring-outer {
-            position: absolute;
-            inset: 0;
-            border-radius: 50%;
-            border: 2px dashed rgba(0, 201, 80, 0.5);
-            animation: spin 20s linear infinite;
-        }
-        .orb-ring-inner {
-            position: absolute;
-            inset: 12px;
-            border-radius: 50%;
-            border: 2px solid rgba(0, 201, 80, 0.8);
-            box-shadow: 0 0 25px rgba(0, 201, 80, 0.5), inset 0 0 15px rgba(0, 201, 80, 0.3);
-        }
-        @keyframes orb-pulse { 0% { opacity: 0.6; transform: scale(0.95); } 100% { opacity: 1; transform: scale(1.1); } }
-        @keyframes spin { 100% { transform: rotate(360deg); } }
-
-        /* ULTRA PRO MAX PROCESSING TRACKER ANIMATION (Light + Smoke + Sweep) */
-        @keyframes laser-sweep {
-            0% { transform: translateX(-100%); opacity: 0; }
-            20% { opacity: 1; }
-            80% { opacity: 1; }
-            100% { transform: translateX(250%); opacity: 0; }
-        }
-        .laser-beam-container {
-            position: relative;
-            width: 100%;
-            height: 6px;
-            background: rgba(0, 201, 80, 0.1);
-            border-radius: 999px;
-            overflow: hidden;
-        }
-        .laser-beam {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 40%;
-            height: 100%;
-            background: linear-gradient(90deg, 
-                transparent 0%, 
-                rgba(52, 211, 153, 0.5) 20%, 
-                #00C950 50%, 
-                #A7F3D0 80%, 
-                transparent 100%);
-            box-shadow: 0 0 20px #00C950, 0 0 40px #34D399, 0 0 60px #00C950;
-            animation: laser-sweep 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-        }
-
-        @keyframes smoke-wave {
-            0% { background-position: 0% 50%; opacity: 0.3; }
-            50% { background-position: 100% 50%; opacity: 0.85; }
-            100% { background-position: 0% 50%; opacity: 0.3; }
-        }
-        .smoke-effect {
-            background: linear-gradient(270deg, 
-                rgba(0, 201, 80, 0.05) 0%, 
-                rgba(52, 211, 153, 0.3) 35%, 
-                rgba(0, 201, 80, 0.5) 50%, 
-                rgba(167, 243, 208, 0.3) 65%, 
-                rgba(0, 201, 80, 0.05) 100%);
-            background-size: 300% 300%;
-            animation: smoke-wave 2.5s ease infinite;
-            filter: blur(14px);
-        }
-
-        .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(5, 10, 6, 0.5); }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(0, 201, 80, 0.25); border-radius: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(0, 201, 80, 0.5); }
-
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-        .live-pulse { animation: live-pulse-anim 2s infinite; }
-        @keyframes live-pulse-anim { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.85); } }
-
-        .premium-section { border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; border: 1px solid; transition: all 0.25s; }
-        .premium-section:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
-        .latency-fast { color: #00C950; } .latency-medium { color: #F59E0B; } .latency-slow { color: #EF4444; }
-    </style>
-</head>
-<body class="bg-[#040805] text-slate-100 antialiased min-h-screen selection:bg-emerald-500 selection:text-black">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <meta name="kv-chat-build" content="p3-vite-grok" />
+    <title>AI Krushi Mitra · DipTech AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Firebase Hosting SDK config (optional; modular app uses env fallback) -->
+    <script src="/__/firebase/init.js" defer onerror="console.warn('Firebase Hosting init unavailable')"></script>
+    <script type="module" crossorigin src="./assets/index-ybvuQhrQ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DIzgLpW8.css">
+  </head>
+  <body class="bg-grok-bg text-grok-ink antialiased">
     <div id="root"></div>
-
-        <script src="./chat-app.js" defer></script>
-</body>
+  </body>
 </html>

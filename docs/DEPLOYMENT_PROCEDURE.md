@@ -118,6 +118,10 @@ cd backend-node
 npm install
 
 # Deploy with public access
+# From apps/krushiverse_chat_app (or set --source accordingly)
+# Optional: private farmer FastAPI for multi-agent /api/query + live market
+# FARMER_URL=https://krushi-farmer-XXXX-el.a.run.app
+
 gcloud run deploy krushi-api-node \
   --source . \
   --project aikrushimitrav1 \
@@ -129,12 +133,37 @@ gcloud run deploy krushi-api-node \
   --concurrency 80 \
   --timeout 60 \
   --cpu-throttling \
-  --set-env-vars "NODE_ENV=production,PYTHON_INFER_URL=$PYTHON_URL" \
+  --set-env-vars "NODE_ENV=production,PYTHON_INFER_URL=$PYTHON_URL,FARMER_API_URL=${FARMER_URL},FARMER_PROXY_ENABLED=true,FREE_TIER_DAILY_LIMIT=30" \
   --set-secrets "INTERNAL_KEY=krushi-internal-key:latest,ADMIN_SECRET=krushi-admin-secret:latest" \
   --allow-unauthenticated
 
 cd ..
 ```
+
+### P3: Farmer multi-agent URL (optional but recommended)
+
+When `FARMER_API_URL` is set, agri/general chat prefers:
+
+- `POST {FARMER_API_URL}/api/query` (planner + RAG + `kv-agri-18m`)
+- Market: `GET {FARMER_API_URL}/api/live/market`
+
+Disable without removing URL: `FARMER_PROXY_ENABLED=false`.
+
+### P3: Free-tier (Firestore)
+
+Daily counters live in Firestore collection `rate_limits` docs `free_<hash>_day_<YYYYMMDD>`.
+Memory LRU is fallback if Firestore is unavailable.
+
+### P3: Vite chat UI build (Grok shell)
+
+```bash
+cd apps/krushiverse_chat_app/web
+npm install
+npm run build
+# outputs to deploy/firebase/public (index.html + assets/)
+firebase deploy --only hosting
+```
+
 
 ### Verify Node Gateway
 ```bash
