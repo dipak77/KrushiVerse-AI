@@ -50,8 +50,20 @@ gcloud secrets list --project=aikrushimitrav1
 | Agri `max_tokens` | Up to **384** (Python `/infer` allows 10–512) |
 | App Check | Set `ENABLE_APP_CHECK=true` or `ENABLE_RECAPTCHA=true` on Node; frontend `window.__RECAPTCHA_SITE_KEY__` + `__KRUSHI_ENABLE_APPCHECK__=true` |
 
+### P2 market · farmer proxy · prebuilt UI
+
+| Feature | Env / behavior |
+|---|---|
+| Market intent | `बाजार भाव` / APMC / market → Node fast-path (guidance or live) |
+| Live market | Set `FARMER_API_URL=http://host:8000` → `GET /api/live/market` |
+| Multi-agent agri | Same `FARMER_API_URL` → `POST /api/query` before `/infer` (disable: `FARMER_PROXY_ENABLED=false`) |
+| Force mini infer | Client/body `force_infer: true` skips farmer proxy |
+| Prebuilt UI | Source: `apps/krushiverse_chat_app/web/index.source.html` · build: `npm run build:ui` → `deploy/firebase/public/` (**no Babel-in-browser**) |
+
 ```powershell
-.\scripts\smoke_chat_p0.ps1   # includes P0+P1 pure tests
+.\scripts\smoke_chat_p0.ps1   # P0+P1+P2 pure tests + prebuild checks
+cd apps\krushiverse_chat_app
+node scripts/build_chat_ui.mjs   # after editing web/index.source.html
 ```
 
 ---

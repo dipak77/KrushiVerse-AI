@@ -54,6 +54,8 @@ function maxTokensForIntent(intent) {
       return 160;
     case "scheme":
       return 280;
+    case "market_price":
+      return 200;
     case "agri_advisory":
       return 384;
     case "general":

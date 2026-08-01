@@ -31,6 +31,14 @@ const {
   chatCacheKey,
   evaluateFreeTier,
 } = require("./lib/p1_chat");
+const {
+  classifyIntentP2,
+  buildMarketResponse,
+  shouldProxyToFarmer,
+  mapFarmerContractToChat,
+  normalizeMarketPayload,
+  extractMarketCrop,
+} = require("./lib/p2_routing");
 
 // ─── CONFIG ──────────────────────────────────────────────────────────
 const PORT = parseInt(process.env.PORT || "3000", 10);
@@ -39,6 +47,18 @@ const INTERNAL_KEY = process.env.INTERNAL_KEY || "changeme-internal-key-producti
 const ADMIN_SECRET = process.env.ADMIN_SECRET || "changeme-admin-secret-production";
 const FREE_TIER_DAILY_LIMIT = parseInt(process.env.FREE_TIER_DAILY_LIMIT || "30", 10);
 const NODE_ENV = process.env.NODE_ENV || "development";
+// P2: optional farmer multi-agent backend (planner + RAG + response contract)
+const FARMER_API_URL = (process.env.FARMER_API_URL || process.env.PYTHON_FARMER_URL || "").replace(
+  /\/$/,
+  ""
+);
+const FARMER_PROXY_ENABLED = (() => {
+  const flag = String(process.env.FARMER_PROXY_ENABLED || "").toLowerCase();
+  if (flag === "false" || flag === "0" || flag === "off") return false;
+  if (flag === "true" || flag === "1" || flag === "on") return true;
+  // Auto-enable when farmer URL is configured
+  return Boolean(FARMER_API_URL);
+})();
 
 // P0-2: Refuse to boot in production with placeholder secrets
 const _secretCheck = assertProductionSecrets({
@@ -336,7 +356,7 @@ const SCHEME_KEYWORDS = [
   "pmfby", "शेततळे",
 ];
 
-function classifyIntent(query) {
+function classifyIntentBase(query) {
   const q = query.trim().toLowerCase();
   if (IDENTITY_KEYWORDS.some((k) => q.includes(k))) return { intent: "identity", confidence: 0.99 };
   if (WEATHER_KEYWORDS.some((k) => q.includes(k))) {
@@ -347,6 +367,74 @@ function classifyIntent(query) {
   if (SCHEME_KEYWORDS.some((k) => q.includes(k))) return { intent: "scheme", confidence: 0.88 };
   if (AGRI_KEYWORDS.some((k) => q.includes(k))) return { intent: "agri_advisory", confidence: 0.85 };
   return { intent: "general", confidence: 0.75 };
+}
+
+function classifyIntent(query) {
+  // P2: market_price before generic agri
+  return classifyIntentP2(query, classifyIntentBase);
+}
+
+/** P2: fetch market rows from farmer API when configured */
+async function fetchMarketFromFarmer(query) {
+  if (!FARMER_API_URL) return null;
+  const crop = extractMarketCrop(query);
+  const cropQ = crop ? encodeURIComponent(crop.en) : "";
+  const url = `${FARMER_API_URL}/api/live/market${cropQ ? `?crop=${cropQ}` : ""}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(url, {
+      method: "GET",
+      headers: { Accept: "application/json", "X-Request-ID": "market-proxy" },
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return normalizeMarketPayload(data);
+  } catch {
+    clearTimeout(timeout);
+    return null;
+  }
+}
+
+/** P2: multi-agent farmer /api/query */
+async function proxyFarmerQuery({ query, history, requestId, language = "mr" }) {
+  if (!FARMER_API_URL) throw new Error("FARMER_API_URL not set");
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 55000);
+  const t0 = Date.now();
+  try {
+    const res = await fetch(`${FARMER_API_URL}/api/query`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Request-ID": requestId || "",
+        "X-Internal-Key": INTERNAL_KEY,
+      },
+      body: JSON.stringify({
+        query,
+        farm_id: "FARM_101",
+        language,
+        enable_web: true,
+        use_local_llm: true,
+        // history optional — farmer may ignore
+        history,
+      }),
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    if (!res.ok) {
+      const err = new Error(`Farmer API returned ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+    const data = await res.json();
+    return mapFarmerContractToChat(data, { query, latencyMs: Date.now() - t0 });
+  } catch (e) {
+    clearTimeout(timeout);
+    throw e;
+  }
 }
 
 // ─── FAST-PATH CACHED RESPONSES (meta via fastPathMeta — honest labels) ──
@@ -865,8 +953,78 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
       });
     }
 
-    // 8. SLOW-PATH: Proxy to Python inference service (P1-1 history + P1-3 tokens)
+    // 7b. P2 FAST-PATH: Market prices (live via farmer API if configured, else honest guidance)
+    if (intent === "market_price") {
+      let sourceMode = "guidance_only";
+      let records = null;
+      const live = await fetchMarketFromFarmer(query);
+      if (live && live.records && live.records.length) {
+        records = live.records;
+        sourceMode = live.sourceMode || "live";
+      }
+      const response = buildMarketResponse({
+        query,
+        records,
+        sourceMode,
+        fastPathMeta,
+      });
+      queryCache.set(cacheKey, response);
+      return respondOk(response, "Market fast-path", {
+        latency_ms: response.latency_ms,
+        model: "fast-path",
+        source_mode: sourceMode,
+        tokens: 90,
+      });
+    }
+
+    // 8. P2: Prefer farmer multi-agent /api/query for agri/general when FARMER_API_URL set
     const startProxy = Date.now();
+    if (
+      shouldProxyToFarmer(intent, {
+        farmerUrl: FARMER_API_URL,
+        enabled: FARMER_PROXY_ENABLED && Boolean(FARMER_API_URL),
+      }) &&
+      !req.body?.force_infer
+    ) {
+      try {
+        const farmerResult = await proxyFarmerQuery({
+          query,
+          history,
+          requestId,
+          language: req.body?.language || "mr",
+        });
+        queryCache.set(cacheKey, farmerResult);
+        if (!isAdmin) incrementUsage(uid);
+        structuredLog("info", "Farmer multi-agent proxy", {
+          requestId,
+          uid,
+          hashed_ip: hashIp(req.ip),
+          endpoint: "/api/chat",
+          status_code: 200,
+          intent,
+          confidence,
+          history_turns: history.length,
+          latency_ms: Date.now() - req.startTime,
+          proxy_ms: Date.now() - startProxy,
+          model: farmerResult.premium?.meta?.model_variant || "farmer",
+          path: "farmer_api_query",
+        });
+        return res.json({
+          ...farmerResult,
+          free_tier: freeTierSnapshot(uid, isAdmin),
+        });
+      } catch (farmerErr) {
+        structuredLog("warn", "Farmer proxy failed — falling back to /infer", {
+          requestId,
+          uid,
+          error: farmerErr.message,
+          status: farmerErr.status,
+        });
+        // fall through to neural infer
+      }
+    }
+
+    // 9. SLOW-PATH: Proxy to Python inference service (P1-1 history + P1-3 tokens)
     const maxTokens = maxTokensForIntent(intent);
     const queryForInfer = buildQueryWithHistory(query, history);
     try {
@@ -1342,6 +1500,8 @@ app.listen(PORT, () => {
   const appCheckOn = isAppCheckEnforced();
   structuredLog("info", `krushi-api-node started on port ${PORT}`, {
     python_infer_url: PYTHON_INFER_URL,
+    farmer_api_url: FARMER_API_URL || null,
+    farmer_proxy_enabled: Boolean(FARMER_API_URL) && FARMER_PROXY_ENABLED,
     allowed_origins: ALLOWED_ORIGINS,
     free_tier_daily_limit: FREE_TIER_DAILY_LIMIT,
     app_check_enforced: appCheckOn,
@@ -1364,3 +1524,5 @@ module.exports.normalizeHistory = normalizeHistory;
 module.exports.buildQueryWithHistory = buildQueryWithHistory;
 module.exports.maxTokensForIntent = maxTokensForIntent;
 module.exports.evaluateFreeTier = evaluateFreeTier;
+module.exports.p2_routing = require("./lib/p2_routing");
+module.exports.classifyIntent = classifyIntent;

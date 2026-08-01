@@ -8,7 +8,9 @@
     "dev": "node --watch index.js",
     "test": "node --test test/",
     "test:p0": "node --test test/test_p0_guards.mjs",
-    "test:p1": "node --test test/test_p1_chat.mjs"
+    "test:p1": "node --test test/test_p1_chat.mjs",
+    "test:p2": "node --test test/test_p2_routing.mjs",
+    "build:ui": "node scripts/build_chat_ui.mjs"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -23,5 +25,8 @@
     "uuid": "^10.0.0",
     "dompurify": "^3.1.7",
     "jsdom": "^25.0.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
   }
 }

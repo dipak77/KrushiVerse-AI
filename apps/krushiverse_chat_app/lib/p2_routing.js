@@ -1,0 +1,292 @@
+/**
+ * Phase P2 pure helpers — market intent, farmer proxy mapping.
+ * Safe to unit-test without Firebase / Express.
+ */
+
+"use strict";
+
+const MARKET_KEYWORDS = [
+  "market", "mandi", "apmc", "price", "rates", "भाव", "बाजार", "मंडी",
+  "दर", "क्विंटल", "आजचे भाव", "market price", "bhav", "rate today",
+];
+
+const MARKET_CROPS = [
+  { key: "cotton", mr: "कापूस", en: "Cotton" },
+  { key: "soybean", mr: "सोयाबीन", en: "Soybean" },
+  { key: "onion", mr: "कांदा", en: "Onion" },
+  { key: "wheat", mr: "गहू", en: "Wheat" },
+  { key: "pomegranate", mr: "डाळिंब", en: "Pomegranate" },
+  { key: "tomato", mr: "टोमॅटो", en: "Tomato" },
+  { key: "grape", mr: "द्राक्ष", en: "Grape" },
+  { key: "sugarcane", mr: "ऊस", en: "Sugarcane" },
+];
+
+function isMarketQuery(query) {
+  const q = String(query || "").toLowerCase();
+  return MARKET_KEYWORDS.some((k) => q.includes(k.toLowerCase()));
+}
+
+function extractMarketCrop(query) {
+  const q = String(query || "").toLowerCase();
+  for (const c of MARKET_CROPS) {
+    if (q.includes(c.key) || q.includes(c.mr) || q.includes(c.en.toLowerCase())) {
+      return c;
+    }
+  }
+  return null;
+}
+
+/**
+ * Classify with market intent (before generic agri).
+ * Returns same shape as existing classifyIntent.
+ */
+function classifyIntentP2(query, baseClassify) {
+  const q = String(query || "").trim().toLowerCase();
+  if (!q) return baseClassify(query);
+  // Market before agri so "कापूस बाजार भाव" is market not only agri
+  if (isMarketQuery(q)) {
+    return { intent: "market_price", confidence: 0.9, crop: extractMarketCrop(q) };
+  }
+  return baseClassify(query);
+}
+
+/**
+ * Build honest market response from optional live records or guidance-only.
+ * @param {object} opts
+ * @param {string} opts.query
+ * @param {Array|null} opts.records - normalized price rows
+ * @param {string} opts.sourceMode - live | local_kb | guidance_only
+ * @param {function} opts.fastPathMeta
+ */
+function buildMarketResponse({
+  query,
+  records = null,
+  sourceMode = "guidance_only",
+  fastPathMeta,
+  cityHint = "महाराष्ट्र",
+} = {}) {
+  const crop = extractMarketCrop(query);
+  const cropLabel = crop ? `${crop.mr} (${crop.en})` : "निवडक पिके";
+  const rows = Array.isArray(records) ? records.slice(0, 8) : [];
+
+  let direct;
+  let sections;
+  let raw;
+
+  if (rows.length > 0) {
+    const lines = rows.map((r, i) => {
+      const mandi = r.mandi || r.market || r.district || "APMC";
+      const price = r.modal_price_rs_quintal ?? r.modal_price ?? r.price ?? "—";
+      const cname = r.crop || r.commodity || cropLabel;
+      return `${i + 1}. ${cname} · ${mandi}: ₹${price}/क्विंटल`;
+    });
+    direct = `${cropLabel} — उपलब्ध बाजारभाव नोंदी (${sourceMode}):\n${lines.join("\n")}`;
+    raw = direct;
+    sections = [
+      {
+        title: "📈 बाजारभाव नोंदी",
+        content: lines.join("\n"),
+        color: "green",
+        icon: "📊",
+      },
+      {
+        title: "⚠️ टीप",
+        content:
+          "दर दिवसा-दिवस बदलतात. खरेदी/विक्रीपूर्वी स्थानिक APMC / व्यापारी दर तपासा. ही मार्गदर्शक माहिती आहे.",
+        color: "amber",
+        icon: "ℹ️",
+      },
+    ];
+  } else {
+    direct =
+      `${cropLabel} साठी या गेटवेवर लाइव्ह Agmarknet फीड जोडलेली नाही किंवा डेटा उपलब्ध नाही. ` +
+      `कृपया agmarknet.gov.in किंवा स्थानिक APMC वर आजचे भाव तपासा.`;
+    if (sourceMode === "guidance_only") {
+      direct +=
+        " (Node fast-path: guidance only — set FARMER_API_URL for live market proxy.)";
+    }
+    raw = direct;
+    sections = [
+      {
+        title: "📋 कुठे तपासावे",
+        content:
+          "1. agmarknet.gov.in\n2. स्थानिक APMC / मंडी\n3. e-NAM / राज्य कृषी पोर्टल",
+        color: "blue",
+        icon: "🔗",
+      },
+      {
+        title: "🌾 सामान्य पिके (संदर्भ)",
+        content: MARKET_CROPS.map((c) => `${c.mr} / ${c.en}`).join(" · "),
+        color: "green",
+        icon: "🌱",
+      },
+    ];
+  }
+
+  const meta = fastPathMeta
+    ? fastPathMeta({
+        intent: "market_price",
+        confidence: rows.length ? 0.85 : 0.7,
+        latency_ms: rows.length ? 80 : 12,
+        mode: rows.length ? `market_${sourceMode}` : "market_guidance",
+        tokens: 90,
+        cache_hit: sourceMode !== "live",
+        extra: {
+          crop: crop?.key || null,
+          source_mode: sourceMode,
+          n_records: rows.length,
+          city_hint: cityHint,
+        },
+      })
+    : {
+        intent: "market_price",
+        neural: false,
+        model_name: "node-fast-path",
+        source_mode: sourceMode,
+      };
+
+  return {
+    answer: raw,
+    answer_clean: raw,
+    premium: {
+      title: `📈 बाजारभाव · ${cropLabel}`,
+      direct_answer: direct,
+      type: "market_price",
+      sections,
+      reference:
+        sourceMode === "live"
+          ? "Farmer API / Agmarknet open data (via FARMER_API_URL)"
+          : "AI Krushi Mitra market guidance (not a live ticker guarantee)",
+      raw_clean: raw,
+      meta,
+    },
+    latency_ms: meta.latency_ms || 12,
+    device: "node-cache",
+    mode: meta.mode || "market_guidance",
+    gen_tokens: 90,
+    think: `Market fast-path source_mode=${sourceMode} records=${rows.length}`,
+  };
+}
+
+/**
+ * Whether slow-path should try farmer multi-agent API first.
+ */
+function shouldProxyToFarmer(intent, { farmerUrl, enabled } = {}) {
+  if (!enabled) return false;
+  if (!farmerUrl || !String(farmerUrl).trim()) return false;
+  const i = String(intent || "");
+  return i === "agri_advisory" || i === "general" || i === "market_price";
+}
+
+/**
+ * Map farmer /api/query Phase-7-D contract into chat premium shape.
+ */
+function mapFarmerContractToChat(farmerJson, { query = "", latencyMs = 0 } = {}) {
+  const answer =
+    farmerJson?.answer ||
+    farmerJson?.synthesized_answer ||
+    farmerJson?.answer_clean ||
+    "";
+  const citations = Array.isArray(farmerJson?.citations)
+    ? farmerJson.citations
+    : farmerJson?.knowledge_layer?.citations || [];
+  const citeLines = citations.slice(0, 5).map((c, i) => {
+    const t = c.title || c.source || c.origin || "source";
+    return `${i + 1}. ${t}`;
+  });
+
+  const modelVariant =
+    farmerJson?.model_variant ||
+    (farmerJson?.production_version
+      ? `kv-agri-18m@${farmerJson.production_version}`
+      : "kv-agri-18m");
+
+  const sections = [];
+  if (citeLines.length) {
+    sections.push({
+      title: "📌 स्रोत (Citations)",
+      content: citeLines.join("\n"),
+      color: "blue",
+      icon: "📚",
+    });
+  }
+  if (farmerJson?.safety?.disclaimer || farmerJson?.safety?.footer_applied) {
+    sections.push({
+      title: "⚠️ सुरक्षा",
+      content:
+        "सामान्य मार्गदर्शन — लेबल दर व स्थानिक तज्ञ सल्ला पाळा. PPE वापरा. वैयक्तिक प्रिस्क्रिप्शन नाही.",
+      color: "amber",
+      icon: "🛡️",
+    });
+  }
+
+  return {
+    answer,
+    answer_clean: answer,
+    premium: {
+      title: "🌿 कृषी सल्ला · multi-agent",
+      direct_answer: answer,
+      type: "agri_advisory",
+      sections,
+      reference: "Farmer FastAPI /api/query · planner + RAG",
+      raw_clean: answer,
+      meta: {
+        intent: "agri_advisory",
+        confidence: 0.9,
+        latency_ms: latencyMs || farmerJson?.latency_ms || 0,
+        latency_class: "slow",
+        cache_hit: false,
+        device: "farmer-api",
+        mode: "farmer_proxy",
+        neural: true,
+        source: "farmer_client_app",
+        model_name: modelVariant,
+        model_variant: modelVariant,
+        chat_path: farmerJson?.chat_path || "api_query",
+        n_sources: farmerJson?.n_sources ?? citations.length,
+        checkpoint: null,
+        note: "Answer from farmer multi-agent path (not Node cache)",
+      },
+    },
+    latency_ms: latencyMs || farmerJson?.latency_ms || 0,
+    device: "farmer-api",
+    mode: "farmer_proxy",
+    gen_tokens: Math.max(1, String(answer).split(/\s+/).length),
+    think: `Farmer proxy: model=${modelVariant} sources=${citations.length}`,
+    model_variant: modelVariant,
+    free_tier: undefined,
+  };
+}
+
+/**
+ * Normalize farmer /api/live/market JSON into records[].
+ */
+function normalizeMarketPayload(payload) {
+  if (!payload) return { records: [], sourceMode: "guidance_only" };
+  if (Array.isArray(payload)) {
+    return { records: payload, sourceMode: "local_kb" };
+  }
+  if (Array.isArray(payload.records)) {
+    return {
+      records: payload.records,
+      sourceMode: payload.source_mode || payload.mode || "local_kb",
+    };
+  }
+  if (Array.isArray(payload.markets)) {
+    return { records: payload.markets, sourceMode: "local_kb" };
+  }
+  // get_market may return list at top level already handled
+  return { records: [], sourceMode: "guidance_only" };
+}
+
+module.exports = {
+  MARKET_KEYWORDS,
+  MARKET_CROPS,
+  isMarketQuery,
+  extractMarketCrop,
+  classifyIntentP2,
+  buildMarketResponse,
+  shouldProxyToFarmer,
+  mapFarmerContractToChat,
+  normalizeMarketPayload,
+};

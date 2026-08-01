@@ -1,0 +1,101 @@
+/**
+ * P2 unit tests — market intent, farmer mapping
+ */
+
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const require = createRequire(import.meta.url);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const {
+  isMarketQuery,
+  classifyIntentP2,
+  buildMarketResponse,
+  shouldProxyToFarmer,
+  mapFarmerContractToChat,
+  normalizeMarketPayload,
+  extractMarketCrop,
+} = require(path.join(root, "lib", "p2_routing.js"));
+const { fastPathMeta } = require(path.join(root, "lib", "p0_guards.js"));
+
+function base(q) {
+  return { intent: "agri_advisory", confidence: 0.85 };
+}
+
+describe("P2 market intent", () => {
+  it("detects market queries", () => {
+    assert.equal(isMarketQuery("आजचे कापूस बाजार भाव"), true);
+    assert.equal(isMarketQuery("cotton APMC price"), true);
+    assert.equal(isMarketQuery("कापूस बोंड अळी डोस"), false);
+  });
+
+  it("classifies market before agri", () => {
+    const r = classifyIntentP2("कापूस बाजार भाव", base);
+    assert.equal(r.intent, "market_price");
+  });
+
+  it("extracts crop", () => {
+    assert.equal(extractMarketCrop("सोयाबीन भाव")?.key, "soybean");
+  });
+
+  it("builds guidance-only market response honestly", () => {
+    const resp = buildMarketResponse({
+      query: "कांदा बाजार भाव",
+      records: null,
+      sourceMode: "guidance_only",
+      fastPathMeta,
+    });
+    assert.equal(resp.premium.meta.neural, false);
+    assert.equal(resp.premium.meta.model_name, "node-fast-path");
+    assert.match(resp.answer, /agmarknet|APMC|मार्गदर्शक|guidance/i);
+  });
+
+  it("builds response with records", () => {
+    const resp = buildMarketResponse({
+      query: "कापूस भाव",
+      records: [{ mandi: "Akola", modal_price_rs_quintal: 7200, crop: "Cotton" }],
+      sourceMode: "live",
+      fastPathMeta,
+    });
+    assert.match(resp.answer, /7200/);
+    assert.equal(resp.premium.meta.n_records, 1);
+  });
+});
+
+describe("P2 farmer proxy mapping", () => {
+  it("shouldProxyToFarmer only when enabled+url", () => {
+    assert.equal(shouldProxyToFarmer("agri_advisory", { enabled: false, farmerUrl: "http://x" }), false);
+    assert.equal(shouldProxyToFarmer("agri_advisory", { enabled: true, farmerUrl: "" }), false);
+    assert.equal(shouldProxyToFarmer("agri_advisory", { enabled: true, farmerUrl: "http://x" }), true);
+    assert.equal(shouldProxyToFarmer("greeting", { enabled: true, farmerUrl: "http://x" }), false);
+  });
+
+  it("maps Phase-7-D contract", () => {
+    const chat = mapFarmerContractToChat(
+      {
+        answer: "निंबोळी अर्क ५%",
+        model_variant: "kv-agri-18m@3.0.0",
+        citations: [{ title: "ICAR" }],
+        safety: { footer_applied: true },
+        chat_path: "api_query",
+        latency_ms: 100,
+      },
+      { query: "कापूस", latencyMs: 120 }
+    );
+    assert.match(chat.answer, /निंबोळी/);
+    assert.equal(chat.mode, "farmer_proxy");
+    assert.equal(chat.premium.meta.model_variant, "kv-agri-18m@3.0.0");
+    assert.equal(chat.premium.meta.neural, true);
+    assert.ok(chat.premium.sections.some((s) => s.title.includes("स्रोत")));
+  });
+
+  it("normalizeMarketPayload", () => {
+    const a = normalizeMarketPayload([{ mandi: "X", price: 1 }]);
+    assert.equal(a.records.length, 1);
+    const b = normalizeMarketPayload({ records: [{ a: 1 }], source_mode: "live" });
+    assert.equal(b.sourceMode, "live");
+  });
+});

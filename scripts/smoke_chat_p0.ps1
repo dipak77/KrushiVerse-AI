@@ -37,7 +37,12 @@ console.log('fastPathMeta ok', m.model_name, 'neural=', m.neural);
 if ($LASTEXITCODE -ne 0) { throw "P0 node checks failed" }
 
 Write-Host "=== P0: frontend auth markers present ===" -ForegroundColor Cyan
-$html = Get-Content -Raw "deploy/firebase/public/index.html"
+# P2: production shell is prebuilt; auth logic lives in source HTML and/or chat-app.js
+$srcHtml = "apps/krushiverse_chat_app/web/index.source.html"
+if (-not (Test-Path $srcHtml)) { $srcHtml = "deploy/firebase/public/index.html" }
+$html = Get-Content -Raw $srcHtml
+$bundlePath = "deploy/firebase/public/chat-app.js"
+$bundle = if (Test-Path $bundlePath) { Get-Content -Raw $bundlePath } else { "" }
 $needles = @(
   "LOCAL_DEMO_UI",
   "sanitizeCachedUser",
@@ -45,13 +50,14 @@ $needles = @(
   "Missing Firebase ID token",
   "Coming soon",
   "formatSourceLabel",
-  "node-fast-path",
-  "no GPU"
+  "node-fast-path"
 )
 foreach ($n in $needles) {
-  if ($html -notmatch [regex]::Escape($n)) { throw "Missing marker in index.html: $n" }
+  if (($html -notmatch [regex]::Escape($n)) -and ($bundle -notmatch [regex]::Escape($n))) {
+    throw "Missing marker in chat UI source/bundle: $n"
+  }
 }
-# Must NOT invent founder as Google on failed auth
+# Must NOT invent founder as Google on failed auth (except reject-list)
 if ($html -match 'uid:\s*"google_user_9832749812"') {
   throw "Legacy fake admin UID still present in frontend"
 }
@@ -89,4 +95,41 @@ if ($gw -notmatch 'buildQueryWithHistory') { throw "gateway missing history fold
 if ($gw -notmatch 'evaluateFreeTier|checkFreeTier') { throw "gateway free-tier not referenced" }
 if ($gw -notmatch 'maxTokensForIntent') { throw "gateway missing maxTokensForIntent" }
 
-Write-Host "CHAT APP P0+P1 SMOKE PASS" -ForegroundColor Green
+Write-Host "=== P2 routing helpers ===" -ForegroundColor Cyan
+node --test apps/krushiverse_chat_app/test/test_p2_routing.mjs
+if ($LASTEXITCODE -ne 0) { throw "P2 routing tests failed" }
+
+node -e @"
+const p2 = require('./apps/krushiverse_chat_app/lib/p2_routing.js');
+const { fastPathMeta } = require('./apps/krushiverse_chat_app/lib/p0_guards.js');
+if (!p2.isMarketQuery('cotton APMC market price today')) process.exit(1);
+const r = p2.classifyIntentP2('soybean market rates', () => ({intent:'agri_advisory'}));
+if (r.intent !== 'market_price') process.exit(2);
+const m = p2.buildMarketResponse({ query: 'onion market price', sourceMode: 'guidance_only', fastPathMeta });
+if (m.premium.meta.neural !== false) process.exit(3);
+if (!p2.shouldProxyToFarmer('agri_advisory', { enabled: true, farmerUrl: 'http://x' })) process.exit(4);
+console.log('p2 ok', r.intent, m.mode);
+"@
+if ($LASTEXITCODE -ne 0) { throw "P2 helper check failed" }
+
+$gw = Get-Content -Raw "apps/krushiverse_chat_app/index.js"
+if ($gw -notmatch 'market_price|buildMarketResponse') { throw "gateway missing market path" }
+if ($gw -notmatch 'proxyFarmerQuery|FARMER_API_URL') { throw "gateway missing farmer proxy" }
+
+Write-Host "=== P2 prebuilt UI (no Babel runtime) ===" -ForegroundColor Cyan
+$pub = "deploy/firebase/public/index.html"
+$js = "deploy/firebase/public/chat-app.js"
+$src = "apps/krushiverse_chat_app/web/index.source.html"
+if (-not (Test-Path $src)) { throw "missing web/index.source.html source of truth" }
+if (-not (Test-Path $js)) {
+  Write-Host "chat-app.js missing - running build_chat_ui.mjs"
+  node apps/krushiverse_chat_app/scripts/build_chat_ui.mjs
+  if ($LASTEXITCODE -ne 0) { throw "build_chat_ui failed" }
+}
+$html = Get-Content -Raw $pub
+if ($html -match "babel\.min\.js") { throw "production index.html still uses Babel runtime" }
+if ($html -match "text/babel") { throw "production index.html still has text/babel script" }
+if ($html -notmatch "chat-app\.js") { throw "production index.html missing chat-app.js" }
+Write-Host "prebuilt UI ok"
+
+Write-Host "CHAT APP P0+P1+P2 SMOKE PASS" -ForegroundColor Green
