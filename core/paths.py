@@ -12,9 +12,27 @@ from pathlib import Path
 # Repository root (parent of mini/)
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# Core ML root
+# Core ML root (library only — factory is the autonomous builder)
 CORE_ROOT = REPO_ROOT / "core"
-MINI_ROOT = CORE_ROOT
+MINI_ROOT = CORE_ROOT  # backward-compatible alias after mini→core rename
+FACTORY_ROOT = REPO_ROOT / "factory"
+CONFIGS_DIR = REPO_ROOT / "configs"
+ARTIFACTS_DIR = REPO_ROOT / "artifacts"
+MODEL_REGISTRY_PATH = FACTORY_ROOT / "registry" / "MODEL_REGISTRY.json"
+# Canonical model family (single line for continuous learning) — Phase 0 lock
+MODEL_FAMILY = "kv-agri-18m"
+CANONICAL_CONFIG = CONFIGS_DIR / "config_v3_18M_pro.json"
+CANONICAL_BUILDER = "factory"
+CANONICAL_ARCHITECTURE = "MiniLMPro"
+# Legacy lines under core/models — do not train new production weights here
+FROZEN_LEGACY_MODEL_LINES = (
+    "v0.3-instruct",
+    "v0.4-agri-qa",
+    "v0.5-quant",
+    "v0.5-reasoning-lite",
+    "v0.6-base",
+    "v2-12M-fixed",
+)
 
 # Data lake (Phase 3)
 LAKE_ROOT = REPO_ROOT / "data" / "lake"

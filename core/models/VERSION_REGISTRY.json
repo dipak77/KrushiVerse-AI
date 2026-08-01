@@ -1,7 +1,45 @@
 {
-  "latest": "v0.5-quant",
-  "versions": [
+  "schema_version": "1.0",
+  "note": "Phase 0: legacy core/models lines are FROZEN. Production pointer is factory/registry/MODEL_REGISTRY.json (kv-agri-18m).",
+  "canonical_family": "kv-agri-18m",
+  "canonical_builder": "factory",
+  "canonical_registry": "factory/registry/MODEL_REGISTRY.json",
+  "latest": null,
+  "production": null,
+  "frozen": true,
+  "frozen_lines": [
+    "v0.3-instruct",
+    "v0.4-agri-qa",
     "v0.5-quant",
-    "v0.5-reasoning-lite"
-  ]
+    "v0.5-reasoning-lite",
+    "v0.6-base",
+    "v2-12M-fixed"
+  ],
+  "versions": {
+    "v0.5-quant": {
+      "status": "frozen",
+      "path": "core/models/v0.5-quant",
+      "note": "Archive only"
+    },
+    "v0.5-reasoning-lite": {
+      "status": "frozen",
+      "path": "core/models/serve/v0.5-reasoning-lite",
+      "note": "Archive only"
+    },
+    "v0.4-agri-qa": {
+      "status": "frozen",
+      "path": "core/models/v0.4-agri-qa",
+      "note": "Archive only — was old default serve"
+    },
+    "v0.6-base": {
+      "status": "frozen",
+      "path": "core/models/v0.6-base",
+      "note": "Archive only"
+    },
+    "v0.3-instruct": {
+      "status": "frozen",
+      "path": "core/models/v0.3-instruct",
+      "note": "Archive only"
+    }
+  }
 }
