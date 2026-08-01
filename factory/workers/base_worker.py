@@ -1,11 +1,8 @@
-"""Base class — prod-ready v2 with config upgrade support, real heartbeat, PROGRESS.json.
+"""Base class — prod-ready v2 + Phase 7 run isolation & stage result contracts.
 
-Fixes vs original:
-- Writes PROGRESS.json for monitor.py (step/pct/tokens_per_sec) — was missing, caused 5% stuck bug
-- Passes task_args (config_path, block_size, resume) to mini workers — enables new 12M config upgrade
-- Heartbeat robust with try/except, never crashes worker
-- GPU release guaranteed in finally
-- _fail includes traceback + artifacts
+- Writes PROGRESS.json for monitor when training
+- Heartbeat robust; GPU release in finally
+- Phase 7: optional --gpu-dir (shared lock), --run-id, stages/<task>.json contract
 """
 from __future__ import annotations
 import argparse, json, traceback, os, time
@@ -18,11 +15,27 @@ from factory.state import TaskStore, atomic_write_json, utc_now
 class FactoryWorker(ABC):
     needs_gpu = False
 
-    def __init__(self, task_id: str, *, factory_dir: str | Path = "factory", gpu_reserved: bool = False) -> None:
+    def __init__(
+        self,
+        task_id: str,
+        *,
+        factory_dir: str | Path = "factory",
+        gpu_reserved: bool = False,
+        gpu_dir: str | Path | None = None,
+        run_id: str | None = None,
+    ) -> None:
         self.task_id = task_id
         self.factory_dir = Path(factory_dir)
+        self.run_id = run_id
         self.store = TaskStore(self.factory_dir)
-        self.gpu = GPUManager(self.factory_dir)
+        # Shared GPU lock: prefer explicit gpu_dir, else parent factory package if under runs/
+        if gpu_dir:
+            self.gpu_root = Path(gpu_dir)
+        elif (self.factory_dir.name and self.factory_dir.parent.name == "runs"):
+            self.gpu_root = self.factory_dir.parent.parent  # factory/runs/<id> → factory
+        else:
+            self.gpu_root = self.factory_dir
+        self.gpu = GPUManager(self.gpu_root)
         self.gpu_reserved = gpu_reserved
         self.task = self.store.task(task_id)
         self.task_args = dict(self.task.get("task_args") or {})
@@ -32,6 +45,7 @@ class FactoryWorker(ABC):
             payload = {
                 "task_id": self.task_id,
                 "worker": self.task.get("worker"),
+                "run_id": self.run_id,
                 "step": step,
                 "loss": loss,
                 "progress_pct": pct,
@@ -73,7 +87,34 @@ class FactoryWorker(ABC):
         except Exception:
             pass  # heartbeat must never crash worker
 
-    def _complete(self, artifacts: list[str], metrics: dict[str, Any]) -> None:
+    def _write_stage(
+        self,
+        *,
+        ok: bool,
+        message: str = "",
+        artifacts: list[str] | None = None,
+        metrics: dict[str, Any] | None = None,
+        dry_run: bool = False,
+        error_code: str | None = None,
+    ) -> None:
+        try:
+            from factory.run_store import write_stage_result
+
+            write_stage_result(
+                self.factory_dir,
+                self.task_id,
+                ok=ok,
+                worker=str(self.task.get("worker") or type(self).__name__),
+                message=message,
+                artifacts=artifacts,
+                metrics=metrics,
+                error_code=error_code,
+                dry_run=dry_run,
+            )
+        except Exception:
+            pass
+
+    def _complete(self, artifacts: list[str], metrics: dict[str, Any], message: str = "ok", *, dry_run: bool = False) -> None:
         def mutate(task: dict[str, Any]) -> None:
             task["status"] = "COMPLETED"
             task["finished_at"] = utc_now()
@@ -82,14 +123,23 @@ class FactoryWorker(ABC):
             task.pop("error", None)
         self.store.update_task(self.task_id, mutate)
         self.heartbeat(message="completed", pct=100.0)
+        self._write_stage(ok=True, message=message, artifacts=artifacts, metrics=metrics, dry_run=dry_run)
 
-    def _fail(self, error: str) -> None:
+    def _fail(self, error: str, *, dry_run: bool = False, error_code: str = "WORKER_FAILED") -> None:
         def mutate(task: dict[str, Any]) -> None:
             task["status"] = "FAILED"
             task["finished_at"] = utc_now()
             task["error"] = error[:5000]
         self.store.update_task(self.task_id, mutate)
         self.heartbeat(message=f"failed: {error[:200]}")
+        self._write_stage(
+            ok=False,
+            message=error[:2000],
+            artifacts=[],
+            metrics={},
+            dry_run=dry_run,
+            error_code=error_code,
+        )
 
     @abstractmethod
     def execute(self, *, dry_run: bool) -> tuple[bool, list[str], dict[str, Any], str]:
@@ -99,20 +149,20 @@ class FactoryWorker(ABC):
         self.heartbeat(message="started")
         if self.needs_gpu and not self.gpu_reserved:
             if not self.gpu.acquire(self.task_id):
-                self._fail("GPU reservation unavailable; planner must reserve GPU before launch")
+                self._fail("GPU reservation unavailable; planner must reserve GPU before launch", dry_run=dry_run)
                 return 1
         if self.needs_gpu and not self.gpu.held_by(self.task_id):
-            self._fail("GPU lock not held by this task")
+            self._fail("GPU lock not held by this task", dry_run=dry_run)
             return 1
         try:
             ok, artifacts, metrics, message = self.execute(dry_run=dry_run)
             if ok:
-                self._complete(artifacts, metrics)
+                self._complete(artifacts, metrics, message=message, dry_run=dry_run)
                 return 0
-            self._fail(message)
+            self._fail(message, dry_run=dry_run)
             return 1
         except Exception as exc:
-            self._fail(f"{exc}\n{traceback.format_exc(limit=10)}")
+            self._fail(f"{exc}\n{traceback.format_exc(limit=10)}", dry_run=dry_run, error_code="WORKER_EXCEPTION")
             return 1
         finally:
             if self.needs_gpu:
@@ -157,7 +207,15 @@ def module_main(worker_type: type[FactoryWorker]) -> int:
     parser = argparse.ArgumentParser(description=f"Run {worker_type.__name__} under factory")
     parser.add_argument("--task-id", required=True)
     parser.add_argument("--factory-dir", default="factory")
+    parser.add_argument("--gpu-dir", default=None, help="Shared GPU lock directory (Phase 7)")
+    parser.add_argument("--run-id", default=None, help="Pipeline run id (Phase 7)")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--gpu-reserved", action="store_true")
     args = parser.parse_args()
-    return worker_type(args.task_id, factory_dir=args.factory_dir, gpu_reserved=args.gpu_reserved).run(dry_run=args.dry_run)
+    return worker_type(
+        args.task_id,
+        factory_dir=args.factory_dir,
+        gpu_reserved=args.gpu_reserved,
+        gpu_dir=args.gpu_dir,
+        run_id=args.run_id,
+    ).run(dry_run=args.dry_run)

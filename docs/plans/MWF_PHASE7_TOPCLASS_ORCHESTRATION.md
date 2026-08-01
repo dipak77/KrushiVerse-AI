@@ -1,6 +1,6 @@
 # Phase 7 — Top-class autonomous Worker Factory orchestration
 
-**Status:** READY TO START (recommended next **core** phase)  
+**Status:** Wave A COMPLETE · Wave B–E pending  
 **Priority:** Core product quality — not cloud deploy  
 **Depends on:** Phases 0–6 foundation (builder lock, registry, continuous learning, cleanup)
 
@@ -79,17 +79,25 @@
 
 ## 3. Phase 7 workstreams (ordered)
 
-### Wave A — Run engine (orchestration core) · 3–5 days
+### Wave A — Run engine (orchestration core) · COMPLETE
 
-| ID | Task | Deliverable |
-|---|---|---|
-| **P7-A01** | Introduce `Run` model | `factory/runs/<run_id>/run.json` + events.jsonl |
-| **P7-A02** | Isolate DAG state per run | Stop mutating only global `TASK_DAG.json`; copy template → run dir |
-| **P7-A03** | Planner becomes run-aware | `python -m factory.planner run --template continuous --run-id auto` |
-| **P7-A04** | Stage result contract | Every worker writes `stages/<task_id>.json` {ok, metrics, artifacts, hashes} |
-| **P7-A05** | Unified CLI | `python -m factory run | status | logs | cancel` |
+| ID | Task | Status | Deliverable |
+|---|---|---|---|
+| **P7-A01** | Introduce `Run` model | ✅ | `factory/run_store.py` → `runs/<id>/run.json` + events.jsonl |
+| **P7-A02** | Isolate DAG state per run | ✅ | Template copied into run dir; global DAG not required |
+| **P7-A03** | Planner becomes run-aware | ✅ | `--new-run`, `--run-id`, shared `--gpu-dir` |
+| **P7-A04** | Stage result contract | ✅ | `stages/<task_id>.json` via base worker |
+| **P7-A05** | Unified CLI | ✅ | `python -m factory run\|status\|logs\|cancel\|list-runs\|registry` |
 
-**Exit:** You can start two dry-runs without clobbering each other’s state.
+**Exit:** Two dry-runs without clobbering — verified (`scripts/smoke_phase7.ps1`).
+
+```powershell
+python -m factory run --template continuous --dry-run
+python -m factory status --latest
+python -m factory run --template continuous --dry-run --execute --auto
+python -m factory logs --tail 20
+.\scripts\smoke_phase7.ps1
+```
 
 ### Wave B — Worker quality bar · 4–6 days
 

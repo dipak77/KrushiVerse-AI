@@ -113,6 +113,10 @@ factory/_p*_smoke/
 factory/_p*_phase_smoke/
 factory/**/heartbeats/
 
+# --- MWF Phase 7: isolated run state (keep templates only) ---
+factory/runs/
+!factory/runs/.gitkeep
+
 # --- Tokenizer training corpora (large; keep models/vocab only) ---
 core/tokenizer/**/corpus.txt
 mini/tokenizer/**/corpus.txt

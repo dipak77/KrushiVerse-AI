@@ -58,10 +58,27 @@ def pid_is_running(pid: Any) -> bool:
 
 
 class FactoryPlanner:
-    def __init__(self, factory_dir: str | Path = "factory", *, max_cpu_workers: int = 2) -> None:
+    def __init__(
+        self,
+        factory_dir: str | Path = "factory",
+        *,
+        max_cpu_workers: int = 2,
+        gpu_dir: str | Path | None = None,
+        run_id: str | None = None,
+        heartbeat_ttl_seconds: int = 1800,
+    ) -> None:
+        """factory_dir = DAG/state root (run dir when using Phase 7 runs).
+
+        gpu_dir = shared GPU lock root (defaults to package factory/ root, not run dir).
+        """
         self.root = Path(factory_dir)
+        self.run_id = run_id
+        self.heartbeat_ttl_seconds = max(60, int(heartbeat_ttl_seconds))
+        # Shared GPU lock at factory package root unless overridden
+        default_gpu = Path(__file__).resolve().parent
+        self.gpu_root = Path(gpu_dir) if gpu_dir else default_gpu
         self.store = TaskStore(self.root)
-        self.gpu = GPUManager(self.root)
+        self.gpu = GPUManager(self.gpu_root)
         self.max_cpu_workers = max(1, max_cpu_workers)
 
     def recover_finished_processes(self) -> list[str]:
@@ -104,7 +121,11 @@ class FactoryPlanner:
             str(task["id"]),
             "--factory-dir",
             str(self.root),
+            "--gpu-dir",
+            str(self.gpu_root),
         ]
+        if self.run_id:
+            command.extend(["--run-id", str(self.run_id)])
         if task.get("gpu"):
             command.append("--gpu-reserved")
         if dry_run:
@@ -210,8 +231,74 @@ class FactoryPlanner:
             exhausted.append(tid)
         return exhausted
 
+    def recover_stale_heartbeats(self) -> list[str]:
+        """P7-B05 lite: mark RUNNING tasks failed if heartbeat older than TTL."""
+        stale: list[str] = []
+        now = time.time()
+        hb_dir = self.root / "heartbeats"
+        for task in self.store.read()["tasks"]:
+            if task.get("status") != "RUNNING":
+                continue
+            tid = str(task["id"])
+            hb = hb_dir / f"{tid}.json"
+            age = None
+            if hb.exists():
+                age = now - hb.stat().st_mtime
+            else:
+                # no heartbeat file — use started_at if present
+                started = task.get("started_at")
+                if started:
+                    try:
+                        from datetime import datetime, timezone
+
+                        ts = datetime.strptime(started, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+                        age = now - ts
+                    except Exception:
+                        age = self.heartbeat_ttl_seconds + 1
+                else:
+                    age = self.heartbeat_ttl_seconds + 1
+            if age is None or age <= self.heartbeat_ttl_seconds:
+                continue
+            if task.get("gpu"):
+                try:
+                    self.gpu.release(tid)
+                except Exception:
+                    pass
+
+            def mutate(current: dict[str, Any], _age=age) -> None:
+                if current.get("status") == "RUNNING":
+                    current["status"] = "FAILED"
+                    current["finished_at"] = utc_now()
+                    current["error"] = f"Heartbeat stale ({int(_age)}s > ttl {self.heartbeat_ttl_seconds}s)"
+
+            self.store.update_task(tid, mutate)
+            stale.append(tid)
+        return stale
+
     def run_once(self, *, execute: bool = False, dry_run: bool = False) -> dict[str, Any]:
+        # Honour cancel flag on run.json
+        if self.run_id:
+            try:
+                from factory.run_store import load_run, append_event, summarize_run, update_run
+
+                meta = load_run(self.run_id, factory_root=self.gpu_root)
+                if meta.get("cancelled") or meta.get("status") == "CANCELLED":
+                    return {
+                        "ready": [],
+                        "launched": [],
+                        "deferred": [],
+                        "recovered": [],
+                        "retries_eligible": [],
+                        "retry_exhausted": [],
+                        "summary": self.store.summary(),
+                        "run_id": self.run_id,
+                        "cancelled": True,
+                    }
+            except Exception:
+                pass
+
         recovered = self.recover_finished_processes()
+        stale = self.recover_stale_heartbeats()
         exhausted = self.mark_exhausted_failures()
         ready = self.store.ready_tasks()
         launched: list[str] = []
@@ -241,15 +328,43 @@ class FactoryPlanner:
             launched.append(str(task["id"]))
             if not task.get("gpu"):
                 cpu_slots -= 1
-        status = write_status(self.root)
+        try:
+            status = write_status(self.root)
+            summary = status.get("summary") or self.store.summary()
+        except Exception:
+            summary = self.store.summary()
+
+        # Update run.json summary when run-scoped
+        if self.run_id:
+            try:
+                from factory.run_store import append_event, summarize_run, update_run
+
+                def mutate(meta: dict[str, Any]) -> None:
+                    snap = summarize_run(self.run_id, factory_root=self.gpu_root)
+                    meta["status"] = snap.get("status")
+                    meta["summary"] = snap.get("summary")
+                    meta["progress_pct"] = snap.get("progress_pct")
+
+                update_run(self.run_id, mutate, factory_root=self.gpu_root)
+                if launched:
+                    append_event(
+                        self.root,
+                        {"event": "tasks_launched", "run_id": self.run_id, "launched": launched},
+                    )
+            except Exception:
+                pass
+
         return {
             "ready": [str(task["id"]) for task in ready],
             "launched": launched,
             "deferred": deferred,
             "recovered": recovered,
+            "stale_heartbeats": stale,
             "retries_eligible": retries,
             "retry_exhausted": exhausted,
-            "summary": status["summary"],
+            "summary": summary,
+            "run_id": self.run_id,
+            "factory_dir": str(self.root),
         }
 
 
@@ -285,34 +400,94 @@ def template_path(name: str | None = None) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="KrushiVerseAI v3 autonomous factory planner")
+    import json
+
+    parser = argparse.ArgumentParser(description="KrushiVerseAI v3 autonomous factory planner (Phase 7 run-aware)")
     parser.add_argument("command", choices=["init", "status", "run"], nargs="?", default="run")
-    parser.add_argument("--factory-dir", default="factory")
+    parser.add_argument("--factory-dir", default="factory", help="Legacy global factory dir OR run dir")
+    parser.add_argument("--gpu-dir", default=None, help="Shared GPU lock dir (default: factory package root)")
+    parser.add_argument("--run-id", default=None, help="Phase 7 run id")
+    parser.add_argument("--new-run", action="store_true", help="Create a new isolated run from --template")
     parser.add_argument("--auto", action="store_true", help="Keep scheduling until interrupted")
     parser.add_argument("--execute", action="store_true", help="Actually launch workers (default only reports state)")
-    parser.add_argument("--dry-run", action="store_true", help="Launch Mini workers in dry-run mode")
+    parser.add_argument("--dry-run", action="store_true", help="Launch workers in dry-run mode")
     parser.add_argument("--interval", type=float, default=10.0)
     parser.add_argument("--max-cpu-workers", type=int, default=2)
+    parser.add_argument("--heartbeat-ttl", type=int, default=1800, help="Seconds without heartbeat before FAIL")
     parser.add_argument("--overwrite", action="store_true", help="Overwrite TASK_DAG.json when initializing")
     parser.add_argument(
         "--template",
         default=None,
-        help="DAG template for init: default|v2|v3_18m_pro|18m|path/to.json",
+        help="DAG template: default|v2|v3_18m_pro|continuous|path/to.json",
     )
     args = parser.parse_args(argv)
-    planner = FactoryPlanner(args.factory_dir, max_cpu_workers=args.max_cpu_workers)
-    if args.command == "init":
+
+    factory_dir = Path(args.factory_dir)
+    run_id: str | None = args.run_id if args.run_id not in ("auto", "new") else None
+    gpu_dir = Path(args.gpu_dir) if args.gpu_dir else Path(__file__).resolve().parent
+
+    # Phase 7: create isolated run when requested
+    want_new = bool(args.new_run or args.run_id in ("auto", "new"))
+    if want_new:
+        if not args.template:
+            print(json.dumps({"error": "--template required with --new-run"}))
+            return 2
+        from factory.run_store import create_run
+
+        meta = create_run(
+            template_path=template_path(args.template),
+            run_id=None,
+            template_name=args.template,
+            factory_root=gpu_dir,
+            dry_run_default=args.dry_run,
+        )
+        run_id = str(meta["run_id"])
+        factory_dir = Path(meta["run_dir"])
+        print(json.dumps({"created_run": run_id, "run_dir": str(factory_dir)}, indent=2))
+        if args.command == "init":
+            return 0
+    elif args.run_id == "latest":
+        from factory.run_store import resolve_run_id, run_dir as _run_dir
+
+        run_id = resolve_run_id("latest", factory_root=gpu_dir)
+        factory_dir = _run_dir(run_id, factory_root=gpu_dir)
+    elif args.run_id and args.run_id not in ("auto", "new"):
+        from factory.run_store import run_dir as _run_dir
+
+        run_id = args.run_id
+        factory_dir = _run_dir(run_id, factory_root=gpu_dir)
+
+    planner = FactoryPlanner(
+        factory_dir,
+        max_cpu_workers=args.max_cpu_workers,
+        gpu_dir=gpu_dir,
+        run_id=run_id,
+        heartbeat_ttl_seconds=args.heartbeat_ttl,
+    )
+    if args.command == "init" and not want_new:
         path = planner.store.initialize(template_path(args.template), overwrite=args.overwrite)
         print(path)
         return 0
     if args.command == "status":
-        import json
+        if run_id:
+            from factory.run_store import summarize_run
 
-        print(json.dumps(write_status(args.factory_dir), indent=2))
+            print(json.dumps(summarize_run(run_id, factory_root=gpu_dir), indent=2, default=str))
+            return 0
+        print(json.dumps(write_status(factory_dir), indent=2))
         return 0
+
     while True:
         result = planner.run_once(execute=args.execute, dry_run=args.dry_run)
-        print(result)
+        print(json.dumps(result, indent=2, default=str))
+        if result.get("cancelled"):
+            return 0
+        if args.auto and args.execute:
+            summary = result.get("summary") or {}
+            pending = int(summary.get("PENDING") or 0)
+            running = int(summary.get("RUNNING") or 0)
+            if pending == 0 and running == 0:
+                return 0 if int(summary.get("FAILED") or 0) == 0 else 1
         if not args.auto:
             return 0
         time.sleep(max(args.interval, 1.0))

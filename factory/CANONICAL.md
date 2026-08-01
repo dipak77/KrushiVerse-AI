@@ -12,14 +12,21 @@ This package is the **only** place for stage-wise model training and version orc
 | Registry | `factory/registry/MODEL_REGISTRY.json` |
 | Working checkpoints | `factory/checkpoints/v3_18M_pro*` |
 
-## Entry commands
+## Entry commands (Phase 7)
 
 ```powershell
-python -m factory.planner init --template v3_18m_pro
-python -m factory.planner status
-python -m factory.planner run --dry-run
-python -m factory.planner run --execute --auto
-python -m factory.registry status
+# Preferred unified CLI (run-isolated)
+python -m factory run --template continuous --dry-run
+python -m factory run --template continuous --execute --auto
+python -m factory run --template v3_18m_pro --execute --auto
+python -m factory status --latest
+python -m factory logs --tail 50
+python -m factory list-runs
+python -m factory cancel --run-id <id>
+python -m factory registry
+
+# Legacy planner still works (global or --new-run)
+python -m factory.planner run --template continuous --new-run --dry-run
 python -m factory.registry resolve --stage sft
 ```
 
