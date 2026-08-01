@@ -62,20 +62,21 @@ export function Sidebar({
       )}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-white/[0.06] bg-[#171717] transition-all duration-300 md:static md:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-emerald-500/15 bg-[#070d08]/95 backdrop-blur-xl transition-all duration-300 md:static md:translate-x-0",
           width,
           open ? "translate-x-0" : "-translate-x-full"
         )}
       >
         {/* Brand row */}
-        <div className={cn("flex items-center gap-2 px-3 py-3", collapsed && "justify-center")}>
+        <div className={cn("flex items-center gap-2 border-b border-emerald-500/10 px-3 py-3.5", collapsed && "justify-center")}>
           {!collapsed && (
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-base">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-base shadow-glow">
                 🌿
               </div>
               <div className="min-w-0">
-                <div className="truncate text-[13px] font-semibold text-white">Krushi Mitra</div>
+                <div className="brand-text truncate text-[13px] font-bold">AI Krushi Mitra</div>
+                <div className="font-mono text-[9px] text-zinc-500">DipTech AI · Ultra</div>
               </div>
             </div>
           )}
@@ -97,13 +98,13 @@ export function Sidebar({
             type="button"
             onClick={onNew}
             className={cn(
-              "flex w-full items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-sm font-medium text-zinc-100 transition hover:bg-white/[0.08]",
+              "flex w-full items-center gap-2 rounded-xl bg-emerald-500 py-2.5 text-sm font-extrabold text-black shadow-glow transition hover:bg-emerald-400",
               collapsed ? "justify-center px-0" : "px-3"
             )}
             title="New chat"
           >
             <span className="text-lg leading-none">＋</span>
-            {!collapsed && <span>New chat</span>}
+            {!collapsed && <span>नवीन संवाद</span>}
           </button>
         </div>
 
@@ -133,7 +134,9 @@ export function Sidebar({
                 key={s.id}
                 className={cn(
                   "group relative flex items-center rounded-lg transition",
-                  s.id === currentId ? "bg-white/10" : "hover:bg-white/[0.05]"
+                  s.id === currentId
+                    ? "border border-emerald-500/30 bg-emerald-500/15"
+                    : "hover:bg-emerald-950/40"
                 )}
               >
                 <button
@@ -145,12 +148,12 @@ export function Sidebar({
                   }}
                   className={cn(
                     "min-w-0 flex-1 truncate px-3 py-2.5 text-left text-[13px]",
-                    s.id === currentId ? "text-white" : "text-zinc-400 group-hover:text-zinc-200",
+                    s.id === currentId ? "font-semibold text-emerald-200" : "text-zinc-400 group-hover:text-zinc-200",
                     collapsed && "px-2 text-center"
                   )}
                   title={s.title}
                 >
-                  {collapsed ? "💬" : s.title || "New chat"}
+                  {collapsed ? "💬" : s.title || "नवीन संवाद"}
                 </button>
                 {!collapsed && (
                   <button

@@ -53,12 +53,12 @@ export function SettingsModal({
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-6">
       <button type="button" className="absolute inset-0 bg-black/70 backdrop-blur-md" onClick={onClose} aria-label="Close" />
-      <div className="relative flex h-[min(720px,92vh)] w-full max-w-4xl overflow-hidden rounded-2xl border border-zinc-700/60 bg-[#141416] shadow-2xl">
+      <div className="glass relative flex h-[min(720px,92vh)] w-full max-w-4xl overflow-hidden rounded-2xl border border-emerald-500/25 shadow-2xl">
         {/* Left nav */}
-        <nav className="hidden w-56 shrink-0 flex-col border-r border-zinc-800/80 bg-[#0f0f11] sm:flex">
-          <div className="border-b border-zinc-800/80 px-4 py-4">
-            <div className="text-sm font-semibold text-white">Settings</div>
-            <div className="mt-0.5 text-[11px] text-zinc-500">AI Krushi Mitra</div>
+        <nav className="hidden w-56 shrink-0 flex-col border-r border-emerald-500/15 bg-[#070d08]/95 sm:flex">
+          <div className="border-b border-emerald-500/15 px-4 py-4">
+            <div className="brand-text text-sm font-bold">Settings</div>
+            <div className="mt-0.5 text-[11px] text-zinc-500">AI Krushi Mitra · Ultra</div>
           </div>
           <div className="flex-1 space-y-0.5 overflow-y-auto p-2 scrollbar-thin">
             {SETTINGS_NAV.map((item) => (
@@ -69,8 +69,8 @@ export function SettingsModal({
                 className={cn(
                   "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition",
                   tab === item.id
-                    ? "bg-white/10 text-white"
-                    : "text-zinc-400 hover:bg-white/5 hover:text-zinc-200"
+                    ? "bg-emerald-500/15 text-emerald-200"
+                    : "text-zinc-400 hover:bg-emerald-950/40 hover:text-zinc-200"
                 )}
               >
                 <span className="text-base opacity-80">{item.icon}</span>
