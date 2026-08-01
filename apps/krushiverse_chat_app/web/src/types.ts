@@ -30,6 +30,36 @@ export interface PremiumSection {
   icon?: string;
 }
 
+export interface WeatherForecastDay {
+  date?: string;
+  max_temp?: number | null;
+  min_temp?: number | null;
+  precipitation?: number | null;
+  precip_prob?: number | null;
+  wind_max?: number | null;
+  condition?: string;
+  weathercode?: number | null;
+}
+
+export interface WeatherForecast {
+  city?: string;
+  region?: string;
+  current_temp?: number | null;
+  current_condition?: string;
+  weathercode?: number | null;
+  high?: number | null;
+  low?: number | null;
+  precip_today_mm?: number | null;
+  precip_prob_today?: number | null;
+  wind_kmh?: number | null;
+  total_rain_mm?: number | null;
+  rainy_days?: number | null;
+  days?: WeatherForecastDay[];
+  narrative?: string;
+  farm_tip?: string;
+  provider?: string;
+}
+
 export interface PremiumMeta {
   intent?: string;
   latency_ms?: number;
@@ -43,6 +73,11 @@ export interface PremiumMeta {
   city?: string;
   crop?: string;
   note?: string;
+  total_rain_mm?: number;
+  rainy_days?: number;
+  farm_tip?: string;
+  ask_city_hint?: boolean;
+  forecast?: WeatherForecast;
 }
 
 export interface PremiumBlock {
