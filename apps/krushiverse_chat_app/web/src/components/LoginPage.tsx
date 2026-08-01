@@ -1,3 +1,5 @@
+import { getSiteUrl } from "../lib/config";
+
 export function LoginPage({
   onGoogle,
   onContinueLocal,
@@ -77,6 +79,12 @@ export function LoginPage({
         <p className="mt-8 max-w-xs text-center text-[11px] leading-relaxed text-zinc-600">
           By continuing you agree this is general agri guidance — not a legal/medical prescription. Use PPE & label rates.
         </p>
+        <a
+          href={getSiteUrl()}
+          className="mt-5 text-[12px] font-medium text-zinc-500 transition hover:text-emerald-400"
+        >
+          ← Product, blog & releases
+        </a>
       </main>
     </div>
   );

@@ -65,6 +65,16 @@ export function useAnalytics(): boolean {
   return env.VITE_ENABLE_ANALYTICS === "true" || env.VITE_ENABLE_ANALYTICS === "1" || IS_PROD;
 }
 
+/** Marketing product site (aikrushimitra.in) */
+export function getSiteUrl(): string {
+  if (env.VITE_SITE_URL) return String(env.VITE_SITE_URL).replace(/\/$/, "");
+  if (typeof window !== "undefined") {
+    const h = window.location.hostname;
+    if (h === "localhost" || h === "127.0.0.1") return "http://127.0.0.1:5175";
+  }
+  return "https://aikrushimitra.in";
+}
+
 /** Human-readable env summary for Settings → About */
 export function getRuntimeInfo() {
   return {
@@ -73,5 +83,6 @@ export function getRuntimeInfo() {
     projectId: getFirebaseWebConfig().projectId,
     localReview: isLocalReviewMode(),
     appCheck: isAppCheckEnabled(),
+    siteUrl: getSiteUrl(),
   };
 }

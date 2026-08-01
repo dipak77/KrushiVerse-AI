@@ -16,7 +16,7 @@ export interface AppSettings {
   notifications: boolean;
 }
 
-const KEY = "krushi_app_settings_v1";
+const KEY = "krushi_app_settings_v2";
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: "dark",
@@ -24,7 +24,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   density: "comfortable",
   enterToSend: true,
   showFollowUps: true,
-  showReasoning: true,
+  /** Off for new users — keep CoT hidden unless explicitly enabled */
+  showReasoning: false,
   streamStyle: true,
   saveHistory: true,
   webSearchDefault: true,
