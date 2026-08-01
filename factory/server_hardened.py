@@ -87,6 +87,19 @@ if str(REPO_ROOT) not in sys.path:
 INTERNAL_KEY = os.environ.get("INTERNAL_KEY", "changeme-internal-key-production")
 ADMIN_SECRET = os.environ.get("ADMIN_SECRET", "changeme-admin-secret-production")
 MAX_QUERY_LENGTH = 8000
+# MWF Phase 4: refuse default secrets when ENV=production
+_APP_ENV = (os.environ.get("ENV") or os.environ.get("APP_ENV") or "development").lower()
+if _APP_ENV in ("production", "prod") and (
+    INTERNAL_KEY.startswith("changeme") or ADMIN_SECRET.startswith("changeme")
+):
+    raise RuntimeError(
+        "Refusing to start: set INTERNAL_KEY and ADMIN_SECRET in production "
+        "(defaults changeme-* are not allowed). Prefer Node gateway → this service."
+    )
+elif INTERNAL_KEY.startswith("changeme") or ADMIN_SECRET.startswith("changeme"):
+    logger.warn(
+        "Using default INTERNAL_KEY/ADMIN_SECRET — set real secrets before any public deploy"
+    )
 
 # ─── PROMPT INJECTION BLOCKLIST ──────────────────────────────────────
 
@@ -134,8 +147,11 @@ def get_generator():
     if _generator is None:
         logger.info("Loading StandaloneModelGenerator (first inference request)")
         load_start = time.time()
-        from mini.inference.standalone_generator import StandaloneModelGenerator
-        _generator = StandaloneModelGenerator()
+        from core.inference.standalone_generator import StandaloneModelGenerator
+        from factory.registry import resolve_checkpoint
+
+        resolved = resolve_checkpoint(version="production", stage="sft")
+        _generator = StandaloneModelGenerator(ckpt_path=resolved.get("checkpoint"))
         load_ms = int((time.time() - load_start) * 1000)
         logger.info("Model loaded", load_ms=load_ms)
     return _generator

@@ -69,7 +69,10 @@ class MarathiResponseSynthesizer:
                 )
                 if answer and answer.strip():
                     meta["synthesizer"] = "local_krushiverse_llm"
-                    meta["model_variant"] = "v2-12M-fixed"
+                    meta.setdefault(
+                        "model_variant",
+                        (meta.get("mini") or {}).get("model_variant") or "kv-agri-18m@production",
+                    )
                     self.last_meta = meta
                     return answer
             except Exception as e:
@@ -111,12 +114,16 @@ class MarathiResponseSynthesizer:
             parts.append(f"- **निदान/कीड:** {d.get('disease_identified_mr', d.get('disease_identified_en'))} ({d.get('detected_crop')})")
             parts.append(f"- **लक्षणे:** {d.get('symptoms_mr', d.get('symptoms_en'))}")
             if "organic_treatment" in d:
-                org = d['organic_treatment'].get('mr', d['organic_treatment'].get('en'))
-                if "0.5" in org and "2" in org:
-                    org = "स्ट्रेप्टोसायक्लीन ०.५ ग्रॅम + कॉपर ऑक्सिक्लोराईड २ ग्रॅम/लिटर (10 लिटर पाण्यात 5 ग्रॅम + 20 ग्रॅम), सकाळी 9 पूर्वी फवारा"
+                org = d["organic_treatment"].get("mr", d["organic_treatment"].get("en"))
+                # MWF Phase 4: never rewrite treatments to a hardcoded chemical recipe
                 parts.append(f"- 🌿 **सेंद्रिय उपाय:** {org}")
             if "chemical_treatment" in d:
-                parts.append(f"- 🧪 **रासायनिक उपाय:** {d['chemical_treatment'].get('mr', d['chemical_treatment'].get('en'))}")
+                chem = d["chemical_treatment"].get("mr", d["chemical_treatment"].get("en"))
+                parts.append(f"- 🧪 **रासायनिक उपाय:** {chem}")
+                parts.append(
+                    "- ⚠️ **सुरक्षा:** मात्रा/PPE/PHI स्थानिक कृषी तज्ञ किंवा लेबलनुसार तपासा; "
+                    "ही प्रणाली सामान्य मार्गदर्शन देते, वैयक्तिक प्रिस्क्रिप्शन नाही."
+                )
             parts.append("")
 
         if "weather" in agent_outputs:
