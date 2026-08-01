@@ -39,22 +39,28 @@ app = FastAPI(
 
 @app.on_event("startup")
 def preload_local_models():
-    """Warm-up local KrushiVerse-AI LLM model on startup for 10x faster response times."""
+    """Warm-up production kv-agri-18m (factory registry) for faster first response."""
     try:
-        import torch
-        from core.eval.harness import load_checkpoint, resolve_model_dir
-        dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        model_dir = resolve_model_dir("v0.4-agri-qa")
-        load_checkpoint(model_dir, device=dev)
-    except Exception:
-        pass
+        from core.inference.standalone_generator import StandaloneModelGenerator
+        from factory.registry import resolve_checkpoint
 
-# Dev + production browser UI (React SPA in ui/web)
+        resolved = resolve_checkpoint(version="production", stage="sft")
+        # Keep a process-level cache attribute so first request is warm
+        app.state.production_generator = StandaloneModelGenerator(
+            ckpt_path=resolved.get("checkpoint")
+        )
+        app.state.production_model_variant = resolved.get("model_variant")
+    except Exception:
+        app.state.production_generator = None
+
+# MWF Phase 4: lock CORS (no wildcard unless CORS_ORIGINS=* explicitly set for local debug)
+_cors = list(settings.CORS_ORIGINS or [])
+_allow_creds = bool(settings.CORS_ALLOW_CREDENTIALS) and "*" not in _cors
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
+    allow_origins=_cors,
+    allow_credentials=_allow_creds,
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -82,6 +88,18 @@ class MiniChatRequest(BaseModel):
     enable_agents: Optional[bool] = True
     max_new_tokens: Optional[int] = None
     seed: Optional[int] = 42
+
+
+class FeedbackRequest(BaseModel):
+    """MWF Phase 3 — continuous learning feedback capture."""
+    query: str
+    answer: Optional[str] = ""
+    rating: Optional[int] = None  # 1–5
+    correction: Optional[str] = None
+    language: Optional[str] = "mr"
+    farm_id: Optional[str] = None
+    model_version: Optional[str] = "production"
+    labels: Optional[list[str]] = None
 
 class AdvancedRAGRequest(BaseModel):
     query: str
@@ -120,9 +138,19 @@ def api_health():
         "platform": settings.APP_NAME,
         "version": settings.VERSION,
         "status": "Online",
-        "local_model": "v2-12M-fixed (10 layers, 8192 vocab, 512 block)",
-        "architecture": "Multi-Agent GraphRAG + KrushiVerse-AI Local LLM + Dense RAG (Qdrant/local) + data.gov.in/Agmarknet + Web Tools + Predictive AI",
+        "env": settings.ENV,
+        "local_model": "kv-agri-18m@production (MiniLMPro 18M, factory registry)",
+        "model_family": "kv-agri-18m",
+        "model_builder": "factory",
+        "architecture": "Multi-Agent GraphRAG + factory 18M Pro LLM + Dense RAG (Qdrant/local) + data.gov.in/Agmarknet + Web Tools + Predictive AI",
         "supported_languages": ["mr (Marathi)", "en (English)", "hi (Hindi)"],
+        "security": {
+            "cors_origins": settings.CORS_ORIGINS,
+            "cors_allow_credentials": bool(settings.CORS_ALLOW_CREDENTIALS)
+            and "*" not in (settings.CORS_ORIGINS or []),
+            "public_via_gateway_only": settings.PUBLIC_VIA_GATEWAY_ONLY,
+            "vision_mode": "keyword_heuristic",  # not a neural CV model
+        },
         "embeddings": embedding_provider.info(),
         "opendata": opendata_client.status(),
         "hybrid_backends": hybrid_retriever.backend_info(),
@@ -208,6 +236,41 @@ def mini_chat(request: MiniChatRequest):
             max_new_tokens=request.max_new_tokens,
             seed=int(request.seed or 42),
         )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/feedback")
+def submit_feedback(request: FeedbackRequest):
+    """Capture farmer/expert feedback for continuous SFT delta (MWF Phase 3)."""
+    try:
+        from factory.learning.feedback import append_feedback, feedback_stats
+
+        row = append_feedback(
+            query=request.query,
+            answer=request.answer or "",
+            rating=request.rating,
+            correction=request.correction,
+            labels=request.labels,
+            language=request.language or "mr",
+            farm_id=request.farm_id,
+            model_version=request.model_version or settings.MINI_MODEL_VERSION,
+            source="api",
+        )
+        return {"ok": True, "feedback": row, "stats": feedback_stats()}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/feedback/stats")
+def get_feedback_stats():
+    """Feedback store stats for continuous learning dashboard."""
+    try:
+        from factory.learning.feedback import feedback_stats
+
+        return {"ok": True, **feedback_stats()}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

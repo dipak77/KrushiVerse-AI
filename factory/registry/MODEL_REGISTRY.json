@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "model_family": "kv-agri-18m",
+  "architecture": "MiniLMPro",
+  "description": "Single model family for KrushiVerse autonomous stage-wise training. Factory is the only builder; core is shared library; this registry is the official production pointer.",
+  "production": "3.0.0",
+  "canary": null,
+  "updated_at": "2026-08-01T06:27:20Z",
+  "policy": {
+    "builder": "factory",
+    "library": "core",
+    "continuous_learning": "lora_sft_preferred",
+    "rag_refresh_independent": true,
+    "legacy_lines_frozen": [
+      "v0.3-instruct",
+      "v0.4-agri-qa",
+      "v0.5-quant",
+      "v0.6-base",
+      "v2-12M-fixed"
+    ],
+    "phase": "MWF-P1"
+  },
+  "versions": {
+    "3.0.0": {
+      "status": "production",
+      "parent_version": null,
+      "created_at": "2026-08-01T06:27:19Z",
+      "registered_at": "2026-08-01T06:27:19Z",
+      "config_path": "configs/config_v3_18M_pro.json",
+      "tokenizer": {
+        "id": "tok-8k-unigram@v3-gold",
+        "path": "core/tokenizer/v3-8k-gold/tok_8k_unigram.model",
+        "vocab_size": 8192
+      },
+      "stages": {
+        "base": {
+          "checkpoint": "factory/checkpoints/v3_18M_pro/checkpoint_latest.pt"
+        },
+        "sft": {
+          "checkpoint": "factory/checkpoints/v3_18M_pro_sft/checkpoint_sft_final.pt"
+        },
+        "quant": {
+          "checkpoint": null
+        }
+      },
+      "serve": {
+        "engine": "standalone_minilm_pro",
+        "default_stage": "sft",
+        "model_variant": "kv-agri-18m@3.0.0"
+      },
+      "notes": "Registered by register_worker; artifacts=artifacts/models/kv-agri-18m/3.0.0"
+    }
+  }
+}

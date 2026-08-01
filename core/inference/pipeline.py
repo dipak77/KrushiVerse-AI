@@ -24,7 +24,7 @@ def run_infer(
     mode: str = "instruct",
     crop: str | None = None,
     location: str = "Pune",
-    version: str = "v0.4-agri-qa",
+    version: str = "production",
     enable_web: bool = False,
     enable_tools: bool = False,
     enable_agents: bool = True,

@@ -26,13 +26,48 @@ if str(REPO_ROOT) not in sys.path:
 from factory.state import utc_now
 from core.models.v3_18M_pro import build_18M_pro_model
 
-SFT_CKPT_PATH = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro_sft" / "checkpoint_sft_final.pt"
-PRETRAIN_CKPT_PATH = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro" / "checkpoint_latest.pt"
+# Prefer registry production pointer (MWF Phase 1); fall back to factory checkpoint paths.
+def _registry_paths() -> tuple[Path, Path, Path | None, str]:
+    try:
+        from factory.registry import resolve_checkpoint
+
+        sft = resolve_checkpoint(version="production", stage="sft")
+        base = resolve_checkpoint(version="production", stage="base")
+        sft_p = Path(sft["checkpoint"]) if sft.get("checkpoint") else None
+        base_p = Path(base["checkpoint"]) if base.get("checkpoint") else None
+        tok_p = Path(sft["tokenizer_path"]) if sft.get("tokenizer_path") else None
+        variant = str(sft.get("model_variant") or "kv-agri-18m@3.0.0")
+        return (
+            sft_p or (REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro_sft" / "checkpoint_sft_final.pt"),
+            base_p or (REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro" / "checkpoint_latest.pt"),
+            tok_p,
+            variant,
+        )
+    except Exception:
+        return (
+            REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro_sft" / "checkpoint_sft_final.pt",
+            REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro" / "checkpoint_latest.pt",
+            None,
+            "kv-agri-18m@3.0.0",
+        )
+
+
+_SFT_DEFAULT, _BASE_DEFAULT, _TOK_DEFAULT, MODEL_VARIANT = _registry_paths()
+SFT_CKPT_PATH = _SFT_DEFAULT
+PRETRAIN_CKPT_PATH = _BASE_DEFAULT
 SP_CANDIDATES = [
-    REPO_ROOT / "artifacts" / "tok_8k_unigram.model",
-    REPO_ROOT / "mini" / "tokenizer" / "v3-8k-gold" / "tok_8k_unigram.model",
+    p
+    for p in (
+        _TOK_DEFAULT,
+        REPO_ROOT / "core" / "tokenizer" / "v3-8k-gold" / "tok_8k_unigram.model",
+        REPO_ROOT / "artifacts" / "tok_8k_unigram.model",
+        REPO_ROOT / "mini" / "tokenizer" / "v3-8k-gold" / "tok_8k_unigram.model",  # legacy path
+    )
+    if p is not None
 ]
-VOCAB_PATH = REPO_ROOT / "mini" / "tokenizer" / "v3-8k-pro" / "vocab.json"
+VOCAB_PATH = REPO_ROOT / "core" / "tokenizer" / "v3-8k-pro" / "vocab.json"
+if not VOCAB_PATH.exists():
+    VOCAB_PATH = REPO_ROOT / "mini" / "tokenizer" / "v3-8k-pro" / "vocab.json"
 LOG_DIR = REPO_ROOT / "factory" / "logs"
 
 LOG_DIR.mkdir(parents=True, exist_ok=True)

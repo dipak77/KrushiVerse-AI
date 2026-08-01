@@ -14,21 +14,32 @@ from core.paths import MODELS_DIR
 
 
 def pick_model_dir(version: str = "auto") -> Path:
-    if version and version != "auto":
+    """Legacy MiniLM directory picker.
+
+    Production 18M Pro is served via StandaloneModelGenerator + factory.registry.
+    This path remains for archived v0.x MiniLM checkpoints only.
+    """
+    v = (version or "auto").strip().lower()
+    # Registry aliases are not MiniLM dirs — callers should use standalone generator.
+    if v in {"auto", "production", "latest", "v3", "v3-18m", "18m", "kv-agri-18m"} or v.startswith(
+        "kv-agri-18m"
+    ):
+        # Best legacy fallback if someone still calls mini_generate with production
+        pass
+    elif version and version != "auto":
         return resolve_model_dir(version)
-    # FIXED: Prioritize SFT instruction-tuned v0.4-agri-qa over base - Gemini was correct here
     candidates = [
-        MODELS_DIR / "v0.4-agri-qa",          # SFT best - instruction tuned
-        MODELS_DIR / "serve" / "v0.5-quant",    # Quant served
-        MODELS_DIR / "v0.5-quant" / "fp32",     # Quant fp32
-        MODELS_DIR / "v0.3-instruct",           # Fallback instruct
-        MODELS_DIR / "v0.6-base",               # Base only - should be last
+        MODELS_DIR / "v0.4-agri-qa",
+        MODELS_DIR / "serve" / "v0.5-quant",
+        MODELS_DIR / "v0.5-quant" / "fp32",
+        MODELS_DIR / "v0.3-instruct",
+        MODELS_DIR / "v0.6-base",
         MODELS_DIR / "v0.2-base",
     ]
     for c in candidates:
-        if (c / "pytorch_model.pt").exists():
+        if (c / "pytorch_model.pt").exists() and (c / "pytorch_model.pt").stat().st_size > 1000:
             return c
-    return resolve_model_dir("v0.4-agri-qa")  # FIXED: was v0.4 (ambiguous)
+    return resolve_model_dir("v0.4-agri-qa")
 
 
 def mini_generate(
