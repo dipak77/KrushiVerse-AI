@@ -118,25 +118,31 @@ print('force policy ok')
 "@
 
 Write-Host "=== Wave D: response contract ===" -ForegroundColor Cyan
+# ASCII-only strings in the heredoc — PowerShell can mangle Devanagari in python -c
 python -c @"
 from apps.farmer_client_app.services.response_contract import build_chat_response, ensure_safety_footer
-a = ensure_safety_footer('सोयाबीन सल्ला: NPK संतुलित', 'mr')
-assert 'सुरक्षा' in a
+raw = 'soybean advice: balanced NPK'
+a_mr = ensure_safety_footer(raw, 'mr')
+a_en = ensure_safety_footer(raw, 'en')
+assert len(a_mr) > len(raw) and 'PPE' in a_mr
+assert 'Safety' in a_en
 r = build_chat_response(query='test crop?', answer='use balanced NPK', language='en', citations=[{'title':'ICAR','source':'kb'}], chat_path='test', latency_ms=12.3)
 assert r['ok'] and r.get('model_variant') and r.get('safety',{}).get('footer_applied')
 assert r.get('latency_ms') is not None
 assert r.get('n_sources') == 1
 print('contract', r['model_variant'], r['chat_path'], r['latency_ms'])
 "@
+if ($LASTEXITCODE -ne 0) { throw "Wave D response contract failed" }
 
 Write-Host "=== Wave D: farm memory chat turn ===" -ForegroundColor Cyan
 python -c @"
 from apps.farmer_client_app.memory.farm_memory import farm_memory_store
-farm_memory_store.log_chat_turn('FARM_101', query='पाऊस?', answer_preview='हवामान...', crop='Cotton', model_variant='kv-agri-18m@3.0.0')
+farm_memory_store.log_chat_turn('FARM_101', query='rain?', answer_preview='weather...', crop='Cotton', model_variant='kv-agri-18m@3.0.0')
 turns = farm_memory_store.recent_chat_turns('FARM_101', limit=3)
 assert turns
 print('chat turns', len(turns), turns[-1]['type'])
 "@
+if ($LASTEXITCODE -ne 0) { throw "Wave D farm memory failed" }
 
 Write-Host "=== Wave E: status table + lineage + alerts ===" -ForegroundColor Cyan
 $env:MWF_ALERT_DRY_RUN = "1"
