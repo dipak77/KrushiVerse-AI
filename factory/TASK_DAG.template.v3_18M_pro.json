@@ -232,6 +232,55 @@
         "target": "api+frontend"
       },
       "progress": 0.0
+    },
+    {
+      "id": "register_v3_candidate",
+      "worker": "register",
+      "deps": ["sft_cot_9k_v3"],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 15,
+      "max_attempts": 2,
+      "task_args": {
+        "version": "3.1.0",
+        "parent_version": "3.0.0",
+        "sft_checkpoint": "factory/checkpoints/v3_18M_pro_sft/checkpoint_sft_final.pt",
+        "base_checkpoint": "factory/checkpoints/v3_18M_pro/checkpoint_latest.pt",
+        "config_path": "configs/config_v3_18M_pro.json",
+        "copy_weights": true
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "gate_v3_candidate",
+      "worker": "gate",
+      "deps": ["register_v3_candidate", "eval_v3"],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 12,
+      "max_attempts": 2,
+      "task_args": {
+        "version": "3.1.0",
+        "require_eval": false,
+        "min_sft_bytes": 1000000
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "promote_v3_production",
+      "worker": "promote",
+      "deps": ["gate_v3_candidate", "test_all_v3"],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 5,
+      "max_attempts": 1,
+      "task_args": {
+        "version": "3.1.0",
+        "require_gate": true,
+        "auto_promote": false,
+        "force": false
+      },
+      "progress": 0.0
     }
   ]
 }

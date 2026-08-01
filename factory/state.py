@@ -69,7 +69,8 @@ class TaskStore:
             raise FileNotFoundError(
                 f"Factory DAG not initialized: {self.path}. Run `python -m factory.planner init`."
             )
-        payload = json.loads(self.path.read_text(encoding="utf-8"))
+        # utf-8-sig tolerates Windows PowerShell BOM when editing TASK_DAG.json
+        payload = json.loads(self.path.read_text(encoding="utf-8-sig"))
         if not isinstance(payload.get("tasks"), list):
             raise ValueError(f"Invalid factory DAG (missing tasks list): {self.path}")
         return payload
@@ -78,7 +79,7 @@ class TaskStore:
         template = Path(template_path)
         if self.path.exists() and not overwrite:
             return self.path
-        payload = json.loads(template.read_text(encoding="utf-8"))
+        payload = json.loads(template.read_text(encoding="utf-8-sig"))
         payload.setdefault("created_at", utc_now())
         atomic_write_json(self.path, payload)
         return self.path
@@ -97,13 +98,51 @@ class TaskStore:
     def task(self, task_id: str) -> dict[str, Any]:
         return next(task for task in self.read()["tasks"] if task.get("id") == task_id)
 
+    @staticmethod
+    def _parse_utc(ts: str | None) -> float | None:
+        if not ts or not isinstance(ts, str):
+            return None
+        try:
+            # 2026-08-01T06:01:27Z
+            from datetime import datetime, timezone
+
+            return datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+        except Exception:
+            return None
+
+    def _retry_backoff_elapsed(self, task: dict[str, Any]) -> bool:
+        """Exponential backoff after failure: 30s * 2^(attempts-1), cap 15 min."""
+        attempts = int(task.get("attempts") or 0)
+        if attempts <= 0:
+            return True
+        finished = self._parse_utc(task.get("finished_at") or task.get("updated_at"))
+        if finished is None:
+            return True
+        delay = min(900.0, 30.0 * (2 ** max(0, attempts - 1)))
+        return (time.time() - finished) >= delay
+
+    def can_schedule(self, task: dict[str, Any]) -> bool:
+        """PENDING always; FAILED only if attempts remain and backoff elapsed."""
+        status = str(task.get("status") or "")
+        if status == "PENDING":
+            return True
+        if status != "FAILED":
+            return False
+        if task.get("retry_exhausted"):
+            return False
+        attempts = int(task.get("attempts") or 0)
+        max_attempts = int(task.get("max_attempts") or 1)
+        if attempts >= max_attempts:
+            return False
+        return self._retry_backoff_elapsed(task)
+
     def ready_tasks(self) -> list[dict[str, Any]]:
         tasks = self.read()["tasks"]
         completed = {task.get("id") for task in tasks if task.get("status") == "COMPLETED"}
         ready = [
             task
             for task in tasks
-            if task.get("status") == "PENDING" and set(task.get("deps") or []).issubset(completed)
+            if self.can_schedule(task) and set(task.get("deps") or []).issubset(completed)
         ]
         return sorted(ready, key=lambda task: (-int(task.get("priority") or 0), str(task.get("id"))))
 

@@ -36,8 +36,8 @@ SYNTH_FULL = REPO_ROOT / "data" / "lake" / "training" / "synth_records.jsonl"
 STANDARD = REPO_ROOT / "data" / "lake" / "training" / "standard_records.jsonl"
 LOG_DIR = REPO_ROOT / "factory" / "logs"
 DEFAULT_CONFIG = REPO_ROOT / "configs" / "config_v3_18M_pro.json"
-SP_MODEL = REPO_ROOT / "artifacts" / "tok_8k_unigram.model"
-SP_MODEL_ALT = REPO_ROOT / "mini" / "tokenizer" / "v3-8k-gold" / "tok_8k_unigram.model"
+SP_MODEL = REPO_ROOT / "core" / "tokenizer" / "v3-8k-gold" / "tok_8k_unigram.model"
+SP_MODEL_ALT = REPO_ROOT / "artifacts" / "tok_8k_unigram.model"
 
 SFT_CKPT_DIR.mkdir(parents=True, exist_ok=True)
 LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -325,6 +325,17 @@ class SFTTrainer18MPro:
                     torch.save(payload, SFT_CKPT_DIR / "checkpoint_sft_main.pt")
                 logger.info("SFT checkpoint: %s", sft_ckpt_path)
                 try:
+                    from factory.manifest import write_checkpoint_manifest
+
+                    write_checkpoint_manifest(
+                        SFT_CKPT_DIR / "checkpoint_sft_final.pt",
+                        stage="sft",
+                        config_path=DEFAULT_CONFIG,
+                        metrics={"step": step, "loss": loss_val, "total_steps": total_steps},
+                    )
+                except Exception as exc:
+                    logger.warning("SFT manifest skipped: %s", exc)
+                try:
                     from factory.data_ops.checkpoint_gc import run_checkpoint_gc
 
                     run_checkpoint_gc(keep_recent=3, dry_run=False, include_pretrain=False, include_sft=True)
@@ -344,6 +355,21 @@ class SFTTrainer18MPro:
             "n_records": len(dataset.records),
         }
         atomic_write_json(SFT_CKPT_DIR / "sft_summary.json", summary)
+        try:
+            from factory.manifest import write_checkpoint_manifest
+
+            write_checkpoint_manifest(
+                sft_ckpt_path,
+                stage="sft",
+                config_path=DEFAULT_CONFIG,
+                metrics={
+                    "sft_steps": total_steps,
+                    "final_sft_loss": summary.get("final_sft_loss"),
+                    "n_records": summary.get("n_records"),
+                },
+            )
+        except Exception as exc:
+            logger.warning("Final SFT manifest skipped: %s", exc)
         return summary
 
 

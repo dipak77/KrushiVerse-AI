@@ -1,14 +1,30 @@
-"""CLI entry: python -m mini.orchestrator <command>"""
+"""CLI entry: python -m core.orchestrator <command>
+
+MWF Phase 2: This orchestrator is a **legacy library CLI** for lake/eval helpers.
+Autonomous stage-wise model training and version promotion live in **factory**:
+
+  python -m factory.planner init --template v3_18m_pro
+  python -m factory.planner run --execute
+  python -m factory.registry status
+
+Do not add a second competing training stack here.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
 import sys
+import warnings
 
 from core.orchestrator.dag import PIPELINES, describe_factory, run_pipeline
 from core.paths import ensure_lake_layout, relative_to_repo
 from core.workers.base import get_worker, list_workers
+
+_DEPRECATION = (
+    "core.orchestrator is a legacy helper CLI. "
+    "Use factory.planner + factory.registry for autonomous model builds (MWF)."
+)
 
 
 def cmd_list_workers(_: argparse.Namespace) -> int:
@@ -526,6 +542,23 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    # MWF Phase 2: steer training/deploy traffic to factory
+    trainish = {
+        "pretrain",
+        "sft",
+        "quant",
+        "deploy",
+        "run",
+        "token",
+        "release",
+    }
+    cmd = getattr(args, "func", None)
+    # args from subparsers — detect by presence of common train flags or sys.argv
+    if any(c in (argv or sys.argv[1:2] or [""]) for c in trainish) or (
+        len(sys.argv) > 1 and sys.argv[1] in trainish
+    ):
+        warnings.warn(_DEPRECATION, DeprecationWarning, stacklevel=2)
+        print(f"[MWF] {_DEPRECATION}", file=sys.stderr)
     return args.func(args)
 
 

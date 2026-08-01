@@ -1,8 +1,30 @@
-# KrushiVerseAI v3 autonomous factory
+# KrushiVerseAI v3 autonomous factory (MWF builder)
 
-This package is the orchestration layer described in the v3 plan. It uses the
-existing `mini` implementation as the source of data, tokenizer, knowledge-graph,
-and S20 pretraining work; it does not create a second training stack.
+**Phase 0 lock:** this package is the **only** autonomous stage-wise model
+builder. Shared libraries live in `core/` (formerly `mini`). Official
+production weights are pointed by `factory/registry/MODEL_REGISTRY.json`
+(`kv-agri-18m@production`).
+
+- Decision lock: [`docs/plans/MWF_DECISION_LOCK.md`](../docs/plans/MWF_DECISION_LOCK.md)
+- Phase tracking: [`docs/plans/MWF_PHASE_TRACKING.md`](../docs/plans/MWF_PHASE_TRACKING.md)
+- This package role: [`factory/CANONICAL.md`](CANONICAL.md)
+
+```powershell
+python -m factory.registry status
+python -m factory.registry resolve --stage sft
+python -m factory.planner init --template v3_18m_pro
+python -m factory.planner run --dry-run
+
+# Phase 3 continuous learning loop
+python -m factory.planner init --template continuous --overwrite
+python -m factory.planner run --dry-run
+# Weekly (GPU): factory\scripts\run_continuous_weekly.cmd
+# Daily RAG only: factory\scripts\run_rag_refresh_daily.cmd
+```
+
+This package uses `core` for model/tokenizer/lake code (a `mini` import shim
+remains for older call sites). It does not create a second training stack under
+`core/models/v0.x`.
 
 The first executable slice is deliberately limited to the capabilities that
 already exist and are v2-compatible:

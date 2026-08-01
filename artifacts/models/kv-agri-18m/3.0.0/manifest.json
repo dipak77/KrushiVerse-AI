@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "model_family": "kv-agri-18m",
+  "version": "3.0.0",
+  "status": "candidate",
+  "created_at": "2026-08-01T06:27:19Z",
+  "stages": {
+    "sft": {
+      "path": "factory/checkpoints/v3_18M_pro_sft/checkpoint_sft_final.pt",
+      "size_bytes": 195408789,
+      "mtime": 1785511598,
+      "sha256_partial": "ca64dbcf344e07ac83b282e7f29a4baa28ea88b35606eceb5227cf83acc31f17"
+    },
+    "base": {
+      "path": "factory\\checkpoints\\v3_18M_pro\\checkpoint_latest.pt",
+      "size_bytes": 195415079,
+      "mtime": 1785511584,
+      "sha256_partial": "11616a658106288b8e4ef61e81a122d77409f21b9f6fe34e5ea36d11864209f4"
+    }
+  },
+  "config_sha256": "eebc7810cb35b6d1ad9bfbd9ee421e5ac98fb7341efbe10faeebc7cdac8e57a1",
+  "metrics": {},
+  "source": {
+    "sft": "factory/checkpoints/v3_18M_pro_sft/checkpoint_sft_final.pt",
+    "base": "factory\\checkpoints\\v3_18M_pro\\checkpoint_latest.pt"
+  },
+  "copied": [
+    "artifacts/models/kv-agri-18m/3.0.0/config.json"
+  ],
+  "builder": "factory"
+}

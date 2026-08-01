@@ -63,7 +63,7 @@ class FactoryWorker(ABC):
                 }
                 for prog_path in (
                     Path.cwd() / "factory" / "checkpoints" / "v3_18M_pro" / "PROGRESS.json",
-                    Path.cwd() / "mini" / "models" / "v0.6-base" / "PROGRESS.json",
+                    Path.cwd() / "core" / "models" / "v0.6-base" / "PROGRESS.json",  # legacy archive only
                 ):
                     try:
                         prog_path.parent.mkdir(parents=True, exist_ok=True)

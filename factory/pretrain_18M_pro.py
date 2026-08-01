@@ -264,6 +264,20 @@ class Pretrainer18MPro:
                 "history": loss_history[-2000:],
             },
         )
+        # MWF Phase 2: write checkpoint manifest (config/tokenizer fingerprints)
+        if final or write_step_file:
+            try:
+                from factory.manifest import write_checkpoint_manifest
+
+                write_checkpoint_manifest(
+                    out_path,
+                    stage="base",
+                    version=None,
+                    config_path=self.config_path,
+                    metrics={"step": step, "loss": loss, "total_steps": total_steps},
+                )
+            except Exception as exc:
+                logger.warning("Manifest write skipped: %s", exc)
         # Trim intermediates: main + last 3 step files only
         if run_gc and (write_step_file or final):
             try:
@@ -583,7 +597,20 @@ class Pretrainer18MPro:
                         logger.warning("Early stop: val loss not improving (%s)", stop_reason)
                         last_ckpt_path = self._save_checkpoint(step, total_steps, loss_val, loss_history, final=True)
                         break
-                # Memorization stop (small packs only).
+                # Memorization / overfit guards (MWF Phase 2)
+                # 1) Catastrophic early collapse: loss < 0.5 within first 100 session steps
+                session_steps = step - start_step
+                if session_steps <= 100 and session_steps >= 50 and loss_val < 0.5:
+                    stop_reason = "abort_overfit_early_collapse"
+                    logger.error(
+                        "OVERFIT ABORT: train loss %.4f < 0.5 by session step %s "
+                        "(likely data leakage / tiny corpus / wrong block_size)",
+                        loss_val,
+                        session_steps,
+                    )
+                    last_ckpt_path = self._save_checkpoint(step, total_steps, loss_val, loss_history, final=True)
+                    break
+                # 2) Memorization stop (small packs only).
                 # Large unique packs still hit low CE on an 18M agri model because of
                 # distribution overlap — use val patience there, not train_loss floor.
                 train_blocks_n = int(data_info.get("train_blocks") or 0)
@@ -593,14 +620,14 @@ class Pretrainer18MPro:
                 if (
                     thr is not None
                     and loss_val < thr
-                    and (step - start_step) >= 200
+                    and session_steps >= 200
                 ):
                     stop_reason = f"early_stop_train_loss_lt_{thr}"
                     logger.warning(
                         "Early stop: train loss %.4f < %.4f after +%s steps (blocks=%s)",
                         loss_val,
                         thr,
-                        step - start_step,
+                        session_steps,
                         train_blocks_n,
                     )
                     last_ckpt_path = self._save_checkpoint(step, total_steps, loss_val, loss_history, final=True)

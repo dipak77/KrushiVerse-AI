@@ -28,6 +28,16 @@ WORKER_MODULES = {
     "quant": "quant_worker",
     "tester": "tester_worker",
     "deploy": "deploy_worker",
+    # MWF Phase 2 — version lineage
+    "register": "register_worker",
+    "gate": "gate_worker",
+    "promote": "promote_worker",
+    # MWF Phase 3 — continuous learning
+    "feedback": "feedback_worker",
+    "delta": "delta_worker",
+    "continuous_sft": "continuous_sft_worker",
+    "compare": "compare_worker",
+    "rag_refresh": "rag_refresh_worker",
 }
 
 
@@ -113,18 +123,55 @@ class FactoryPlanner:
         task_id = str(task["id"])
         if task.get("status") == "RUNNING" and pid_is_running(task.get("pid")):
             return None
+
+        # P2-01: refuse launch when max_attempts exhausted
+        attempts = int(task.get("attempts") or 0)
+        max_attempts = int(task.get("max_attempts") or 1)
+        if task.get("status") == "FAILED" and attempts >= max_attempts:
+            def exhaust(current: dict[str, Any]) -> None:
+                current["retry_exhausted"] = True
+                current["error"] = (
+                    current.get("error") or ""
+                ) + f" | max_attempts={max_attempts} exhausted"
+
+            try:
+                self.store.update_task(task_id, exhaust)
+            except Exception:
+                pass
+            return None
+        # PENDING with attempts already at/above max (shouldn't happen) — block
+        if task.get("status") == "PENDING" and attempts >= max_attempts > 0 and attempts > 0:
+            # only block if previously failed and requeued incorrectly
+            if task.get("retry_exhausted"):
+                return None
+
         if task.get("gpu") and not self.gpu.acquire(task_id):
             return None
         # Mark RUNNING before spawning. A fast worker may complete before Popen
         # returns; setting the state first prevents a later planner write from
         # accidentally reverting COMPLETED back to RUNNING.
         def reserve(current: dict[str, Any]) -> None:
+            next_attempts = int(current.get("attempts") or 0) + 1
+            max_a = int(current.get("max_attempts") or 1)
+            if next_attempts > max_a:
+                current["status"] = "FAILED"
+                current["retry_exhausted"] = True
+                current["error"] = f"max_attempts={max_a} exhausted before launch"
+                current["finished_at"] = utc_now()
+                return
             current["status"] = "RUNNING"
             current["started_at"] = utc_now()
-            current["attempts"] = int(current.get("attempts") or 0) + 1
+            current["attempts"] = next_attempts
             current.pop("error", None)
+            current.pop("retry_exhausted", None)
 
         self.store.update_task(task_id, reserve)
+        # If reserve marked exhausted, do not spawn
+        refreshed = self.store.task(task_id)
+        if refreshed.get("status") != "RUNNING":
+            if task.get("gpu"):
+                self.gpu.release(task_id)
+            return None
         try:
             command = self.build_command(task, dry_run=dry_run)
             process = subprocess.Popen(command, cwd=Path.cwd())
@@ -144,13 +191,36 @@ class FactoryPlanner:
         self.store.update_task(task_id, mutate)
         return process.pid
 
+    def mark_exhausted_failures(self) -> list[str]:
+        """Tag FAILED tasks that cannot retry anymore."""
+        exhausted: list[str] = []
+        for task in self.store.read()["tasks"]:
+            if task.get("status") != "FAILED":
+                continue
+            attempts = int(task.get("attempts") or 0)
+            max_attempts = int(task.get("max_attempts") or 1)
+            if attempts < max_attempts or task.get("retry_exhausted"):
+                continue
+            tid = str(task["id"])
+
+            def mutate(current: dict[str, Any]) -> None:
+                current["retry_exhausted"] = True
+
+            self.store.update_task(tid, mutate)
+            exhausted.append(tid)
+        return exhausted
+
     def run_once(self, *, execute: bool = False, dry_run: bool = False) -> dict[str, Any]:
         recovered = self.recover_finished_processes()
+        exhausted = self.mark_exhausted_failures()
         ready = self.store.ready_tasks()
         launched: list[str] = []
         deferred: list[str] = []
+        retries: list[str] = []
         cpu_slots = self._cpu_slots()
         for task in ready:
+            if task.get("status") == "FAILED":
+                retries.append(str(task["id"]))
             if not execute:
                 continue
             if not task.get("gpu") and cpu_slots <= 0:
@@ -177,6 +247,8 @@ class FactoryPlanner:
             "launched": launched,
             "deferred": deferred,
             "recovered": recovered,
+            "retries_eligible": retries,
+            "retry_exhausted": exhausted,
             "summary": status["summary"],
         }
 
@@ -193,6 +265,10 @@ def template_path(name: str | None = None) -> Path:
         "18m": base / "TASK_DAG.template.v3_18M_pro.json",
         "18m_pro": base / "TASK_DAG.template.v3_18M_pro.json",
         "pro": base / "TASK_DAG.template.pro.json",
+        "continuous": base / "TASK_DAG.template.continuous.json",
+        "continual": base / "TASK_DAG.template.continuous.json",
+        "learn": base / "TASK_DAG.template.continuous.json",
+        "phase3": base / "TASK_DAG.template.continuous.json",
     }
     if not name:
         return aliases["default"]
