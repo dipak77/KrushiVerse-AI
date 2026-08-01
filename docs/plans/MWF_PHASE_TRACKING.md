@@ -4,8 +4,8 @@
 **Canonical decision:** Factory is the only autonomous stage-wise builder; one `kv-agri-18m` family; `core` is shared library; official releases live in the registry; continuous learning via SFT/LoRA + RAG refresh (not a second parallel model stack).
 
 **Last updated:** 2026-08-01  
-**Current phase:** Phase 6 — deploy readiness + cloud cost optimizer  
-**Next phase:** Operate + optional live deploy / neural CV  
+**Current phase:** Phase 6 complete enough for core; **Phase 7 is next (top-class orchestration)**  
+**Next phase:** [Phase 7 — Top-class factory orchestration](./MWF_PHASE7_TOPCLASS_ORCHESTRATION.md)
 
 Use this document as the **source of truth for continue-work**, phase status, and next-plan inputs.
 
@@ -269,11 +269,12 @@ factory\scripts\run_rag_refresh_daily.cmd
 ## How to continue next session
 
 1. Read **this file** first.  
-2. Run `.\scripts\smoke_all.ps1`.  
-3. Finish **P5-05** mini import cleanup if needed.  
-4. **Operate** weekly continuous; promote manually.  
-5. Optional **Phase 6**: Cloud Run deploy + real neural CV.  
+2. Read **Phase 7 plan**: `docs/plans/MWF_PHASE7_TOPCLASS_ORCHESTRATION.md`.  
+3. Run `.\scripts\smoke_all.ps1` to confirm foundation.  
+4. **Start Phase 7 Wave A** (run-isolated planner) — core improvement.  
+5. Defer live Cloud Run / cost dry-run until orchestration is top-class.  
 6. Do **not** train new production models under `core/models/v0.x`.  
+7. Do **not** start a second model family.  
 
 ### Key paths (quick map)
 
@@ -310,4 +311,5 @@ Next version after continuous learning: `3.1.0` candidate — not a new parallel
 | 2026-08-01 | **3** | **Continuous learning:** feedback API/store, delta, continuous SFT/LoRA worker, compare gate, RAG refresh, continuous DAG + weekly/daily scripts, `scripts/smoke_phase3.ps1` |
 | 2026-08-01 | **4** | **Product alignment:** CORS lock, production secret refuse, remove chemical hardcode, honest vision labels, layout/worker docs, `scripts/smoke_phase4.ps1` |
 | 2026-08-01 | **5** | **Cleanup & operate:** gitignore smoke/corpus, remove temp smoke dirs, phase-wise commits, `scripts/smoke_all.ps1`, mini→core in factory/apps |
-| 2026-08-01 | **6** | **Deploy readiness:** CI smoke workflow, deploy checklist, Dockerfile MWF env, live Cloud Run still operator-owned |
+| 2026-08-01 | **6** | **Deploy readiness:** CI smoke, deploy checklist, Docker MWF env, light Firebase + cost optimizer scripts |
+| 2026-08-01 | **7** | **Plan only:** top-class orchestration (run engine, worker contracts, closed-loop gates) — see `MWF_PHASE7_TOPCLASS_ORCHESTRATION.md` |
