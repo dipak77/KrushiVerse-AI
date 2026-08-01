@@ -16,7 +16,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from app.agents.data_quality_gate import DataQualityGate
 from factory.state import atomic_write_json, utc_now
-from mini.inference.standalone_generator import StandaloneModelGenerator
+from core.inference.standalone_generator import StandaloneModelGenerator
 
 OUT_JSON = REPO_ROOT / "factory" / "state" / "bulk30_neural_eval.json"
 OUT_MD = REPO_ROOT / "factory" / "state" / "bulk30_neural_eval.md"

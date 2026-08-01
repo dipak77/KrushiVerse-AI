@@ -61,9 +61,9 @@ class SafetyWorker(FactoryWorker):
         # For factory, we do rule-based + optional model inference if available
         try:
             # Attempt to load base model for probing (optional)
-            from mini.eval.harness import load_checkpoint
-            from mini.models.corpus import DomainTokenizer
-            from mini.paths import MODELS_DIR
+            from core.eval.harness import load_checkpoint
+            from core.models.corpus import DomainTokenizer
+            from core.paths import MODELS_DIR
             import torch
             model_dir = MODELS_DIR / "v0.6-base"
             if model_dir.exists():

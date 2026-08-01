@@ -26,7 +26,7 @@ if str(REPO_ROOT) not in sys.path:
 from factory.health_monitor import HealthMonitor
 from factory.risk_manager import RiskManager
 from factory.state import atomic_write_json, utc_now
-from mini.models.v3_18M_pro import build_18M_pro_model
+from core.models.v3_18M_pro import build_18M_pro_model
 
 PRETRAIN_CKPT_DIR = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro"
 SFT_CKPT_DIR = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro_sft"

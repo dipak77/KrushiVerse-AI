@@ -118,7 +118,7 @@ def collect_expanded_lines() -> dict[str, Any]:
         stats[str(p.relative_to(REPO_ROOT))] = len(lines) - before
 
     # 2) Training / staging / gold JSONL — broader surface forms
-    from mini.paths import LAKE_TRAINING, LAKE_VALIDATION
+    from core.paths import LAKE_TRAINING, LAKE_VALIDATION
 
     for base, tag, cap in (
         (LAKE_TRAINING, "train", 200_000),

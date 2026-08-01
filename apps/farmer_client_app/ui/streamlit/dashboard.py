@@ -25,7 +25,7 @@ from app.knowledge.embeddings import embedding_provider
 from app.memory.farm_memory import farm_memory_store
 from app.workflows.automation import workflow_engine
 from app.knowledge.tools.registry import tool_registry
-from mini.taxonomy.service import taxonomy_service
+from core.taxonomy.service import taxonomy_service
 
 st.set_page_config(
     page_title="AI Krushi Mitra — KrushiVerse-AI Platform",
@@ -830,9 +830,9 @@ with tabs[2]:
 
     field_divider()
     st.subheader("🗂 Data lake ingest (Sprint 2)")
-    from mini.lake.registry import load_source_registry
-    from mini.lake.ingest import lake_tree_summary
-    from mini.workers.base import get_worker
+    from core.lake.registry import load_source_registry
+    from core.lake.ingest import lake_tree_summary
+    from core.workers.base import get_worker
 
     st.json(load_source_registry().summary())
     if st.button("Run W-INGEST (write to lake/raw)"):
@@ -937,7 +937,7 @@ with tabs[3]:
         st.json(report)
 
     with st.expander("Unit dimensions"):
-        from mini.taxonomy.units import UNITS
+        from core.taxonomy.units import UNITS
 
         st.json(UNITS["preferred_display"])
         st.caption("Dimensions: " + ", ".join(UNITS["dimensions"].keys()))
@@ -949,7 +949,7 @@ with tabs[4]:
         "Run W-ANALYZE after standardize to inspect missingness, language/crop balance, "
         "duplicates, and taxonomy coverage gaps."
     )
-    from mini.paths import LAKE_ROOT
+    from core.paths import LAKE_ROOT
     import json as _json
 
     c1, c2, c3 = st.columns(3)

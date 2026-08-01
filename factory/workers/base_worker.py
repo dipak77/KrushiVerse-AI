@@ -130,7 +130,7 @@ class MiniAdapterWorker(FactoryWorker):
 
     def execute(self, *, dry_run: bool) -> tuple[bool, list[str], dict[str, Any], str]:
         if self.pipeline:
-            from mini.orchestrator.dag import run_pipeline
+            from core.orchestrator.dag import run_pipeline
             result = run_pipeline(self.pipeline, dry_run=dry_run)
             metrics = result.model_dump()
             artifacts = [artifact for step in result.steps for artifact in step.artifacts]
@@ -140,7 +140,7 @@ class MiniAdapterWorker(FactoryWorker):
             raise RuntimeError("Factory adapter needs mini_worker_id or pipeline")
 
         # Pass through task_args including new config upgrade keys
-        from mini.workers.base import get_worker
+        from core.workers.base import get_worker
         # Ensure config_path default to fixed 12M config if not provided
         if "config_path" not in self.task_args and self.mini_worker_id in ("W-PRETRAIN", "W-TOKEN"):
             # Prefer canonical configs/ directory

@@ -19,7 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from mini.inference.standalone_generator import StandaloneModelGenerator
+from core.inference.standalone_generator import StandaloneModelGenerator
 from factory.health_monitor import get_current_health
 import factory.eval_bulk30_neural as eval_module
 from factory.eval_bulk30_neural import run_bulk30

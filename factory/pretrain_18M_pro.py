@@ -30,8 +30,8 @@ if str(REPO_ROOT) not in sys.path:
 from factory.health_monitor import HealthMonitor
 from factory.risk_manager import RiskManager
 from factory.state import atomic_write_json, utc_now
-from mini.models.corpus import AgriCorpusDataset, prepare_pretrain_data
-from mini.models.v3_18M_pro import build_18M_pro_model
+from core.models.corpus import AgriCorpusDataset, prepare_pretrain_data
+from core.models.v3_18M_pro import build_18M_pro_model
 
 CHECKPOINT_DIR = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro"
 DEFAULT_CONFIG = REPO_ROOT / "configs" / "config_v3_18M_pro.json"

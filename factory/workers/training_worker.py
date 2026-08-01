@@ -142,7 +142,7 @@ class TrainingWorker(FactoryWorker):
                 return ok, artifacts, result, msg
 
             # --- Legacy v2 path (MiniLM / train_domain_v2) ---
-            from mini.models.pretrain import train_domain_v2
+            from core.models.pretrain import train_domain_v2
 
             if not is_sft:
                 result = train_domain_v2(
@@ -171,14 +171,14 @@ class TrainingWorker(FactoryWorker):
                     f"Pretrain v2 completed {result.get('steps')} steps loss {result.get('train', {}).get('last_loss')}",
                 )
 
-            from mini.workers.base import get_worker
+            from core.workers.base import get_worker
 
             result = get_worker("W-SFT").run(dry_run=False, config_path=config_path, **self.task_args)
             return result.ok, result.artifacts, result.metrics, result.message
 
         except ImportError as exc:
             try:
-                from mini.workers.base import get_worker
+                from core.workers.base import get_worker
 
                 worker_id = "W-SFT" if is_sft else "W-PRETRAIN"
                 result = get_worker(worker_id).run(
