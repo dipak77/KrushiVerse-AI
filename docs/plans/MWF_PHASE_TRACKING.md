@@ -214,7 +214,7 @@ rag_refresh_daily (parallel, no deps on train)
 |---|---|---|---|
 | P5-01 | Gitignore factory smoke dirs + large tokenizer corpora | ✅ | `.gitignore` |
 | P5-02 | Remove local `factory/_p*_smoke` temp trees | ✅ | deleted |
-| P5-03 | Phase-wise git commits for MWF 0–4 + P5 start | ✅ | see git log |
+| P5-03 | Phase-wise git commits for MWF 0–4 + P5 start | ✅ | `aa04ef03`…`00d9d006` (6 commits) |
 | P5-04 | Add `scripts/smoke_all.ps1` one-shot | ✅ | runs p1–p4 |
 | P5-05 | Prune dead `from mini` call sites remaining (non-shim) | ⬜ | gradual; shim still required |
 | P5-06 | Document operate runbook short form | ✅ | this section |
