@@ -4,8 +4,8 @@
 **Canonical decision:** Factory is the only autonomous stage-wise builder; one `kv-agri-18m` family; `core` is shared library; official releases live in the registry; continuous learning via SFT/LoRA + RAG refresh (not a second parallel model stack).
 
 **Last updated:** 2026-08-01  
-**Current phase:** Phase 5 — cleanup & operate (in progress)  
-**Next phase:** Phase 5 remaining + optional Phase 6 (deploy/CV)  
+**Current phase:** Phase 6 — deploy readiness (started; live Cloud Run is operator-owned)  
+**Next phase:** Operate + optional live deploy / neural CV  
 
 Use this document as the **source of truth for continue-work**, phase status, and next-plan inputs.
 
@@ -206,7 +206,7 @@ rag_refresh_daily (parallel, no deps on train)
 
 ---
 
-## Phase 5 — Cleanup, hygiene & operate — IN PROGRESS
+## Phase 5 — Cleanup, hygiene & operate — COMPLETE
 
 **Goal:** Repo hygiene after MWF 0–4, ignore runtime smoke artifacts, phase-wise commits, ready to operate continuous learning.
 
@@ -216,9 +216,25 @@ rag_refresh_daily (parallel, no deps on train)
 | P5-02 | Remove local `factory/_p*_smoke` temp trees | ✅ | deleted |
 | P5-03 | Phase-wise git commits for MWF 0–4 + P5 start | ✅ | `aa04ef03`…`00d9d006` (6 commits) |
 | P5-04 | Add `scripts/smoke_all.ps1` one-shot | ✅ | runs p1–p4 |
-| P5-05 | Prune dead `from mini` call sites remaining (non-shim) | ⬜ | gradual; shim still required |
+| P5-05 | Prune `from mini` in factory/apps production code | ✅ | all use `core.*`; tests may still use shim |
 | P5-06 | Document operate runbook short form | ✅ | this section |
 | P5-07 | Optional: delete unused app worker duplicates | ⬜ | only after audit |
+
+---
+
+## Phase 6 — Deploy readiness & CI — STARTED
+
+**Plan:** `docs/plans/MWF_PHASE6_DEPLOY_PLAN.md`  
+**Checklist:** `docs/plans/MWF_DEPLOY_CHECKLIST.md`
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P6-01 | Production code `core.*` only (no mini) | ✅ | factory + apps |
+| P6-02 | GitHub Actions MWF smoke | ✅ | `.github/workflows/mwf-smoke.yml` |
+| P6-03 | Deploy checklist (secrets, gateway, registry) | ✅ | `MWF_DEPLOY_CHECKLIST.md` |
+| P6-04 | Dockerfile PYTHONPATH/ENV for MWF | ✅ | `deploy/docker/Dockerfile` |
+| P6-05 | Live `gcloud run deploy` | ⬜ | needs GCP project access |
+| P6-06 | Neural CV (optional) | ⬜ | future product |
 
 ### Operate runbook (short)
 
@@ -290,4 +306,5 @@ Next version after continuous learning: `3.1.0` candidate — not a new parallel
 | 2026-08-01 | **2** | **Re-verified complete:** max_attempts/backoff, manifests, register/gate/promote, artifacts, overfit abort, `scripts/smoke_phase2.ps1` |
 | 2026-08-01 | **3** | **Continuous learning:** feedback API/store, delta, continuous SFT/LoRA worker, compare gate, RAG refresh, continuous DAG + weekly/daily scripts, `scripts/smoke_phase3.ps1` |
 | 2026-08-01 | **4** | **Product alignment:** CORS lock, production secret refuse, remove chemical hardcode, honest vision labels, layout/worker docs, `scripts/smoke_phase4.ps1` |
-| 2026-08-01 | **5** | **Cleanup & operate:** gitignore smoke/corpus, remove temp smoke dirs, phase-wise commits, `scripts/smoke_all.ps1` |
+| 2026-08-01 | **5** | **Cleanup & operate:** gitignore smoke/corpus, remove temp smoke dirs, phase-wise commits, `scripts/smoke_all.ps1`, mini→core in factory/apps |
+| 2026-08-01 | **6** | **Deploy readiness:** CI smoke workflow, deploy checklist, Dockerfile MWF env, live Cloud Run still operator-owned |

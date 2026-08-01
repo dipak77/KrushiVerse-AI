@@ -1,0 +1,75 @@
+# MWF Phase 6 — CPU smoke on PR / main (no GPU train)
+name: MWF Smoke
+
+on:
+  push:
+    branches: [main, "arena/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install minimal deps
+        run: |
+          python -m pip install --upgrade pip
+          # Keep CI light: only packages needed for registry/import smokes
+          pip install pydantic fastapi httpx || true
+          # torch is heavy; phase smokes that need torch may skip if absent
+          pip install "numpy<2" || true
+
+      - name: PYTHONPATH
+        run: echo "PYTHONPATH=${{ github.workspace }}" >> $GITHUB_ENV
+
+      - name: Phase 0/1 import smoke
+        run: |
+          python -c "from core.paths import MODEL_FAMILY, CANONICAL_BUILDER; assert MODEL_FAMILY=='kv-agri-18m' and CANONICAL_BUILDER=='factory'"
+          python -c "from mini.models.v3_18M_pro import build_18M_pro_model; print('mini shim ok')"
+          python -c "from pathlib import Path; assert Path('configs/config_v3_18M_pro.json').exists()"
+          python -m factory.registry status
+          python -m factory.registry resolve --stage sft
+
+      - name: Phase 2 structure smoke
+        run: |
+          python -c "from factory.planner import WORKER_MODULES; assert all(k in WORKER_MODULES for k in ('register','gate','promote','continuous_sft'))"
+          python -c "from factory.manifest import verify_config_tokenizer; assert verify_config_tokenizer()['ok']"
+          python -c "from factory.state import TaskStore; import inspect; assert 'FAILED' in inspect.getsource(TaskStore.can_schedule)"
+
+      - name: Phase 3 learning smoke (no GPU)
+        run: |
+          python -c "from factory.learning.feedback import append_feedback, feedback_stats; append_feedback(query='ci test crop advice?', answer='ok', rating=3, correction='balanced NPK', source='ci'); print(feedback_stats())"
+          python -c "from factory.learning.delta import build_sft_delta; r=build_sft_delta(min_rows=1, include_gold_sample=5); assert r['n_records']>=1; print(r['path'])"
+          python -c "from factory.learning.compare import compare_to_production; r=compare_to_production(candidate_checkpoint='factory/checkpoints/v3_18M_pro_sft/checkpoint_sft_final.pt', run_neural=False); print(r.get('recommendation'), r.get('ok'))"
+          python -c "from factory.learning.rag_refresh import refresh_rag_indexes; print(refresh_rag_indexes(rebuild_dense=False).get('ok'))"
+
+      - name: Phase 4 product smoke
+        run: |
+          python -c "from apps.farmer_client_app.config import settings; assert '*' not in settings.CORS_ORIGINS"
+          python -c "from pathlib import Path; t=Path('apps/farmer_client_app/llm/generator.py').read_text(encoding='utf-8'); assert 'स्ट्रेप्टोसायक्लीन' not in t"
+          python -c "from apps.farmer_client_app.vision.disease_classifier import CropVisionClassifier; assert CropVisionClassifier.MODE=='keyword_heuristic'"
+
+      - name: No mini imports in factory/apps
+        run: |
+          python -c "
+          import re
+          from pathlib import Path
+          bad=[]
+          for root in ['factory','apps']:
+            for p in Path(root).rglob('*.py'):
+              t=p.read_text(encoding='utf-8', errors='ignore')
+              if re.search(r'from mini\.|import mini\.', t):
+                bad.append(str(p))
+          assert not bad, bad
+          print('no mini imports in factory/apps')
+          "
