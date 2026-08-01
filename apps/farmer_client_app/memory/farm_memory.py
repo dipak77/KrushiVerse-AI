@@ -79,7 +79,39 @@ class FarmMemory:
                 "details": details
             }
             self.farms[farm_id]["action_logs"].append(log_entry)
+            # Cap memory growth
+            logs = self.farms[farm_id]["action_logs"]
+            if len(logs) > 200:
+                self.farms[farm_id]["action_logs"] = logs[-200:]
             return log_entry
         return None
+
+    def log_chat_turn(
+        self,
+        farm_id: str,
+        *,
+        query: str,
+        answer_preview: str,
+        crop: str | None = None,
+        model_variant: str | None = None,
+        chat_path: str = "api_query",
+    ) -> dict | None:
+        """Phase 7-D04: persist recent Q/A for continuous personalization."""
+        if farm_id not in self.farms:
+            # Auto-create thin profile so write-back never drops
+            self.create_or_update_farm(farm_id, {"farmer_name": "Farmer"})
+        preview = (answer_preview or "")[:240]
+        return self.log_action(
+            farm_id,
+            "ChatTurn",
+            f"path={chat_path}; crop={crop or '-'}; model={model_variant or '-'}; "
+            f"q={query[:160]!r}; a={preview!r}",
+        )
+
+    def recent_chat_turns(self, farm_id: str, *, limit: int = 5) -> list[dict]:
+        farm = self.farms.get(farm_id) or {}
+        logs = [x for x in (farm.get("action_logs") or []) if x.get("type") == "ChatTurn"]
+        return logs[-limit:]
+
 
 farm_memory_store = FarmMemory()

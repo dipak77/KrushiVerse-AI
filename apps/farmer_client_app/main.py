@@ -182,8 +182,9 @@ def read_root():
     return api_health()
 
 @app.post("/api/query")
+@app.post("/api/chat")
 def process_farmer_query(request: QueryRequest):
-    """Main Agentic Assistant query pipeline handling Multi-Agent planning and answer synthesis."""
+    """Canonical farmer chat path (Phase 7-D01): planner + RAG + local LLM + response contract."""
     try:
         response = planner_agent.plan_and_execute(
             query=request.query,
@@ -234,11 +235,13 @@ def mini_status():
 
 @app.post("/api/mini/chat")
 def mini_chat(request: MiniChatRequest):
-    """Direct Mini+RAG chat endpoint (Sprint 16). Always uses Mini chain (not gated by USE_MINI_LLM)."""
+    """Legacy direct model chat — wrapped in Phase 7-D response contract for consistency."""
     try:
         from apps.farmer_client_app.llm.mini_bridge import run_mini_chat
+        from apps.farmer_client_app.services.response_contract import Timer, build_chat_response
 
-        return run_mini_chat(
+        timer = Timer()
+        raw = run_mini_chat(
             request.query,
             language=request.language or "en",
             crop=request.crop,
@@ -249,6 +252,22 @@ def mini_chat(request: MiniChatRequest):
             max_new_tokens=request.max_new_tokens,
             seed=int(request.seed or 42),
         )
+        answer = raw.get("answer") or raw.get("synthesized_answer") or ""
+        contract = build_chat_response(
+            query=request.query,
+            answer=answer,
+            language=request.language or "en",
+            crop=request.crop,
+            location=request.location or "Pune",
+            citations=raw.get("citations"),
+            chat_path="api_mini_chat",
+            engine=raw.get("engine") or "local_llm",
+            latency_ms=timer.ms(),
+            grounded=bool(raw.get("citations")),
+            extra={"legacy_mini": raw, "synthesized_answer": answer},
+        )
+        contract["synthesized_answer"] = contract["answer"]
+        return contract
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

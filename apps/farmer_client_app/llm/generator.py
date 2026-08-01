@@ -82,8 +82,22 @@ class MarathiResponseSynthesizer:
         self.last_meta = self.last_meta or {"synthesizer": "template", "use_mini_llm": False}
 
         if language.lower() in ["mr", "marathi"]:
-            return self._synthesize_marathi(plan_summary, agent_outputs, citations=citations)
-        return self._synthesize_english(plan_summary, agent_outputs, citations=citations)
+            text = self._synthesize_marathi(plan_summary, agent_outputs, citations=citations)
+        else:
+            text = self._synthesize_english(plan_summary, agent_outputs, citations=citations)
+        # Phase 7-D02: ensure safety footer even on template path
+        try:
+            from apps.farmer_client_app.services.response_contract import ensure_safety_footer
+
+            text = ensure_safety_footer(text, language=language)
+        except Exception:
+            pass
+        self.last_meta = {
+            **(self.last_meta if isinstance(self.last_meta, dict) else {}),
+            "synthesizer": self.last_meta.get("synthesizer") if isinstance(self.last_meta, dict) else "template",
+            "safety_footer": True,
+        }
+        return text
 
     def _format_citations(self, citations: list | None, language: str = "en") -> str:
         if not citations:

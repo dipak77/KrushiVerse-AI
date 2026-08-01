@@ -117,4 +117,25 @@ assert pol2.get('ok') is True
 print('force policy ok')
 "@
 
-Write-Host "PHASE 7 WAVE A+B+C SMOKE PASS" -ForegroundColor Green
+Write-Host "=== Wave D: response contract ===" -ForegroundColor Cyan
+python -c @"
+from apps.farmer_client_app.services.response_contract import build_chat_response, ensure_safety_footer
+a = ensure_safety_footer('सोयाबीन सल्ला: NPK संतुलित', 'mr')
+assert 'सुरक्षा' in a
+r = build_chat_response(query='test crop?', answer='use balanced NPK', language='en', citations=[{'title':'ICAR','source':'kb'}], chat_path='test', latency_ms=12.3)
+assert r['ok'] and r.get('model_variant') and r.get('safety',{}).get('footer_applied')
+assert r.get('latency_ms') is not None
+assert r.get('n_sources') == 1
+print('contract', r['model_variant'], r['chat_path'], r['latency_ms'])
+"@
+
+Write-Host "=== Wave D: farm memory chat turn ===" -ForegroundColor Cyan
+python -c @"
+from apps.farmer_client_app.memory.farm_memory import farm_memory_store
+farm_memory_store.log_chat_turn('FARM_101', query='पाऊस?', answer_preview='हवामान...', crop='Cotton', model_variant='kv-agri-18m@3.0.0')
+turns = farm_memory_store.recent_chat_turns('FARM_101', limit=3)
+assert turns
+print('chat turns', len(turns), turns[-1]['type'])
+"@
+
+Write-Host "PHASE 7 WAVE A+B+C+D SMOKE PASS" -ForegroundColor Green

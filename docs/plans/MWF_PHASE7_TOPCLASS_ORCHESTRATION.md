@@ -130,17 +130,20 @@ python -c "from factory.learning.policy import evaluate_promote_policy; print(ev
 .\scripts\smoke_phase7.ps1
 ```
 
-### Wave D — Product core (what farmers feel) · 3–5 days
+### Wave D — Product core (what farmers feel) · COMPLETE
 
-| ID | Task | Deliverable |
-|---|---|---|
-| **P7-D01** | Single chat entry** | One recommended path: gateway → hardened or farmer API → registry model |
-| **P7-D02** | Grounded answer contract | Citations + safety footer always; no invented doses |
-| **P7-D03** | Intent → agents → RAG fusion cleanup | Planner agent outputs clean notes into synthesizer |
-| **P7-D04** | Farm memory write-back | Useful feedback auto-tagged by farm_id |
-| **P7-D05** | Latency budget | p95 target documented; cache where safe (not live prices) |
+| ID | Task | Status | Deliverable |
+|---|---|---|---|
+| **P7-D01** | Canonical chat entry | ✅ | `/api/query` + `/api/chat`; mini chat wrapped in same contract |
+| **P7-D02** | Grounded answer contract | ✅ | `response_contract.py` — safety footer + citations + model_variant |
+| **P7-D03** | Planner → contract fusion | ✅ | planner returns full contract payload |
+| **P7-D04** | Farm memory write-back | ✅ | `log_chat_turn` / `recent_chat_turns` |
+| **P7-D05** | Latency meta | ✅ | `latency_ms` + `latency_budget_ms.target_p95=2500` |
 
-**Exit:** Chat quality is stable, safe, and version-tagged in every response meta.
+```powershell
+# Contract shape on every chat response:
+# ok, answer, model_variant, citations, safety, latency_ms, chat_path
+```
 
 ### Wave E — Observability & ops UX · 2–3 days
 

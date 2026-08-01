@@ -171,8 +171,11 @@ class PlannerAgent:
             "knowledge_stats": rag.get("knowledge_stats"),
         }
 
+        from apps.farmer_client_app.services.response_contract import Timer, build_chat_response
+
+        timer = Timer()
         plan_summary = f"{crop_name} कृषी सल्ला व व्यवस्थापन मार्गदर्शन ({district})"
-        # Local KrushiVerse-AI synthesizer (v2-12M-fixed) when requested or as failover
+        # Local KrushiVerse-AI synthesizer when requested or as failover
         final_answer = response_synthesizer.synthesize(
             plan_summary,
             agent_results,
@@ -190,43 +193,71 @@ class PlannerAgent:
             "synthesizer": "template",
             "use_mini_llm": False,
         }
+        agent_names = [ag.name for ag in active_agents]
+        latency_ms = timer.ms()
+
+        # Phase 7-D: unified product contract (answer + model + safety + citations)
+        contract = build_chat_response(
+            query=query,
+            answer=final_answer,
+            language=language or "mr",
+            farm_id=farm["farm_id"],
+            crop=crop_name,
+            location=district,
+            citations=rag.get("citations"),
+            chat_path="api_query",
+            engine=str(synth_meta.get("synthesizer") or "planner+rag"),
+            active_agents=agent_names,
+            latency_ms=latency_ms,
+            grounded=bool(rag.get("citations") or agent_results),
+            extra={
+                "farmer_name": farm.get("farmer_name"),
+                "synthesizer": synth_meta.get("synthesizer"),
+                "use_mini_llm": bool(settings.USE_MINI_LLM),
+                "mini_meta": synth_meta if settings.USE_MINI_LLM else None,
+                "knowledge_layer": {
+                    "retrieval_mode": rag.get("retrieval_mode"),
+                    "query_plan": rag.get("query_plan"),
+                    "hybrid_rag_hits": rag.get("local_hit_count"),
+                    "fused_document_count": len(rag.get("fused_documents") or []),
+                    "tools_used": rag.get("tools_used"),
+                    "web_result_count": len(rag.get("web_results") or []),
+                    "graph_rag_ecosystem": (rag.get("graph") or {}).get("crop_ecosystems", []),
+                    "citations": rag.get("citations", [])[:10],
+                    "knowledge_stats": rag.get("knowledge_stats"),
+                },
+                "agent_outputs": agent_results,
+                "active_agent_names": agent_names,
+                "synthesized_answer": contract_answer_alias(final_answer, language),
+            },
+        )
+        # Keep legacy key for older clients
+        contract["synthesized_answer"] = contract["answer"]
 
         farm_memory_store.log_action(
             farm_id=farm["farm_id"],
             action_type="Farmer Query Handled",
             details=(
                 f"Query: '{query}'. Crop resolved: {crop_name}. "
-                f"Active agents: {[ag.name for ag in active_agents]}. "
+                f"Active agents: {agent_names}. "
                 f"Tools: {rag.get('tools_used')}. "
                 f"Synthesizer: {synth_meta.get('synthesizer')}"
             ),
         )
+        farm_memory_store.log_chat_turn(
+            farm["farm_id"],
+            query=query,
+            answer_preview=contract["answer"],
+            crop=crop_name,
+            model_variant=contract.get("model_variant"),
+            chat_path="api_query",
+        )
+        return contract
 
-        return {
-            "query": query,
-            "farm_id": farm["farm_id"],
-            "farmer_name": farm["farmer_name"],
-            "crop": crop_name,
-            "location": district,
-            "language": language,
-            "active_agent_names": [ag.name for ag in active_agents],
-            "knowledge_layer": {
-                "retrieval_mode": rag.get("retrieval_mode"),
-                "query_plan": rag.get("query_plan"),
-                "hybrid_rag_hits": rag.get("local_hit_count"),
-                "fused_document_count": len(rag.get("fused_documents") or []),
-                "tools_used": rag.get("tools_used"),
-                "web_result_count": len(rag.get("web_results") or []),
-                "graph_rag_ecosystem": (rag.get("graph") or {}).get("crop_ecosystems", []),
-                "citations": rag.get("citations", [])[:10],
-                "knowledge_stats": rag.get("knowledge_stats"),
-            },
-            "agent_outputs": agent_results,
-            "synthesized_answer": final_answer,
-            "synthesizer": synth_meta.get("synthesizer"),
-            "use_mini_llm": bool(settings.USE_MINI_LLM),
-            "mini_meta": synth_meta if settings.USE_MINI_LLM else None,
-        }
+
+def contract_answer_alias(answer: str, language: str) -> str:
+    """Placeholder used only if build fails mid-extra; identity otherwise."""
+    return answer
 
 
 planner_agent = PlannerAgent()
