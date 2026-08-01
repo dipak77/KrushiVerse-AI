@@ -42,6 +42,10 @@ core/models/**
 !core/models/
 !core/models/.gitkeep
 !core/models/__init__.py
+# Source code (must be versioned — MWF Phase 5)
+!core/models/*.py
+!core/models/**/*.md
+!core/models/**/*.txt
 !core/models/**/config.json
 !core/models/**/PARAM_COUNT.json
 !core/models/**/PRETRAIN_LATEST.json
@@ -51,6 +55,11 @@ core/models/**
 !core/models/**/INFER_LATEST.json
 !core/models/**/VERSION_REGISTRY.json
 !core/models/**/vocab.json
+# Still ignore weight dirs / checkpoints under models
+core/models/checkpoints/
+core/models/**/pytorch_model.pt
+core/models/**/optimizer.pt
+core/models/**/scaler.pt
 
 mini/datasets/**
 !mini/datasets/
@@ -98,6 +107,19 @@ mini/orchestrator/events.jsonl
 /factory/state/
 /factory/server.py
 /factory/chunk_pretrain_plan.py
+
+# --- MWF Phase 5: local smoke / temp factory dirs ---
+factory/_p*_smoke/
+factory/_p*_phase_smoke/
+factory/**/heartbeats/
+
+# --- Tokenizer training corpora (large; keep models/vocab only) ---
+core/tokenizer/**/corpus.txt
+mini/tokenizer/**/corpus.txt
+
+# --- Promoted weight copies stay local (manifests may be committed under artifacts/) ---
+artifacts/**/*.pt
+artifacts/**/*.bin
 
 # --- Scratch & dev utility files ---
 scratch/
