@@ -151,11 +151,15 @@
 
     <script type="text/babel">
         const { useState, useEffect, useRef } = React;
+        // ─── P0 auth: only real Firebase sessions count on production hosts ───
         const IS_LOCAL = window.location.hostname === 'localhost' ||
                          window.location.hostname === '127.0.0.1' ||
                          window.location.hostname.startsWith('192.168.') ||
                          window.location.hostname.startsWith('10.') ||
                          window.location.hostname.endsWith('.local');
+        const URL_PARAMS = new URLSearchParams(window.location.search);
+        // Explicit opt-in local UI demo only (never pretends to be Google-verified)
+        const LOCAL_DEMO_UI = IS_LOCAL && (URL_PARAMS.get("demo") === "1" || URL_PARAMS.get("demo") === "true");
 
         const API_BASE = "";
 
@@ -165,7 +169,7 @@
             projectId: "aikrushimitrav1",
             storageBucket: "aikrushimitrav1.appspot.com"
         };
-        // Flag-based toggle for reCAPTCHA Enterprise service call (Set to true to enable later)
+        // Flag-based toggle for reCAPTCHA Enterprise (set true in prod when App Check is ready)
         const ENABLE_RECAPTCHA = false;
 
         if (window.firebase) {
@@ -175,11 +179,10 @@
             try {
                 if (ENABLE_RECAPTCHA && firebase.appCheck) {
                     /*
-                    // Google reCAPTCHA Enterprise Service Call (Disabled via ENABLE_RECAPTCHA flag)
                     const appCheck = firebase.appCheck();
                     appCheck.activate(
-                        new firebase.appCheck.ReCaptchaEnterpriseProvider('6Lc0wgoqAAAAAGg9y_a7_36s-x3b_y5u2d54_7v9'),
-                        false // Disable auto-refresh loop to prevent background reCAPTCHA spam
+                        new firebase.appCheck.ReCaptchaEnterpriseProvider('YOUR_SITE_KEY'),
+                        true
                     );
                     */
                 }
@@ -188,12 +191,55 @@
             }
         }
 
+        function getFirebaseUser() {
+            try {
+                if (window.firebase && firebase.auth && firebase.auth().currentUser) {
+                    return firebase.auth().currentUser;
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function userFromFirebase(u) {
+            if (!u) return null;
+            return {
+                uid: u.uid,
+                displayName: u.displayName || "शेतकरी मित्र",
+                email: u.email || "",
+                photoURL: u.photoURL || "",
+                provider: "Google",
+                isDemo: false,
+                verified: true
+            };
+        }
+
+        /** Reject legacy fake localStorage identities (P0-1) */
+        function sanitizeCachedUser(raw) {
+            if (!raw || typeof raw !== "object") return null;
+            if (raw.isDemo || raw.provider === "local-demo") {
+                return LOCAL_DEMO_UI ? raw : null;
+            }
+            // Old fake UIDs that never came from Firebase
+            const uid = String(raw.uid || "");
+            if (
+                uid === "google_user_9832749812" ||
+                uid.startsWith("google_user_mobile_") ||
+                uid.startsWith("google_user_fallback_") ||
+                uid.startsWith("local_demo_")
+            ) {
+                return null;
+            }
+            // Cache is display-only until onAuthStateChanged confirms Firebase session
+            return { ...raw, verified: false, isDemo: false };
+        }
+
         async function getAuthHeaders() {
             const headers = {};
-            if (window.firebase && firebase.auth && firebase.auth().currentUser) {
+            const fu = getFirebaseUser();
+            if (fu) {
                 try {
-                    const token = await firebase.auth().currentUser.getIdToken(false);
-                    headers["Authorization"] = "Bearer " + token;
+                    const token = await fu.getIdToken(false);
+                    if (token) headers["Authorization"] = "Bearer " + token;
                 } catch(e) {
                     console.warn("Failed to fetch ID token:", e);
                 }
@@ -215,31 +261,25 @@
         }
 
         async function loginWithGoogle() {
-            const urlParams = new URLSearchParams(window.location.search);
-            if (IS_LOCAL || urlParams.get("auth_test") === "1" || urlParams.get("demo") === "true") {
-                const localUser = {
-                    uid: "google_user_9832749812",
-                    displayName: "Dipak Harane",
-                    email: "haranedipak@gmail.com",
-                    photoURL: "https://lh3.googleusercontent.com/a/ACg8ocL81b9_sample=s96-c",
-                    provider: "Google"
+            // P0-1: never invent a "Google" user. Local demo is explicit and labeled.
+            if (LOCAL_DEMO_UI) {
+                const demoUser = {
+                    uid: "local_demo_ui_only",
+                    displayName: "Local Demo (UI only)",
+                    email: "",
+                    photoURL: "",
+                    provider: "local-demo",
+                    isDemo: true,
+                    verified: false
                 };
-                localStorage.setItem("krushi_user", JSON.stringify(localUser));
+                localStorage.setItem("krushi_user", JSON.stringify(demoUser));
                 window.location.reload();
-                return localUser;
+                return demoUser;
             }
 
             if (!window.firebase || !firebase.auth) {
-                const fallbackUser = {
-                    uid: "google_user_mobile_" + Date.now().toString(36),
-                    displayName: "Dipak Harane",
-                    email: "haranedipak@gmail.com",
-                    photoURL: "https://lh3.googleusercontent.com/a/ACg8ocL81b9_sample=s96-c",
-                    provider: "Google"
-                };
-                localStorage.setItem("krushi_user", JSON.stringify(fallbackUser));
-                window.location.reload();
-                return fallbackUser;
+                alert("Firebase Auth उपलब्ध नाही. कृपया नेटवर्क तपासा किंवा नंतर पुन्हा प्रयत्न करा.\n\nFirebase Auth is unavailable. Please try again.");
+                return null;
             }
 
             const provider = new firebase.auth.GoogleAuthProvider();
@@ -254,38 +294,18 @@
                         const res = await firebase.auth().signInWithPopup(provider);
                         return res.user;
                     } catch(popupErr) {
-                        try {
-                            await firebase.auth().signInWithRedirect(provider);
-                            return null;
-                        } catch(redErr) {
-                            const mobileUser = {
-                                uid: "google_user_mobile_" + Date.now().toString(36),
-                                displayName: "Dipak Harane",
-                                email: "haranedipak@gmail.com",
-                                photoURL: "https://lh3.googleusercontent.com/a/ACg8ocL81b9_sample=s96-c",
-                                provider: "Google"
-                            };
-                            localStorage.setItem("krushi_user", JSON.stringify(mobileUser));
-                            window.location.reload();
-                            return mobileUser;
-                        }
+                        // Prefer redirect over inventing a user
+                        await firebase.auth().signInWithRedirect(provider);
+                        return null;
                     }
                 } else {
                     const res = await firebase.auth().signInWithPopup(provider);
                     return res.user;
                 }
             } catch(err) {
-                console.warn("Google Auth popup/redirect fallback:", err);
-                const fallbackUser = {
-                    uid: "google_user_fallback_" + Date.now().toString(36),
-                    displayName: "Dipak Harane",
-                    email: "haranedipak@gmail.com",
-                    photoURL: "https://lh3.googleusercontent.com/a/ACg8ocL81b9_sample=s96-c",
-                    provider: "Google"
-                };
-                localStorage.setItem("krushi_user", JSON.stringify(fallbackUser));
-                window.location.reload();
-                return fallbackUser;
+                console.warn("Google Auth failed:", err);
+                alert("Google लॉगिन अयशस्वी: " + (err?.message || err) + "\n\nकृपया पुन्हा प्रयत्न करा. (No fake login is created.)");
+                return null;
             }
         }
 
@@ -295,6 +315,19 @@
                 try { await firebase.auth().signOut(); } catch(e){}
             }
             window.location.reload();
+        }
+
+        /** Display label for answer source (P0-3) */
+        function formatSourceLabel(meta) {
+            if (!meta) return "AI Krushi Mitra";
+            if (meta.neural === false || meta.model_name === "node-fast-path" || meta.source === "node_gateway_fast_path") {
+                const mode = meta.mode || "fast-path";
+                const ms = meta.latency_ms != null ? meta.latency_ms + "ms" : "";
+                return "⚡ Edge cache · " + mode + (ms ? " · " + ms : "");
+            }
+            const name = meta.model_name || meta.model_variant || "neural";
+            const ms = meta.latency_ms != null ? meta.latency_ms + "ms" : "";
+            return "🧠 " + name + (ms ? " · " + ms : "");
         }
 
         function getSmartFollowUps(p) {
@@ -346,7 +379,12 @@
                             {isIdentity ? "🏢 Identity" : isWeather ? "🌤 Weather • " + (p.meta?.city || "Pune") : isGreeting ? "💬 Greeting" : isGeneral ? "🌐 Global Knowledge" : `🌿 ${p.meta?.crop || "Agri"} • ${p.meta?.intent}`}
                         </span>
                         <span className="font-mono text-xs flex items-center gap-2 text-slate-400">
-                            <span className={latencyClass === "fast" ? "latency-fast" : latencyClass === "medium" ? "latency-medium" : "latency-slow"}>⚡ KrushiVerseAI Mini v3 (18.12M Pro) • {p.meta?.latency_ms}ms</span>
+                            <span className={latencyClass === "fast" ? "latency-fast" : latencyClass === "medium" ? "latency-medium" : "latency-slow"}>
+                                {formatSourceLabel(p.meta)}
+                            </span>
+                            {p.meta?.neural === false && (
+                                <span className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px] text-slate-400">no GPU</span>
+                            )}
                         </span>
                     </div>
 
@@ -432,34 +470,62 @@
             const [user, setUser] = useState(() => {
                 const cached = localStorage.getItem("krushi_user");
                 if (cached) {
-                    try { return JSON.parse(cached); } catch(e){}
+                    try {
+                        const parsed = sanitizeCachedUser(JSON.parse(cached));
+                        if (!parsed) {
+                            localStorage.removeItem("krushi_user");
+                            return null;
+                        }
+                        return parsed;
+                    } catch(e){}
                 }
                 return null;
             });
             const [showAuthModal, setShowAuthModal] = useState(false);
+            const [gatewayHealth, setGatewayHealth] = useState(null);
 
             const [lang, setLang] = useState("mr");
             const [autoSpeak, setAutoSpeak] = useState(false);
 
             const chatEnd = useRef(null);
 
+            // Live health for honest header metrics (P0-4)
             useEffect(() => {
-                if (!window.firebase || !firebase.auth) return;
+                let cancelled = false;
+                fetch(API_BASE + "/health")
+                    .then(r => r.ok ? r.json() : null)
+                    .then(j => { if (!cancelled) setGatewayHealth(j); })
+                    .catch(() => { if (!cancelled) setGatewayHealth({ ok: false }); });
+                return () => { cancelled = true; };
+            }, []);
+
+            useEffect(() => {
+                if (!window.firebase || !firebase.auth) {
+                    // No Firebase SDK: clear any legacy fake cache (except local demo UI)
+                    if (!LOCAL_DEMO_UI) {
+                        const c = localStorage.getItem("krushi_user");
+                        if (c) {
+                            try {
+                                const p = JSON.parse(c);
+                                if (sanitizeCachedUser(p) === null) localStorage.removeItem("krushi_user");
+                            } catch(e) { localStorage.removeItem("krushi_user"); }
+                        }
+                    }
+                    return;
+                }
                 const unsub = firebase.auth().onAuthStateChanged(async (u) => {
                     if (u) {
-                        const uData = {
-                            uid: u.uid,
-                            displayName: u.displayName || "शेतकरी मित्र",
-                            email: u.email || "",
-                            photoURL: u.photoURL || "",
-                            provider: "Google"
-                        };
+                        const uData = userFromFirebase(u);
                         setUser(uData);
                         localStorage.setItem("krushi_user", JSON.stringify(uData));
 
-                        // Fetch user sessions from cloud
+                        // Fetch user sessions from cloud (requires real ID token)
                         try {
                             const headers = await getAuthHeaders();
+                            if (!headers.Authorization) {
+                                createNewSession();
+                                return;
+                            }
                             const res = await fetch(API_BASE + "/api/sessions", { headers });
                             if (res.ok) {
                                 const data = await res.json();
@@ -484,6 +550,14 @@
                             createNewSession();
                         }
                     } else {
+                        // Keep local-demo UI user only when explicitly in demo mode
+                        if (LOCAL_DEMO_UI) {
+                            const demo = sanitizeCachedUser(JSON.parse(localStorage.getItem("krushi_user") || "null"));
+                            if (demo && demo.isDemo) {
+                                setUser(demo);
+                                return;
+                            }
+                        }
                         setUser(null);
                         localStorage.removeItem("krushi_user");
                         setSessions({});
@@ -563,14 +637,16 @@
                 const q = forcedQuery || input;
                 if (!q.trim() || loading || !cur) return;
 
-                // Enforce authentication on queries: fallback to local/cached user if firebase is offline
-                const activeUser = (window.firebase && firebase.auth && firebase.auth().currentUser) ||
-                                   user ||
-                                   JSON.parse(localStorage.getItem("krushi_user") || "null");
-
-                if (!activeUser && !IS_LOCAL) {
+                // P0-1: require a real Firebase ID token for API chat (not localStorage fakes)
+                const firebaseUser = getFirebaseUser();
+                if (!firebaseUser) {
+                    if (user?.isDemo || LOCAL_DEMO_UI) {
+                        setShowAuthModal(true);
+                        setErrorMsg("डेमो मोड: UI फक्त. API चॅटसाठी खरे Google लॉगिन आवश्यक आहे. (Demo UI cannot call /api/chat without Firebase.)");
+                        return;
+                    }
                     setShowAuthModal(true);
-                    setErrorMsg("कृपया चॅट सुरू करण्यासाठी आधी गुगल लॉगिन करा (Please login first to chat)");
+                    setErrorMsg("कृपया चॅट सुरू करण्यासाठी आधी Google लॉगिन करा (Please sign in with Google first)");
                     return;
                 }
 
@@ -590,13 +666,16 @@
                 setLoading(true);
                 setErrorMsg("");
 
-                // Pass recent session conversation history (up to last 6 messages) for AI context awareness
+                // History is sent for future multi-turn support (gateway may ignore until P1)
                 const recentHistory = (currentSession.messages || []).slice(-6).map(m => ({
                     role: m.role,
                     content: m.content
                 }));
 
                 getAuthHeaders().then(authHeaders => {
+                    if (!authHeaders.Authorization) {
+                        throw new Error("Missing Firebase ID token — please sign in again");
+                    }
                     const headers = { ...authHeaders, "Content-Type": "application/json" };
                     return fetch(API_BASE + "/api/chat", {
                         method: "POST",
@@ -606,6 +685,12 @@
                 })
                 .then(r => {
                     const ct = r.headers.get("content-type") || "";
+                    if (r.status === 401) {
+                        throw new Error("Unauthorized (401) — Google लॉगिन पुन्हा करा");
+                    }
+                    if (r.status === 429) {
+                        throw new Error("Too many requests (429) — थोडा वेळ थांबा");
+                    }
                     if (!r.ok || !ct.includes("json")) {
                         throw new Error(`HTTP ${r.status}: invalid response from server`);
                     }
@@ -636,11 +721,17 @@
                                 sections: [
                                     {
                                         title: "📋 त्रुटी तपशील (Technical Error)",
-                                        content: err.message,
+                                        content: String(err.message || err),
                                         color: "amber",
                                         icon: "⚠️"
                                     }
-                                ]
+                                ],
+                                meta: {
+                                    neural: false,
+                                    model_name: "client-error",
+                                    mode: "error",
+                                    source: "ui"
+                                }
                             }
                         }
                     };
@@ -664,12 +755,9 @@
                 }
             }
 
+            // P0-4: voice is not live STT — show honest "coming soon" (no fake transcript send)
             function startVoiceRecording() {
                 setShowVoiceModal(true);
-                setTimeout(() => {
-                    setShowVoiceModal(false);
-                    send("कापूस पिकावरील बोंड अळी नियंत्रण फवारणी डोस काय आहे?");
-                }, 3500);
             }
 
             function exportChatHistory() {
@@ -824,22 +912,25 @@
                                             </span>
                                         </div>
                                         <div className="text-[11px] text-slate-400 flex items-center gap-2 font-medium">
-                                            <span>🌿 Mini Kruti AI v1</span>
+                                            <span>🌿 AI Krushi Mitra</span>
                                             <span>•</span>
-                                            <span>मराठी AI मॉडेल</span>
+                                            <span>मराठी कृषी सहाय्यक</span>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Top Header Controls & User Auth Badge */}
+                            {/* Top Header Controls & User Auth Badge — honest status (P0-4) */}
                             <div className="flex items-center gap-2.5">
                                 <div className="hidden lg:flex items-center gap-3 px-3.5 py-1.5 rounded-xl glass-panel text-[11px] font-medium border border-emerald-950">
-                                    <span className="flex items-center gap-1 text-amber-400">⚡ <b>Latency:</b> 240ms</span>
+                                    <span className={`flex items-center gap-1 ${gatewayHealth?.ok ? "text-emerald-400" : gatewayHealth === null ? "text-slate-400" : "text-amber-400"}`}>
+                                        <span className={`w-1.5 h-1.5 rounded-full ${gatewayHealth?.ok ? "bg-emerald-400 live-pulse" : "bg-slate-500"}`}></span>
+                                        <b>API:</b> {gatewayHealth === null ? "checking…" : gatewayHealth?.ok ? "online" : "offline"}
+                                    </span>
                                     <span className="text-slate-600">|</span>
-                                    <span className="flex items-center gap-1 text-blue-400">☁️ <b>Cloud GPU:</b> Active</span>
+                                    <span className="flex items-center gap-1 text-slate-400">☁️ <b>Path:</b> edge + neural</span>
                                     <span className="text-slate-600">|</span>
-                                    <span className="flex items-center gap-1 text-emerald-400">🛡️ <b>Uptime:</b> 99.9%</span>
+                                    <span className="flex items-center gap-1 text-slate-400">🛡️ <b>Auth:</b> Firebase</span>
                                 </div>
 
                                 {user ? (
@@ -848,11 +939,13 @@
                                             <img src={user.photoURL} alt={user.displayName} className="w-6 h-6 rounded-full object-cover border border-emerald-400" />
                                         ) : (
                                             <span className="w-6 h-6 rounded-full bg-[#00C950]/20 border border-[#00C950]/40 flex items-center justify-center font-bold text-[10px] text-[#00C950]">
-                                                {user.displayName.slice(0, 2).toUpperCase()}
+                                                {(user.displayName || "??").slice(0, 2).toUpperCase()}
                                             </span>
                                         )}
-                                        <span className="font-bold text-emerald-300 hidden sm:inline">{user.displayName.split(" ")[0]}</span>
-                                        <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 font-extrabold hidden md:inline">✓ Logged In</span>
+                                        <span className="font-bold text-emerald-300 hidden sm:inline">{(user.displayName || "User").split(" ")[0]}</span>
+                                        <span className={`text-[9px] px-1.5 py-0.5 rounded-md font-extrabold hidden md:inline ${user.verified ? "bg-emerald-500/20 text-emerald-400" : "bg-amber-500/20 text-amber-300"}`}>
+                                            {user.isDemo ? "Demo UI" : user.verified ? "✓ Google" : "…"}
+                                        </span>
                                     </button>
                                 ) : (
                                     <button onClick={() => setShowAuthModal(true)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#00C950] hover:bg-[#00E65B] text-black font-extrabold text-xs shadow-lg shadow-[#00C950]/20 transition-all">
@@ -880,9 +973,9 @@
                                     <div className="flex items-center justify-between text-xs font-bold">
                                         <span className="flex items-center gap-2 text-emerald-300">
                                             <span className="w-2 h-2 rounded-full bg-[#00C950] live-pulse"></span>
-                                            <span>🧠 KrushiVerseAI Mini v3 (18.12M Pro) reasoning step-by-step...</span>
+                                            <span>🧠 AI Krushi Mitra — generating answer…</span>
                                         </span>
-                                        <span className="font-mono text-emerald-400 text-[11px] animate-pulse">Processing RAG Neural Beam...</span>
+                                        <span className="font-mono text-emerald-400 text-[11px] animate-pulse">edge / neural path…</span>
                                     </div>
                                     <div className="laser-beam-container">
                                         <div className="laser-beam"></div>
@@ -920,7 +1013,7 @@
                                             </div>
                                             <div className="glass-panel p-3 flex items-center gap-2.5 text-left hover:border-emerald-500 transition-all cursor-pointer" onClick={() => send("पानावरील रोग ओळख व उपचार सांगा")}>
                                                 <span className="text-xl">🐛</span>
-                                                <div><b className="text-xs text-emerald-300 block">रोग ओळख</b><span className="text-[10px] text-slate-400">AI इमेज विश्लेषण</span></div>
+                                                <div><b className="text-xs text-emerald-300 block">रोग सल्ला</b><span className="text-[10px] text-slate-400">मजकूर प्रश्न (फोटो लवकरच)</span></div>
                                             </div>
                                             <div className="glass-panel p-3 flex items-center gap-2.5 text-left hover:border-emerald-500 transition-all cursor-pointer" onClick={() => send("या आठवड्याचा हवामान अंदाज काय आहे?")}>
                                                 <span className="text-xl">🌧️</span>
@@ -948,8 +1041,8 @@
                                             </div>
                                             <div className="glass-panel p-3.5 glass-panel-hover cursor-pointer" onClick={() => send("पानावरील रोग व कीड नियंत्रण")}>
                                                 <div className="text-2xl mb-1">🪲</div>
-                                                <b className="text-xs text-emerald-400 block mb-0.5">रोग निदान</b>
-                                                <span className="text-[10px] text-slate-400">फोटो अपलोड करा</span>
+                                                <b className="text-xs text-emerald-400 block mb-0.5">रोग सल्ला</b>
+                                                <span className="text-[10px] text-slate-400">मजकूर · फोटो लवकरच</span>
                                             </div>
                                             <div className="glass-panel p-3.5 glass-panel-hover cursor-pointer" onClick={() => send("माती परीक्षण व खत मात्रा")}>
                                                 <div className="text-2xl mb-1">🧪</div>
@@ -1071,17 +1164,19 @@
                         {/* SINGLE FIXED BOTTOM FOOTER CHAT BOX */}
                         <div className="p-3 md:p-4 bg-[#070D08]/95 border-t border-[#00C950]/20 shrink-0">
                             <div className="max-w-5xl mx-auto flex items-center gap-2">
-                                <button onClick={startVoiceRecording} title="आवाज ने विचारा" className="p-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-[#00C950] text-slate-300 hover:text-emerald-400 transition-all text-sm">
+                                <button onClick={startVoiceRecording} title="आवाज (लवकरच / Coming soon)" className="p-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500/50 text-slate-400 hover:text-amber-300 transition-all text-sm relative" aria-label="Voice coming soon">
                                     🎙️
+                                    <span className="absolute -top-1 -right-1 text-[8px] px-1 rounded bg-amber-900/90 text-amber-200 border border-amber-700/50">soon</span>
                                 </button>
-                                <label title="फोटो अपलोड करा" className="p-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-[#00C950] text-slate-300 hover:text-emerald-400 cursor-pointer transition-all text-sm">
+                                <label title="फोटो रोग ओळख (लवकरच / Coming soon)" className="p-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500/50 text-slate-400 hover:text-amber-300 cursor-pointer transition-all text-sm relative">
                                     📷
+                                    <span className="absolute -top-1 -right-1 text-[8px] px-1 rounded bg-amber-900/90 text-amber-200 border border-amber-700/50">soon</span>
                                     <input type="file" accept="image/*" className="hidden" onChange={handleImageSelect} />
                                 </label>
-                                <button onClick={() => alert("📎 फाईल जोडली गेली")} title="फाईल जोडा" className="p-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-[#00C950] text-slate-300 hover:text-emerald-400 transition-all text-sm hidden sm:inline-flex">
+                                <button onClick={() => alert("📎 फाईल जोडणे लवकरच उपलब्ध होईल.\n\nFile attach is coming soon (not live yet).")} title="फाईल (लवकरच)" className="p-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500/50 text-slate-400 transition-all text-sm hidden sm:inline-flex relative">
                                     📎
                                 </button>
-                                <button onClick={() => send("वेब शोध: महाराष्ट्रातील शेतकरी योजना")} title="वेब शोध" className="p-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-[#00C950] text-slate-300 hover:text-emerald-400 transition-all text-sm hidden sm:inline-flex">
+                                <button onClick={() => send("महाराष्ट्रातील शेतकरी योजना माहिती")} title="योजना प्रश्न पाठवा" className="p-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-[#00C950] text-slate-300 hover:text-emerald-400 transition-all text-sm hidden sm:inline-flex">
                                     🌐
                                 </button>
 
@@ -1225,34 +1320,37 @@
 
                                             {activeSettingsTab === "model" && (
                                                 <div className="space-y-4">
+                                                    <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-800/40 text-[11px] text-amber-200/90 leading-relaxed">
+                                                        Honest routing: many answers (greeting, weather, schemes, identity) are served by the <b>Node edge cache</b> without GPU.
+                                                        Harder agri questions may call the neural infer service when available.
+                                                    </div>
                                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                                                         <div className="p-3.5 rounded-xl bg-slate-900/80 border border-emerald-950">
-                                                            <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">Active Model Name & Engine</span>
-                                                            <b className="text-emerald-300 font-bold text-xs">KrushiVerseAI Mini v3 (18.12M Pro)</b>
+                                                            <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">Public product</span>
+                                                            <b className="text-emerald-300 font-bold text-xs">AI Krushi Mitra (chat)</b>
                                                         </div>
                                                         <div className="p-3.5 rounded-xl bg-slate-900/80 border border-emerald-950">
-                                                            <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">Model Family & Parameters</span>
-                                                            <b className="text-emerald-300 text-xs">KrushiVerseAI Mini v3 (18.12M Pro)</b>
+                                                            <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">Neural family (when used)</span>
+                                                            <b className="text-emerald-300 text-xs">kv-agri-18m / Mini v3 18M Pro</b>
                                                         </div>
                                                         <div className="p-3.5 rounded-xl bg-slate-900/80 border border-emerald-950">
-                                                            <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">Architecture & Attention</span>
-                                                            <b className="text-slate-200 text-xs">12 Layers, GQA (8Q / 4KV), RoPE 50k</b>
+                                                            <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">Edge fast-path</span>
+                                                            <b className="text-slate-200 text-xs">node-fast-path · weather / schemes / greet</b>
                                                         </div>
                                                         <div className="p-3.5 rounded-xl bg-slate-900/80 border border-emerald-950">
-                                                            <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">Tokenizer & Vocabulary</span>
-                                                            <b className="text-slate-200 text-xs">SentencePiece 8k (Marathi Optimized)</b>
+                                                            <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">Auth</span>
+                                                            <b className="text-slate-200 text-xs">Firebase Google ID token required</b>
                                                         </div>
                                                     </div>
-
                                                     <div className="p-4 rounded-xl bg-[#07140B] border border-emerald-900/60 space-y-2 text-xs">
-                                                        <b className="text-emerald-400 block">⚡ Inference Engine Performance</b>
+                                                        <b className="text-emerald-400 block">⚡ Latency (typical)</b>
                                                         <div className="flex justify-between text-slate-300 text-[11px]">
-                                                            <span>Average Response Latency:</span>
-                                                            <b className="text-emerald-400 font-mono">240ms - 450ms</b>
+                                                            <span>Edge cache / weather:</span>
+                                                            <b className="text-emerald-400 font-mono">~5–200ms</b>
                                                         </div>
                                                         <div className="flex justify-between text-slate-300 text-[11px]">
-                                                            <span>Quantization & Memory Footprint:</span>
-                                                            <b className="text-emerald-400 font-mono">PyTorch CPU (~172 MB RSS)</b>
+                                                            <span>Neural infer (when called):</span>
+                                                            <b className="text-emerald-400 font-mono">seconds (GPU/CPU load)</b>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -1344,9 +1442,11 @@
                                                                 <div className="space-y-1">
                                                                     <h4 className="font-extrabold text-lg text-white flex items-center gap-2">
                                                                         <span>{user.displayName}</span>
-                                                                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 font-bold">Google Verified ✓</span>
+                                                                        <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${user.verified ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-400" : "bg-amber-500/20 border-amber-500/40 text-amber-300"}`}>
+                                                                            {user.isDemo ? "Local demo (not Google)" : user.verified ? "Google Verified ✓" : "Unverified cache"}
+                                                                        </span>
                                                                     </h4>
-                                                                    <p className="text-xs text-emerald-400 font-semibold">{user.email || "Google Account Connected"}</p>
+                                                                    <p className="text-xs text-emerald-400 font-semibold">{user.email || (user.isDemo ? "Demo — no email" : "Google Account")}</p>
                                                                     <p className="text-[10px] text-slate-400 font-mono">UID: {user.uid}</p>
                                                                 </div>
                                                             </div>
@@ -1354,11 +1454,13 @@
                                                             <div className="pt-3 border-t border-emerald-950/80 space-y-2 text-xs text-slate-300">
                                                                 <div className="flex justify-between py-1 border-b border-emerald-950/40">
                                                                     <span>खाते प्रकार (Account Tier):</span>
-                                                                    <b className="text-emerald-400">100% Free Unlimited Farmer Account</b>
+                                                                    <b className="text-emerald-400">Free farmer account</b>
                                                                 </div>
                                                                 <div className="flex justify-between py-1 border-b border-emerald-950/40">
                                                                     <span>माहिती सिंक (Cloud Syncing):</span>
-                                                                    <b className="text-emerald-400">सक्रिय (Active ✓)</b>
+                                                                    <b className={user.verified ? "text-emerald-400" : "text-amber-300"}>
+                                                                        {user.verified ? "Active ✓" : "Local only (login required for cloud)"}
+                                                                    </b>
                                                                 </div>
                                                             </div>
 
@@ -1444,12 +1546,15 @@
                         {showImageModal && (
                             <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
                                 <div className="glass-panel max-w-md w-full p-6 text-center space-y-4">
-                                    <h3 className="font-bold text-sm text-emerald-400">📷 रोग ओळख AI इमेज विश्लेषण</h3>
-                                    {selectedImage && <img src={selectedImage} alt="Selected" className="max-h-48 rounded-xl mx-auto border border-emerald-500/30" />}
-                                    <p className="text-xs text-slate-300">पानावरील रोगाचे अचूक निदान व उपाय सांगण्यासाठी पाठवा</p>
-                                    <div className="flex gap-2">
-                                        <button onClick={() => { setShowImageModal(false); send("पानावरील रोग निदान करा व औषध डोस सांगा"); }} className="flex-1 py-2 bg-[#00C950] font-bold rounded-xl text-black text-xs">विश्लेषण करा</button>
-                                        <button onClick={() => setShowImageModal(false)} className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs">रद्द करा</button>
+                                    <h3 className="font-bold text-sm text-amber-300">📷 फोटो रोग ओळख — लवकरच (Coming soon)</h3>
+                                    {selectedImage && <img src={selectedImage} alt="Selected" className="max-h-48 rounded-xl mx-auto border border-amber-500/30 opacity-80" />}
+                                    <p className="text-xs text-slate-300 leading-relaxed">
+                                        Vision disease diagnosis is <b>not live yet</b>. Image is not uploaded or analyzed.
+                                        You can ask a <b>text</b> question about leaf symptoms instead.
+                                    </p>
+                                    <div className="flex flex-col sm:flex-row gap-2">
+                                        <button onClick={() => { setShowImageModal(false); send("पानावरील रोग लक्षणे व उपचार सल्ला सांगा"); }} className="flex-1 py-2 bg-[#00C950] font-bold rounded-xl text-black text-xs">मजकूर प्रश्न पाठवा</button>
+                                        <button onClick={() => { setShowImageModal(false); setSelectedImage(null); }} className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs">बंद करा</button>
                                     </div>
                                 </div>
                             </div>
@@ -1458,9 +1563,12 @@
                         {showVoiceModal && (
                             <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
                                 <div className="glass-panel max-w-sm w-full p-6 text-center space-y-4">
-                                    <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-500 flex items-center justify-center mx-auto text-2xl live-pulse">🎙️</div>
-                                    <h3 className="font-bold text-sm text-emerald-400">आवाज ऐकत आहे... (Listening)</h3>
-                                    <p className="text-xs text-slate-400">तुमचा शेती प्रश्न बोला...</p>
+                                    <div className="w-16 h-16 rounded-full bg-amber-500/15 border border-amber-500/50 flex items-center justify-center mx-auto text-2xl">🎙️</div>
+                                    <h3 className="font-bold text-sm text-amber-300">आवाज इनपुट — लवकरच</h3>
+                                    <p className="text-xs text-slate-400 leading-relaxed">
+                                        Live speech-to-text is <b>not available yet</b>. Please type your question in Marathi or English.
+                                    </p>
+                                    <button onClick={() => setShowVoiceModal(false)} className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold">समजले (OK)</button>
                                 </div>
                             </div>
                         )}

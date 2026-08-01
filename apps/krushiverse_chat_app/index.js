@@ -23,6 +23,7 @@ const rateLimit = require("express-rate-limit");
 const { LRUCache } = require("lru-cache");
 const { v4: uuidv4 } = require("uuid");
 const admin = require("firebase-admin");
+const { assertProductionSecrets, fastPathMeta } = require("./lib/p0_guards");
 
 // ─── CONFIG ──────────────────────────────────────────────────────────
 const PORT = parseInt(process.env.PORT || "3000", 10);
@@ -31,6 +32,33 @@ const INTERNAL_KEY = process.env.INTERNAL_KEY || "changeme-internal-key-producti
 const ADMIN_SECRET = process.env.ADMIN_SECRET || "changeme-admin-secret-production";
 const FREE_TIER_DAILY_LIMIT = parseInt(process.env.FREE_TIER_DAILY_LIMIT || "30", 10);
 const NODE_ENV = process.env.NODE_ENV || "development";
+
+// P0-2: Refuse to boot in production with placeholder secrets
+const _secretCheck = assertProductionSecrets({
+  nodeEnv: NODE_ENV,
+  internalKey: INTERNAL_KEY,
+  adminSecret: ADMIN_SECRET,
+});
+if (!_secretCheck.ok) {
+  console.error(
+    JSON.stringify({
+      severity: "ERROR",
+      message: _secretCheck.message,
+      secrets: _secretCheck.secrets,
+      timestamp: new Date().toISOString(),
+    })
+  );
+  process.exit(1);
+}
+if (_secretCheck.reason === "allow_insecure_override") {
+  console.warn(
+    JSON.stringify({
+      severity: "WARNING",
+      message: "ALLOW_INSECURE_SECRETS is set — do not use in real production",
+      timestamp: new Date().toISOString(),
+    })
+  );
+}
 
 // Allowed CORS origins (no wildcard)
 const ALLOWED_ORIGINS = [
@@ -128,7 +156,11 @@ async function firestoreRateLimiter(req, res, next) {
 
   if (req.user && req.user.uid) {
     clientKey = req.user.uid;
-    const adminUids = (process.env.ADMIN_UIDS || "google_user_9832749812").split(",").map(u => u.trim());
+    // P0: no hardcoded admin UID — set ADMIN_UIDS env (comma-separated) in production
+    const adminUids = (process.env.ADMIN_UIDS || "")
+      .split(",")
+      .map((u) => u.trim())
+      .filter(Boolean);
     if (req.user.admin || req.user.role === "admin" || adminUids.includes(req.user.uid)) {
       tier = "admin";
     } else {
@@ -310,7 +342,7 @@ function classifyIntent(query) {
   return { intent: "general", confidence: 0.75 };
 }
 
-// ─── FAST-PATH CACHED RESPONSES ─────────────────────────────────────
+// ─── FAST-PATH CACHED RESPONSES (meta via fastPathMeta — honest labels) ──
 
 const IDENTITY_RESPONSE = {
   answer: "AI Krushi Mitra developed by DipTech AI Pune, Founder & CEO Dipak Harane.",
@@ -318,42 +350,33 @@ const IDENTITY_RESPONSE = {
   premium: {
     title: "🏢 AI Krushi Mitra — Corporate Identity",
     direct_answer:
-      "AI Krushi Mitra is an advanced on-device agricultural AI developed by DipTech AI Pune, founded by Dipak Harane (Founder & CEO).",
+      "AI Krushi Mitra is an advanced agricultural AI developed by DipTech AI Pune, founded by Dipak Harane (Founder & CEO).",
     type: "identity",
     profile: {
       name: "Dipak Harane",
       role: "Founder & CEO, DipTech AI Pune",
       company: "DipTech AI (Pimpri-Chinchwad, Pune - 411003)",
-      version: "KrushiVerseAI Mini v3 - 18M Pro Premium (18.12M params)",
-      model_specs:
-        "18.12M Params • 12 Layers • GQA 8Q/4KV • 320 Embd • 864 Hidden • 1024+2048 Block • RoPE 50k • SentencePiece 8k",
-      tokenizer: "SentencePiece 8k Unigram",
-      hardware: "RTX 2050 4GB VRAM • fp16 • FlashAttention2 • GQA KV Cache",
+      version: "AI Krushi Mitra (public chat) + KrushiVerseAI Mini v3 when neural path runs",
       ecosystem: ["AI Krushi Mitra (Agri)", "MagicTunes Kids AI"],
       vision:
-        "Empower Indian farmers with fast, reliable, privacy-first on-device AI in regional languages.",
+        "Empower Indian farmers with fast, reliable, privacy-first AI in regional languages.",
     },
     sections: [],
     reference: "DipTech AI Corporate Records • Pune 411003",
     raw_clean: "AI Krushi Mitra developed by DipTech AI Pune, Founder & CEO Dipak Harane.",
-    meta: {
+    meta: fastPathMeta({
       intent: "identity",
       confidence: 0.99,
       latency_ms: 5,
-      latency_class: "fast",
-      cache_hit: true,
-      device: "node-cache",
       mode: "identity_cache",
       tokens: 60,
-      checkpoint: "checkpoint_sft_final.pt",
-      model_name: "KrushiVerseAI Mini v3 (18.12M Pro)",
-    },
+    }),
   },
   latency_ms: 5,
   device: "node-cache",
   mode: "identity_cache",
   gen_tokens: 60,
-  think: "Fast-path cache hit: Dipak Harane, DipTech AI Pune 411003, v3 18M Pro Premium 18.12M",
+  think: "Fast-path (no neural): corporate identity cache — DipTech AI Pune / Dipak Harane",
 };
 
 const GREETING_RESPONSE = {
@@ -378,24 +401,19 @@ const GREETING_RESPONSE = {
     reference: "AI Krushi Mitra Help Desk",
     raw_clean:
       "नमस्कार! मी AI Krushi Mitra आहे. शेतीविषयक प्रश्नांसाठी विचारू शकता.",
-    meta: {
+    meta: fastPathMeta({
       intent: "greeting",
       confidence: 0.95,
       latency_ms: 10,
-      latency_class: "fast",
-      cache_hit: true,
-      device: "node-cache",
       mode: "greeting_cache",
       tokens: 40,
-      checkpoint: "checkpoint_sft_final.pt",
-      model_name: "KrushiVerseAI Mini v3 (18.12M Pro)",
-    },
+    }),
   },
   latency_ms: 10,
   device: "node-cache",
   mode: "greeting_cache",
   gen_tokens: 40,
-  think: "Greeting cache hit: नमस्कार! AI Krushi Mitra",
+  think: "Fast-path (no neural): greeting template",
 };
 
 // ─── MAHARASHTRA CITY GEOCODING ─────────────────────────────────────
@@ -531,27 +549,26 @@ function buildWeatherResponse(query, weatherData) {
         color: d.precipitation > 10 ? "blue" : "green",
         icon: d.precipitation > 10 ? "🌧" : "☀️",
       })),
-      reference: "Open-Meteo & IMD Weather Advisory",
+      reference: "Open-Meteo weather API (Node edge) — not neural model",
       raw_clean: answer,
-      meta: {
+      meta: fastPathMeta({
         intent: "weather_weekly",
         confidence: 0.95,
-        city: weatherData.city,
         latency_ms: weatherData.cache_hit ? 5 : 200,
-        latency_class: "fast",
-        cache_hit: weatherData.cache_hit || false,
-        device: "node-cache",
         mode: weatherData.cache_hit ? "weather_cache" : "weather_live",
         tokens: 100,
-        checkpoint: "checkpoint_sft_final.pt",
-        model_name: "KrushiVerseAI Mini v3 (18.12M Pro)",
-      },
+        cache_hit: !!weatherData.cache_hit,
+        extra: {
+          city: weatherData.city,
+          weather_provider: "open-meteo",
+        },
+      }),
     },
     latency_ms: weatherData.cache_hit ? 5 : 200,
     device: "node-cache",
     mode: weatherData.cache_hit ? "weather_cache" : "weather_live",
     gen_tokens: 100,
-    think: `Weather data for ${weatherData.city}: ${weatherData.cache_hit ? "CACHE HIT" : "live fetch from Open-Meteo"}`,
+    think: `Fast-path weather for ${weatherData.city}: ${weatherData.cache_hit ? "CACHE HIT" : "live Open-Meteo"} (no GPU)`,
   };
 }
 
@@ -640,24 +657,20 @@ function getSchemeFastPath(query) {
           sections: data.sections,
           reference: data.reference,
           raw_clean: data.raw_clean,
-          meta: {
+          meta: fastPathMeta({
             intent: "scheme",
             confidence: 0.98,
             latency_ms: 12,
-            latency_class: "fast",
-            cache_hit: true,
-            device: "node-cache",
             mode: "scheme_fast_path",
             tokens: 80,
-            checkpoint: "checkpoint_sft_final.pt",
-            model_name: "KrushiVerseAI Mini v3 (18.12M Pro)"
-          }
+            extra: { scheme_id: id },
+          }),
         },
         latency_ms: 12,
         device: "node-cache",
         mode: "scheme_fast_path",
         gen_tokens: 80,
-        think: `Scheme fast-path hit: ${data.title}`
+        think: `Fast-path scheme knowledge (no neural): ${data.title}`,
       };
     }
   }
@@ -678,24 +691,20 @@ function getSchemeFastPath(query) {
       ],
       reference: "महाराष्ट्र शासन कृषी विभाग • महाडीबीटी योजना",
       raw_clean: "महाराष्ट्रातील कृषी योजनांसाठी mahadbt.maharashtra.gov.in किंवा pmkisan.gov.in वर ऑनलाइन अर्ज करा.",
-      meta: {
+      meta: fastPathMeta({
         intent: "scheme",
-        confidence: 0.90,
+        confidence: 0.9,
         latency_ms: 15,
-        latency_class: "fast",
-        cache_hit: true,
-        device: "node-cache",
         mode: "scheme_fast_path",
         tokens: 70,
-        checkpoint: "checkpoint_sft_final.pt",
-        model_name: "KrushiVerseAI Mini v3 (18.12M Pro)"
-      }
+        extra: { scheme_id: "general" },
+      }),
     },
     latency_ms: 15,
     device: "node-cache",
     mode: "scheme_fast_path",
     gen_tokens: 70,
-    think: "Scheme general guidance fast-path"
+    think: "Fast-path scheme general guidance (no neural)",
   };
 }
 
@@ -1177,7 +1186,10 @@ async function verifyAdminOrServiceAccount(req, res, next) {
     const token = authHeader.split(" ")[1];
     try {
       const decodedToken = await admin.auth().verifyIdToken(token);
-      const adminUids = (process.env.ADMIN_UIDS || "google_user_9832749812").split(",").map(u => u.trim());
+      const adminUids = (process.env.ADMIN_UIDS || "")
+        .split(",")
+        .map((u) => u.trim())
+        .filter(Boolean);
       if (decodedToken.admin || decodedToken.role === "admin" || adminUids.includes(decodedToken.uid)) {
         req.user = decodedToken;
         return next();
@@ -1269,4 +1281,8 @@ app.listen(PORT, () => {
   });
 });
 
+// Export app + pure helpers for unit tests (P0)
 module.exports = app;
+module.exports.assertProductionSecrets = assertProductionSecrets;
+module.exports.fastPathMeta = fastPathMeta;
+module.exports.p0_guards = require("./lib/p0_guards");

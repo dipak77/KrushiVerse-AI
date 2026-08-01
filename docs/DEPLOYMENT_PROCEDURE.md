@@ -32,6 +32,15 @@ openssl rand -hex 32 | gcloud secrets create krushi-admin-secret \
 gcloud secrets list --project=aikrushimitrav1
 ```
 
+### P0 secret boot guard (chat Node gateway)
+
+`apps/krushiverse_chat_app` **refuses to start** when `NODE_ENV=production` and
+`INTERNAL_KEY` / `ADMIN_SECRET` are missing or still contain `changeme`.
+
+- Local/dev: placeholder defaults are allowed.
+- Emergency smoke only: `ALLOW_INSECURE_SECRETS=1` (never on real production).
+- Unit test: `node --test apps/krushiverse_chat_app/test/test_p0_guards.mjs`
+
 ---
 
 ## Step 2: Deploy Python Inference Service (PRIVATE)
