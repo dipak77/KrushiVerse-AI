@@ -1,0 +1,138 @@
+{
+  "schema_version": "v3.3-continuous-learning",
+  "description": "MWF Phase 3 continuous learning loop: feedback → delta → light SFT → compare → optional register/gate/promote + daily RAG refresh",
+  "project_name": "KrushiVerse-AI kv-agri-18m continuous",
+  "version": "3.1.0-continuous",
+  "config_path": "configs/config_v3_18M_pro.json",
+  "factory_settings": {
+    "gpu_total": 1,
+    "cuda_budget_vram_mb": 3600,
+    "max_cpu_workers": 2,
+    "windows_safe": true,
+    "resume_enabled": true,
+    "continuous_learning": true
+  },
+  "tasks": [
+    {
+      "id": "feedback_harvest",
+      "worker": "feedback",
+      "deps": [],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 100,
+      "max_attempts": 2,
+      "task_args": {
+        "seed_demo": false
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "rag_refresh_daily",
+      "worker": "rag_refresh",
+      "deps": [],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 95,
+      "max_attempts": 2,
+      "task_args": {
+        "rebuild_dense": true
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "build_sft_delta",
+      "worker": "delta",
+      "deps": ["feedback_harvest"],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 90,
+      "max_attempts": 2,
+      "task_args": {
+        "min_rows": 1,
+        "max_rows": 2000,
+        "include_gold_sample": 50,
+        "mark_feedback_used": true
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "continuous_sft_light",
+      "worker": "continuous_sft",
+      "deps": ["build_sft_delta"],
+      "status": "PENDING",
+      "gpu": true,
+      "priority": 80,
+      "max_attempts": 2,
+      "task_args": {
+        "steps": 200,
+        "batch_size": 2,
+        "prefer_lora": true,
+        "vram_budget_mb": 3600
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "compare_to_prod",
+      "worker": "compare",
+      "deps": ["continuous_sft_light"],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 70,
+      "max_attempts": 2,
+      "task_args": {
+        "candidate_checkpoint": "factory/checkpoints/v3_18M_pro_continuous/checkpoint_sft_final.pt",
+        "run_neural": false
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "register_continuous_candidate",
+      "worker": "register",
+      "deps": ["compare_to_prod"],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 60,
+      "max_attempts": 2,
+      "task_args": {
+        "version": "3.1.0",
+        "parent_version": "3.0.0",
+        "sft_checkpoint": "factory/checkpoints/v3_18M_pro_continuous/checkpoint_sft_final.pt",
+        "base_checkpoint": "factory/checkpoints/v3_18M_pro/checkpoint_latest.pt",
+        "config_path": "configs/config_v3_18M_pro.json",
+        "copy_weights": true
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "gate_continuous_candidate",
+      "worker": "gate",
+      "deps": ["register_continuous_candidate", "compare_to_prod"],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 50,
+      "max_attempts": 2,
+      "task_args": {
+        "version": "3.1.0",
+        "require_eval": false,
+        "min_sft_bytes": 1000000
+      },
+      "progress": 0.0
+    },
+    {
+      "id": "promote_continuous",
+      "worker": "promote",
+      "deps": ["gate_continuous_candidate"],
+      "status": "PENDING",
+      "gpu": false,
+      "priority": 40,
+      "max_attempts": 1,
+      "task_args": {
+        "version": "3.1.0",
+        "require_gate": true,
+        "auto_promote": false,
+        "force": false
+      },
+      "progress": 0.0
+    }
+  ]
+}
