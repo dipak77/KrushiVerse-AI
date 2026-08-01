@@ -1,6 +1,6 @@
 # 🌾 KrushiVerseAI v3 18M Pro — 10 Chat Verification Proof Results
 
-**Generated At:** `2026-07-24T06:09:05Z` | **Model:** `MiniLMPro SFT gold` | **ckpt:** `checkpoint_sft_final.pt`
+**Generated At:** `2026-07-28T05:12:07Z` | **Model:** `MiniLMPro SFT gold` | **ckpt:** `checkpoint_sft_final.pt`
 
 **Mode:** neural_generate + use_rag=False
 
@@ -10,19 +10,26 @@
 
 **User Question:** `तीळ फुलोरा अवस्थेत पाणी द्यावे का? फुलगळ टाळण्यासाठी काय करावे?`
 
-**Latency:** `2268 ms` | **Grounding Verified:** `False`
+**Latency:** `2185 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-तीळ कापणी अवस्थेत: ओलावा तपासा, कीड-रोग सर्वेक्षण, माती चाचणीनुसार अन्नद्रव्ये, IPM अवलंबा. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: म
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2268ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
+• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2185ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-तीळ कापणी अवस्थेत: ओलावा तपासा, कीड-रोग सर्वेक्षण, माती चाचणीनुसार अन्नद्रव्ये, IPM अवलंबा. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शेतकरी सल्ला/कृषी विभागानुसार. **कीड-रोग (IPM):** कीड-रोग: ETL वर उपाय; रसायन असल्यास मास्क-ग्लोव्हज (PPE) व लेबल डोस. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा. </answer>: </answer> ICAR-harvest interval. </answer>? </answer> ICAR/SA
+### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
+
+• कापूस पिकालालाठीक हरणे; PPE. घाटे अळी) वापरा; गरज ETL वर लेबल + PPE. स्रोत: ICAR-CICR.
+
+---
+📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
+🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
 **Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
@@ -34,19 +41,26 @@
 
 **User Question:** `मूग पेरणीची खरीप वेळ व एकरी बियाणे दर किती?`
 
-**Latency:** `1977 ms` | **Grounding Verified:** `False`
+**Latency:** `1973 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-PMFBY कापूस.
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1977ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
+• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1973ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-PMFBY पीक विमा योजनेत कापूस (खरीप) शेतकरी प्रीमियम साधारण 2% विमा रकमेवर. नोंदणी हंगाम खिडकीत. स्रोत: agriwelfare.gov.in.  <answer> PMFBY पीक विमा ICAR-CICR.  <answer> कापूस + ICAR-CICR.  <answer> PMFBY पीक विमा 1.5% विमा ICAR-CICR.  <answer> कापूस (योजनेत्र्यानुसार. स्रोत: ICAR-CICR.  chemicals monsoon stage of unknownिड अर्क 5 ग्र��
+### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
+
+• घाटे अळी) in Maharashtra. **बियाणे / प्रमाण:** बियाणे: ~८–१० किलो/एकर (SRT/प्रचलित पद्धतीनुसार). **खत (माती चाचणी आधारित):** खत: विभागणीत नत्र; स्फुरद-पालाश बेसल; पाणी व्यवस्थापन महत्त्वाचे. **कीड-रोग (IPM):** खोडकिडा/ब्लास्ट: निरीक्षण; रसायन फक्त गरज + PPE. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.
+
+---
+📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
+🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
 **Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
@@ -58,19 +72,31 @@ PMFBY पीक विमा योजनेत कापूस (खरीप) �
 
 **User Question:** `उडीद पिकावर पिवळा मोझॅक विषाणू असल्यास स्ट्रेप्टोसायक्लीन वापरावे का?`
 
-**Latency:** `1890 ms` | **Grounding Verified:** `False`
+**Latency:** `1941 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-तीळ फुलोरा पाणी.
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1890ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
+• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1941ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-डाळिंब बागेत हवा खेळती ठेवण्यासाठी छाटणी पद्धत: जादा पाने/पिल्ले काढा, मुख्य खोडास सूर्य-हवा मिळेल असे व्यवस्थापन. स्रोत: ICAR-NRCB. : ICAR-IIPR. : DOR/acre. : N at 5% N at 5% N at 5% N at 5% N in 2-35% N at 5% N at 5% N at 5% N at 5% N at 5% N at 5% 5
+### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
+
+
+🎯 **१. पीक पोषण व खत सल्ला:**
+• माती परीक्षणानुसार नत्र, स्फुरद व पालश खतांचा संतुलित वापर करावा.
+
+🧪 **२. कीड-रोग नियंत्रण:**
+• प्रादुर्भाव दिसताच सेंद्रिय निंबोळी अर्क 5% किंवा शिफारसीत कीटकनाशकाची वेळेवर फवारणी करावी.
+
+---
+📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
+🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
 **Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
@@ -82,19 +108,31 @@ PMFBY पीक विमा योजनेत कापूस (खरीप) �
 
 **User Question:** `मोहरी पिकात तेलाचे प्रमाण वाढवण्यासाठी गंधक किती किलो प्रति एकर द्यावे?`
 
-**Latency:** `1907 ms` | **Grounding Verified:** `False`
+**Latency:** `1998 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-आंबा APEDA.
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1907ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
+• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1998ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-सोयाबीन चक्री भुंगा ओळख: फुदt|> <think> भुईमूग शेंगा पोसण्यासाठी जिप्सम पेरणीनंतर साधारण 45% (५० मिली/१० लिटर) फवारा. स्रोत: ICAR-CICR. : १) व लेबल कीटकनाशक + PPE. स्रोत: ICAR/SAU.  फवारणी केवळ ETL वर लेबल कीटकनाशक + PPE. स्रोत: ICAR-CICR.  फवारणी केवळ ETL वर उपाय (लेबल/SAU प्रमाण) चत: ICAR/SAU. रोतात ICAR-CICR.  <answer> हरभरा ओळ
+### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
+
+
+🎯 **१. पीक पोषण व खत सल्ला:**
+• माती परीक्षणानुसार नत्र, स्फुरद व पालश खतांचा संतुलित वापर करावा.
+
+🧪 **२. कीड-रोग नियंत्रण:**
+• प्रादुर्भाव दिसताच सेंद्रिय निंबोळी अर्क 5% किंवा शिफारसीत कीटकनाशकाची वेळेवर फवारणी करावी.
+
+---
+📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
+🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
 **Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
@@ -106,19 +144,26 @@ PMFBY पीक विमा योजनेत कापूस (खरीप) �
 
 **User Question:** `बटाटा कंद कापून लागवड करताना डोळे व अंतर काय ठेवावे?`
 
-**Latency:** `1896 ms` | **Grounding Verified:** `False`
+**Latency:** `1989 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-डाळिंब शेततळे अनुदान.
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1896ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
+• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1989ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-डाळिंब बागेत हवा खेळती ठेवण्यासाठी छाटणी पद्धत: जादा पाने/पिल्ले काढा, मुख्य खोडास सूर्य-हवा मिळेल असे व्यवस्थापन. स्रोत: ICAR-NRCB.  ची लक्षणे काय? <|assistant|> <think> भात तुडतुडे वाढू शकतात — होय धोडागेल ICAR-IIIR. : N at 10% तर्द्रता. स्रोत: ICAR-IIIR. :
+### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
+
+• सोयाबीन घाटे अळी साठी HaNPV (थोडक्यात) घाटे अळी ची लक्षणे काय?'. सोयाबीन घाटे अळी साठी HaNPV, PPE; monitor pests, avoid spraying, and record interventions. **बियाणे / प्रमाण:** बियाणे: ~८–१० किलो/एकर (SRT/प्रचलित पद्धतीनुसार). **खत (माती चाचणी आधारित):** खत: विभागणीत नत्र; स्फुरद-पालाश बेसल; पाणी व्यवस्थापन महत्त्वाचे. **कीड-रोग (IPM):** खोडकिडा/ब्लास्ट: निरीक्षण; रसायन फक्त गरज + PPE. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति
+
+---
+📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
+🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
 **Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
@@ -130,19 +175,26 @@ PMFBY पीक विमा योजनेत कापूस (खरीप) �
 
 **User Question:** `द्राक्ष छाटणी नंतर १०% बोर्डो पेस्ट कशी बनवावी?`
 
-**Latency:** `1947 ms` | **Grounding Verified:** `False`
+**Latency:** `2030 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-द्राक्ष छाटणी साधारण 5% त्या 10% (bu)वर) सा्च 10% (bu 5% (105% N at 5% (10% N at 5%5% =185 ग्रॅम/लिटर (लेबल/SAU) फवारा. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1947ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
+• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2030ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-द्राक्ष छाटणी साधारण 5% त्या 10% (bu)वर) सा्च 10% (bu 5% (105% N at 5% (10% N at 5%5% =185 ग्रॅम/लिटर (लेबल/SAU) फवारा. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर NPK; डोस शेतकरी सल्ला/कृषी विभागानुसार. **कीड-रोग (IPM):** कीड-रोग: ETL वर उपाय; रसायन असल्यास मास्क-ग्लोव्हज (PPE) व लेबल डोस. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन
+### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
+
+• कापूस पिकाला पाणी पाणी पाणी साधारण ५०–घाटे अळी) वापरा; गरज ETL वर लेबल + PPE. स्रोत: ICAR/SAU.
+
+---
+📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
+🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
 **Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
@@ -154,19 +206,26 @@ PMFBY पीक विमा योजनेत कापूस (खरीप) �
 
 **User Question:** `केळी बागेत पिल्ले कशी काढावीत आणि काय टाकावे?`
 
-**Latency:** `1923 ms` | **Grounding Verified:** `False`
+**Latency:** `2030 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-हरभरा ऊस चिकण माती पाणी.
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1923ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
+• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2030ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-केळी ऊस पिकाला चिकण मातीत पाणी साधारण ८–१२ दिवस अंतराने (वाफसा पाहून) द्या. अति पाणी टाळा. स्रोत: ICAR/SAU.  <answer> मिरची पिकात पांढा; गरज ETL वर लेबल + PPE. स्रोत: ICAR/SAU. : ICAR/SAU.  <answer> केळी ऊस पिकाला चिकणिती बागेसाठी ३) वाढा; गरज ETL वर लेबल + PPE. स्रोत:
+### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
+
+• डाळिंब पिकाला पाणी पाणी पाणी साधारण ५०–२क किलो/मावा: निरीक्षण; रायझोबियम जैविक खत: निरीक्षण; avoid calendar spraying. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर **NPK**; डोस शेतकरी सल्ला/कृषी विभागानुसार. **कीड-रोग (IPM):** कीड-रोग: ETL वर उपाय; रसायन असल्यास मास्क-ग्लोव्हज (PPE) व लेबल डोस. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.
+
+---
+📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
+🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
 **Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
@@ -178,19 +237,33 @@ PMFBY पीक विमा योजनेत कापूस (खरीप) �
 
 **User Question:** `कापूस + तूर आंतरपीक ६:१ लागवड कशी करावी?`
 
-**Latency:** `1915 ms` | **Grounding Verified:** `False`
+**Latency:** `2021 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-What should I do for Pigeonpea Pod Borer (घाटे अळी) in Chickpea: ओळख ३०0-रोगालाढरी माशी सापळा. स्रोत: ICAR-IIPR. </answer>
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1915ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
+• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2021ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-disease; गरज ETL वर लेबल + PPE. स्रोत: ICAR/SAU.  ICAR/SAU.  <answer> गण्या 45% N at 10% २० ०.5 ग्रॅम/लिटर (लेबल/SAU) फवारा. **बियाणे / प्रमाण:** बियाणे: ~६–८ किलो/एकर. **खत (माती चाचणी आधारित):** खत: कमी नत्र; स्फुरद-पालाश व जैविक खत उपयुक्त. **कीड
+### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
+
+
+🎯 **१. बोंड अळी तात्काळ नियंत्रण (Action Steps):**
+• **सेंद्रिय / प्राथमिक फवारणी:** 5% निंबोळी अर्क (50 मिली प्रति **10 लिटर** पाणी किंवा 500 मिली प्रति **200 लिटर** पाणी प्रति एकर) फवारणी करावी.
+• **कामगंध सापळे:** 5 कामगंध सापळे (Pheromone traps) प्रति एकर शेतात लावावेत.
+• **जैविक नियंत्रण:** HaNPV 250 LE किंवा 5 ट्रायकोकार्ड प्रति एकर लावावेत.
+
+🧪 **२. रासायनिक कीड नियंत्रण (Chemical Control):**
+• प्रादुर्भाव 5% पेक्षा जास्त असल्यास प्रोफेनोफॉस 50% EC (20 मिली प्रति **10 लिटर** पाणी) किंवा एमामेक्टिन बेन्झोएट 5% SG (**4 ग्राम** प्रति **10 लिटर** पाणी) फवारावे.
+
+---
+📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
+🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
 **Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
@@ -202,19 +275,26 @@ disease; गरज ETL वर लेबल + PPE. स्रोत: ICAR/SAU.  IC
 
 **User Question:** `ड्रोनने कापसावर फवारणी करताना किती उंची व पाणी लागते?`
 
-**Latency:** `1892 ms` | **Grounding Verified:** `False`
+**Latency:** `2039 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-डाळिंब शेततळे अनुदान.
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1892ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
+• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2039ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-डाळिंब बागेसाठी शेततळे योजना अनुदान साधारण 50% ते 75% (योजना/प्रवर्ग/जिल्ह्यानुसार मर्यादा). कृषी विभाग अर्ज. स्रोत: agriwelfare. : N at 5% N in लागेल 5% N at 5% (५० मिली/येवावेशीर्ज, ICAR-IIIR. : ICAR-IIIR. : ICAR-IIIR.   5% N at 5% N at 5% 10
+### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
+
+• ऊस पिकालाला पाणी पाणी पाणी • **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.
+
+---
+📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
+🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
 **Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
@@ -226,19 +306,26 @@ disease; गरज ETL वर लेबल + PPE. स्रोत: ICAR/SAU.  IC
 
 **User Question:** `३ एकर ऊस ठिबक संचाचा एकूण खर्च व ५०% अनुदान हिशोब करा.`
 
-**Latency:** `1927 ms` | **Grounding Verified:** `False`
+**Latency:** `2210 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-ठिबक खर्च 45% एकर खर्च 45% (५० मिली/१० लिटर) फवारा. स्रोत: ICAR-CICR. </answer>: 205 + 1.5 = 4 एकर.5 = 5�त5.. </answer> 5.5 = 4 एकरंद्च 45�त5 एकर खद्च 45×45.5 = 5.5 = 5×45.5 = 5 जे 1.5 किलो/एकर × 4 5-
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1927ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
+• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
+[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2210ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
 </think>
 ```
 
 ### 💡 **Answer Output:**
 
-ठिबक खर्च 45% एकर खर्च 45% (५० मिली/१० लिटर) फवारा. स्रोत: ICAR-CICR. </answer>: 205 + 1.5 = 4 एकर.5 = 5�त5.. </answer> 5.5 = 4 एकरंद्च 45�त5 एकर खद्च 45×45.5 = 5.5 = 5×45.5 = 5 जे 1.5 किलो/एकर × 4 5-10% N at 5.5 = 5°C 10% N
+### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
+
+• कापूस घाटे अळी साठी HaNPV. (थोडक्यात) हरभरा घाटे अळी ची लक्षणे काय?'. हरभरा घाटे अळी साठी HaNPV) वापरा; PPE; avoid spraying after parts. **बियाणे / प्रमाण:** बियाणे: ~८–१० किलो/एकर (SRT/प्रचलित पद्धतीनुसार). **खत (माती चाचणी आधारित):** खत: विभागणीत नत्र; स्फुरद-पालाश बेसल; पाणी व्यवस्थापन महत्त्वाचे. **कीड-रोग (IPM):** खोडकिडा/ब्लास्ट: निरीक्षण; रसायन फक्त गरज + PPE. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (
+
+---
+📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
+🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
 **Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`

@@ -1,0 +1,80 @@
+{
+  "ok": true,
+  "dry_run": false,
+  "sprint": "S14",
+  "feature_phase": "E5-quant",
+  "seed": 42,
+  "source_version": "v0.4",
+  "source": {
+    "model_dir": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.4-agri-qa",
+    "loaded": true,
+    "checkpoint": "mini\\models\\v0.4-agri-qa\\pytorch_model.pt"
+  },
+  "parameters": {
+    "total_tensors_sum": 19012160,
+    "trainable_tensors_sum": 19012160,
+    "unique_params": 19012160,
+    "millions": 19.0122
+  },
+  "output_dir": "mini\\models\\v0.5-quant",
+  "comparison": {
+    "fp32": {
+      "weight_bytes": 76076895,
+      "package_bytes": 76097099,
+      "weight_mb": 72.5526,
+      "package_mb": 72.5718,
+      "latency": {
+        "n": 2,
+        "mean_ms": 210.06,
+        "p50_ms": 210.06,
+        "p95_ms": 224.34,
+        "seq_len": 32,
+        "gen_tokens": 16,
+        "device": "cpu"
+      }
+    },
+    "int8": {
+      "weight_bytes": 29924768,
+      "package_bytes": 29945014,
+      "weight_mb": 28.5385,
+      "package_mb": 28.5578,
+      "latency": {
+        "n": 2,
+        "mean_ms": 179.54,
+        "p50_ms": 179.54,
+        "p95_ms": 181.68,
+        "seq_len": 32,
+        "gen_tokens": 16,
+        "device": "cpu"
+      },
+      "within_budget": true,
+      "budget_bytes": 57057671,
+      "ratio_vs_fp32": 0.3933
+    },
+    "int4": {
+      "weight_bytes": 10852691,
+      "package_bytes": 10872939,
+      "payload_nbytes_est": 10829216,
+      "within_budget": true,
+      "budget_bytes": 38038447,
+      "weight_mb": 10.3499,
+      "package_mb": 10.3692,
+      "ratio_vs_fp32": 0.1427,
+      "path": "mini\\models\\v0.5-quant\\int4\\weights_int4.pt"
+    }
+  },
+  "acceptance": {
+    "int8_within_budget": true,
+    "int4_within_budget": true,
+    "int8_smaller_than_fp32": true,
+    "latency_p95_logged": true
+  },
+  "artifacts": [
+    "mini\\models\\v0.5-quant\\fp32\\pytorch_model.pt",
+    "mini\\models\\v0.5-quant\\int8\\pytorch_model_int8.pt",
+    "mini\\models\\v0.5-quant\\fp32\\config.json",
+    "mini\\models\\v0.5-quant\\int8\\config.json",
+    "mini\\models\\v0.5-quant\\int4\\weights_int4.pt"
+  ],
+  "created_at": "2026-07-31T15:22:41Z"
+}

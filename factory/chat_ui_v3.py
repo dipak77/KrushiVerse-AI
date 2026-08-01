@@ -258,13 +258,70 @@ def settings_dialog():
 if st.session_state.show_settings:
     settings_dialog()
 
-# HOME = CHAT PAGE ONLY
-st.markdown("""
-<div class="glass-card" style="padding:16px 20px; display:flex; justify-content:space-between; align-items:center;">
-    <div><b>💬 Home & AI Chat</b> — Maharashtra On-Device Agri Neural Assistant | <span class="badge-green">Founder: Dipak Harane</span> <span class="badge-amber">DipTech AI Pune</span></div>
-    <div style="font-size:0.85rem; color:#9CA3AF;">18M Pro • Block 1024 • RoPE 50000</div>
-</div>
-""", unsafe_allow_html=True)
+# HOME = CHAT PAGE WITH AI MODEL BUILD DETAILS OVERVIEW
+with st.expander("🌾 KrushiVerseAI Overview & Model Build Details (18M Pro)", expanded=True):
+    col_hero, col_pipe = st.columns([1.15, 0.85])
+    with col_hero:
+        st.markdown("""
+        <div style="padding: 2px 0;">
+            <div style="display:inline-flex; align-items:center; gap:8px; background:rgba(0,201,80,0.12); border:1px solid rgba(0,201,80,0.3); padding:4px 12px; border-radius:20px; font-size:0.75rem; color:#00C950; font-weight:600;">
+                <span style="width:8px; height:8px; border-radius:50%; background:#00C950; display:inline-block;"></span>
+                Autonomous self-learning LLM factory · v1
+            </div>
+            <h2 style="font-family:'Space Grotesk',sans-serif; font-size:1.7rem; margin:10px 0 4px 0; background:linear-gradient(90deg, #00C950, #34D399, #FBBF24); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">
+                KrushiVerseAI <span style="font-size:1rem; color:#94A3B8; font-weight:400; display:block; margin-top:2px;">Flagship Agriculture AI for Bharat</span>
+            </h2>
+            <p style="font-size:0.83rem; color:#94A3B8; line-height:1.5; margin-bottom:12px;">
+                A <b>18M Pro</b> parameter Llama-style decoder-only Transformer trained from scratch, wrapped in an autonomous factory that collects, refines, trains, deploys, evaluates and self-improves — across 5 knowledge domains in 3 languages.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+        
+        # Specs Grid (6 Specs Cards)
+        s1, s2, s3 = st.columns(3)
+        with s1:
+            st.markdown("""<div style="background:rgba(255,255,255,0.03); border:1px solid rgba(0,201,80,0.2); padding:8px 10px; border-radius:10px;"><div style="font-size:0.65rem; color:#94A3B8; text-transform:uppercase;">⚡ PARAMETERS</div><div style="font-size:0.85rem; font-weight:700; color:#00C950;">18M Pro (18.12M)</div></div>""", unsafe_allow_html=True)
+            st.markdown("""<div style="background:rgba(255,255,255,0.03); border:1px solid rgba(0,201,80,0.2); padding:8px 10px; border-radius:10px; margin-top:6px;"><div style="font-size:0.65rem; color:#94A3B8; text-transform:uppercase;">💾 D_MODEL</div><div style="font-size:0.85rem; font-weight:700; color:#00C950;">768 (SwiGLU)</div></div>""", unsafe_allow_html=True)
+        with s2:
+            st.markdown("""<div style="background:rgba(255,255,255,0.03); border:1px solid rgba(0,201,80,0.2); padding:8px 10px; border-radius:10px;"><div style="font-size:0.65rem; color:#94A3B8; text-transform:uppercase;">🏗️ ARCHITECTURE</div><div style="font-size:0.85rem; font-weight:700; color:#FBBF24;">Llama Decoder</div></div>""", unsafe_allow_html=True)
+            st.markdown("""<div style="background:rgba(255,255,255,0.03); border:1px solid rgba(0,201,80,0.2); padding:8px 10px; border-radius:10px; margin-top:6px;"><div style="font-size:0.65rem; color:#94A3B8; text-transform:uppercase;">🛡️ VOCAB (BPE)</div><div style="font-size:0.85rem; font-weight:700; color:#FBBF24;">32k (SentencePiece)</div></div>""", unsafe_allow_html=True)
+        with s3:
+            st.markdown("""<div style="background:rgba(255,255,255,0.03); border:1px solid rgba(0,201,80,0.2); padding:8px 10px; border-radius:10px;"><div style="font-size:0.65rem; color:#94A3B8; text-transform:uppercase;">🧬 LAYERS / HEADS</div><div style="font-size:0.85rem; font-weight:700; color:#38BDF8;">12 / 12</div></div>""", unsafe_allow_html=True)
+            st.markdown("""<div style="background:rgba(255,255,255,0.03); border:1px solid rgba(0,201,80,0.2); padding:8px 10px; border-radius:10px; margin-top:6px;"><div style="font-size:0.65rem; color:#94A3B8; text-transform:uppercase;">✨ CONTEXT</div><div style="font-size:0.85rem; font-weight:700; color:#38BDF8;">2048 Tokens</div></div>""", unsafe_allow_html=True)
+
+    with col_pipe:
+        st.markdown("""
+        <div style="background:rgba(12,18,12,0.8); border:1px solid rgba(0,201,80,0.25); border-radius:14px; padding:12px;">
+            <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#94A3B8; margin-bottom:8px;">
+                <span>🤖 <b>MasterPlannerAgent</b> · Orchestrating</span>
+                <span class="badge-green" style="font-size:0.65rem;">Iter 7</span>
+            </div>
+            <div style="font-size:0.72rem; font-family:monospace; color:#E2E8F0; line-height:1.5;">
+                <div style="background:rgba(0,201,80,0.08); padding:3px 6px; border-radius:4px; margin-bottom:3px;">01 DataScoutAgent → Crawls multi-source data</div>
+                <div style="background:rgba(0,201,80,0.08); padding:3px 6px; border-radius:4px; margin-bottom:3px;">02 DataQualityManager → Noise & Schema validation</div>
+                <div style="background:rgba(0,201,80,0.08); padding:3px 6px; border-radius:4px; margin-bottom:3px;">03 DataRefineryAgent → Synthesizes QA pairs</div>
+                <div style="background:rgba(0,201,80,0.08); padding:3px 6px; border-radius:4px; margin-bottom:3px;">04 TokenizerTrainer → 32k BPE multilingual</div>
+                <div style="background:rgba(0,201,80,0.08); padding:3px 6px; border-radius:4px; margin-bottom:3px;">05 PretrainerAgent → GPU pretraining loop</div>
+                <div style="background:rgba(0,201,80,0.08); padding:3px 6px; border-radius:4px; margin-bottom:3px;">06 ReleaseDeployer → Quantization & Release</div>
+                <div style="background:rgba(0,201,80,0.08); padding:3px 6px; border-radius:4px;">07 SelfLearningPlanner → Gap analysis & retrain</div>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    # 5 Knowledge Domains Bar
+    st.markdown("""
+    <div style="margin-top:10px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:10px 14px;">
+        <div style="font-size:0.75rem; font-weight:600; color:#94A3B8; margin-bottom:6px;">📚 5 Knowledge Domains & Corpus Mix</div>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap:8px;">
+            <div style="background:rgba(0,201,80,0.1); border-left:3px solid #00C950; padding:4px 8px; border-radius:4px; font-size:0.72rem;"><b>Agri Core</b> (40%)<br/><span style="color:#94A3B8;">ICAR & KVK</span></div>
+            <div style="background:rgba(245,158,11,0.1); border-left:3px solid #F59E0B; padding:4px 8px; border-radius:4px; font-size:0.72rem;"><b>Schemes & Mandi</b> (20%)<br/><span style="color:#94A3B8;">Agmarknet Live</span></div>
+            <div style="background:rgba(14,165,233,0.1); border-left:3px solid #0EA5E9; padding:4px 8px; border-radius:4px; font-size:0.72rem;"><b>Climate & Weather</b> (15%)<br/><span style="color:#94A3B8;">IMD & OpenMeteo</span></div>
+            <div style="background:rgba(168,85,247,0.1); border-left:3px solid #A855F7; padding:4px 8px; border-radius:4px; font-size:0.72rem;"><b>Multilingual QA</b> (15%)<br/><span style="color:#94A3B8;">मराठी, हिंदी, EN</span></div>
+            <div style="background:rgba(236,72,153,0.1); border-left:3px solid #EC4899; padding:4px 8px; border-radius:4px; font-size:0.72rem;"><b>General Logic</b> (10%)<br/><span style="color:#94A3B8;">Math & Dosage</span></div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
 
 prompt_selected = None
 if not messages:

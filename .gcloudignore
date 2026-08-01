@@ -1,0 +1,85 @@
+# .gcloudignore for Python inference service (krushi-infer)
+# Deploy only what's needed for torch inference
+
+# Version control
+.git
+.gitignore
+
+# Virtual environments
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node.js gateway (deployed separately)
+backend-node/
+node_modules/
+
+# Firebase hosting files
+public/
+.firebase/
+firebase.json
+.firebaserc
+firebase-debug.log
+
+# Frontend
+frontend/
+ui/
+
+# Training data and checkpoints (model is baked into Docker image)
+prod_ready/
+data/lake/
+mini/datasets/
+mini/models/checkpoints/
+mini/models/*.pt
+mini/models/**/*.pt
+factory/checkpoints/
+*.parquet
+*.log
+
+# Development files
+scratch/
+docs/
+.cache/
+*.npz
+bulk_report.csv
+bulk_report.html
+bulk_queries*.json
+test_new_aliases.json
+
+# Factory runtime state
+factory/TASK_DAG.json
+factory/STATUS.json
+factory/gpu.lock
+factory/live.log
+factory/heartbeats/
+factory/logs/
+factory/state/
+factory/planner*.log
+factory/monitor*.log
+factory/status*.log
+
+# Dev scripts
+run_*.cmd
+run.sh
+*.cmd
+
+# Env files (secrets via Cloud Run env vars)
+.env
+.env.*
+!.env.example
+
+# Tests (not needed in production image)
+tests/
+eval/
+
+# IDE
+.vscode/
+.idea/
+.claude/
+.agents/
+
+# OS
+.DS_Store
+Thumbs.db

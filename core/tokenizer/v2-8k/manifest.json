@@ -1,0 +1,484 @@
+{
+  "ok": true,
+  "version": "v2-8k",
+  "sprint": "S18",
+  "feature_phase": "v2-15M-tok",
+  "model_type": "unigram",
+  "created_at": "2026-07-19T22:50:10Z",
+  "corpus": {
+    "path": "mini\\tokenizer\\v2-8k\\corpus.txt",
+    "lines": 105425,
+    "bytes": 9401598,
+    "sources": {
+      "taxonomy": 44,
+      "districts": 37,
+      "processed": 1216,
+      "kb": 936,
+      "qa": 80000,
+      "kg_triples": 2581,
+      "combo": 19756,
+      "pad": 5000,
+      "synth_lexicon": 25000
+    }
+  },
+  "train": {
+    "model_file": "mini\\tokenizer\\v2-8k\\sp_v2.model",
+    "vocab_file": "mini\\tokenizer\\v2-8k\\sp_v2.vocab",
+    "requested_vocab_size": 8192,
+    "actual_vocab_size": 8192,
+    "user_defined_symbols": 161,
+    "model_type": "unigram"
+  },
+  "baseline": {
+    "model_file": "mini\\tokenizer\\v2-8k\\sp_baseline.model",
+    "vocab_file": "mini\\tokenizer\\v2-8k\\sp_baseline.vocab",
+    "requested_vocab_size": 8192,
+    "actual_vocab_size": 8192,
+    "user_defined_symbols": 0,
+    "model_type": "bpe"
+  },
+  "fertility": {
+    "domain_mean": 2.0456,
+    "baseline_mean": 1.395,
+    "improved": true,
+    "crop_symbol_hits": 10,
+    "crop_symbol_total": 12,
+    "domain": {
+      "model": "mini\\tokenizer\\v2-8k\\sp_v2.model",
+      "mean_fertility": 2.0456,
+      "probes": [
+        {
+          "text": "Cotton pink bollworm IPM scouting in Maharashtra",
+          "fertility": 1.2857,
+          "n_pieces": 9,
+          "pieces": [
+            "▁",
+            "Cotton",
+            "▁pink",
+            "▁boll",
+            "worm",
+            "▁IPM",
+            "▁scouting",
+            "▁in",
+            "▁Maharashtra"
+          ]
+        },
+        {
+          "text": "Pomegranate bacterial blight under high humidity",
+          "fertility": 1.8333,
+          "n_pieces": 11,
+          "pieces": [
+            "▁",
+            "Pomegranate",
+            "▁b",
+            "ac",
+            "ter",
+            "i",
+            "al",
+            "▁blight",
+            "▁under",
+            "▁high",
+            "▁humidity"
+          ]
+        },
+        {
+          "text": "कापूस पिकावरील गुलाबी बोंडअळी नियंत्रण",
+          "fertility": 2.4,
+          "n_pieces": 12,
+          "pieces": [
+            "▁",
+            "कापूस",
+            "▁",
+            "पिक",
+            "ा",
+            "व",
+            "री",
+            "ल",
+            "▁गुलाबी",
+            "▁",
+            "बोंडअळी",
+            "▁नियंत्रण"
+          ]
+        },
+        {
+          "text": "डाळिंब बॅक्टेरियल ब्लाइट प्रतिबंध",
+          "fertility": 5.5,
+          "n_pieces": 22,
+          "pieces": [
+            "▁",
+            "डाळिंब",
+            "▁ब",
+            "ॅ",
+            "क",
+            "्",
+            "ट",
+            "े",
+            "र",
+            "ि",
+            "य",
+            "ल",
+            "▁ब",
+            "्",
+            "ल",
+            "ा",
+            "इ",
+            "ट",
+            "▁प्रति",
+            "ब",
+            "ं",
+            "ध"
+          ]
+        },
+        {
+          "text": "सोयाबीन वर मावा आणि थ्रिप्स",
+          "fertility": 2.0,
+          "n_pieces": 10,
+          "pieces": [
+            "▁",
+            "सोयाबीन",
+            "▁वर",
+            "▁",
+            "मावा",
+            "▁",
+            "आ",
+            "ण",
+            "ि",
+            "▁थ्रिप्स"
+          ]
+        },
+        {
+          "text": "मृदा आरोग्य कार्ड नुसार नत्र स्फुरद पालाश",
+          "fertility": 1.5714,
+          "n_pieces": 11,
+          "pieces": [
+            "▁मृदा",
+            "▁आरोग्य",
+            "▁कार्ड",
+            "▁",
+            "नुसार",
+            "▁",
+            "नत्र",
+            "▁",
+            "स्फुरद",
+            "▁",
+            "पालाश"
+          ]
+        },
+        {
+          "text": "ठिबक सिंचन आणि पीएम किसान योजना",
+          "fertility": 1.6667,
+          "n_pieces": 10,
+          "pieces": [
+            "▁ठिबक",
+            "▁सिंचन",
+            "▁",
+            "आ",
+            "ण",
+            "ि",
+            "▁",
+            "पीएम",
+            "▁किसान",
+            "▁योजना"
+          ]
+        },
+        {
+          "text": "Kisan Credit Card and PMFBY enrollment window",
+          "fertility": 1.1429,
+          "n_pieces": 8,
+          "pieces": [
+            "▁Kisan",
+            "▁Credit",
+            "▁Card",
+            "▁and",
+            "▁",
+            "PMFBY",
+            "▁enrollment",
+            "▁window"
+          ]
+        },
+        {
+          "text": "Urea DAP MOP basal dose for Onion in Nashik",
+          "fertility": 1.5556,
+          "n_pieces": 14,
+          "pieces": [
+            "▁",
+            "Urea",
+            "▁",
+            "DAP",
+            "▁",
+            "MOP",
+            "▁basal",
+            "▁dose",
+            "▁for",
+            "▁",
+            "Onion",
+            "▁in",
+            "▁",
+            "Nashik"
+          ]
+        },
+        {
+          "text": "हरभरा व तूर पिकासाठी हवामान सल्ला",
+          "fertility": 1.5,
+          "n_pieces": 9,
+          "pieces": [
+            "▁",
+            "हरभरा",
+            "▁",
+            "व",
+            "▁",
+            "तूर",
+            "▁पिकासाठी",
+            "▁हवामान",
+            "▁सल्ला"
+          ]
+        }
+      ]
+    },
+    "baseline": {
+      "model": "mini\\tokenizer\\v2-8k\\sp_baseline.model",
+      "mean_fertility": 1.395,
+      "probes": [
+        {
+          "text": "Cotton pink bollworm IPM scouting in Maharashtra",
+          "fertility": 1.0,
+          "n_pieces": 7,
+          "pieces": [
+            "▁Cotton",
+            "▁pink",
+            "▁bollworm",
+            "▁IPM",
+            "▁scouting",
+            "▁in",
+            "▁Maharashtra"
+          ]
+        },
+        {
+          "text": "Pomegranate bacterial blight under high humidity",
+          "fertility": 1.1667,
+          "n_pieces": 7,
+          "pieces": [
+            "▁Pomegranate",
+            "▁ba",
+            "cterial",
+            "▁blight",
+            "▁under",
+            "▁high",
+            "▁humidity"
+          ]
+        },
+        {
+          "text": "कापूस पिकावरील गुलाबी बोंडअळी नियंत्रण",
+          "fertility": 1.8,
+          "n_pieces": 9,
+          "pieces": [
+            "▁कापूस",
+            "▁पिक",
+            "ाव",
+            "रील",
+            "▁गुलाबी",
+            "▁बोंड",
+            "अ",
+            "ळी",
+            "▁नियंत्रण"
+          ]
+        },
+        {
+          "text": "डाळिंब बॅक्टेरियल ब्लाइट प्रतिबंध",
+          "fertility": 3.25,
+          "n_pieces": 13,
+          "pieces": [
+            "▁डाळिंब",
+            "▁ब",
+            "ॅ",
+            "क्ट",
+            "ेर",
+            "िय",
+            "ल",
+            "▁ब",
+            "्",
+            "ला",
+            "इट",
+            "▁प्रति",
+            "बंध"
+          ]
+        },
+        {
+          "text": "सोयाबीन वर मावा आणि थ्रिप्स",
+          "fertility": 1.4,
+          "n_pieces": 7,
+          "pieces": [
+            "▁सोयाबीन",
+            "▁वर",
+            "▁मावा",
+            "▁आ",
+            "ण",
+            "ि",
+            "▁थ्रिप्स"
+          ]
+        },
+        {
+          "text": "मृदा आरोग्य कार्ड नुसार नत्र स्फुरद पालाश",
+          "fertility": 1.0,
+          "n_pieces": 7,
+          "pieces": [
+            "▁मृदा",
+            "▁आरोग्य",
+            "▁कार्ड",
+            "▁नुसार",
+            "▁नत्र",
+            "▁स्फुरद",
+            "▁पालाश"
+          ]
+        },
+        {
+          "text": "ठिबक सिंचन आणि पीएम किसान योजना",
+          "fertility": 1.3333,
+          "n_pieces": 8,
+          "pieces": [
+            "▁ठिबक",
+            "▁सिंचन",
+            "▁आ",
+            "ण",
+            "ि",
+            "▁पीएम",
+            "▁किसान",
+            "▁योजना"
+          ]
+        },
+        {
+          "text": "Kisan Credit Card and PMFBY enrollment window",
+          "fertility": 1.0,
+          "n_pieces": 7,
+          "pieces": [
+            "▁Kisan",
+            "▁Credit",
+            "▁Card",
+            "▁and",
+            "▁PMFBY",
+            "▁enrollment",
+            "▁window"
+          ]
+        },
+        {
+          "text": "Urea DAP MOP basal dose for Onion in Nashik",
+          "fertility": 1.0,
+          "n_pieces": 9,
+          "pieces": [
+            "▁Urea",
+            "▁DAP",
+            "▁MOP",
+            "▁basal",
+            "▁dose",
+            "▁for",
+            "▁Onion",
+            "▁in",
+            "▁Nashik"
+          ]
+        },
+        {
+          "text": "हरभरा व तूर पिकासाठी हवामान सल्ला",
+          "fertility": 1.0,
+          "n_pieces": 6,
+          "pieces": [
+            "▁हरभरा",
+            "▁व",
+            "▁तूर",
+            "▁पिकासाठी",
+            "▁हवामान",
+            "▁सल्ला"
+          ]
+        }
+      ]
+    }
+  },
+  "targets": {
+    "vocab_min": 30000,
+    "vocab_max": 50000,
+    "vocab_ok": true,
+    "fertility_improved": true
+  },
+  "demo_tokenize": [
+    {
+      "text": "Cotton pink bollworm IPM scouting in Maharashtra",
+      "pieces": [
+        "▁",
+        "Cotton",
+        "▁pink",
+        "▁boll",
+        "worm",
+        "▁IPM",
+        "▁scouting",
+        "▁in",
+        "▁Maharashtra"
+      ]
+    },
+    {
+      "text": "Pomegranate bacterial blight under high humidity",
+      "pieces": [
+        "▁",
+        "Pomegranate",
+        "▁b",
+        "ac",
+        "ter",
+        "i",
+        "al",
+        "▁blight",
+        "▁under",
+        "▁high",
+        "▁humidity"
+      ]
+    },
+    {
+      "text": "कापूस पिकावरील गुलाबी बोंडअळी नियंत्रण",
+      "pieces": [
+        "▁",
+        "कापूस",
+        "▁",
+        "पिक",
+        "ा",
+        "व",
+        "री",
+        "ल",
+        "▁गुलाबी",
+        "▁",
+        "बोंडअळी",
+        "▁नियंत्रण"
+      ]
+    },
+    {
+      "text": "डाळिंब बॅक्टेरियल ब्लाइट प्रतिबंध",
+      "pieces": [
+        "▁",
+        "डाळिंब",
+        "▁ब",
+        "ॅ",
+        "क",
+        "्",
+        "ट",
+        "े",
+        "र",
+        "ि",
+        "य",
+        "ल",
+        "▁ब",
+        "्",
+        "ल",
+        "ा",
+        "इ",
+        "ट",
+        "▁प्रति",
+        "ब",
+        "ं",
+        "ध"
+      ]
+    }
+  ],
+  "artifacts": [
+    "mini\\tokenizer\\v2-8k\\corpus.txt",
+    "mini\\tokenizer\\v2-8k\\sp_v2.model",
+    "mini\\tokenizer\\v2-8k\\sp_v2.vocab",
+    "mini\\tokenizer\\v2-8k\\sp_baseline.model"
+  ],
+  "dry_run": false
+}

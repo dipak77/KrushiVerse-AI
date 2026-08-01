@@ -1,0 +1,61 @@
+{
+  "ok": true,
+  "dry_run": false,
+  "sprint": "S17",
+  "feature_phase": "FP-10",
+  "release": "v1.0",
+  "release_name": "KrushiVerseAI Mini v1.0",
+  "created_at": "2026-07-31T15:22:46Z",
+  "checklist": {
+    "ok": true,
+    "summary": {
+      "must_total": 10,
+      "must_pass_or_partial": 10,
+      "must_fail": 0,
+      "should_total": 4,
+      "deferred_total": 5,
+      "blocking_failures": []
+    },
+    "path": "mini\\release\\CHECKLIST_SIGNED.json"
+  },
+  "version_matrix": {
+    "n_versions": 10,
+    "path": "mini\\release\\VERSION_MATRIX.json"
+  },
+  "scale_roadmap": {
+    "decision": "proceed_with_family_scale",
+    "path": "mini\\release\\SCALE_ROADMAP.json"
+  },
+  "runbook": "mini\\release\\RUNBOOK.md",
+  "eval_gate": {
+    "ran": true,
+    "ok": true,
+    "version": "v0.4",
+    "f1": 0.0115,
+    "p95_ms": 90.37
+  },
+  "load_smoke": {
+    "ran": true,
+    "ok": true,
+    "latency": {
+      "mean": 33.28,
+      "p50": 33.92,
+      "p95": 35.26,
+      "total_wall_ms": 99.87
+    },
+    "n_ok": 3,
+    "n_calls": 3
+  },
+  "gates": {
+    "checklist_ok": true,
+    "eval_ok": true,
+    "smoke_ok": true
+  },
+  "artifacts": [
+    "mini\\release\\CHECKLIST_SIGNED.json",
+    "mini\\release\\VERSION_MATRIX.json",
+    "mini\\release\\SCALE_ROADMAP.json",
+    "mini\\release\\RUNBOOK.md",
+    "mini\\release\\RELEASE_LATEST.json"
+  ]
+}

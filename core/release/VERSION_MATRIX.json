@@ -1,0 +1,165 @@
+{
+  "title": "KrushiVerseAI Mini — Model Version Matrix",
+  "versions": [
+    {
+      "tag": "v0.1-tokenizer",
+      "meaning": "Domain SentencePiece vocab 30–50k",
+      "sprint": "S9",
+      "path": "mini/tokenizer/v0.1",
+      "status_key": "tokenizer",
+      "local_present": true
+    },
+    {
+      "tag": "v0.2-base",
+      "meaning": "Domain pretrained Mini ~1M",
+      "sprint": "S11",
+      "path": "mini/models/v0.2-base",
+      "status_key": "v02",
+      "local_present": false
+    },
+    {
+      "tag": "v0.3-instruct",
+      "meaning": "Instruction + safety SFT",
+      "sprint": "S12",
+      "path": "mini/models/v0.3-instruct",
+      "status_key": "v03",
+      "local_present": true
+    },
+    {
+      "tag": "v0.4-agri-qa",
+      "meaning": "Agri-QA + RAG-context SFT",
+      "sprint": "S12",
+      "path": "mini/models/v0.4-agri-qa",
+      "status_key": "v04",
+      "local_present": true
+    },
+    {
+      "tag": "v0.5-quant",
+      "meaning": "INT8/INT4 package + serve bundle",
+      "sprint": "S14",
+      "path": "mini/models/v0.5-quant",
+      "status_key": "v05",
+      "local_present": true
+    },
+    {
+      "tag": "v0.5-reasoning-lite",
+      "meaning": "Optional short rationale package tag",
+      "sprint": "S14",
+      "path": "mini/models/serve/v0.5-reasoning-lite",
+      "status_key": "v05r",
+      "local_present": true
+    },
+    {
+      "tag": "v0.6-rag-coupled",
+      "meaning": "Serving path with grounded RAG+Mini (code+infer)",
+      "sprint": "S15",
+      "path": "mini/inference",
+      "status_key": "v06",
+      "code_only": true,
+      "local_present": true
+    },
+    {
+      "tag": "v0.8-multi-agent",
+      "meaning": "Planner Mini synthesizer + USE_MINI_LLM",
+      "sprint": "S16",
+      "path": "app/llm/mini_bridge.py",
+      "status_key": "v08",
+      "code_only": true,
+      "local_present": true
+    },
+    {
+      "tag": "v0.9-prod-beta",
+      "meaning": "Hardened release candidate tooling",
+      "sprint": "S17",
+      "path": "mini/release",
+      "status_key": "v09",
+      "code_only": true,
+      "local_present": true
+    },
+    {
+      "tag": "v1.0-mini",
+      "meaning": "Mini v1.0 program release",
+      "sprint": "S17",
+      "path": "mini/",
+      "status_key": "v10",
+      "code_only": true,
+      "local_present": true
+    }
+  ],
+  "local_probe": {
+    "tokenizer": {
+      "tag": "v0.1-tokenizer",
+      "path": "mini/tokenizer/v0.1",
+      "exists": true,
+      "code_only": false
+    },
+    "v02": {
+      "tag": "v0.2-base",
+      "path": "mini/models/v0.2-base",
+      "exists": false,
+      "code_only": false
+    },
+    "v03": {
+      "tag": "v0.3-instruct",
+      "path": "mini/models/v0.3-instruct",
+      "exists": true,
+      "code_only": false
+    },
+    "v04": {
+      "tag": "v0.4-agri-qa",
+      "path": "mini/models/v0.4-agri-qa",
+      "exists": true,
+      "code_only": false
+    },
+    "v05": {
+      "tag": "v0.5-quant",
+      "path": "mini/models/v0.5-quant",
+      "exists": true,
+      "code_only": false
+    },
+    "v05r": {
+      "tag": "v0.5-reasoning-lite",
+      "path": "mini/models/serve/v0.5-reasoning-lite",
+      "exists": true,
+      "code_only": false
+    },
+    "v06": {
+      "tag": "v0.6-rag-coupled",
+      "path": "mini/inference",
+      "exists": true,
+      "code_only": true
+    },
+    "v08": {
+      "tag": "v0.8-multi-agent",
+      "path": "app/llm/mini_bridge.py",
+      "exists": true,
+      "code_only": true
+    },
+    "v09": {
+      "tag": "v0.9-prod-beta",
+      "path": "mini/release",
+      "exists": true,
+      "code_only": true
+    },
+    "v10": {
+      "tag": "v1.0-mini",
+      "path": "mini/",
+      "exists": true,
+      "code_only": true
+    },
+    "serve_root": {
+      "tag": "serve/",
+      "path": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\serve",
+      "exists": true
+    },
+    "tokenizer_latest": {
+      "tag": "TOKENIZER_LATEST",
+      "path": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\tokenizer\\TOKENIZER_LATEST.json",
+      "exists": true
+    }
+  },
+  "notes": [
+    "Weight checkpoints are local-only (gitignored); code paths are versioned in git.",
+    "Promote only after W-EVAL gates + release checklist (S17 RC gate)."
+  ]
+}

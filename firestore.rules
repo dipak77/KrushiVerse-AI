@@ -1,0 +1,14 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each user's sessions can only be read, written, or deleted by the owner (matching authenticated UID)
+    match /users/{uid}/sessions/{sessionId} {
+      allow read, write, delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Direct access to rate limits counters from client-side is denied (only accessible via backend SDK)
+    match /rate_limits/{document} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "ok": true,
+  "dry_run": false,
+  "sprint": "S12",
+  "feature_phase": "FP-7",
+  "seed": 42,
+  "counts": {
+    "train": 480,
+    "val": 50,
+    "by_language": {
+      "mr": 123,
+      "en": 203,
+      "hi": 115,
+      "mixed": 39
+    },
+    "by_pack": {
+      "disease": 200,
+      "crop": 161,
+      "rag_context": 80,
+      "safety": 39
+    }
+  },
+  "base_val": {
+    "loss": 7.795327186584473,
+    "token_f1": 0.02714921108703472,
+    "exact_match": 0.0
+  },
+  "v0.3": {
+    "dir": "mini\\models\\v0.3-instruct",
+    "stage": {
+      "steps": 15,
+      "first_loss": 7.98829460144043,
+      "last_loss": 5.360392093658447,
+      "min_loss": 4.851517677307129,
+      "loss_dropped": true,
+      "val": {
+        "loss": 6.948658728599549,
+        "token_f1": 0.05744206554239674,
+        "exact_match": 0.0
+      },
+      "ok": true
+    },
+    "artifacts": [
+      "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.3-instruct\\pytorch_model.pt",
+      "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.3-instruct\\config.json",
+      "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.3-instruct\\tokenizer.json",
+      "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.3-instruct\\train_report.json"
+    ]
+  },
+  "v0.4": {
+    "dir": "mini\\models\\v0.4-agri-qa",
+    "stage": {
+      "steps": 15,
+      "first_loss": 6.116805553436279,
+      "last_loss": 5.115589618682861,
+      "min_loss": 4.346249103546143,
+      "loss_dropped": true,
+      "val": {
+        "loss": 6.399966382980347,
+        "token_f1": 0.12008026173211003,
+        "exact_match": 0.0
+      },
+      "ok": true
+    },
+    "beats_base": true,
+    "artifacts": [
+      "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.4-agri-qa\\pytorch_model.pt",
+      "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.4-agri-qa\\config.json",
+      "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.4-agri-qa\\tokenizer.json",
+      "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.4-agri-qa\\train_report.json"
+    ]
+  },
+  "demos": [
+    {
+      "question": "What are major pests of Rice?",
+      "gold": "Key pests of Rice: Brown Plant Hopper, Stem Borer, Leaf Folder. Use ETL scouting, traps, and IPM before chemicals.",
+      "sft": "setts ) , girdle , ushira blight card , follow soil : rabi . diseases : horticulture ( blight aphids soil . follow rabi : - tolcv -"
+    },
+    {
+      "question": "How should irrigation be managed for Rice?",
+      "gold": "For Rice, prefer efficient irrigation (drip where possible). Avoid waterlogging; schedule by stage and weather.",
+      "sft": "blb ) , well health . season : health ( context लिटर mildew , flowering ( before . stages : tambera , kharif soil ."
+    },
+    {
+      "question": "What should a farmer know about growing Rice?",
+      "gold": "Rice (तांदूळ / भात). Season: Kharif / Rabi. Ideal soil: Clay Loam, Alluvial. Major pests: Brown Plant Hopper, Stem Borer, Leaf Folder. Major diseases: Blast, Bacterial Leaf Blight, Sheath Blight. Stag",
+      "sft": "fruit ) . ideal -"
+    }
+  ],
+  "artifacts": [
+    "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.3-instruct\\pytorch_model.pt",
+    "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.3-instruct\\config.json",
+    "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.3-instruct\\tokenizer.json",
+    "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.3-instruct\\train_report.json",
+    "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.4-agri-qa\\pytorch_model.pt",
+    "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.4-agri-qa\\config.json",
+    "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.4-agri-qa\\tokenizer.json",
+    "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.4-agri-qa\\train_report.json"
+  ],
+  "created_at": "2026-07-31T15:22:30Z"
+}

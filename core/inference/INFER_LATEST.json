@@ -1,0 +1,67 @@
+{
+  "ok": true,
+  "dry_run": false,
+  "sprint": "S15",
+  "feature_phase": "FP-8",
+  "query": "कांद्यावरील करपा रोगावर उपाय काय?",
+  "mode": "instruct",
+  "answer": "I cannot provide a grounded answer without verified sources.",
+  "raw_mini": "icar , harvest .",
+  "engine": "template_fallback",
+  "used_fallback": true,
+  "citations": [],
+  "n_sources": 0,
+  "query_plan": {
+    "error": "No module named 'app'",
+    "crops": [
+      "Onion"
+    ],
+    "intents": [
+      "general"
+    ]
+  },
+  "agents": {
+    "notes": [],
+    "enabled": true
+  },
+  "retrieval": {
+    "backends": [
+      "mini_local"
+    ],
+    "n_sources": 0,
+    "platform": {
+      "local_hit_count": null,
+      "tools_used": null,
+      "retrieval_mode": null,
+      "error": "No module named 'app'"
+    }
+  },
+  "generation": {
+    "latency_ms": 297.3000000056345,
+    "model_dir": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\core\\models\\v0.4-agri-qa",
+    "load": {
+      "model_dir": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\core\\models\\v0.4-agri-qa",
+      "loaded": true,
+      "checkpoint": "core\\models\\v0.4-agri-qa\\pytorch_model.pt"
+    }
+  },
+  "validation": {
+    "ok": true,
+    "mode": "instruct",
+    "grounding": {
+      "score": 0.0,
+      "context_f1": 0.0,
+      "source_f1": 0.0,
+      "citation_markers": [],
+      "cite_bonus": 0.0
+    },
+    "banned": [],
+    "reasons": [],
+    "min_grounding": 0.02
+  },
+  "context_preview": "",
+  "created_at": "2026-07-31T18:47:16Z",
+  "artifacts": [
+    "core\\inference\\INFER_LATEST.json"
+  ]
+}

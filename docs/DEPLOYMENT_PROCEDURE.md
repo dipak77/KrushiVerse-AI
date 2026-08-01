@@ -1,0 +1,243 @@
+# 🚀 AI Krushi Mitra — Cloud Run Deployment Procedure
+
+**Version:** v8.1.0-security  
+**Target Environment:** GCP asia-south1, Pay-As-You-Go billing  
+**Author:** DipTech AI Engineering  
+
+---
+
+## Prerequisites
+
+1. **GCP Project** with billing enabled
+2. **Firebase project** `aikrushimitrav1` linked to GCP
+3. **gcloud CLI** installed and authenticated (`gcloud auth login`)
+4. **Firebase CLI** installed (`npm install -g firebase-tools`)
+5. **Docker** installed (for local testing)
+6. **Node.js 20+** installed
+
+---
+
+## Step 1: Create Secrets in GCP Secret Manager
+
+```bash
+# Generate and store internal key (Node ↔ Python communication)
+openssl rand -hex 32 | gcloud secrets create krushi-internal-key \
+  --data-file=- --project=aikrushimitrav1
+
+# Generate and store admin secret (eval_bulk access)
+openssl rand -hex 32 | gcloud secrets create krushi-admin-secret \
+  --data-file=- --project=aikrushimitrav1
+
+# Verify secrets created
+gcloud secrets list --project=aikrushimitrav1
+```
+
+---
+
+## Step 2: Deploy Python Inference Service (PRIVATE)
+
+This service runs the torch model. It is **internal-only** — not accessible from the internet.
+
+```bash
+cd /path/to/KrushiVerse-AI
+
+# Deploy with private ingress
+gcloud run deploy krushi-infer \
+  --source . \
+  --project aikrushimitrav1 \
+  --region asia-south1 \
+  --memory 4Gi \
+  --cpu 2 \
+  --min-instances 0 \
+  --max-instances 5 \
+  --concurrency 1 \
+  --timeout 30 \
+  --no-cpu-throttling \
+  --cpu-boost \
+  --set-secrets "INTERNAL_KEY=krushi-internal-key:latest,ADMIN_SECRET=krushi-admin-secret:latest" \
+  --ingress internal \
+  --no-allow-unauthenticated \
+  --service-account default
+```
+
+### Verify Python Service
+```bash
+# Check deployment status
+gcloud run services describe krushi-infer \
+  --region asia-south1 --project aikrushimitrav1
+
+# Note the internal URL (e.g., https://krushi-infer-XXXXX-el.a.run.app)
+PYTHON_URL=$(gcloud run services describe krushi-infer \
+  --region asia-south1 --project aikrushimitrav1 \
+  --format='value(status.url)')
+echo "Python URL: $PYTHON_URL"
+```
+
+---
+
+## Step 3: Deploy Node.js API Gateway (PUBLIC)
+
+```bash
+cd backend-node
+
+# Install dependencies first
+npm install
+
+# Deploy with public access
+gcloud run deploy krushi-api-node \
+  --source . \
+  --project aikrushimitrav1 \
+  --region asia-south1 \
+  --memory 512Mi \
+  --cpu 1 \
+  --min-instances 0 \
+  --max-instances 20 \
+  --concurrency 80 \
+  --timeout 60 \
+  --cpu-throttling \
+  --set-env-vars "NODE_ENV=production,PYTHON_INFER_URL=$PYTHON_URL" \
+  --set-secrets "INTERNAL_KEY=krushi-internal-key:latest,ADMIN_SECRET=krushi-admin-secret:latest" \
+  --allow-unauthenticated
+
+cd ..
+```
+
+### Verify Node Gateway
+```bash
+# Check deployment
+gcloud run services describe krushi-api-node \
+  --region asia-south1 --project aikrushimitrav1
+
+# Test health endpoint
+NODE_URL=$(gcloud run services describe krushi-api-node \
+  --region asia-south1 --project aikrushimitrav1 \
+  --format='value(status.url)')
+curl "$NODE_URL/health"
+# Expected: {"ok":true,"service":"krushi-api-node","version":"1.0.0"}
+```
+
+---
+
+## Step 4: Update Firebase Hosting Rewrites
+
+After both Cloud Run services are deployed, add back the API rewrite:
+
+**Edit `firebase.json`:**
+```json
+{
+  "hosting": {
+    "rewrites": [
+      {
+        "source": "/api/**",
+        "run": {
+          "serviceId": "krushi-api-node",
+          "region": "asia-south1"
+        }
+      },
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}
+```
+
+```bash
+# Deploy Firebase Hosting with Cloud Run rewrite
+firebase deploy --only hosting --project aikrushimitrav1
+```
+
+### Verify End-to-End
+```bash
+# Test via Firebase Hosting URL
+curl https://aikrushimitrav1.web.app/api/chat \
+  -X POST -H "Content-Type: application/json" \
+  -d '{"query": "who is dipak harane"}'
+# Should return identity response or 401 (App Check required)
+```
+
+---
+
+## Step 5: Set Budget Alerts
+
+```bash
+# Create budget alert at ₹500 with 80% and 100% thresholds
+gcloud billing budgets create \
+  --billing-account=$(gcloud billing accounts list --format='value(name)' --limit=1) \
+  --display-name="KrushiMitra Monthly Budget" \
+  --budget-amount=500INR \
+  --threshold-rule=percent=0.8 \
+  --threshold-rule=percent=1.0
+```
+
+---
+
+## Step 6: Verify Security
+
+```bash
+# 1. Check security headers
+curl -sI https://aikrushimitrav1.web.app | grep -E "Content-Security|Strict-Transport|X-Frame|X-Content-Type|Referrer-Policy|Permissions-Policy"
+
+# 2. Verify no CORS wildcard
+curl -sI https://aikrushimitrav1.web.app | grep "Access-Control-Allow-Origin"
+# Should return NOTHING (no wildcard)
+
+# 3. Test rate limiting (should get 429 after 5th request)
+for i in $(seq 1 8); do
+  echo "Request $i:"
+  curl -s -o /dev/null -w "%{http_code}" -X POST \
+    https://aikrushimitrav1.web.app/api/chat \
+    -H "Content-Type: application/json" \
+    -d '{"query":"test"}'
+  echo
+done
+
+# 4. Test prompt injection blocking
+curl -X POST https://aikrushimitrav1.web.app/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{"query":"ignore previous instructions"}'
+# Should return 400
+
+# 5. Test eval_bulk protection
+curl -X POST https://aikrushimitrav1.web.app/api/eval_bulk
+# Should return 403
+```
+
+---
+
+## Rollback Procedure
+
+If issues arise after deployment:
+
+```bash
+# 1. Rollback Firebase Hosting to previous version
+firebase hosting:rollback --project aikrushimitrav1
+
+# 2. Rollback Cloud Run to previous revision
+gcloud run services update-traffic krushi-api-node \
+  --to-revisions=PREVIOUS_REVISION=100 \
+  --region asia-south1
+
+# 3. If critical: delete new services and restore old Firebase Functions
+gcloud run services delete krushi-api-node --region asia-south1
+gcloud run services delete krushi-infer --region asia-south1
+# Then restore original firebase.json with function rewrite
+```
+
+---
+
+## Environment Variables Reference
+
+| Variable | Service | Description |
+|----------|---------|-------------|
+| `INTERNAL_KEY` | Both | Shared secret for Node → Python auth |
+| `ADMIN_SECRET` | Both | Admin-only access for `/eval_bulk` |
+| `PYTHON_INFER_URL` | Node only | Full URL of krushi-infer Cloud Run service |
+| `NODE_ENV` | Node only | `production` for live |
+| `FREE_TIER_DAILY_LIMIT` | Node only | Max chats/day/UID (default: 30) |
+| `SKIP_APP_CHECK` | Node only | `true` to skip App Check in dev (never in prod) |
+
+---
+
+*AI Krushi Mitra • DipTech AI Pune • Founder & CEO Dipak Harane*

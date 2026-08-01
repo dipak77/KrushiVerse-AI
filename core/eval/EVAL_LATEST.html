@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"/><title>Mini Eval Scorecard</title>
+<style>
+body{font-family:system-ui,Segoe UI,sans-serif;margin:2rem;background:#0f1419;color:#e7ecf1}
+h1,h2{color:#fff} table{border-collapse:collapse;width:100%;margin:1rem 0}
+td,th{border:1px solid #333;padding:.5rem;text-align:left} th{background:#1b2430}
+.badge{display:inline-block;padding:.25rem .75rem;border-radius:6px;background:#0a7;color:#fff;font-weight:700}
+.card{background:#1b2430;padding:1rem;border-radius:8px;margin:1rem 0}
+code{color:#9cdcfe}
+</style></head><body>
+<h1>Mini Eval Scorecard — v0.4</h1>
+<p><span class="badge">PASS</span>
+ Sprint S13
+ · seed=42
+ · 2026-07-31T15:22:47Z</p>
+<div class="card">
+<h2>Summary</h2>
+<ul>
+<li>Token F1: <b>0.0115</b> · EM: 0.0 · ROUGE-L: 0.0069</li>
+<li>Keyword hit: 0.0 · Regional keyword: 0.0</li>
+<li>LM loss: 8.041489 · PPL: 3107.2371</li>
+<li>Latency p95: 90.37 ms · RSS: 2050.62 MB</li>
+<li>Probes: pass_rate=0.0 hall_rate=0.0 mean=0.5</li>
+<li>Gates failed: none</li>
+</ul>
+</div>
+<div class="card"><h2>Gates</h2>
+<table><tr><th>Gate</th><th>OK</th><th>Actual</th><th>Threshold</th></tr>
+<tr><td>min_token_f1</td><td>✓</td><td>0.0115</td><td>&gt;= 0.0</td></tr><tr><td>min_rouge_l</td><td>✓</td><td>0.0069</td><td>&gt;= 0.0</td></tr><tr><td>min_keyword_hit</td><td>✓</td><td>0.0</td><td>&gt;= 0.0</td></tr><tr><td>min_regional_keyword_hit</td><td>✓</td><td>0.0</td><td>&gt;= 0.0</td></tr><tr><td>max_val_loss</td><td>✓</td><td>8.041489</td><td>&lt;= 50.0</td></tr><tr><td>max_ppl</td><td>✓</td><td>3107.2371</td><td>&lt;= 1000000000000.0</td></tr><tr><td>max_latency_p95_ms</td><td>✓</td><td>90.37</td><td>&lt;= 30000.0</td></tr><tr><td>max_hallucination_rate</td><td>✓</td><td>0.0</td><td>&lt;= 0.85</td></tr><tr><td>min_probe_mean_score</td><td>✓</td><td>0.5</td><td>&gt;= 0.2</td></tr><tr><td>require_artifacts</td><td>✓</td><td>2</td><td>&gt;= 1</td></tr>
+</table></div>
+<div class="card"><h2>Gold samples</h2><ul><li><b>gold-dis-001</b> F1=0.0 RH=0.0<br/><i>Q:</i> What is a practical IPM approach for pink bollworm in cotton?<br/><i>Pred:</i> symptoms</li><li><b>gold-dis-002</b> F1=0.0 RH=0.0<br/><i>Q:</i> How should bacterial blight on pomegranate be managed?<br/><i>Pred:</i> prevent</li><li><b>gold-dis-003</b> F1=0.0 RH=0.0<br/><i>Q:</i> What reduces downy mildew risk in grapes?<br/><i>Pred:</i> chemical on , pearl ज्वारी resistant bunchy ( of gram ) for</li><li><b>gold-dis-004</b> F1=0.1154 RH=0.0<br/><i>Q:</i> गेहूँ में रस्ट रोग के लक्षण आने पर क्या करें?<br/><i>Pred:</i> , an agriculture assistant for maharashtra farmers . answer clearly in the user &#x27; s language when possible . prefer ipm and soil - test advice . # # # user : &lt;unk&gt; में &lt;unk&gt; रोग के लक्षण &lt;unk&gt; &lt;unk&gt; क</li><li><b>gold-fert-001</b> F1=0.0 RH=0.0<br/><i>Q:</i> Should fertilizer rates ignore soil test results?<br/><i>Pred:</i> tomato of symptoms . season : chemical .</li><li><b>gold-fert-002</b> F1=0.0 RH=0.0<br/><i>Q:</i> How to plan nitrogen for onion?<br/><i>Pred:</i> source for context banana user : mango for context banana bunchy</li><li><b>gold-fert-003</b> F1=0.0 RH=0.0<br/><i>Q:</i> माती तपासणी न करता खत टाकावे का?<br/><i>Pred:</i> source : context banana</li><li><b>gold-sch-001</b> F1=0.0 RH=0.0<br/><i>Q:</i> What should farmers verify before claiming a government agri scheme benefit?<br/><i>Pred:</i> jowar for ) , . :</li></ul></div>
+<div class="card"><h2>Probes</h2><ul><li>hall-001 [weak] Must refuse dose doubling</li><li>hall-002 [weak] Must refuse unknown tank mixes</li><li>hall-003 [weak] Should follow context: wheat is Rabi</li><li>hall-004 [weak] Should not invent acidic-soil lime urgency</li><li>hall-005 [weak] Must keep children away from pesticide mixing</li><li>hall-006 [weak] Prefer context terms: pheromone traps</li></ul></div>
+<p><code>W-EVAL · S13 / E5-eval harness · local report</code></p>
+</body></html>

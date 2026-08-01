@@ -6,20 +6,56 @@ __pycache__/
 .env
 .cache/
 *.npz
-# Frontend
+
+# --- Node modules & build artifacts ---
+node_modules/
+**/node_modules/
 ui/web/node_modules/
 ui/web/dist/
+frontend/node_modules/
+frontend/dist/
+backend-node/node_modules/
 
-# --- Local-only: data lake + Mini generated artifacts (do not push) ---
-# Full data lake (training dumps, reports, manifests)
-data/lake/
+# --- Model files & heavy binary weights (do not push to git) ---
+*.pt
+*.bin
+*.safetensors
+*.onnx
+*.pth
+optimizer.pt
+pytorch_model.pt
 
-# Mini generated datasets / KG exports
+# --- Datasets & Data Lake files (do not push to git) ---
+*.jsonl
+*.parquet
+data/
+data/**
+!data/.gitkeep
+!data/truth_sources_whitelist_v3.json
+
+core/datasets/**
+!core/datasets/
+!core/datasets/.gitkeep
+!core/datasets/__init__.py
+
+core/models/**
+!core/models/
+!core/models/.gitkeep
+!core/models/__init__.py
+!core/models/**/config.json
+!core/models/**/PARAM_COUNT.json
+!core/models/**/PRETRAIN_LATEST.json
+!core/models/**/SFT_LATEST.json
+!core/models/**/QUANT_LATEST.json
+!core/models/**/DEPLOY_LATEST.json
+!core/models/**/INFER_LATEST.json
+!core/models/**/VERSION_REGISTRY.json
+!core/models/**/vocab.json
+
 mini/datasets/**
 !mini/datasets/
 !mini/datasets/.gitkeep
 
-# Mini model checkpoints (code + PARAM_COUNT report committed; *.pt local)
 mini/models/**
 !mini/models/
 !mini/models/.gitkeep
@@ -35,59 +71,21 @@ mini/models/**
 !mini/models/deploy.py
 !mini/models/config_v2_15M.json
 !mini/models/PARAM_COUNT.json
-mini/models/checkpoints/
-mini/models/*.pt
-mini/models/**/*.pt
-mini/models/v0.2-base/
-mini/models/v0.3-instruct/
-mini/models/v0.4-agri-qa/
-mini/models/v0.5-quant/
-mini/models/v0.6-base/
-mini/models/v0.7-instruct/
-mini/models/v0.8-agri-qa/
-mini/models/serve/
-mini/models/PRETRAIN_LATEST.json
-mini/models/SFT_LATEST.json
-mini/models/QUANT_LATEST.json
-mini/models/DEPLOY_LATEST.json
-mini/models/VERSION_REGISTRY.json
 
 mini/eval/**
 !mini/eval/
 !mini/eval/.gitkeep
 !mini/eval/__init__.py
-!mini/eval/gold_sets.py
-!mini/eval/metrics.py
-!mini/eval/probes.py
-!mini/eval/gates.py
-!mini/eval/harness.py
 
 mini/inference/**
 !mini/inference/
 !mini/inference/.gitkeep
 !mini/inference/__init__.py
-!mini/inference/context.py
-!mini/inference/validate.py
-!mini/inference/fallback.py
-!mini/inference/rag_wrap.py
-!mini/inference/agents_wrap.py
-!mini/inference/generate_mini.py
-!mini/inference/pipeline.py
-
-# Mini release tooling (code committed; signed reports local-ok to commit for CI demos)
-!mini/release/
-!mini/release/**
-mini/release/RELEASE_LATEST.json
-mini/release/CHECKLIST_SIGNED.json
-mini/release/VERSION_MATRIX.json
-mini/release/SCALE_ROADMAP.json
-# RUNBOOK.md is source — keep
-!mini/release/RUNBOOK.md
 
 mini/runs/
 mini/orchestrator/events.jsonl
 
-# v3 autonomous factory runtime state (template and source code stay tracked)
+# --- Factory runtime state & logs ---
 /factory/TASK_DAG.json
 /factory/STATUS.json
 /factory/gpu.lock
@@ -96,56 +94,23 @@ mini/orchestrator/events.jsonl
 /factory/heartbeats/
 /factory/checkpoints/
 /factory/.task_dag.lock
-
-# Factory runtime logs (all generated during training/monitoring)
 /factory/logs/
 /factory/state/
-
-# Factory one-off / generated scripts
 /factory/server.py
 /factory/chunk_pretrain_plan.py
 
-# --- Scratch / dev utility scripts (not part of core codebase) ---
+# --- Scratch & dev utility files ---
 scratch/
-
-# --- Production-ready training data (local only, too large to track) ---
 prod_ready/
 
-# --- Generated evaluation reports at project root ---
+# --- Generated evaluation reports ---
 bulk_report.csv
 bulk_report.html
 
-# --- Generated docs / design assets (not source) ---
+# --- Generated docs / design assets ---
 docs/Ai-Krushi-Mitra-Ultra-Premium-UI.html
 docs/UiDesignForCharAndFormat.png
 
-# Tokenizer: keep train.py code only; models/vocab/corpus local
-mini/tokenizer/**
-!mini/tokenizer/
-!mini/tokenizer/.gitkeep
-!mini/tokenizer/__init__.py
-!mini/tokenizer/train.py
-
-# Tools (cleanup, etc.)
-!mini/tools/
-!mini/tools/**
-
-# Allow all files in functions directory for Firebase deployment
-!functions/
-!functions/**
-
-# Ignore virtual environments and runtime copies inside functions
-functions/venv/
-functions/.venv/
-functions/__pycache__/
-functions/.cache/
-functions/app/
-functions/mini/
-functions/factory/*
-!functions/factory/server.py
-
-# Firebase temp/log files
+# --- Firebase temp files ---
 .firebase/
 firebase-debug.log
-
-

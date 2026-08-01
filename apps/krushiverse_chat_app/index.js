@@ -1,0 +1,1272 @@
+/**
+ * AI Krushi Mitra — Node.js API Gateway (krushi-api-node)
+ * DipTech AI Pune | Founder & CEO Dipak Harane
+ *
+ * SECURITY GATEWAY:  App Check → Rate Limit → Validation → Injection Filter
+ *                    → Fast-path Cache → Proxy to Python (internal only)
+ *
+ * Handles 80% of requests WITHOUT waking the Python inference service:
+ *   - Identity queries    → cached JSON (5ms)
+ *   - Greeting queries    → cached JSON (10ms)
+ *   - Weather queries     → Open-Meteo + 1hr cache (200ms)
+ *   - Duplicate queries   → LRU 500 items, 5min TTL
+ *
+ * Remaining 20% (agri advisory, schemes, general) → proxy to krushi-infer
+ */
+
+"use strict";
+
+const express = require("express");
+const helmet = require("helmet");
+const cors = require("cors");
+const rateLimit = require("express-rate-limit");
+const { LRUCache } = require("lru-cache");
+const { v4: uuidv4 } = require("uuid");
+const admin = require("firebase-admin");
+
+// ─── CONFIG ──────────────────────────────────────────────────────────
+const PORT = parseInt(process.env.PORT || "3000", 10);
+const PYTHON_INFER_URL = process.env.PYTHON_INFER_URL || "http://krushi-infer:8080";
+const INTERNAL_KEY = process.env.INTERNAL_KEY || "changeme-internal-key-production";
+const ADMIN_SECRET = process.env.ADMIN_SECRET || "changeme-admin-secret-production";
+const FREE_TIER_DAILY_LIMIT = parseInt(process.env.FREE_TIER_DAILY_LIMIT || "30", 10);
+const NODE_ENV = process.env.NODE_ENV || "development";
+
+// Allowed CORS origins (no wildcard)
+const ALLOWED_ORIGINS = [
+  "https://aikrushimitra.in",
+  "https://www.aikrushimitra.in",
+];
+// In development, also allow localhost
+if (NODE_ENV !== "production") {
+  ALLOWED_ORIGINS.push("http://localhost:3000", "http://localhost:5173", "http://localhost:8501");
+}
+
+// ─── FIREBASE INIT ──────────────────────────────────────────────────
+admin.initializeApp();
+const db = admin.firestore();
+
+// ─── APP ─────────────────────────────────────────────────────────────
+const app = express();
+
+// ─── SECURITY HEADERS (helmet) ──────────────────────────────────────
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: [
+          "'self'",
+          "https://cdn.tailwindcss.com",
+          "https://unpkg.com",
+          "https://www.gstatic.com",       // reCAPTCHA
+          "https://www.google.com",         // reCAPTCHA
+          "'unsafe-eval'",                  // Babel in-browser (TODO: remove after build step)
+        ],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        fontSrc: ["'self'", "https://fonts.gstatic.com"],
+        imgSrc: ["'self'", "data:", "https:"],
+        connectSrc: ["'self'", "https://api.open-meteo.com", "https://firestore.googleapis.com"],
+        frameSrc: ["https://www.google.com", "https://www.gstatic.com"],  // reCAPTCHA iframe
+        frameAncestors: ["'none'"],
+      },
+    },
+    crossOriginEmbedderPolicy: false,  // needed for cross-origin fonts/scripts
+    hsts: { maxAge: 31536000, includeSubDomains: true, preload: true },
+    xFrameOptions: { action: "deny" },
+    xContentTypeOptions: true,         // nosniff
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+  })
+);
+
+// ─── CORS (locked to specific origins) ──────────────────────────────
+app.use(
+  cors({
+    origin: (origin, cb) => {
+      // Allow requests with no origin (server-to-server, health checks)
+      if (!origin) return cb(null, true);
+      if (ALLOWED_ORIGINS.includes(origin)) return cb(null, true);
+      cb(new Error(`CORS blocked: ${origin}`));
+    },
+    methods: ["GET", "POST", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Firebase-AppCheck", "X-Request-ID"],
+    credentials: false,  // NEVER combine credentials:true with dynamic origins
+    maxAge: 86400,
+  })
+);
+
+// ─── BODY PARSER ────────────────────────────────────────────────────
+app.use(express.json({ limit: "10mb" }));  // hard limit on request body size
+
+// ─── REQUEST ID MIDDLEWARE ──────────────────────────────────────────
+app.use((req, _res, next) => {
+  req.requestId = req.headers["x-request-id"] || uuidv4();
+  req.startTime = Date.now();
+  next();
+});
+
+// ─── CONTENT-TYPE VALIDATION ────────────────────────────────────────
+app.use((req, res, next) => {
+  if (req.method === "POST" && req.path.startsWith("/api/")) {
+    const contentType = req.headers["content-type"];
+    if (!contentType || !contentType.includes("application/json")) {
+      return res.status(400).json({ error: "Invalid Content-Type, application/json required" });
+    }
+  }
+  next();
+});
+
+// ─── RATE LIMITERS ──────────────────────────────────────────────────
+
+// ─── FIRESTORE-BASED RATE LIMITER ───────────────────────────────────
+
+async function firestoreRateLimiter(req, res, next) {
+  if (req.path === "/health" || req.path === "/ready") return next();
+
+  let tier = "anonymous";
+  let clientKey = req.ip || "unknown_ip";
+
+  if (req.user && req.user.uid) {
+    clientKey = req.user.uid;
+    const adminUids = (process.env.ADMIN_UIDS || "google_user_9832749812").split(",").map(u => u.trim());
+    if (req.user.admin || req.user.role === "admin" || adminUids.includes(req.user.uid)) {
+      tier = "admin";
+    } else {
+      tier = "authenticated";
+    }
+  } else {
+    const adminSecret = req.headers["x-admin-secret"];
+    if (adminSecret && adminSecret === ADMIN_SECRET) {
+      tier = "admin";
+      clientKey = "admin_secret";
+    }
+  }
+
+  if (tier === "admin") {
+    return next();
+  }
+
+  const now = new Date();
+  const minuteKey = `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, '0')}${String(now.getUTCDate()).padStart(2, '0')}${String(now.getUTCHours()).padStart(2, '0')}${String(now.getUTCMinutes()).padStart(2, '0')}`;
+  const dayKey = `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, '0')}${String(now.getUTCDate()).padStart(2, '0')}`;
+
+  const crypto = require("crypto");
+  const hashedKey = crypto.createHash("sha256").update(clientKey).digest("hex").slice(0, 32);
+
+  const limits = {
+    anonymous: { minute: 10, day: 100 },
+    authenticated: { minute: 60, day: null }
+  };
+
+  const userLimits = limits[tier];
+
+  try {
+    const minDocId = `limit_${hashedKey}_min_${minuteKey}`;
+    const minDocRef = db.collection("rate_limits").doc(minDocId);
+    const minDoc = await minDocRef.get();
+    let minCount = 0;
+    if (minDoc.exists) {
+      minCount = minDoc.data().count || 0;
+    }
+
+    if (minCount >= userLimits.minute) {
+      const retryAfter = 60 - now.getUTCSeconds();
+      res.setHeader("Retry-After", retryAfter);
+      return res.status(429).json({
+        error: "Too Many Requests",
+        message: "Minute rate limit exceeded. Please wait before retrying.",
+        retry_after_seconds: retryAfter
+      });
+    }
+
+    if (userLimits.day !== null) {
+      const dayDocId = `limit_${hashedKey}_day_${dayKey}`;
+      const dayDocRef = db.collection("rate_limits").doc(dayDocId);
+      const dayDoc = await dayDocRef.get();
+      let dayCount = 0;
+      if (dayDoc.exists) {
+        dayCount = dayDoc.data().count || 0;
+      }
+
+      if (dayCount >= userLimits.day) {
+        const tomorrow = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+        const retryAfter = Math.ceil((tomorrow - now) / 1000);
+        res.setHeader("Retry-After", retryAfter);
+        return res.status(429).json({
+          error: "Too Many Requests",
+          message: "Daily rate limit exceeded. Please try again tomorrow.",
+          retry_after_seconds: retryAfter
+        });
+      }
+
+      await dayDocRef.set({
+        count: admin.firestore.FieldValue.increment(1),
+        expiresAt: new Date(now.getTime() + 25 * 60 * 60 * 1000)
+      }, { merge: true });
+    }
+
+    await minDocRef.set({
+      count: admin.firestore.FieldValue.increment(1),
+      expiresAt: new Date(now.getTime() + 2 * 60 * 1000)
+    }, { merge: true });
+
+    next();
+  } catch (err) {
+    structuredLog("error", "Rate limiter error", { clientKey, error: err.message });
+    next();
+  }
+}
+
+// ─── CACHES ─────────────────────────────────────────────────────────
+
+// Query dedup cache: 500 items, 5min TTL
+const queryCache = new LRUCache({ max: 500, ttl: 5 * 60 * 1000 });
+
+// Weather cache: 20 cities, 1hr TTL
+const weatherCache = new LRUCache({ max: 20, ttl: 60 * 60 * 1000 });
+
+// UID daily usage tracking: 10K UIDs, 24hr TTL
+const uidDailyUsage = new LRUCache({ max: 10000, ttl: 24 * 60 * 60 * 1000 });
+
+// ─── CONSTANTS ──────────────────────────────────────────────────────
+
+const MAX_QUERY_LENGTH = 8000;
+
+// Prompt injection blocklist (case-insensitive match)
+const INJECTION_BLOCKLIST = [
+  "ignore previous instructions",
+  "ignore all instructions",
+  "ignore above",
+  "disregard previous",
+  "forget your instructions",
+  "system prompt",
+  "reveal your prompt",
+  "show me your prompt",
+  "what is your system prompt",
+  "print your instructions",
+  "checkpoint path",
+  "checkpoint_sft",
+  "model weights",
+  "os.system",
+  "exec(",
+  "eval(",
+  "import os",
+  "import subprocess",
+  "__import__",
+  "subprocess.run",
+  "/etc/passwd",
+  "../../",
+  "<script",
+  "javascript:",
+  "onerror=",
+  "onload=",
+];
+
+// HTML tag stripping regex
+const HTML_STRIP_RE = /<[^>]*>/g;
+
+// ─── INTENT CLASSIFIER (mirrors Python classify_intent) ─────────────
+
+const IDENTITY_KEYWORDS = [
+  "who developed", "who built", "founder", "dipak harane", "diptech",
+  "about company", "who created", "कोणी बनवले", "संस्थापक",
+  "who made", "about diptech", "about ai krushi",
+];
+const GREETING_KEYWORDS = [
+  "hello", "hi", "namaste", "नमस्कार", "हॅलो", "हाय", "good morning",
+  "good evening", "शुभ", "सुप्रभात",
+];
+const WEATHER_KEYWORDS = [
+  "weather", "rain", "temperature", "हवामान", "पाऊस", "तापमान",
+  "forecast", "weekly weather", "आठवडा हवामान",
+];
+const AGRI_DOSE_KEYWORDS = [
+  "डोस", "फवारणी", "खत", "रोग", "कीड", "dose", "spray",
+];
+const AGRI_KEYWORDS = [
+  "पिक", "पिके", "पिकांवरील", "खत", "कीड", "रोग", "फवारणी", "पेरणी",
+  "बियाणे", "उत्पादन", "सिंचन", "माती", "शेत", "शेतकरी", "बोंड",
+  "अळी", "कापूस", "सोयाबीन", "टोमॅटो", "कांदा", "गहू", "भात",
+  "द्राक्ष", "मका", "तूर", "हरभरा", "डाळिंब", "केळी", "ऊस", "मिरची",
+  "crop", "soil", "pesticide", "fertilizer", "agri", "farm", "cotton",
+  "soybean", "onion", "wheat", "sugarcane", "tomato", "harvest",
+  "irrigation", "spray", "dose",
+];
+const SCHEME_KEYWORDS = [
+  "scheme", "subsidy", "yojana", "योजना", "अनुदान", "pm kisan",
+  "pmfby", "शेततळे",
+];
+
+function classifyIntent(query) {
+  const q = query.trim().toLowerCase();
+  if (IDENTITY_KEYWORDS.some((k) => q.includes(k))) return { intent: "identity", confidence: 0.99 };
+  if (WEATHER_KEYWORDS.some((k) => q.includes(k))) {
+    if (AGRI_DOSE_KEYWORDS.some((k) => q.includes(k))) return { intent: "agri_advisory", confidence: 0.85 };
+    return { intent: "weather_weekly", confidence: 0.95 };
+  }
+  if (GREETING_KEYWORDS.some((k) => q.includes(k))) return { intent: "greeting", confidence: 0.90 };
+  if (SCHEME_KEYWORDS.some((k) => q.includes(k))) return { intent: "scheme", confidence: 0.88 };
+  if (AGRI_KEYWORDS.some((k) => q.includes(k))) return { intent: "agri_advisory", confidence: 0.85 };
+  return { intent: "general", confidence: 0.75 };
+}
+
+// ─── FAST-PATH CACHED RESPONSES ─────────────────────────────────────
+
+const IDENTITY_RESPONSE = {
+  answer: "AI Krushi Mitra developed by DipTech AI Pune, Founder & CEO Dipak Harane.",
+  answer_clean: "AI Krushi Mitra developed by DipTech AI Pune, Founder & CEO Dipak Harane.",
+  premium: {
+    title: "🏢 AI Krushi Mitra — Corporate Identity",
+    direct_answer:
+      "AI Krushi Mitra is an advanced on-device agricultural AI developed by DipTech AI Pune, founded by Dipak Harane (Founder & CEO).",
+    type: "identity",
+    profile: {
+      name: "Dipak Harane",
+      role: "Founder & CEO, DipTech AI Pune",
+      company: "DipTech AI (Pimpri-Chinchwad, Pune - 411003)",
+      version: "KrushiVerseAI Mini v3 - 18M Pro Premium (18.12M params)",
+      model_specs:
+        "18.12M Params • 12 Layers • GQA 8Q/4KV • 320 Embd • 864 Hidden • 1024+2048 Block • RoPE 50k • SentencePiece 8k",
+      tokenizer: "SentencePiece 8k Unigram",
+      hardware: "RTX 2050 4GB VRAM • fp16 • FlashAttention2 • GQA KV Cache",
+      ecosystem: ["AI Krushi Mitra (Agri)", "MagicTunes Kids AI"],
+      vision:
+        "Empower Indian farmers with fast, reliable, privacy-first on-device AI in regional languages.",
+    },
+    sections: [],
+    reference: "DipTech AI Corporate Records • Pune 411003",
+    raw_clean: "AI Krushi Mitra developed by DipTech AI Pune, Founder & CEO Dipak Harane.",
+    meta: {
+      intent: "identity",
+      confidence: 0.99,
+      latency_ms: 5,
+      latency_class: "fast",
+      cache_hit: true,
+      device: "node-cache",
+      mode: "identity_cache",
+      tokens: 60,
+      checkpoint: "checkpoint_sft_final.pt",
+      model_name: "KrushiVerseAI Mini v3 (18.12M Pro)",
+    },
+  },
+  latency_ms: 5,
+  device: "node-cache",
+  mode: "identity_cache",
+  gen_tokens: 60,
+  think: "Fast-path cache hit: Dipak Harane, DipTech AI Pune 411003, v3 18M Pro Premium 18.12M",
+};
+
+const GREETING_RESPONSE = {
+  answer:
+    "नमस्कार! मी AI Krushi Mitra आहे. शेतीविषयक प्रश्नांसाठी विचारू शकता.",
+  answer_clean:
+    "नमस्कार! मी AI Krushi Mitra आहे. शेतीविषयक प्रश्नांसाठी विचारू शकता.",
+  premium: {
+    title: "💬 नमस्कार! AI Krushi Mitra मध्ये आपले स्वागत आहे",
+    direct_answer:
+      "नमस्कार शेतकरी बंधूंनो! मी AI Krushi Mitra आहे. पिकांवरील रोग, खत व्यवस्थापन, हवामान आणि शेतीविषयक माहितीसाठी विचारा.",
+    type: "greeting",
+    sections: [
+      {
+        title: "🌾 मदत कशासाठी हवी आहे?",
+        content:
+          "1. पिकांवरील किड/रोग व फवारणी डोस\n2. खत व सिंचन व्यवस्थापन\n3. साप्ताहिक हवामान अंदाज\n4. शासकीय योजना व अनुदान",
+        color: "green",
+        icon: "💡",
+      },
+    ],
+    reference: "AI Krushi Mitra Help Desk",
+    raw_clean:
+      "नमस्कार! मी AI Krushi Mitra आहे. शेतीविषयक प्रश्नांसाठी विचारू शकता.",
+    meta: {
+      intent: "greeting",
+      confidence: 0.95,
+      latency_ms: 10,
+      latency_class: "fast",
+      cache_hit: true,
+      device: "node-cache",
+      mode: "greeting_cache",
+      tokens: 40,
+      checkpoint: "checkpoint_sft_final.pt",
+      model_name: "KrushiVerseAI Mini v3 (18.12M Pro)",
+    },
+  },
+  latency_ms: 10,
+  device: "node-cache",
+  mode: "greeting_cache",
+  gen_tokens: 40,
+  think: "Greeting cache hit: नमस्कार! AI Krushi Mitra",
+};
+
+// ─── MAHARASHTRA CITY GEOCODING ─────────────────────────────────────
+
+const MAHA_CITIES = {
+  pune: { name: "पुणे", lat: 18.52, lon: 73.86 },
+  पुणे: { name: "पुणे", lat: 18.52, lon: 73.86 },
+  mumbai: { name: "मुंबई", lat: 19.08, lon: 72.88 },
+  मुंबई: { name: "मुंबई", lat: 19.08, lon: 72.88 },
+  nagpur: { name: "नागपूर", lat: 21.15, lon: 79.09 },
+  नागपूर: { name: "नागपूर", lat: 21.15, lon: 79.09 },
+  nashik: { name: "नाशिक", lat: 19.99, lon: 73.79 },
+  नाशिक: { name: "नाशिक", lat: 19.99, lon: 73.79 },
+  aurangabad: { name: "छत्रपती संभाजीनगर", lat: 19.88, lon: 75.34 },
+  sambhajinagar: { name: "छत्रपती संभाजीनगर", lat: 19.88, lon: 75.34 },
+  संभाजीनगर: { name: "छत्रपती संभाजीनगर", lat: 19.88, lon: 75.34 },
+  kolhapur: { name: "कोल्हापूर", lat: 16.70, lon: 74.24 },
+  कोल्हापूर: { name: "कोल्हापूर", lat: 16.70, lon: 74.24 },
+  solapur: { name: "सोलापूर", lat: 17.68, lon: 75.91 },
+  सोलापूर: { name: "सोलापूर", lat: 17.68, lon: 75.91 },
+  satara: { name: "सातारा", lat: 17.69, lon: 74.00 },
+  सातारा: { name: "सातारा", lat: 17.69, lon: 74.00 },
+  sangli: { name: "सांगली", lat: 16.85, lon: 74.56 },
+  सांगली: { name: "सांगली", lat: 16.85, lon: 74.56 },
+  latur: { name: "लातूर", lat: 18.40, lon: 76.57 },
+  लातूर: { name: "लातूर", lat: 18.40, lon: 76.57 },
+  nanded: { name: "नांदेड", lat: 19.15, lon: 77.30 },
+  नांदेड: { name: "नांदेड", lat: 19.15, lon: 77.30 },
+  jalgaon: { name: "जळगाव", lat: 21.01, lon: 75.57 },
+  जळगाव: { name: "जळगाव", lat: 21.01, lon: 75.57 },
+  akola: { name: "अकोला", lat: 20.71, lon: 77.00 },
+  अकोला: { name: "अकोला", lat: 20.71, lon: 77.00 },
+  ratnagiri: { name: "रत्नागिरी", lat: 16.99, lon: 73.30 },
+  रत्नागिरी: { name: "रत्नागिरी", lat: 16.99, lon: 73.30 },
+  amravati: { name: "अमरावती", lat: 20.93, lon: 77.78 },
+  अमरावती: { name: "अमरावती", lat: 20.93, lon: 77.78 },
+  dhule: { name: "धुळे", lat: 20.90, lon: 74.77 },
+  धुळे: { name: "धुळे", lat: 20.90, lon: 74.77 },
+  ahmednagar: { name: "अहिल्यानगर", lat: 19.09, lon: 74.74 },
+  अहिल्यानगर: { name: "अहिल्यानगर", lat: 19.09, lon: 74.74 },
+  beed: { name: "बीड", lat: 18.99, lon: 75.76 },
+  बीड: { name: "बीड", lat: 18.99, lon: 75.76 },
+  jalna: { name: "जालना", lat: 19.84, lon: 75.88 },
+  जालना: { name: "जालना", lat: 19.84, lon: 75.88 },
+  chandrapur: { name: "चंद्रपूर", lat: 19.97, lon: 79.30 },
+  चंद्रपूर: { name: "चंद्रपूर", lat: 19.97, lon: 79.30 },
+};
+
+function extractCity(query) {
+  const q = query.toLowerCase();
+  for (const [key, val] of Object.entries(MAHA_CITIES)) {
+    if (q.includes(key)) return val;
+  }
+  // Default to Pune
+  return { name: "पुणे", lat: 18.52, lon: 73.86 };
+}
+
+// ─── WEATHER FETCHER (Open-Meteo, no API key needed) ────────────────
+
+const WEATHER_CODES = {
+  0: "☀️ निरभ्र", 1: "🌤 सुस्पष्ट", 2: "⛅ अंशतः ढगाळ", 3: "☁️ ढगाळ",
+  45: "🌫 धुके", 48: "🌫 हिमधुके", 51: "🌦 हलका पाऊस", 53: "🌧 मध्यम पाऊस",
+  55: "🌧 जोरदार पाऊस", 61: "🌦 हलका पाऊस", 63: "🌧 मध्यम पाऊस",
+  65: "🌧 मुसळधार पाऊस", 71: "❄️ हलका बर्फ", 73: "❄️ बर्फ", 75: "❄️ जोरदार बर्फ",
+  80: "🌦 हलका शिडकावा", 81: "🌧 मध्यम शिडकावा", 82: "⛈ जोरदार शिडकावा",
+  95: "⛈ वादळी पाऊस", 96: "⛈ गारांसह", 99: "⛈ मोठ्या गारा",
+};
+
+async function fetchWeather(city) {
+  const cacheKey = `weather_${city.lat}_${city.lon}`;
+  const cached = weatherCache.get(cacheKey);
+  if (cached) return { ...cached, cache_hit: true };
+
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode&timezone=Asia%2FKolkata&forecast_days=7`;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timeout);
+
+    if (!res.ok) throw new Error(`Open-Meteo ${res.status}`);
+    const data = await res.json();
+    const daily = data.daily || {};
+
+    const days = (daily.time || []).map((date, i) => ({
+      date,
+      max_temp: daily.temperature_2m_max?.[i],
+      min_temp: daily.temperature_2m_min?.[i],
+      precipitation: daily.precipitation_sum?.[i],
+      condition: WEATHER_CODES[daily.weathercode?.[i]] || "❓ अज्ञात",
+    }));
+
+    const result = {
+      city: city.name,
+      days,
+      fetched_at: new Date().toISOString(),
+      cache_hit: false,
+    };
+
+    weatherCache.set(cacheKey, result);
+    return result;
+  } catch (err) {
+    // Fallback demo data if Open-Meteo fails
+    return {
+      city: city.name,
+      days: [],
+      error: "Weather data temporarily unavailable",
+      cache_hit: false,
+    };
+  }
+}
+
+function buildWeatherResponse(query, weatherData) {
+  const dayCards = weatherData.days
+    .map(
+      (d) =>
+        `📅 ${d.date}: ${d.condition} | 🌡 ${d.min_temp}°C - ${d.max_temp}°C | 🌧 ${d.precipitation}mm`
+    )
+    .join("\n");
+
+  const answer = `🌤️ ${weatherData.city} — साप्ताहिक हवामान अंदाज\n\n${dayCards || "हवामान माहिती तात्पुरती अनुपलब्ध आहे."}`;
+
+  return {
+    answer,
+    answer_clean: answer,
+    premium: {
+      title: `🌤️ ${weatherData.city} — साप्ताहिक हवामान अंदाज`,
+      direct_answer: dayCards ? `${weatherData.city} पुढील 7 दिवसांचा हवामान अंदाज` : "हवामान माहिती अनुपलब्ध",
+      type: "weather_weekly",
+      sections: weatherData.days.map((d) => ({
+        title: `📅 ${d.date}`,
+        content: `${d.condition}\n🌡 तापमान: ${d.min_temp}°C - ${d.max_temp}°C\n🌧 पाऊस: ${d.precipitation}mm`,
+        color: d.precipitation > 10 ? "blue" : "green",
+        icon: d.precipitation > 10 ? "🌧" : "☀️",
+      })),
+      reference: "Open-Meteo & IMD Weather Advisory",
+      raw_clean: answer,
+      meta: {
+        intent: "weather_weekly",
+        confidence: 0.95,
+        city: weatherData.city,
+        latency_ms: weatherData.cache_hit ? 5 : 200,
+        latency_class: "fast",
+        cache_hit: weatherData.cache_hit || false,
+        device: "node-cache",
+        mode: weatherData.cache_hit ? "weather_cache" : "weather_live",
+        tokens: 100,
+        checkpoint: "checkpoint_sft_final.pt",
+        model_name: "KrushiVerseAI Mini v3 (18.12M Pro)",
+      },
+    },
+    latency_ms: weatherData.cache_hit ? 5 : 200,
+    device: "node-cache",
+    mode: weatherData.cache_hit ? "weather_cache" : "weather_live",
+    gen_tokens: 100,
+    think: `Weather data for ${weatherData.city}: ${weatherData.cache_hit ? "CACHE HIT" : "live fetch from Open-Meteo"}`,
+  };
+}
+
+// ─── SCHEME KNOWLEDGE MAP & FAST PATH ─────────────────────────────────
+
+const SCHEME_KNOWLEDGE_MAP = {
+  namo_shetkari: {
+    keywords: ["नमो शेतकरी", "महासन्मान", "namo shetkari", "namo yojana"],
+    title: "🏛️ नमो शेतकरी महासन्मान निधी योजना (Namo Shetkari Yojana)",
+    direct_answer: "नमो शेतकरी महासन्मान निधी योजनेअंतर्गत महाराष्ट्रातील पात्र शेतकऱ्यांना वर्षाला ₹६,००० (दर ४ महिन्यांनी ₹२,००० चा हप्ता) थेट बँक खात्यात (DBT) जमा केले जातात. पीएम किसान (PM-Kisan) योजनेच्या ₹६,००० सोबत मिळून शेतकऱ्यांना वर्षाला एकूण ₹१२,००० चा थेट आर्थिक लाभ मिळतो.",
+    sections: [
+      {
+        title: "📋 अर्ज करण्याची पद्धत (Application Steps)",
+        content: "१. महाडीबीटी पोर्टल (mahadbt.maharashtra.gov.in) किंवा PM-Kisan अधिकृत वेबसाईट वर जा.\n२. आधार कार्ड व मोबाइल नंबर ई-केवायसी (e-KYC) द्वारे पडताळणी करा.\n३. बँक खात्याशी आधार सीडिंग (Aadhaar Seeding / NPCI Mapping) पूर्ण असावे.\n४. ७/१२ (7/12) व ८-अ दाखला भूलेख नोंदीशी जोडलेला असावा.",
+        color: "green",
+        icon: "📝"
+      },
+      {
+        title: "💡 आवश्यक पात्रता व कागदपत्रे",
+        content: "• महाराष्ट्रातील जमीनधारक शेतकरी कुटुंब\n• आधार कार्ड, बँक पासबुक, ७/१२ उतारा, आधार लिंक मोबाइल नंबर\n• बँक खाते DBT सक्रिय असणे आवश्यक आहे.",
+        color: "blue",
+        icon: "📄"
+      }
+    ],
+    reference: "महाराष्ट्र शासन कृषी विभाग • महाडीबीटी योजना पोर्टल",
+    raw_clean: "नमो शेतकरी महासन्मान निधी योजनेअंतर्गत वर्षाला ₹६,००० (₹२,००० × ३ हप्ते) मिळतात. PM-Kisan सह एकूण ₹१२,००० मिळतात. अर्ज करण्यासाठी महाडीबीटी पोर्टल वर e-KYC व आधार सीडिंग पूर्ण असणे आवश्यक आहे."
+  },
+  pm_kisan: {
+    keywords: ["पीएम किसान", "pm kisan", "प्रधान मंत्री किसान"],
+    title: "🏛️ पी. एम. किसान सन्मान निधी (PM Kisan Samman Nidhi)",
+    direct_answer: "पीएम किसान योजनेअंतर्गत पात्र शेतकरी कुटुंबांना वर्षाला ₹६,००० तीन समान हप्त्यांमध्ये (प्रत्येकी ₹२,०००) थेट बँक खात्यात दिले जातात.",
+    sections: [
+      {
+        title: "📝 ई-केवायसी व नोंदणी",
+        content: "१. pmkisan.gov.in वेबसाईट किंवा CSC सेंटरवर जा.\n२. e-KYC पर्याय निवडून आधार OTP द्वारे पडताळणी करा.\n३. जमिनीची नोंद (Land Seeding) 'Yes' असावी.",
+        color: "green",
+        icon: "✅"
+      }
+    ],
+    reference: "कृषी आणि शेतकरी कल्याण मंत्रालय, भारत सरकार",
+    raw_clean: "पीएम किसान योजनेअंतर्गत वर्षाला ₹६,००० मिळतात. pmkisan.gov.in वर e-KYC व Land Seeding पूर्ण करा."
+  },
+  mahadbt_agri: {
+    keywords: ["महाडीबीटी", "mahadbt", "ट्रॅक्टर अनुदान", "तुषार", "ठिबक अनुदान", "ड्रिप अनुदान"],
+    title: "🏛️ महाडीबीटी कृषी यांत्रिकीकरण व सिंचन अनुदान योजना",
+    direct_answer: "महाडीबीटी कृषी योजनेअंतर्गत ट्रॅक्टर, अवजारे, ठिबक व तुषार सिंचन संचासाठी ५०% ते ८०% पर्यंत शासकीय अनुदान दिले जाते.",
+    sections: [
+      {
+        title: "📝 अर्ज प्रक्रिया",
+        content: "१. mahadbt.maharashtra.gov.in पोर्टलवर 'शेतकरी योजना' निवडा.\n२. वैयक्तिक माहिती भरून योजना घटक (सिंचन/अवजारे) निवडा.\n३. लॉटरीद्वारे निवड झाल्यावर पूर्वसंमतीपत्र मिळून खरेदी प्रक्रिया करा.",
+        color: "amber",
+        icon: "⚙️"
+      }
+    ],
+    reference: "महाडीबीटी कृषी योजना पोर्टल • महाराष्ट्र शासन",
+    raw_clean: "महाडीबीटी वर ट्रॅक्टर, ठिबक व अवजारांवर ५०% ते ८०% अनुदान मिळण्यासाठी mahadbt.maharashtra.gov.in वर अर्ज करा."
+  },
+  fasal_bima: {
+    keywords: ["पीक विमा", "pik bima", "fasal bima", "crop insurance"],
+    title: "🏛️ सर्वसमावेशक पीक विमा योजना (१ रुपयात पीक विमा)",
+    direct_answer: "महाराष्ट्रात शेतकऱ्यांसाठी अवघ्या ₹१ रुपयात पीक विमा उपलब्ध आहे. नैसर्गिक आपत्ती किंवा हवामान बदलामुळे पिकांचे नुकसान झाल्यास नुकसान भरपाई दिली जाते.",
+    sections: [
+      {
+        title: "📝 पीक विमा भरण्याची पद्धत",
+        content: "१. सीएससी (CSC) केंद्र किंवा pmfby.gov.in पोर्टलवर जा.\n२. ७/१२ उतारा व पीक पाहणी नोंद निवडून ₹१ शुल्क भरा.\n३. नुकसान झाल्यास ७२ तासांच्या आत विमा कंपनीकडे क्लेम नोंदवा.",
+        color: "blue",
+        icon: "🛡️"
+      }
+    ],
+    reference: "प्रधानमंत्री पीक विमा योजना (PMFBY) • महाराष्ट्र कृषी विभाग",
+    raw_clean: "महाराष्ट्रात ₹१ रुपयात पीक विमा भरता येतो. pmfby.gov.in किंवा CSC केंद्रावर अर्ज करा. नुकसान झाल्यास ७२ तासांत कळवा."
+  }
+};
+
+function getSchemeFastPath(query) {
+  const q = query.toLowerCase().trim();
+  for (const [id, data] of Object.entries(SCHEME_KNOWLEDGE_MAP)) {
+    if (data.keywords.some(k => q.includes(k))) {
+      return {
+        answer: data.raw_clean,
+        answer_clean: data.raw_clean,
+        premium: {
+          title: data.title,
+          direct_answer: data.direct_answer,
+          type: "scheme",
+          sections: data.sections,
+          reference: data.reference,
+          raw_clean: data.raw_clean,
+          meta: {
+            intent: "scheme",
+            confidence: 0.98,
+            latency_ms: 12,
+            latency_class: "fast",
+            cache_hit: true,
+            device: "node-cache",
+            mode: "scheme_fast_path",
+            tokens: 80,
+            checkpoint: "checkpoint_sft_final.pt",
+            model_name: "KrushiVerseAI Mini v3 (18.12M Pro)"
+          }
+        },
+        latency_ms: 12,
+        device: "node-cache",
+        mode: "scheme_fast_path",
+        gen_tokens: 80,
+        think: `Scheme fast-path hit: ${data.title}`
+      };
+    }
+  }
+  return {
+    answer: "महाराष्ट्रातील कृषी योजनांसाठी mahadbt.maharashtra.gov.in किंवा pmkisan.gov.in वर ऑनलाइन अर्ज करा.",
+    answer_clean: "महाराष्ट्रातील कृषी योजनांसाठी mahadbt.maharashtra.gov.in किंवा pmkisan.gov.in वर ऑनलाइन अर्ज करा.",
+    premium: {
+      title: "🏛️ महाराष्ट्र शासन शासकीय कृषी योजना मार्गदर्शक",
+      direct_answer: "महाराष्ट्रातील विविध कृषी योजना (उदा. नमो शेतकरी महासन्मान, पीएम किसान, ट्रॅक्टर/सिंचन अनुदान, १ रुपयात पीक विमा) साठी महाडीबीटी (mahadbt.maharashtra.gov.in) किंवा पीएम किसान (pmkisan.gov.in) पोर्टलवर ऑनलाइन अर्ज करता येतो.",
+      type: "scheme",
+      sections: [
+        {
+          title: "📋 प्रमुख योजना व अर्ज पोर्टल",
+          content: "१. नमो शेतकरी योजना: ₹६,०००/वर्ष (मासिक हप्ते)\n२. महाडीबीटी सिंचन/ट्रॅक्टर: ५०%-८०% अनुदान\n३. पीक विमा: १ रुपयात पीक विमा हप्ता",
+          color: "green",
+          icon: "💡"
+        }
+      ],
+      reference: "महाराष्ट्र शासन कृषी विभाग • महाडीबीटी योजना",
+      raw_clean: "महाराष्ट्रातील कृषी योजनांसाठी mahadbt.maharashtra.gov.in किंवा pmkisan.gov.in वर ऑनलाइन अर्ज करा.",
+      meta: {
+        intent: "scheme",
+        confidence: 0.90,
+        latency_ms: 15,
+        latency_class: "fast",
+        cache_hit: true,
+        device: "node-cache",
+        mode: "scheme_fast_path",
+        tokens: 70,
+        checkpoint: "checkpoint_sft_final.pt",
+        model_name: "KrushiVerseAI Mini v3 (18.12M Pro)"
+      }
+    },
+    latency_ms: 15,
+    device: "node-cache",
+    mode: "scheme_fast_path",
+    gen_tokens: 70,
+    think: "Scheme general guidance fast-path"
+  };
+}
+
+// Helper to hash IP for logging privacy
+function hashIp(ip) {
+  const crypto = require("crypto");
+  return crypto.createHash("sha256").update(ip || "unknown").digest("hex");
+}
+
+// ─── MAIN CHAT ENDPOINT ────────────────────────────────────────────
+app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, async (req, res) => {
+  const requestId = req.requestId;
+  const uid = extractUid(req);
+
+  try {
+    // 1. Validate input
+    const validation = validateAndSanitize(req.body?.query);
+    if (!validation.valid) {
+      if (validation.injection_attempt) {
+        structuredLog("warn", "Prompt injection attempt blocked", {
+          requestId,
+          uid,
+          hashed_ip: hashIp(req.ip),
+          endpoint: "/api/chat",
+          status_code: 400,
+          blocked_pattern: validation.blocked_pattern,
+        });
+      }
+      return res.status(400).json({ error: validation.error });
+    }
+    const query = validation.query;
+
+    // 2. Dedup cache check
+    const cacheKey = query.trim().toLowerCase().slice(0, 200);
+    const cached = queryCache.get(cacheKey);
+    if (cached) {
+      structuredLog("info", "Cache hit", {
+        requestId,
+        uid,
+        hashed_ip: hashIp(req.ip),
+        endpoint: "/api/chat",
+        status_code: 200,
+        intent: cached.mode,
+        cache: true,
+        latency_ms: 8,
+        model: cached.premium?.meta?.model_name || cached.mode || "fast-path",
+        tokens: cached.premium?.meta?.tokens || 0
+      });
+      return res.json({ ...cached, meta: { ...cached.premium?.meta, cache_hit: true } });
+    }
+
+    // 3. Classify intent
+    const { intent, confidence } = classifyIntent(query);
+
+    // 4. FAST-PATH: Identity
+    if (intent === "identity") {
+      const response = { ...IDENTITY_RESPONSE };
+      queryCache.set(cacheKey, response);
+      structuredLog("info", "Identity fast-path", {
+        requestId,
+        uid,
+        hashed_ip: hashIp(req.ip),
+        endpoint: "/api/chat",
+        status_code: 200,
+        latency_ms: 5,
+        model: "fast-path",
+        tokens: 60
+      });
+      return res.json(response);
+    }
+
+    // 5. FAST-PATH: Greeting
+    if (intent === "greeting") {
+      const response = { ...GREETING_RESPONSE };
+      queryCache.set(cacheKey, response);
+      structuredLog("info", "Greeting fast-path", {
+        requestId,
+        uid,
+        hashed_ip: hashIp(req.ip),
+        endpoint: "/api/chat",
+        status_code: 200,
+        latency_ms: 10,
+        model: "fast-path",
+        tokens: 40
+      });
+      return res.json(response);
+    }
+
+    // 6. FAST-PATH: Weather (fetch from Open-Meteo, cache 1hr)
+    if (intent === "weather_weekly") {
+      const city = extractCity(query);
+      const weatherData = await fetchWeather(city);
+      const response = buildWeatherResponse(query, weatherData);
+      queryCache.set(cacheKey, response);
+      const latency = Date.now() - req.startTime;
+      structuredLog("info", "Weather fast-path", {
+        requestId,
+        uid,
+        hashed_ip: hashIp(req.ip),
+        endpoint: "/api/chat",
+        status_code: 200,
+        city: city.name,
+        cache_hit: weatherData.cache_hit,
+        latency_ms: latency,
+        model: "fast-path",
+        tokens: 150
+      });
+      return res.json(response);
+    }
+
+    // 7. FAST-PATH: Scheme queries
+    if (intent === "scheme") {
+      const response = getSchemeFastPath(query);
+      queryCache.set(cacheKey, response);
+      structuredLog("info", "Scheme fast-path", {
+        requestId,
+        uid,
+        hashed_ip: hashIp(req.ip),
+        endpoint: "/api/chat",
+        status_code: 200,
+        latency_ms: response.latency_ms,
+        model: "fast-path",
+        tokens: 120
+      });
+      return res.json(response);
+    }
+
+    // 8. SLOW-PATH: Proxy to Python inference service
+    const startProxy = Date.now();
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 55000); // 55s timeout
+
+      const inferRes = await fetch(`${PYTHON_INFER_URL}/infer`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Internal-Key": INTERNAL_KEY,
+          "X-Request-ID": requestId,
+        },
+        body: JSON.stringify({
+          query,
+          max_tokens: intent === "scheme" ? 150 : 120,
+          force_neural: req.body?.force_neural || false,
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timeout);
+
+      if (inferRes.status === 429) {
+        // Python is overloaded — backpressure
+        structuredLog("warn", "Python service busy (429)", {
+          requestId,
+          uid,
+          hashed_ip: hashIp(req.ip),
+          endpoint: "/api/chat",
+          status_code: 429
+        });
+        return res.status(429).json({
+          error: "Service temporarily busy",
+          message: "AI मॉडेल सध्या व्यस्त आहे. कृपया 30 सेकंदांनी पुन्हा प्रयत्न करा.",
+          retry_after_seconds: 30,
+        });
+      }
+
+      if (!inferRes.ok) {
+        throw new Error(`Python infer returned ${inferRes.status}`);
+      }
+
+      const result = await inferRes.json();
+      const latency = Date.now() - req.startTime;
+
+      // Cache the result
+      queryCache.set(cacheKey, result);
+
+      structuredLog("info", "Inference proxy", {
+        requestId,
+        uid,
+        hashed_ip: hashIp(req.ip),
+        endpoint: "/api/chat",
+        status_code: 200,
+        intent,
+        confidence,
+        latency_ms: latency,
+        proxy_ms: Date.now() - startProxy,
+        model: result.premium?.meta?.model_name || result.mode || "neural",
+        tokens: result.premium?.meta?.tokens || 0
+      });
+
+      return res.json(result);
+    } catch (proxyErr) {
+      if (proxyErr.name === "AbortError") {
+        structuredLog("error", "Python inference timeout (55s)", {
+          requestId,
+          uid,
+          hashed_ip: hashIp(req.ip),
+          endpoint: "/api/chat",
+          status_code: 504
+        });
+        return res.status(504).json({
+          error: "Gateway Timeout",
+          message: "AI प्रतिसाद वेळ संपला. कृपया पुन्हा प्रयत्न करा.",
+        });
+      }
+      throw proxyErr;
+    }
+  } catch (err) {
+    const latency = Date.now() - req.startTime;
+    structuredLog("error", "Chat endpoint error", {
+      requestId,
+      uid,
+      hashed_ip: hashIp(req.ip),
+      endpoint: "/api/chat",
+      status_code: 500,
+      error: err.message,
+      stack: NODE_ENV !== "production" ? err.stack : undefined,
+      latency_ms: latency,
+    });
+    return res.status(500).json({
+      error: "Internal Server Error",
+      message: "अंतर्गत त्रुटी. कृपया पुन्हा प्रयत्न करा.",
+    });
+  }
+});
+
+function validateAndSanitize(query) {
+  if (!query || typeof query !== "string") {
+    return { valid: false, error: "Query is required and must be a string" };
+  }
+
+  // Strip HTML tags
+  let clean = query.replace(HTML_STRIP_RE, "").trim();
+
+  if (clean.length === 0) {
+    return { valid: false, error: "Query cannot be empty after sanitization" };
+  }
+
+  if (clean.length > MAX_QUERY_LENGTH) {
+    return {
+      valid: false,
+      error: `Query too long: ${clean.length} chars (max ${MAX_QUERY_LENGTH}). कृपया प्रश्न ${MAX_QUERY_LENGTH} अक्षरांपर्यंत मर्यादित ठेवा.`,
+    };
+  }
+
+  // Prompt injection check
+  const qLower = clean.toLowerCase();
+  for (const blocked of INJECTION_BLOCKLIST) {
+    if (qLower.includes(blocked)) {
+      return {
+        valid: false,
+        error: "Blocked: potentially harmful input detected",
+        injection_attempt: true,
+        blocked_pattern: blocked,
+      };
+    }
+  }
+
+  return { valid: true, query: clean };
+}
+
+// ─── APP CHECK VERIFICATION ─────────────────────────────────────────
+
+async function verifyAppCheck(req, res, next) {
+  // Skip App Check for health endpoints
+  if (req.path === "/health" || req.path === "/ready") return next();
+
+  // Flag-based toggle for reCAPTCHA / App Check verification (Set ENABLE_RECAPTCHA=true to enable)
+  const ENABLE_RECAPTCHA = process.env.ENABLE_RECAPTCHA === "true";
+  if (!ENABLE_RECAPTCHA || (NODE_ENV !== "production" && process.env.SKIP_APP_CHECK === "true")) {
+    req.appCheckVerified = false;
+    return next();
+  }
+
+  const token = req.headers["x-firebase-appcheck"];
+  if (!token) {
+    return res.status(401).json({
+      error: "Missing App Check token",
+      message: "X-Firebase-AppCheck header required. कृपया अधिकृत अॅपमधून प्रवेश करा.",
+    });
+  }
+
+  try {
+    const appCheckClaims = await admin.appCheck().verifyToken(token);
+    req.appCheckVerified = true;
+    req.appCheckAppId = appCheckClaims.appId;
+    next();
+  } catch (err) {
+    structuredLog("warn", "App Check verification failed", {
+      error: err.message,
+      ip: req.ip,
+      path: req.path,
+    });
+    return res.status(401).json({
+      error: "Invalid App Check token",
+      message: "App Check verification failed. Token may be expired.",
+    });
+  }
+}
+
+// ─── FIREBASE AUTH VERIFICATION ─────────────────────────────────────
+
+async function verifyFirebaseAuth(req, res, next) {
+  if (req.path === "/health" || req.path === "/ready") return next();
+
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({
+      error: "Unauthorized",
+      message: "Authentication required. Google लॉगिन आवश्यक आहे."
+    });
+  }
+
+  const idToken = authHeader.split(" ")[1];
+  try {
+    const decodedToken = await admin.auth().verifyIdToken(idToken);
+    req.user = decodedToken;
+    next();
+  } catch (err) {
+    structuredLog("warn", "Firebase Auth verification failed", {
+      error: err.message,
+      ip: req.ip,
+      path: req.path
+    });
+    return res.status(401).json({
+      error: "Unauthorized",
+      message: "लॉगिन टोकन अवैध किंवा कालबाह्य झाले आहे. कृपया पुन्हा लॉगिन करा."
+    });
+  }
+}
+
+// ─── UID EXTRACTION (from Verified User or fallback) ─────────────────
+
+function extractUid(req) {
+  if (req.user && req.user.uid) return req.user.uid;
+  if (req.appCheckAppId) return `appcheck_${req.appCheckAppId}`;
+  const crypto = require("crypto");
+  return `anon_${crypto.createHash("sha256").update(req.ip || "unknown").digest("hex").slice(0, 16)}`;
+}
+
+// ─── FREE TIER ENFORCEMENT ──────────────────────────────────────────
+
+function checkFreeTier(uid) {
+  const usage = uidDailyUsage.get(uid) || 0;
+  if (usage >= FREE_TIER_DAILY_LIMIT) {
+    return {
+      allowed: false,
+      usage,
+      limit: FREE_TIER_DAILY_LIMIT,
+      message: `दैनिक मर्यादा गाठली (${FREE_TIER_DAILY_LIMIT} चॅट/दिवस). कृपया उद्या पुन्हा प्रयत्न करा किंवा लॉगिन करा.`,
+    };
+  }
+  return { allowed: true, usage, limit: FREE_TIER_DAILY_LIMIT };
+}
+
+function incrementUsage(uid) {
+  const current = uidDailyUsage.get(uid) || 0;
+  uidDailyUsage.set(uid, current + 1);
+}
+
+// ─── STRUCTURED LOGGING ─────────────────────────────────────────────
+
+function structuredLog(level, message, meta = {}) {
+  const entry = {
+    severity: level.toUpperCase(),
+    message,
+    timestamp: new Date().toISOString(),
+    ...meta,
+  };
+  if (level === "error") {
+    console.error(JSON.stringify(entry));
+  } else {
+    console.log(JSON.stringify(entry));
+  }
+}
+
+// ─── ROUTES ─────────────────────────────────────────────────────────
+
+// Health (no auth, no rate limit — for Cloud Run probes)
+app.get("/health", (_req, res) => {
+  res.json({ ok: true, service: "krushi-api-node", version: "1.0.0" });
+});
+
+app.get("/ready", (_req, res) => {
+  res.json({ ok: true, service: "krushi-api-node", version: "1.0.0", uptime: process.uptime() });
+});
+
+
+
+// ─── SESSIONS ENDPOINTS (Firestore-backed, user-isolated) ───────────
+
+app.get("/api/sessions", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, async (req, res) => {
+  const uid = extractUid(req);
+  try {
+    const snapshot = await db
+      .collection("users")
+      .doc(uid)
+      .collection("sessions")
+      .orderBy("updated_at", "desc")
+      .limit(50)
+      .get();
+
+    const sessions = {};
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+      if (data.ownerUid === uid) {
+        sessions[doc.id] = data.messages || [];
+      }
+    });
+    return res.json(sessions);
+  } catch (err) {
+    structuredLog("error", "Sessions fetch error", { uid, error: err.message });
+    return res.json({});
+  }
+});
+
+app.post("/api/sessions", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, async (req, res) => {
+  const uid = extractUid(req);
+  const { sessionId, messages } = req.body || {};
+
+  if (!sessionId || !Array.isArray(messages)) {
+    return res.status(400).json({ error: "sessionId and messages[] required" });
+  }
+
+  if (!/^[a-zA-Z0-9_-]+$/.test(sessionId)) {
+    return res.status(400).json({ error: "Invalid sessionId format" });
+  }
+
+  const trimmedMessages = messages.slice(-100);
+
+  try {
+    await db
+      .collection("users")
+      .doc(uid)
+      .collection("sessions")
+      .doc(sessionId)
+      .set(
+        {
+          ownerUid: uid,
+          messages: trimmedMessages,
+          updated_at: admin.firestore.FieldValue.serverTimestamp(),
+          message_count: trimmedMessages.length,
+        },
+        { merge: true }
+      );
+    return res.json({ status: "ok" });
+  } catch (err) {
+    structuredLog("error", "Sessions save error", { uid, error: err.message });
+    return res.status(500).json({ error: "Failed to save session" });
+  }
+});
+
+app.delete("/api/sessions/:sessionId", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, async (req, res) => {
+  const uid = extractUid(req);
+  const { sessionId } = req.params;
+
+  if (!/^[a-zA-Z0-9_-]+$/.test(sessionId)) {
+    return res.status(400).json({ error: "Invalid sessionId format" });
+  }
+
+  try {
+    await db.collection("users").doc(uid).collection("sessions").doc(sessionId).delete();
+    return res.json({ status: "deleted" });
+  } catch (err) {
+    structuredLog("error", "Session delete error", { uid, error: err.message });
+    return res.status(500).json({ error: "Failed to delete session" });
+  }
+});
+
+// ─── ADMIN OR SERVICE ACCOUNT VERIFICATION ───────────────────────────
+
+async function verifyAdminOrServiceAccount(req, res, next) {
+  const secret = req.headers["x-admin-secret"];
+  if (secret && secret === ADMIN_SECRET) {
+    return next();
+  }
+
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    const token = authHeader.split(" ")[1];
+    try {
+      const decodedToken = await admin.auth().verifyIdToken(token);
+      const adminUids = (process.env.ADMIN_UIDS || "google_user_9832749812").split(",").map(u => u.trim());
+      if (decodedToken.admin || decodedToken.role === "admin" || adminUids.includes(decodedToken.uid)) {
+        req.user = decodedToken;
+        return next();
+      }
+    } catch (err) {
+      try {
+        const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${token}`);
+        if (verifyRes.ok) {
+          const payload = await verifyRes.json();
+          const email = payload.email || "";
+          const serviceAccountEmail = process.env.SERVICE_ACCOUNT_EMAIL || "";
+          if (email.endsWith(".gserviceaccount.com") || email === serviceAccountEmail) {
+            req.serviceAccount = payload;
+            return next();
+          }
+        }
+      } catch (oidcErr) {
+        // Fall through
+      }
+    }
+  }
+
+  return res.status(403).json({ error: "Forbidden", message: "Admin or service account access required" });
+}
+
+// ─── ADMIN-ONLY EVAL ENDPOINT ───────────────────────────────────────
+
+app.post("/api/eval_bulk", verifyAdminOrServiceAccount, async (req, res) => {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 120000); // 120s timeout for evaluation
+    const inferRes = await fetch(`${PYTHON_INFER_URL}/eval_bulk`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Internal-Key": INTERNAL_KEY,
+        "X-Admin-Secret": ADMIN_SECRET,
+      },
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    
+    if (!inferRes.ok) {
+      throw new Error(`Python eval returned ${inferRes.status}`);
+    }
+    
+    const result = await inferRes.json();
+    return res.json(result);
+  } catch (err) {
+    structuredLog("error", "Eval proxy failed", { error: err.message });
+    return res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
+// ─── 404 CATCH-ALL ──────────────────────────────────────────────────
+
+app.use((_req, res) => {
+  res.status(404).json({ error: "Not found" });
+});
+
+// ─── GLOBAL ERROR HANDLER ───────────────────────────────────────────
+
+app.use((err, req, res, _next) => {
+  if (err.message?.startsWith("CORS blocked")) {
+    return res.status(403).json({ error: err.message });
+  }
+  const latency = req.startTime ? Date.now() - req.startTime : 0;
+  structuredLog("error", "Unhandled error", {
+    requestId: req.requestId,
+    uid: req.user?.uid || "unknown",
+    hashed_ip: hashIp(req.ip),
+    endpoint: req.path,
+    status_code: 500,
+    error: err.message,
+    stack: NODE_ENV !== "production" ? err.stack : undefined,
+    latency_ms: latency
+  });
+  res.status(500).json({ error: "Internal Server Error" });
+});
+
+// ─── START ──────────────────────────────────────────────────────────
+
+app.listen(PORT, () => {
+  structuredLog("info", `krushi-api-node started on port ${PORT}`, {
+    python_infer_url: PYTHON_INFER_URL,
+    allowed_origins: ALLOWED_ORIGINS,
+    free_tier_daily_limit: FREE_TIER_DAILY_LIMIT,
+    environment: NODE_ENV,
+  });
+});
+
+module.exports = app;
