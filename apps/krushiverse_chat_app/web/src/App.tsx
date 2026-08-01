@@ -33,7 +33,6 @@ import { Composer } from "./components/Composer";
 import { SettingsModal } from "./components/settings/SettingsModal";
 import { LoginPage } from "./components/LoginPage";
 import { ThinkingBar } from "./components/ThinkingBar";
-import { QueryTicker } from "./components/QueryTicker";
 import { cn } from "./lib/cn";
 
 function newSessionId() {
@@ -424,11 +423,11 @@ export default function App() {
       />
 
       <main className="relative flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-emerald-500/15 bg-[#070d08]/80 px-3 backdrop-blur-xl sm:px-4">
-          <div className="flex items-center gap-2">
+        <header className="flex h-12 shrink-0 items-center justify-between border-b border-white/[0.05] bg-black/20 px-2.5 backdrop-blur-xl sm:h-13 sm:px-4">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
-              className="rounded-xl border border-emerald-500/20 p-2 text-emerald-400 hover:bg-emerald-950/50 md:hidden"
+              className="rounded-lg p-2 text-zinc-400 hover:bg-white/5 md:hidden"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open sidebar"
             >
@@ -436,30 +435,21 @@ export default function App() {
             </button>
             <button
               type="button"
-              className="hidden rounded-xl border border-emerald-500/15 p-2 text-zinc-500 hover:bg-emerald-950/40 md:inline-flex"
+              className="hidden rounded-lg p-2 text-zinc-500 hover:bg-white/5 md:inline-flex"
               onClick={() => setSidebarCollapsed((c) => !c)}
               title="Toggle sidebar"
             >
               ☰
             </button>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="truncate text-sm font-bold text-slate-100">
-                  {showOverview ? "AI Krushi Mitra" : current?.title || "Chat"}
-                </span>
-                <span className="chip-pro hidden sm:inline-flex">
-                  <span className="live-dot h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                  ऑनलाईन
-                </span>
-              </div>
-              <div className="font-mono text-[10px] text-zinc-500">
-                Ultra Pro · edge + multi-agent · kv-agri-18m
+              <div className="truncate text-[13px] font-semibold text-zinc-100 sm:text-sm">
+                {showOverview ? "AI Krushi Mitra" : current?.title || "Chat"}
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1">
             {freeTier && !freeTier.unlimited && (
-              <span className="hidden rounded-full border border-emerald-500/20 bg-emerald-950/40 px-2.5 py-1 font-mono text-[10px] text-emerald-400/90 sm:inline">
+              <span className="hidden rounded-full bg-white/[0.04] px-2 py-1 font-mono text-[10px] text-zinc-500 sm:inline">
                 {freeTier.remaining ?? "?"} left
               </span>
             )}
@@ -469,21 +459,24 @@ export default function App() {
                 setSettingsTab("general");
                 setSettingsOpen(true);
               }}
-              className="rounded-xl border border-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-400 transition hover:bg-emerald-950/50"
+              className="rounded-lg p-2 text-zinc-400 hover:bg-white/5 hover:text-zinc-200"
               title="Settings"
+              aria-label="Settings"
             >
-              ⚙️ Settings
+              ⚙️
             </button>
           </div>
         </header>
 
-        <ThinkingBar active={loading && settings.streamStyle} />
+        {loading && settings.streamStyle && !showOverview && (
+          <ThinkingBar active />
+        )}
 
         {error && (
-          <div className="mx-auto w-full max-w-3xl px-3 pt-3 sm:px-4">
-            <div className="flex items-start justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-50">
-              <span>{error}</span>
-              <button type="button" className="text-amber-200/80" onClick={() => setError(null)}>
+          <div className="mx-auto w-full max-w-[720px] px-3 pt-2 sm:px-5">
+            <div className="flex items-start justify-between gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-50">
+              <span className="min-w-0 break-words">{error}</span>
+              <button type="button" className="shrink-0 text-amber-200/80" onClick={() => setError(null)}>
                 ✕
               </button>
             </div>
@@ -508,19 +501,13 @@ export default function App() {
           )}
         </div>
 
-        {showOverview && <QueryTicker onSend={(q) => void send(q)} />}
-
         <Composer
           value={input}
           onChange={setInput}
           onSend={() => void send()}
           loading={loading}
           enterToSend={settings.enterToSend}
-          placeholder={
-            settings.language === "en"
-              ? "Message Krushi Mitra…"
-              : "कृषी मित्राला विचारा… (मराठी / English)"
-          }
+          language={settings.language}
         />
       </main>
 

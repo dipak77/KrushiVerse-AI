@@ -26,6 +26,18 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* iOS safe area for composer */
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 640px) {
+  .orb-wrap {
+    width: 96px !important;
+    height: 96px !important;
+  }
+}
+
 /* ── Ultra Pro shell ── */
 .app-ultra {
   background:
