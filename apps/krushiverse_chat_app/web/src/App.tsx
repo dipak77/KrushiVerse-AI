@@ -9,8 +9,11 @@ import {
   saveLocalSessions,
   saveSession,
   sessionsFromCloud,
+  sanitizeSessions,
+  displaySessionTitle,
+  titleFromMessages,
 } from "./lib/api";
-import { isLocalReviewMode, getRuntimeInfo } from "./lib/config";
+import { isLocalReviewMode, getSiteUrl } from "./lib/config";
 import {
   getFirebaseAuth,
   initFirebase,
@@ -40,7 +43,7 @@ function newSessionId() {
 }
 
 function createEmptySession(): Session {
-  return { id: newSessionId(), title: "New chat", messages: [], updatedAt: Date.now() };
+  return { id: newSessionId(), title: "नवीन संवाद", messages: [], updatedAt: Date.now() };
 }
 
 export default function App() {
@@ -61,7 +64,37 @@ export default function App() {
   const [showLoginGate, setShowLoginGate] = useState(false);
   const [localGuest, setLocalGuest] = useState(false);
 
-  // Ensure session
+  // Ensure session + one-time sanitize of bad "undefined" titles from older clients
+  useEffect(() => {
+    setSessions((prev) => {
+      const clean = sanitizeSessions(prev);
+      // If sanitize dropped everything, keep a single empty session
+      if (!Object.keys(clean).length) {
+        const s = createEmptySession();
+        return { [s.id]: s };
+      }
+      // If shapes identical, avoid loop: compare keys + titles
+      const pk = Object.keys(prev).sort().join(",");
+      const ck = Object.keys(clean).sort().join(",");
+      if (pk === ck) {
+        let same = true;
+        for (const id of Object.keys(clean)) {
+          if (
+            prev[id]?.title !== clean[id]?.title ||
+            (prev[id]?.messages?.length || 0) !== (clean[id]?.messages?.length || 0)
+          ) {
+            same = false;
+            break;
+          }
+        }
+        if (same) return prev;
+      }
+      if (settings.saveHistory) saveLocalSessions(clean);
+      return clean;
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps — run once on mount
+
+  // Ensure at least one session exists
   useEffect(() => {
     const keys = Object.keys(sessions);
     if (!keys.length) {
@@ -115,13 +148,28 @@ export default function App() {
           localStorage.setItem("krushi_user", JSON.stringify(info));
           const cloud = await fetchSessions();
           const mapped = sessionsFromCloud(cloud);
+          setSessions((prev) => {
+            // Prefer cloud non-empty sessions; drop local empty shells that became "undefined"
+            const localClean = sanitizeSessions(prev);
+            const merged = { ...localClean, ...mapped };
+            // Remove empty locals that have no messages and default/undefined titles
+            const final = sanitizeSessions(merged);
+            // Keep at least one session
+            const next =
+              Object.keys(final).length > 0
+                ? final
+                : (() => {
+                    const s = createEmptySession();
+                    return { [s.id]: s };
+                  })();
+            if (settings.saveHistory) saveLocalSessions(next);
+            return next;
+          });
           if (Object.keys(mapped).length) {
-            setSessions((prev) => {
-              const merged = { ...prev, ...mapped };
-              if (settings.saveHistory) saveLocalSessions(merged);
-              return merged;
-            });
-            setCur(Object.keys(mapped)[0]!);
+            const sorted = Object.values(mapped).sort(
+              (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
+            );
+            setCur(sorted[0]!.id);
           }
         } else {
           setUser(null);
@@ -147,10 +195,12 @@ export default function App() {
   const showOverview = messages.length === 0 && !loading;
 
   const filtered = useMemo(() => {
-    const list = Object.values(sessions).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const list = Object.values(sanitizeSessions(sessions)).sort(
+      (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
+    );
     if (!search.trim()) return list;
     const q = search.toLowerCase();
-    return list.filter((s) => (s.title || "").toLowerCase().includes(q));
+    return list.filter((s) => displaySessionTitle(s).toLowerCase().includes(q));
   }, [sessions, search]);
 
   const patchSettings = (patch: Partial<AppSettings>) =>
@@ -257,7 +307,10 @@ export default function App() {
     const sess = sessions[cur] || createEmptySession();
     const prior = sess.messages || [];
     const updatedMsgs = [...prior, userMsg];
-    const title = prior.length === 0 ? (q.length > 36 ? q.slice(0, 36) + "…" : q) : sess.title;
+    const title =
+      prior.length === 0
+        ? titleFromMessages([{ role: "user", content: q }])
+        : displaySessionTitle(sess);
     const updatedSess: Session = {
       ...sess,
       id: cur,
@@ -423,33 +476,50 @@ export default function App() {
       />
 
       <main className="relative flex min-w-0 flex-1 flex-col">
-        <header className="flex h-12 shrink-0 items-center justify-between border-b border-white/[0.05] bg-black/20 px-2.5 backdrop-blur-xl sm:h-13 sm:px-4">
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+        <header className="flex h-12 shrink-0 items-center justify-between border-b border-white/[0.05] bg-[#050a07]/70 px-2.5 backdrop-blur-2xl sm:h-14 sm:px-4">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
-              className="rounded-lg p-2 text-zinc-400 hover:bg-white/5 md:hidden"
+              className="rounded-xl p-2.5 text-zinc-400 transition hover:bg-white/5 hover:text-zinc-200 md:hidden"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open sidebar"
             >
-              ☰
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+              </svg>
             </button>
             <button
               type="button"
-              className="hidden rounded-lg p-2 text-zinc-500 hover:bg-white/5 md:inline-flex"
+              className="hidden rounded-xl p-2 text-zinc-500 transition hover:bg-white/5 hover:text-zinc-300 md:inline-flex"
               onClick={() => setSidebarCollapsed((c) => !c)}
               title="Toggle sidebar"
             >
-              ☰
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+              </svg>
             </button>
-            <div className="min-w-0">
-              <div className="truncate text-[13px] font-semibold text-zinc-100 sm:text-sm">
-                {showOverview ? "AI Krushi Mitra" : current?.title || "Chat"}
+            <div className="min-w-0 pl-0.5">
+              <div className="truncate text-[13.5px] font-semibold tracking-tight text-zinc-100 sm:text-[14.5px]">
+                {showOverview ? "AI Krushi Mitra" : displaySessionTitle(current) || "Chat"}
               </div>
+              {showOverview && (
+                <div className="hidden text-[10px] text-zinc-600 sm:block">
+                  Chat product ·{" "}
+                  <a
+                    href={getSiteUrl()}
+                    className="text-emerald-500/80 hover:text-emerald-400"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    aikrushimitra.in
+                  </a>
+                </div>
+              )}
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             {freeTier && !freeTier.unlimited && (
-              <span className="hidden rounded-full bg-white/[0.04] px-2 py-1 font-mono text-[10px] text-zinc-500 sm:inline">
+              <span className="rounded-full border border-white/[0.06] bg-white/[0.03] px-2 py-1 font-mono text-[10px] text-zinc-500 sm:px-2.5">
                 {freeTier.remaining ?? "?"} left
               </span>
             )}
@@ -459,36 +529,47 @@ export default function App() {
                 setSettingsTab("general");
                 setSettingsOpen(true);
               }}
-              className="rounded-lg p-2 text-zinc-400 hover:bg-white/5 hover:text-zinc-200"
+              className="rounded-xl p-2.5 text-zinc-400 transition hover:bg-white/5 hover:text-zinc-200"
               title="Settings"
               aria-label="Settings"
             >
-              ⚙️
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <path
+                  d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                />
+                <path
+                  d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.08V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.08-.4H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.08V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.3.4.66.4 1.05v.1c0 .4.16.77.4 1.05.24.28.58.45.95.45H21a2 2 0 1 1 0 4h-.09c-.37 0-.71.17-.95.45-.24.28-.4.65-.4 1.05v.1c0 .39-.16.75-.4 1.05Z"
+                  stroke="currentColor"
+                  strokeWidth="1.35"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </button>
           </div>
         </header>
 
-        {loading && settings.streamStyle && !showOverview && (
-          <ThinkingBar active />
-        )}
+        {loading && settings.streamStyle && !showOverview && <ThinkingBar active />}
 
         {error && (
-          <div className="mx-auto w-full max-w-[720px] px-3 pt-2 sm:px-5">
-            <div className="flex items-start justify-between gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-50">
-              <span className="min-w-0 break-words">{error}</span>
-              <button type="button" className="shrink-0 text-amber-200/80" onClick={() => setError(null)}>
+          <div className="mx-auto w-full max-w-[720px] px-3 pt-2.5 sm:px-5">
+            <div className="flex items-start justify-between gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-50">
+              <span className="min-w-0 break-words leading-relaxed">{error}</span>
+              <button
+                type="button"
+                className="shrink-0 rounded-lg px-1.5 py-0.5 text-amber-200/80 hover:bg-amber-500/20"
+                onClick={() => setError(null)}
+              >
                 ✕
               </button>
             </div>
           </div>
         )}
 
-        <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
+        <div className="chat-scroll min-h-0 flex-1 overflow-y-auto scrollbar-thin">
           {showOverview ? (
-            <Overview
-              onPrompt={(q) => void send(q)}
-              userName={user?.displayName}
-            />
+            <Overview onPrompt={(q) => void send(q)} userName={user?.displayName} />
           ) : (
             <MessageList
               messages={messages}
