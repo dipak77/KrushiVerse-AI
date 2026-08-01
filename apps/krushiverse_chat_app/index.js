@@ -98,16 +98,20 @@ if (_secretCheck.reason === "allow_insecure_override") {
 const ALLOWED_ORIGINS = [
   "https://aikrushimitra.in",
   "https://www.aikrushimitra.in",
+  "https://chat.aikrushimitra.in",
+  "https://dashboard.aikrushimitra.in",
   "https://aikrushimitrav1.web.app",
   "https://aikrushimitrav1.firebaseapp.com",
 ];
-// Local Vite UI (real Firebase tokens against local or proxied API)
+// Local Vite UI (marketing :5175 · chat :5174 · dashboard later)
 ALLOWED_ORIGINS.push(
   "http://localhost:3000",
   "http://localhost:5173",
   "http://localhost:5174",
+  "http://localhost:5175",
   "http://127.0.0.1:5173",
   "http://127.0.0.1:5174",
+  "http://127.0.0.1:5175",
   "http://localhost:8501"
 );
 
@@ -341,17 +345,20 @@ const HTML_STRIP_RE = /<[^>]*>/g;
 // ─── INTENT CLASSIFIER (mirrors Python classify_intent) ─────────────
 
 const IDENTITY_KEYWORDS = [
-  "who developed", "who built", "founder", "dipak harane", "diptech",
-  "about company", "who created", "कोणी बनवले", "संस्थापक",
-  "who made", "about diptech", "about ai krushi",
+  "who developed", "who built", "who created", "who made",
+  "you developed", "developed you", "built you", "created you",
+  "founder", "dipak harane", "diptech", "about company",
+  "about diptech", "about ai krushi", "developer",
+  "कोणी बनवले", "संस्थापक", "तुम्हाला कोणी",
 ];
 const GREETING_KEYWORDS = [
   "hello", "hi", "namaste", "नमस्कार", "हॅलो", "हाय", "good morning",
   "good evening", "शुभ", "सुप्रभात",
 ];
 const WEATHER_KEYWORDS = [
-  "weather", "rain", "temperature", "हवामान", "पाऊस", "तापमान",
-  "forecast", "weekly weather", "आठवडा हवामान",
+  "weather", "rain", "temperature", "forecast", "climate",
+  "हवामान", "पाऊस", "तापमान", "अंदाज", "आठवड्याचा", "आठवडा हवामान",
+  "पावसाची", "पाऊस किती", "weekly weather",
 ];
 const AGRI_DOSE_KEYWORDS = [
   "डोस", "फवारणी", "खत", "रोग", "कीड", "dose", "spray",
@@ -571,13 +578,51 @@ const MAHA_CITIES = {
   चंद्रपूर: { name: "चंद्रपूर", lat: 19.97, lon: 79.30 },
 };
 
-function extractCity(query) {
-  const q = query.toLowerCase();
-  for (const [key, val] of Object.entries(MAHA_CITIES)) {
-    if (q.includes(key)) return val;
+function extractCity(query, body = {}) {
+  const q = String(query || "").toLowerCase();
+  // 1) City in query text
+  const keys = Object.keys(MAHA_CITIES).sort((a, b) => b.length - a.length);
+  for (const key of keys) {
+    if (q.includes(key.toLowerCase()) || String(query || "").includes(key)) {
+      return { ...MAHA_CITIES[key], source: "query", askCity: false };
+    }
   }
-  // Default to Pune
-  return { name: "पुणे", lat: 18.52, lon: 73.86 };
+  // 2) Profile / explicit city from client
+  const profile = String(body.profile_city || body.city || "").trim();
+  if (profile) {
+    const pk = profile.toLowerCase();
+    for (const key of keys) {
+      if (pk.includes(key.toLowerCase()) || profile.includes(key)) {
+        return { ...MAHA_CITIES[key], source: "profile", askCity: false };
+      }
+    }
+  }
+  // 3) Live GPS from client
+  const lat = Number(body.lat);
+  const lon = Number(body.lon);
+  if (Number.isFinite(lat) && Number.isFinite(lon)) {
+    let best = MAHA_CITIES.pune;
+    let bestD = Infinity;
+    const seen = new Set();
+    for (const c of Object.values(MAHA_CITIES)) {
+      if (seen.has(c.name)) continue;
+      seen.add(c.name);
+      const d = (lat - c.lat) ** 2 + (lon - c.lon) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = c;
+      }
+    }
+    return {
+      name: `${best.name} (तुमचे स्थान)`,
+      lat,
+      lon,
+      source: "gps",
+      askCity: false,
+    };
+  }
+  // 4) Default Pune + ask user to name city
+  return { name: "पुणे", lat: 18.52, lon: 73.86, source: "default_pune", askCity: true };
 }
 
 // ─── WEATHER FETCHER (Open-Meteo, no API key needed) ────────────────
@@ -635,29 +680,56 @@ async function fetchWeather(city) {
   }
 }
 
-function buildWeatherResponse(query, weatherData) {
-  const dayCards = weatherData.days
-    .map(
-      (d) =>
-        `📅 ${d.date}: ${d.condition} | 🌡 ${d.min_temp}°C - ${d.max_temp}°C | 🌧 ${d.precipitation}mm`
-    )
+function buildWeatherResponse(query, weatherData, loc = {}) {
+  const days = weatherData.days || [];
+  let totalRain = 0;
+  let rainyDays = 0;
+  const dayCards = days
+    .map((d) => {
+      const p = Number(d.precipitation) || 0;
+      totalRain += p;
+      if (p >= 1) rainyDays += 1;
+      return `📅 ${d.date}: ${d.condition} | 🌡 ${d.min_temp}°C - ${d.max_temp}°C | 🌧 ${d.precipitation}mm`;
+    })
     .join("\n");
 
-  const answer = `🌤️ ${weatherData.city} — साप्ताहिक हवामान अंदाज\n\n${dayCards || "हवामान माहिती तात्पुरती अनुपलब्ध आहे."}`;
+  let answer =
+    `🌤️ ${weatherData.city} — साप्ताहिक हवामान अंदाज (लाइव्ह)\n` +
+    `🌧 एकूण अंदाजित पाऊस: ${totalRain.toFixed(1)} mm · पावसाचे दिवस: ${rainyDays}/7\n\n` +
+    (dayCards || "हवामान माहिती तात्पुरती अनुपलब्ध आहे.");
+
+  if (loc.askCity || weatherData.askCity) {
+    answer +=
+      "\n\n📌 शहर सांगितले नव्हते — पुणे डीफॉल्ट.\n" +
+      "इतर शहर: «नागपूर हवामान» / «नाशिक या आठवड्याचा पाऊस»";
+  }
+
+  const sections = days.map((d) => ({
+    title: `📅 ${d.date}`,
+    content: `${d.condition}\n🌡 तापमान: ${d.min_temp}°C - ${d.max_temp}°C\n🌧 पाऊस: ${d.precipitation}mm`,
+    color: Number(d.precipitation) > 10 ? "blue" : "green",
+    icon: Number(d.precipitation) > 10 ? "🌧" : "☀️",
+  }));
+  if (loc.askCity || weatherData.askCity) {
+    sections.unshift({
+      title: "📍 शहर निवड",
+      content:
+        "शहर न मिळाल्याने पुणे (default) वापरले.\nउदाहरण: «सोलापूर हवामान अंदाज» किंवा GPS/प्रोफाइल शहर.",
+      color: "amber",
+      icon: "📌",
+    });
+  }
 
   return {
     answer,
     answer_clean: answer,
     premium: {
-      title: `🌤️ ${weatherData.city} — साप्ताहिक हवामान अंदाज`,
-      direct_answer: dayCards ? `${weatherData.city} पुढील 7 दिवसांचा हवामान अंदाज` : "हवामान माहिती अनुपलब्ध",
+      title: `🌤️ ${weatherData.city} — साप्ताहिक हवामान`,
+      direct_answer: dayCards
+        ? `${weatherData.city}: ७ दिवस · पाऊस ~${totalRain.toFixed(1)} mm · पावसाचे दिवस ${rainyDays}`
+        : "हवामान माहिती अनुपलब्ध",
       type: "weather_weekly",
-      sections: weatherData.days.map((d) => ({
-        title: `📅 ${d.date}`,
-        content: `${d.condition}\n🌡 तापमान: ${d.min_temp}°C - ${d.max_temp}°C\n🌧 पाऊस: ${d.precipitation}mm`,
-        color: d.precipitation > 10 ? "blue" : "green",
-        icon: d.precipitation > 10 ? "🌧" : "☀️",
-      })),
+      sections,
       reference: "Open-Meteo weather API (Node edge) — not neural model",
       raw_clean: answer,
       meta: fastPathMeta({
@@ -670,6 +742,10 @@ function buildWeatherResponse(query, weatherData) {
         extra: {
           city: weatherData.city,
           weather_provider: "open-meteo",
+          location_source: loc.source || weatherData.source || "default_pune",
+          total_rain_mm: Math.round(totalRain * 10) / 10,
+          rainy_days: rainyDays,
+          neural: false,
         },
       }),
     },
@@ -944,16 +1020,21 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
 
     // 6. FAST-PATH: Weather (fetch from Open-Meteo, cache 1hr)
     if (intent === "weather_weekly") {
-      const city = extractCity(query);
+      const city = extractCity(query, req.body || {});
       const weatherData = await fetchWeather(city);
-      const response = buildWeatherResponse(query, weatherData);
-      queryCache.set(cacheKey, response);
+      weatherData.city = city.name;
+      weatherData.source = city.source;
+      weatherData.askCity = city.askCity;
+      const response = buildWeatherResponse(query, weatherData, city);
+      // Do not poison cache with wrong city if user later names a city
+      if (!city.askCity) queryCache.set(cacheKey, response);
       const latency = Date.now() - req.startTime;
       return respondOk(response, "Weather fast-path", {
         city: city.name,
+        location_source: city.source,
         cache_hit: weatherData.cache_hit,
         latency_ms: latency,
-        model: "fast-path",
+        model: "open-meteo",
         tokens: 150,
       });
     }
