@@ -22,8 +22,18 @@ export async function fetchHealth(): Promise<{ ok?: boolean; service?: string } 
   }
 }
 
+/** Local UI review against dev_local_gateway (no Firebase). */
+export function isLocalReviewMode() {
+  return (
+    (import.meta as any).env?.VITE_LOCAL_REVIEW === "true" ||
+    (import.meta as any).env?.VITE_LOCAL_REVIEW === "1"
+  );
+}
+
 export async function postChat(query: string, history: ChatMessage[]): Promise<ChatResponse> {
-  const authHeaders = await getAuthHeaders();
+  const authHeaders = isLocalReviewMode()
+    ? { Authorization: "Bearer local-review" }
+    : await getAuthHeaders();
   if (!authHeaders.Authorization) {
     throw new Error("Missing Firebase ID token — please sign in with Google");
   }

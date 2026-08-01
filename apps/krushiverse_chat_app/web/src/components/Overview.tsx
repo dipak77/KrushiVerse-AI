@@ -1,61 +1,61 @@
-const CAPABILITIES = [
+const PROMPTS = [
   {
-    icon: "🌿",
-    title: "कृषी सल्ला",
-    sub: "रोग · खत · फवारणी",
+    title: "Cotton bollworm spray",
+    sub: "Dose & PPE guidance",
     query: "कापूस बोंड अळी नियंत्रण फवारणी डोस काय आहे?",
+    icon: "🐛",
   },
   {
-    icon: "🌤",
-    title: "हवामान",
-    sub: "७ दिवस अंदाज",
+    title: "Weekly weather",
+    sub: "Pune / district forecast",
     query: "पुणे या आठवड्याचा हवामान अंदाज काय आहे?",
+    icon: "🌤",
   },
   {
-    icon: "📈",
-    title: "बाजार भाव",
-    sub: "APMC मार्गदर्शन",
+    title: "Market rates",
+    sub: "APMC price guidance",
     query: "कापूस आजचे बाजार भाव सांगा",
+    icon: "📈",
   },
   {
-    icon: "🏛",
-    title: "योजना",
-    sub: "नमो · PM-Kisan",
+    title: "Govt schemes",
+    sub: "Namo / PM-Kisan steps",
     query: "नमो शेतकरी महासन्मान योजना अर्ज कसा करावा?",
+    icon: "🏛",
   },
 ];
 
-export function Overview({ onPrompt }: { onPrompt: (q: string) => void }) {
+export function Overview({
+  onPrompt,
+  userName,
+}: {
+  onPrompt: (q: string) => void;
+  userName?: string;
+}) {
+  const first = userName?.split(" ")[0] || "there";
   return (
-    <div className="mx-auto flex h-full max-w-3xl flex-col items-center justify-center px-4 py-10 text-center">
-      <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-3xl shadow-glow">
-        🌿
+    <div className="mx-auto flex h-full max-w-3xl flex-col items-center justify-center px-4 py-12">
+      <div className="mb-2 text-center">
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          Hello, {first}
+        </h1>
+        <p className="mt-2 text-base text-zinc-500">How can I help your farm today?</p>
       </div>
-      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-        <span className="brand-text">AI Krushi Mitra</span>
-      </h1>
-      <p className="mt-3 max-w-md text-sm leading-relaxed text-zinc-400">
-        महाराष्ट्रातील शेतकऱ्यांसाठी Grok-style कृषी सहाय्यक — edge cache + multi-agent RAG + local 18M model.
-      </p>
 
-      <div className="mt-10 grid w-full max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2">
-        {CAPABILITIES.map((c) => (
+      <div className="mt-12 grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+        {PROMPTS.map((p) => (
           <button
-            key={c.title}
+            key={p.title}
             type="button"
-            onClick={() => onPrompt(c.query)}
-            className="group rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4 text-left transition hover:border-emerald-500/35 hover:bg-zinc-900/80"
+            onClick={() => onPrompt(p.query)}
+            className="group rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 text-left transition hover:border-white/15 hover:bg-white/[0.06]"
           >
-            <div className="mb-2 text-xl">{c.icon}</div>
-            <div className="text-sm font-semibold text-zinc-100 group-hover:text-white">{c.title}</div>
-            <div className="mt-0.5 text-xs text-zinc-500">{c.sub}</div>
+            <div className="mb-3 text-xl opacity-90">{p.icon}</div>
+            <div className="text-sm font-medium text-zinc-100 group-hover:text-white">{p.title}</div>
+            <div className="mt-1 text-xs text-zinc-500">{p.sub}</div>
           </button>
         ))}
       </div>
-
-      <p className="mt-10 font-mono text-[11px] text-zinc-600">
-        DipTech AI Pune · kv-agri-18m · Firebase Auth
-      </p>
     </div>
   );
 }

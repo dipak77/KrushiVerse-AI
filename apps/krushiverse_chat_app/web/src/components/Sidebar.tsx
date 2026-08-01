@@ -1,9 +1,14 @@
+import { useState } from "react";
 import type { Session, UserInfo } from "../types";
 import { cn } from "../lib/cn";
+import { UserMenu } from "./UserMenu";
+import { SessionContextMenu } from "./SessionContextMenu";
 
 export function Sidebar({
   open,
   onClose,
+  collapsed,
+  onToggleCollapse,
   sessions,
   currentId,
   onSelect,
@@ -12,11 +17,18 @@ export function Sidebar({
   onSearch,
   user,
   onLogin,
-  onAccount,
+  onLogout,
+  onSettings,
+  onHelp,
+  onRenameSession,
+  onDeleteSession,
+  onDuplicateSession,
   healthOk,
 }: {
   open: boolean;
   onClose: () => void;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
   sessions: Session[];
   currentId: string;
   onSelect: (id: string) => void;
@@ -25,9 +37,19 @@ export function Sidebar({
   onSearch: (v: string) => void;
   user: UserInfo | null;
   onLogin: () => void;
-  onAccount: () => void;
+  onLogout: () => void;
+  onSettings: () => void;
+  onHelp: () => void;
+  onRenameSession: (id: string) => void;
+  onDeleteSession: (id: string) => void;
+  onDuplicateSession: (id: string) => void;
   healthOk: boolean | null;
 }) {
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [ctx, setCtx] = useState<{ id: string; x: number; y: number } | null>(null);
+
+  const width = collapsed ? "w-[68px]" : "w-[280px]";
+
   return (
     <>
       {open && (
@@ -40,107 +62,181 @@ export function Sidebar({
       )}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col border-r border-zinc-800/80 bg-grok-rail transition-transform duration-300 md:static md:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-white/[0.06] bg-[#171717] transition-all duration-300 md:static md:translate-x-0",
+          width,
           open ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-zinc-800/80 px-4 py-4">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-lg">
-              🌿
+        {/* Brand row */}
+        <div className={cn("flex items-center gap-2 px-3 py-3", collapsed && "justify-center")}>
+          {!collapsed && (
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-base">
+                🌿
+              </div>
+              <div className="min-w-0">
+                <div className="truncate text-[13px] font-semibold text-white">Krushi Mitra</div>
+              </div>
             </div>
-            <div className="min-w-0">
-              <div className="truncate font-display text-sm font-bold text-white">AI Krushi Mitra</div>
-              <div className="font-mono text-[10px] text-zinc-500">DipTech AI · Grok shell</div>
-            </div>
-          </div>
-          <button type="button" className="md:hidden text-zinc-500" onClick={onClose}>
+          )}
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className="hidden rounded-lg p-2 text-zinc-500 hover:bg-white/5 hover:text-zinc-300 md:inline-flex"
+            title={collapsed ? "Expand" : "Collapse"}
+          >
+            {collapsed ? "»" : "«"}
+          </button>
+          <button type="button" className="rounded-lg p-2 text-zinc-500 md:hidden" onClick={onClose}>
             ✕
           </button>
         </div>
 
-        <div className="space-y-3 p-3">
+        <div className={cn("px-2 pb-2", collapsed && "px-1.5")}>
           <button
             type="button"
             onClick={onNew}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-2.5 text-sm font-bold text-black transition hover:bg-emerald-400"
+            className={cn(
+              "flex w-full items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-sm font-medium text-zinc-100 transition hover:bg-white/[0.08]",
+              collapsed ? "justify-center px-0" : "px-3"
+            )}
+            title="New chat"
           >
-            <span className="text-lg leading-none">+</span> New chat
+            <span className="text-lg leading-none">＋</span>
+            {!collapsed && <span>New chat</span>}
           </button>
-          <input
-            value={search}
-            onChange={(e) => onSearch(e.target.value)}
-            placeholder="Search chats…"
-            className="w-full rounded-xl border border-zinc-800 bg-black/40 px-3 py-2 text-xs text-zinc-200 outline-none placeholder:text-zinc-600 focus:border-emerald-500/40"
-          />
         </div>
 
+        {!collapsed && (
+          <div className="px-3 pb-2">
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600">
+                ⌕
+              </span>
+              <input
+                value={search}
+                onChange={(e) => onSearch(e.target.value)}
+                placeholder="Search chats"
+                className="w-full rounded-xl border border-transparent bg-black/30 py-2 pl-8 pr-3 text-xs text-zinc-200 outline-none placeholder:text-zinc-600 focus:border-white/10"
+              />
+            </div>
+          </div>
+        )}
+
         <div className="flex-1 overflow-y-auto px-2 scrollbar-thin">
-          <div className="px-2 pb-2 font-mono text-[10px] uppercase tracking-wider text-zinc-600">History</div>
+          {!collapsed && (
+            <div className="px-2 pb-1.5 pt-1 text-[11px] font-medium text-zinc-600">Chats</div>
+          )}
           <div className="space-y-0.5 pb-4">
             {sessions.map((s) => (
-              <button
+              <div
                 key={s.id}
-                type="button"
-                onClick={() => onSelect(s.id)}
                 className={cn(
-                  "flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-xs transition",
-                  s.id === currentId
-                    ? "bg-emerald-500/15 text-emerald-200"
-                    : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
+                  "group relative flex items-center rounded-lg transition",
+                  s.id === currentId ? "bg-white/10" : "hover:bg-white/[0.05]"
                 )}
               >
-                <span className="opacity-60">💬</span>
-                <span className="truncate">{s.title || "Untitled"}</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => onSelect(s.id)}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setCtx({ id: s.id, x: e.clientX, y: e.clientY });
+                  }}
+                  className={cn(
+                    "min-w-0 flex-1 truncate px-3 py-2.5 text-left text-[13px]",
+                    s.id === currentId ? "text-white" : "text-zinc-400 group-hover:text-zinc-200",
+                    collapsed && "px-2 text-center"
+                  )}
+                  title={s.title}
+                >
+                  {collapsed ? "💬" : s.title || "New chat"}
+                </button>
+                {!collapsed && (
+                  <button
+                    type="button"
+                    className="mr-1 hidden rounded-md px-1.5 py-1 text-zinc-500 hover:bg-white/10 hover:text-zinc-200 group-hover:inline-flex"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const r = (e.target as HTMLElement).getBoundingClientRect();
+                      setCtx({ id: s.id, x: r.right, y: r.bottom });
+                    }}
+                    aria-label="Chat options"
+                  >
+                    ⋯
+                  </button>
+                )}
+              </div>
             ))}
-            {sessions.length === 0 && (
-              <p className="px-3 py-6 text-center text-xs text-zinc-600">No chats yet</p>
+            {sessions.length === 0 && !collapsed && (
+              <p className="px-3 py-8 text-center text-xs text-zinc-600">No chats yet</p>
             )}
           </div>
         </div>
 
-        <div className="border-t border-zinc-800/80 p-3">
-          <div className="mb-2 flex items-center gap-2 px-1 font-mono text-[10px] text-zinc-600">
-            <span
-              className={cn(
-                "h-1.5 w-1.5 rounded-full",
-                healthOk === null ? "bg-zinc-600" : healthOk ? "bg-emerald-400" : "bg-amber-400"
-              )}
-            />
-            API {healthOk === null ? "…" : healthOk ? "online" : "offline"}
-          </div>
-          {user ? (
-            <button
-              type="button"
-              onClick={onAccount}
-              className="flex w-full items-center gap-2.5 rounded-xl border border-zinc-800 bg-black/30 p-2 text-left hover:border-zinc-700"
-            >
-              {user.photoURL ? (
-                <img src={user.photoURL} alt="" className="h-8 w-8 rounded-full object-cover" />
-              ) : (
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">
-                  {(user.displayName || "?").slice(0, 2).toUpperCase()}
-                </div>
-              )}
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-xs font-semibold text-zinc-200">{user.displayName}</div>
-                <div className="truncate text-[10px] text-zinc-500">
-                  {user.verified ? "Google ✓" : user.isDemo ? "Demo" : user.email}
-                </div>
-              </div>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onLogin}
-              className="w-full rounded-xl border border-emerald-500/30 bg-emerald-500/10 py-2.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/20"
-            >
-              Sign in with Google
-            </button>
+        {/* User footer + menu */}
+        <div className="relative border-t border-white/[0.06] p-2">
+          {!collapsed && (
+            <div className="mb-1.5 flex items-center gap-2 px-2 font-mono text-[10px] text-zinc-600">
+              <span
+                className={cn(
+                  "h-1.5 w-1.5 rounded-full",
+                  healthOk === null ? "bg-zinc-600" : healthOk ? "bg-emerald-400" : "bg-amber-400"
+                )}
+              />
+              {healthOk === null ? "Connecting…" : healthOk ? "Online" : "API offline"}
+            </div>
           )}
+          <button
+            type="button"
+            onClick={() => setUserMenuOpen((v) => !v)}
+            className={cn(
+              "flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition hover:bg-white/[0.06]",
+              collapsed && "justify-center"
+            )}
+          >
+            {user?.photoURL ? (
+              <img src={user.photoURL} alt="" className="h-8 w-8 rounded-full object-cover" />
+            ) : (
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-700 text-[11px] font-bold text-white">
+                {(user?.displayName || "?").slice(0, 2).toUpperCase()}
+              </div>
+            )}
+            {!collapsed && (
+              <>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[13px] font-medium text-zinc-100">
+                    {user?.displayName || "Sign in"}
+                  </div>
+                  <div className="truncate text-[11px] text-zinc-500">
+                    {user ? (user.verified ? "Personal" : user.isDemo ? "Local review" : "Account") : "Guest"}
+                  </div>
+                </div>
+                <span className="text-zinc-600">⋯</span>
+              </>
+            )}
+          </button>
+          <UserMenu
+            open={userMenuOpen}
+            onClose={() => setUserMenuOpen(false)}
+            user={user}
+            onSettings={onSettings}
+            onHelp={onHelp}
+            onLogin={onLogin}
+            onLogout={onLogout}
+          />
         </div>
       </aside>
+
+      <SessionContextMenu
+        open={!!ctx}
+        x={ctx?.x || 0}
+        y={ctx?.y || 0}
+        onClose={() => setCtx(null)}
+        onRename={() => ctx && onRenameSession(ctx.id)}
+        onDelete={() => ctx && onDeleteSession(ctx.id)}
+        onDuplicate={() => ctx && onDuplicateSession(ctx.id)}
+      />
     </>
   );
 }

@@ -1,0 +1,65 @@
+import { useEffect, useRef } from "react";
+import { cn } from "../lib/cn";
+
+export function SessionContextMenu({
+  open,
+  x,
+  y,
+  onClose,
+  onRename,
+  onDelete,
+  onDuplicate,
+}: {
+  open: boolean;
+  x: number;
+  y: number;
+  onClose: () => void;
+  onRename: () => void;
+  onDelete: () => void;
+  onDuplicate: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+    };
+    window.addEventListener("mousedown", onDoc);
+    return () => window.removeEventListener("mousedown", onDoc);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const items = [
+    { label: "Rename", icon: "✏️", fn: onRename },
+    { label: "Duplicate", icon: "📋", fn: onDuplicate },
+    { label: "Delete", icon: "🗑️", fn: onDelete, danger: true },
+  ];
+
+  return (
+    <div
+      ref={ref}
+      style={{ left: Math.min(x, window.innerWidth - 180), top: Math.min(y, window.innerHeight - 140) }}
+      className="fixed z-[90] min-w-[160px] overflow-hidden rounded-xl border border-zinc-700 bg-[#1a1a1e] py-1 shadow-2xl"
+    >
+      {items.map((it) => (
+        <button
+          key={it.label}
+          type="button"
+          onClick={() => {
+            it.fn();
+            onClose();
+          }}
+          className={cn(
+            "flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/10",
+            it.danger ? "text-red-300" : "text-zinc-200"
+          )}
+        >
+          <span>{it.icon}</span>
+          {it.label}
+        </button>
+      ))}
+    </div>
+  );
+}

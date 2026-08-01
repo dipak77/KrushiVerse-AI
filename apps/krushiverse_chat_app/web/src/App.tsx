@@ -4,6 +4,7 @@ import {
   deleteSession,
   fetchHealth,
   fetchSessions,
+  isLocalReviewMode,
   loadLocalSessions,
   postChat,
   saveLocalSessions,
@@ -19,11 +20,19 @@ import {
   userFromFirebase,
   watchAuth,
 } from "./lib/firebase";
+import {
+  loadSettings,
+  saveSettings,
+  type AppSettings,
+  type SettingsTab,
+} from "./lib/settings";
 import { Sidebar } from "./components/Sidebar";
 import { Overview } from "./components/Overview";
 import { MessageList } from "./components/MessageList";
 import { Composer } from "./components/Composer";
-import { AuthModal } from "./components/AuthModal";
+import { SettingsModal } from "./components/settings/SettingsModal";
+import { LoginPage } from "./components/LoginPage";
+import { cn } from "./lib/cn";
 
 function newSessionId() {
   return `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -40,14 +49,18 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [search, setSearch] = useState("");
   const [user, setUser] = useState<UserInfo | null>(null);
-  const [authOpen, setAuthOpen] = useState(false);
   const [healthOk, setHealthOk] = useState<boolean | null>(null);
   const [freeTier, setFreeTier] = useState<FreeTierInfo | null>(null);
-  const [accountOpen, setAccountOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
+  const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
+  const [showLoginGate, setShowLoginGate] = useState(false);
+  const [localGuest, setLocalGuest] = useState(false);
 
-  // Ensure at least one session
+  // Ensure session
   useEffect(() => {
     const keys = Object.keys(sessions);
     if (!keys.length) {
@@ -60,11 +73,31 @@ export default function App() {
   }, [sessions, cur]);
 
   useEffect(() => {
-    initAppCheckIfConfigured();
+    saveSettings(settings);
+    document.documentElement.dataset.theme = settings.theme;
+    document.documentElement.dataset.density = settings.density;
+  }, [settings]);
+
+  useEffect(() => {
+    if (!isLocalReviewMode()) initAppCheckIfConfigured();
     fetchHealth().then((h) => setHealthOk(Boolean(h?.ok)));
+
+    if (isLocalReviewMode()) {
+      setUser({
+        uid: "local-review-user",
+        displayName: "Local Reviewer",
+        email: "review@localhost",
+        photoURL: "",
+        provider: "local-review",
+        isDemo: true,
+        verified: false,
+      });
+      setLocalGuest(true);
+    }
   }, []);
 
   useEffect(() => {
+    if (isLocalReviewMode() || localGuest) return;
     try {
       getFirebaseAuth();
     } catch (e) {
@@ -74,13 +107,14 @@ export default function App() {
       if (u) {
         const info = userFromFirebase(u);
         setUser(info);
+        setShowLoginGate(false);
         localStorage.setItem("krushi_user", JSON.stringify(info));
         const cloud = await fetchSessions();
         const mapped = sessionsFromCloud(cloud);
         if (Object.keys(mapped).length) {
           setSessions((prev) => {
             const merged = { ...prev, ...mapped };
-            saveLocalSessions(merged);
+            if (settings.saveHistory) saveLocalSessions(merged);
             return merged;
           });
           setCur(Object.keys(mapped)[0]!);
@@ -88,18 +122,20 @@ export default function App() {
       } else {
         setUser(null);
         localStorage.removeItem("krushi_user");
+        if (!isLocalReviewMode()) setShowLoginGate(true);
       }
     });
     return () => unsub();
-  }, []);
+  }, [localGuest, settings.saveHistory]);
 
-  const persist = useCallback((next: Record<string, Session>, sessionId?: string) => {
-    saveLocalSessions(next);
-    const id = sessionId || cur;
-    if (id && next[id]) {
-      void saveSession(id, next[id].messages);
-    }
-  }, [cur]);
+  const persist = useCallback(
+    (next: Record<string, Session>, sessionId?: string) => {
+      if (settings.saveHistory) saveLocalSessions(next);
+      const id = sessionId || cur;
+      if (id && next[id]) void saveSession(id, next[id].messages);
+    },
+    [cur, settings.saveHistory]
+  );
 
   const current = sessions[cur];
   const messages = current?.messages || [];
@@ -111,6 +147,9 @@ export default function App() {
     const q = search.toLowerCase();
     return list.filter((s) => (s.title || "").toLowerCase().includes(q));
   }, [sessions, search]);
+
+  const patchSettings = (patch: Partial<AppSettings>) =>
+    setSettings((s) => ({ ...s, ...patch }));
 
   const handleNew = () => {
     const s = createEmptySession();
@@ -124,22 +163,96 @@ export default function App() {
     setError(null);
   };
 
+  const renameSession = (id: string) => {
+    const s = sessions[id];
+    if (!s) return;
+    const title = window.prompt("Rename chat", s.title || "New chat");
+    if (title == null || !title.trim()) return;
+    setSessions((prev) => {
+      const next = { ...prev, [id]: { ...prev[id]!, title: title.trim(), updatedAt: Date.now() } };
+      persist(next, id);
+      return next;
+    });
+  };
+
+  const deleteSessionLocal = async (id: string) => {
+    if (!confirm("Delete this chat?")) return;
+    await deleteSession(id);
+    setSessions((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      if (!Object.keys(next).length) {
+        const s = createEmptySession();
+        next[s.id] = s;
+        setCur(s.id);
+      } else if (cur === id) {
+        setCur(Object.keys(next)[0]!);
+      }
+      persist(next);
+      return next;
+    });
+  };
+
+  const duplicateSession = (id: string) => {
+    const s = sessions[id];
+    if (!s) return;
+    const copy: Session = {
+      id: newSessionId(),
+      title: `${s.title || "Chat"} (copy)`,
+      messages: [...s.messages],
+      updatedAt: Date.now(),
+    };
+    setSessions((prev) => {
+      const next = { [copy.id]: copy, ...prev };
+      persist(next, copy.id);
+      return next;
+    });
+    setCur(copy.id);
+  };
+
+  const clearAll = async () => {
+    if (!confirm("Delete all chats on this device?")) return;
+    const ids = Object.keys(sessions);
+    for (const id of ids) await deleteSession(id);
+    const s = createEmptySession();
+    setSessions({ [s.id]: s });
+    setCur(s.id);
+    if (settings.saveHistory) saveLocalSessions({ [s.id]: s });
+  };
+
+  const exportChats = () => {
+    const blob = new Blob([JSON.stringify(sessions, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `krushi-chats-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const send = async (forced?: string) => {
     const q = (forced ?? input).trim();
     if (!q || loading || !cur) return;
 
-    const authUser = getFirebaseAuth().currentUser;
-    if (!authUser) {
-      setAuthOpen(true);
-      setError("कृपया Google लॉगिन करा — real Firebase token required.");
-      return;
+    if (!isLocalReviewMode() && !localGuest) {
+      try {
+        const authUser = getFirebaseAuth().currentUser;
+        if (!authUser) {
+          setShowLoginGate(true);
+          setError("Please sign in with Google to chat.");
+          return;
+        }
+      } catch {
+        setShowLoginGate(true);
+        return;
+      }
     }
 
     const userMsg: ChatMessage = { role: "user", content: q };
     const sess = sessions[cur] || createEmptySession();
     const prior = sess.messages || [];
     const updatedMsgs = [...prior, userMsg];
-    const title = prior.length === 0 ? (q.length > 32 ? q.slice(0, 32) + "…" : q) : sess.title;
+    const title = prior.length === 0 ? (q.length > 36 ? q.slice(0, 36) + "…" : q) : sess.title;
     const updatedSess: Session = {
       ...sess,
       id: cur,
@@ -176,24 +289,27 @@ export default function App() {
         persist(next, cur);
         return next;
       });
+      if (settings.notifications && "Notification" in window && Notification.permission === "granted") {
+        new Notification("Krushi Mitra", { body: "Answer ready" });
+      }
     } catch (e: any) {
       const status = e?.status;
       const msg = String(e?.message || e);
       if (status === 401) {
-        setAuthOpen(true);
+        setShowLoginGate(true);
         setError("Unauthorized — please sign in again.");
       } else if (status === 429) {
-        setError(msg.includes("free-tier") || msg.includes("Daily") ? msg : "Rate limit — try later.");
+        setError("Daily limit or rate limit reached. Try again later.");
       } else {
         setError(msg);
       }
       const fallback: ChatMessage = {
         role: "assistant",
-        content: "तात्पुरती त्रुटी. कृपया पुन्हा प्रयत्न करा.",
+        content: "Something went wrong. Please try again.",
         data: {
-          answer: "तात्पुरती त्रुटी. कृपया पुन्हा प्रयत्न करा.",
+          answer: msg,
           premium: {
-            title: "Error",
+            title: "Couldn't complete request",
             direct_answer: msg,
             type: "general",
             meta: { neural: false, model_name: "client-error", mode: "error" },
@@ -217,32 +333,70 @@ export default function App() {
   const handleLogin = async () => {
     try {
       if (isLocalHost() && new URLSearchParams(location.search).get("demo") === "1") {
-        setError("Demo UI cannot call API without Firebase. Use real Google login.");
+        setError("Demo query param cannot use fake Google login. Use Continue without account, or real Google.");
         return;
       }
       await loginWithGoogle();
-      setAuthOpen(false);
+      setShowLoginGate(false);
       setError(null);
     } catch (e: any) {
       setError(e?.message || "Login failed");
     }
   };
 
-  const clearAll = async () => {
-    if (!confirm("Clear all local chat history?")) return;
-    const ids = Object.keys(sessions);
-    for (const id of ids) await deleteSession(id);
-    const s = createEmptySession();
-    setSessions({ [s.id]: s });
-    setCur(s.id);
-    saveLocalSessions({ [s.id]: s });
+  const handleLogout = async () => {
+    if (isLocalReviewMode() || localGuest) {
+      setUser(null);
+      setLocalGuest(false);
+      setShowLoginGate(true);
+      return;
+    }
+    await logoutGoogle();
+    setUser(null);
+    setShowLoginGate(true);
   };
 
+  // Full-screen login (ChatGPT style) when not authenticated and not local review
+  if (showLoginGate && !isLocalReviewMode() && !localGuest && !user) {
+    return (
+      <LoginPage
+        onGoogle={() => void handleLogin()}
+        onContinueLocal={() => {
+          setLocalGuest(true);
+          setShowLoginGate(false);
+          setUser({
+            uid: "guest-local",
+            displayName: "Guest",
+            email: "",
+            photoURL: "",
+            provider: "guest",
+            isDemo: true,
+            verified: false,
+          });
+        }}
+        error={error}
+      />
+    );
+  }
+
+  const shellTheme =
+    settings.theme === "dim"
+      ? "bg-[#121214]"
+      : "bg-[#212121]";
+
   return (
-    <div className="app-shell flex h-full text-grok-ink">
+    <div
+      className={cn(
+        "flex h-full text-zinc-100",
+        shellTheme,
+        settings.density === "compact" && "density-compact"
+      )}
+    >
       <Sidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
         sessions={filtered}
         currentId={cur}
         onSelect={(id) => {
@@ -253,62 +407,93 @@ export default function App() {
         search={search}
         onSearch={setSearch}
         user={user}
-        onLogin={() => setAuthOpen(true)}
-        onAccount={() => setAccountOpen(true)}
+        onLogin={() => setShowLoginGate(true)}
+        onLogout={() => void handleLogout()}
+        onSettings={() => {
+          setSettingsTab("general");
+          setSettingsOpen(true);
+        }}
+        onHelp={() => {
+          setSettingsTab("about");
+          setSettingsOpen(true);
+        }}
+        onRenameSession={renameSession}
+        onDeleteSession={(id) => void deleteSessionLocal(id)}
+        onDuplicateSession={duplicateSession}
         healthOk={healthOk}
       />
 
-      <main className="relative flex min-w-0 flex-1 flex-col">
-        {/* Top bar */}
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-zinc-800/60 px-3 sm:px-4">
+      <main className="relative flex min-w-0 flex-1 flex-col bg-[#212121]">
+        <header className="flex h-12 shrink-0 items-center justify-between border-b border-white/[0.04] px-3 sm:px-4">
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className="rounded-lg border border-zinc-800 p-2 text-zinc-400 md:hidden"
+              className="rounded-lg p-2 text-zinc-400 hover:bg-white/5 md:hidden"
               onClick={() => setSidebarOpen(true)}
-              aria-label="Open menu"
+              aria-label="Open sidebar"
             >
               ☰
             </button>
-            <div>
-              <div className="text-sm font-semibold text-zinc-100">
-                {showOverview ? "Overview" : current?.title || "Chat"}
-              </div>
-              <div className="font-mono text-[10px] text-zinc-600">
-                {freeTier
-                  ? freeTier.unlimited
-                    ? "quota · unlimited"
-                    : `quota · ${freeTier.remaining ?? "?"} left / ${freeTier.limit}`
-                  : "AI Krushi Mitra"}
+            <button
+              type="button"
+              className="hidden rounded-lg p-2 text-zinc-500 hover:bg-white/5 md:inline-flex"
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              title="Toggle sidebar"
+            >
+              ☰
+            </button>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-medium text-zinc-100">
+                {showOverview ? "Krushi Mitra" : current?.title || "Chat"}
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            {!user && (
-              <button
-                type="button"
-                onClick={() => setAuthOpen(true)}
-                className="rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-bold text-black hover:bg-emerald-400"
-              >
-                Login
-              </button>
+          <div className="flex items-center gap-1.5">
+            {freeTier && !freeTier.unlimited && (
+              <span className="hidden rounded-full bg-white/5 px-2.5 py-1 font-mono text-[10px] text-zinc-500 sm:inline">
+                {freeTier.remaining ?? "?"} left today
+              </span>
             )}
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsTab("general");
+                setSettingsOpen(true);
+              }}
+              className="rounded-lg p-2 text-zinc-400 hover:bg-white/5 hover:text-zinc-200"
+              title="Settings"
+            >
+              ⚙️
+            </button>
           </div>
         </header>
 
         {error && (
           <div className="mx-auto w-full max-w-3xl px-3 pt-3 sm:px-4">
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
-              {error}
+            <div className="flex items-start justify-between gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-50">
+              <span>{error}</span>
+              <button type="button" className="text-amber-200/80" onClick={() => setError(null)}>
+                ✕
+              </button>
             </div>
           </div>
         )}
 
         <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
           {showOverview ? (
-            <Overview onPrompt={(q) => void send(q)} />
+            <Overview
+              onPrompt={(q) => void send(q)}
+              userName={user?.displayName}
+            />
           ) : (
-            <MessageList messages={messages} loading={loading} onSend={(q) => void send(q)} />
+            <MessageList
+              messages={messages}
+              loading={loading && settings.streamStyle}
+              onSend={(q) => void send(q)}
+              showFollowUps={settings.showFollowUps}
+              showReasoning={settings.showReasoning}
+              compact={settings.density === "compact"}
+            />
           )}
         </div>
 
@@ -317,53 +502,33 @@ export default function App() {
           onChange={setInput}
           onSend={() => void send()}
           loading={loading}
-          disabled={false}
+          enterToSend={settings.enterToSend}
+          placeholder={
+            settings.language === "en"
+              ? "Message Krushi Mitra…"
+              : "कृषी मित्राला विचारा…"
+          }
         />
       </main>
 
-      <AuthModal
-        open={authOpen}
-        onClose={() => setAuthOpen(false)}
-        onLogin={() => void handleLogin()}
-        error={error}
+      <SettingsModal
+        open={settingsOpen}
+        tab={settingsTab}
+        onTab={setSettingsTab}
+        onClose={() => setSettingsOpen(false)}
+        settings={settings}
+        onChange={patchSettings}
+        user={user}
+        freeTier={freeTier}
+        healthOk={healthOk}
+        onLogin={() => {
+          setSettingsOpen(false);
+          setShowLoginGate(true);
+        }}
+        onLogout={() => void handleLogout()}
+        onClearHistory={() => void clearAll()}
+        onExport={exportChats}
       />
-
-      {accountOpen && user && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-3xl border border-zinc-800 bg-zinc-950 p-6">
-            <h3 className="font-display text-lg font-bold">{user.displayName}</h3>
-            <p className="mt-1 text-xs text-zinc-500">{user.email}</p>
-            <p className="mt-2 font-mono text-[10px] text-zinc-600">UID: {user.uid}</p>
-            <div className="mt-5 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => void clearAll()}
-                className="rounded-xl border border-zinc-700 py-2 text-xs text-zinc-300"
-              >
-                Clear history
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  await logoutGoogle();
-                  setAccountOpen(false);
-                  window.location.reload();
-                }}
-                className="rounded-xl border border-red-900/50 bg-red-950/40 py-2 text-xs text-red-300"
-              >
-                Sign out
-              </button>
-              <button
-                type="button"
-                onClick={() => setAccountOpen(false)}
-                className="rounded-xl bg-emerald-500 py-2 text-xs font-bold text-black"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

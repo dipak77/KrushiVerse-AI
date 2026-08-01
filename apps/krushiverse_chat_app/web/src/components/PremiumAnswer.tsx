@@ -19,9 +19,13 @@ const FOLLOWUPS: Record<string, { text: string; query: string }[]> = {
 export function PremiumAnswer({
   data,
   onSend,
+  showFollowUps = true,
+  showReasoning = true,
 }: {
   data?: ChatResponse | null;
   onSend: (q: string) => void;
+  showFollowUps?: boolean;
+  showReasoning?: boolean;
 }) {
   const p = data?.premium;
   if (!p) {
@@ -70,7 +74,7 @@ export function PremiumAnswer({
         )}
       </div>
 
-      {data?.think && (
+      {showReasoning && data?.think && (
         <details className="rounded-xl border border-zinc-800 bg-black/30 text-xs">
           <summary className="cursor-pointer px-3 py-2 text-zinc-400 hover:text-zinc-200">Reasoning</summary>
           <pre className="max-h-40 overflow-auto border-t border-zinc-800 p-3 font-mono text-[11px] text-emerald-400/80 whitespace-pre-wrap">
@@ -101,7 +105,7 @@ export function PremiumAnswer({
         </div>
       ))}
 
-      {follow.length > 0 && (
+      {showFollowUps && follow.length > 0 && (
         <div className="flex flex-wrap gap-2 pt-1">
           {follow.map((f) => (
             <button

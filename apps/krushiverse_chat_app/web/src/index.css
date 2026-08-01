@@ -14,43 +14,32 @@ body,
 }
 
 body {
-  background: #0a0a0b;
+  background: #212121;
   overflow: hidden;
-}
-
-/* Subtle grid like modern AI shells */
-.app-shell {
-  background:
-    radial-gradient(1200px 600px at 50% -10%, rgba(0, 201, 80, 0.08), transparent 55%),
-    radial-gradient(800px 400px at 100% 100%, rgba(59, 130, 246, 0.05), transparent 50%),
-    #0a0a0b;
+  -webkit-font-smoothing: antialiased;
 }
 
 .scrollbar-thin::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: #2a2a2e;
+  background: #3f3f46;
   border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 .scrollbar-thin::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.composer-shadow {
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    0 12px 40px -16px rgba(0, 0, 0, 0.7);
-}
-
 .msg-enter {
-  animation: msg-in 0.28s ease-out;
+  animation: msg-in 0.22s ease-out;
 }
 @keyframes msg-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -80,9 +69,11 @@ body {
   }
 }
 
-.brand-text {
-  background: linear-gradient(90deg, #fff 0%, #00c950 50%, #34d399 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.density-compact .msg-enter {
+  /* tighter stack handled via props */
+}
+
+html[data-theme="dim"] body,
+html[data-theme="dim"] #root {
+  background: #121214;
 }
