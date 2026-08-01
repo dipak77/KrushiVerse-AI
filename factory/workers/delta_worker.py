@@ -1,4 +1,4 @@
-"""Build SFT training delta from feedback (MWF Phase 3)."""
+"""Build SFT training delta from feedback (Phase 3 + 7C quality gates)."""
 
 from __future__ import annotations
 
@@ -18,6 +18,8 @@ class DeltaWorker(FactoryWorker):
         max_rows = int(self.task_args.get("max_rows") or 2000)
         gold_sample = int(self.task_args.get("include_gold_sample") or 50)
         mark_used = bool(self.task_args.get("mark_feedback_used", True))
+        enforce_min = bool(self.task_args.get("enforce_min_rows", True))
+        chem_safety = bool(self.task_args.get("require_safety_for_chem", True))
 
         if dry_run:
             stats = feedback_stats()
@@ -33,11 +35,20 @@ class DeltaWorker(FactoryWorker):
             max_rows=max_rows,
             include_gold_sample=gold_sample,
             mark_feedback_used=mark_used,
+            enforce_min_rows=enforce_min,
+            require_safety_for_chem=chem_safety,
         )
-        # Soft-pass if zero feedback but gold sample produced rows
-        ok = bool(report.get("n_records", 0) > 0)
+        ok = bool(report.get("ok"))
         if not ok:
-            return False, [], report, "Delta build produced 0 records"
+            return (
+                False,
+                [],
+                report,
+                (
+                    f"Delta quality gate failed n={report.get('n_records')} "
+                    f"min={min_rows} rejected={report.get('rejected_count')}"
+                ),
+            )
         arts = [report.get("path"), "data/lake/training/deltas/DELTA_LATEST.json"]
         arts = [a for a in arts if a]
         self.heartbeat(message=f"delta n={report.get('n_records')}", pct=100.0)

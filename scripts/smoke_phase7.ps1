@@ -89,4 +89,32 @@ assert r.status == 'BLOCKED' and r.ok is False
 print('blocked contract ok')
 "@
 
-Write-Host "PHASE 7 WAVE A+B SMOKE PASS" -ForegroundColor Green
+Write-Host "=== Wave C: delta quality gate ===" -ForegroundColor Cyan
+python -c @"
+from factory.learning.delta import quality_gate_row, build_sft_delta
+ok, r = quality_gate_row('short', 'x')
+assert ok is False
+ok2, _ = quality_gate_row('कापूस बोंडअळी नियंत्रण कसे करावे?', 'निंबोळी अर्क 5% फवारणी आणि तज्ञ सल्ला घ्या PPE वापरा')
+assert ok2 is True
+rep = build_sft_delta(min_rows=1, include_gold_sample=10, enforce_min_rows=True, mark_feedback_used=False)
+assert rep.get('n_records', 0) >= 1
+print('delta gate ok', rep.get('n_records'), 'rejected', rep.get('rejected_count'))
+"@
+
+Write-Host "=== Wave C: nonregression + policy ===" -ForegroundColor Cyan
+python -c @"
+from factory.learning.nonregression import run_nonregression
+from factory.learning.policy import evaluate_promote_policy
+nr = run_nonregression(candidate_checkpoint='factory/checkpoints/v3_18M_pro_sft/checkpoint_sft_final.pt', run_neural=False)
+assert nr.get('ok') is True
+print('nonregression', nr.get('pass_rate'), nr.get('recommendation'))
+# policy without gate should hold
+pol = evaluate_promote_policy('3.0.0', policy={'require_gate_ok': True, 'require_compare_ok': True}, force=False)
+print('policy decision', pol.get('decision'), pol.get('reasons')[:3])
+# force path
+pol2 = evaluate_promote_policy('3.0.0', force=True)
+assert pol2.get('ok') is True
+print('force policy ok')
+"@
+
+Write-Host "PHASE 7 WAVE A+B+C SMOKE PASS" -ForegroundColor Green

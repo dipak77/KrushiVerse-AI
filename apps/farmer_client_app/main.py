@@ -134,13 +134,26 @@ class FertilizerPredictRequest(BaseModel):
 # Endpoints
 @app.get("/api/health")
 def api_health():
+    # Phase 7-C06: always surface live registry production variant
+    model_variant = "kv-agri-18m@production"
+    production_version = None
+    try:
+        from factory.registry import production_version as _prod_ver, resolve_checkpoint
+
+        production_version = _prod_ver()
+        resolved = resolve_checkpoint(version="production", stage="sft")
+        model_variant = resolved.get("model_variant") or f"kv-agri-18m@{production_version}"
+    except Exception:
+        pass
     return {
         "platform": settings.APP_NAME,
         "version": settings.VERSION,
         "status": "Online",
         "env": settings.ENV,
-        "local_model": "kv-agri-18m@production (MiniLMPro 18M, factory registry)",
+        "local_model": f"{model_variant} (MiniLMPro 18M, factory registry)",
         "model_family": "kv-agri-18m",
+        "model_variant": model_variant,
+        "production_version": production_version,
         "model_builder": "factory",
         "architecture": "Multi-Agent GraphRAG + factory 18M Pro LLM + Dense RAG (Qdrant/local) + data.gov.in/Agmarknet + Web Tools + Predictive AI",
         "supported_languages": ["mr (Marathi)", "en (English)", "hi (Hindi)"],

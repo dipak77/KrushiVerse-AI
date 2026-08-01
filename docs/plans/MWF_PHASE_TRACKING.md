@@ -4,8 +4,8 @@
 **Canonical decision:** Factory is the only autonomous stage-wise builder; one `kv-agri-18m` family; `core` is shared library; official releases live in the registry; continuous learning via SFT/LoRA + RAG refresh (not a second parallel model stack).
 
 **Last updated:** 2026-08-01  
-**Current phase:** Phase 7 Wave A+B complete; Wave C next (self-learning gates)  
-**Next phase:** Phase 7 Wave C (closed-loop eval + promote policy)
+**Current phase:** Phase 7 Wave A+B+C complete; Wave D next (product path)  
+**Next phase:** Phase 7 Wave D (farmer chat path polish)
 
 Use this document as the **source of truth for continue-work**, phase status, and next-plan inputs.
 
@@ -313,3 +313,5 @@ Next version after continuous learning: `3.1.0` candidate — not a new parallel
 | 2026-08-01 | **5** | **Cleanup & operate:** gitignore smoke/corpus, remove temp smoke dirs, phase-wise commits, `scripts/smoke_all.ps1`, mini→core in factory/apps |
 | 2026-08-01 | **6** | **Deploy readiness:** CI smoke, deploy checklist, Docker MWF env, light Firebase + cost optimizer scripts |
 | 2026-08-01 | **7A** | **Wave A complete:** run isolation, stage contracts, `python -m factory` CLI, smoke_phase7 |
+| 2026-08-01 | **7B** | **Wave B complete:** WorkerResultV2, BLOCKED stubs, idempotent skip, workers catalog |
+| 2026-08-01 | **7C** | **Wave C complete:** delta quality gates, nonregression, promote policy, health model_variant |

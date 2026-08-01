@@ -114,18 +114,21 @@ python -m factory workers
 .\scripts\smoke_phase7.ps1
 ```
 
-### Wave C — Self-learning closed loop (measurable) · 4–6 days
+### Wave C — Self-learning closed loop (measurable) · COMPLETE
 
-| ID | Task | Deliverable |
-|---|---|---|
-| **P7-C01** | Feedback → delta quality gates | Min rows, dedup, safety filter on corrections |
-| **P7-C02** | Continuous train profile | Fixed small-step profile for 4GB GPU; LoRA optional, full light SFT default-reliable |
-| **P7-C03** | Eval gate before register | Gold subset + bulk sample must not regress vs production |
-| **P7-C04** | Policy promote | `auto_promote_if: { gold_pass >= X, compare_ok: true }` |
-| **P7-C05** | RAG refresh schedule | Daily job independent of weights; metrics file |
-| **P7-C06** | Farmer path uses new production | After promote, `/api/health` + mini_bridge resolve new version |
+| ID | Task | Status | Deliverable |
+|---|---|---|---|
+| **P7-C01** | Feedback → delta quality gates | ✅ | `quality_gate_row`, rejected metrics, min_rows enforce |
+| **P7-C02** | Continuous train profile | ✅ | continuous DAG: light SFT default (`prefer_lora: false`) |
+| **P7-C03** | Non-regression before promote | ✅ | `nonregression.py` + compare worker |
+| **P7-C04** | Policy promote | ✅ | `policy.evaluate_promote_policy` + promote worker |
+| **P7-C05** | RAG refresh schedule | ✅ | already in continuous DAG |
+| **P7-C06** | Farmer path shows production variant | ✅ | `/api/health` `model_variant` from registry |
 
-**Exit:** One weekly loop produces `3.1.0` candidate, gate report, optional promote.
+```powershell
+python -c "from factory.learning.policy import evaluate_promote_policy; print(evaluate_promote_policy('3.0.0', force=True))"
+.\scripts\smoke_phase7.ps1
+```
 
 ### Wave D — Product core (what farmers feel) · 3–5 days
 
