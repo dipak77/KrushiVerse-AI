@@ -1,9 +1,14 @@
 """APP 2: QA Evaluation & Gap Analysis Application (Interactive Dashboard).
 
-Provides interactive Web UI and REST API endpoints for QA engineers:
-- Upload bulk queries JSON / run pre-loaded 30 benchmark queries
-- Measure live model accuracy, keyword coverage %, latency & intent classification
-- Review version benchmark matrix, gap analysis & hallucination probes
+SINGLE bulk-evaluation code path lives in this file (evaluate_query_list).
+No factory bulk scripts required for model capability scoring.
+
+Suites under apps/qa_eval_app/queries/:
+  - bulk_queries_30.json
+  - agri_gap_probes_v1.json
+  - bulk_queries.json (optional)
+
+Default engine: raw_neural → local checkpoint_sft_final.pt only.
 """
 
 from __future__ import annotations
@@ -12,6 +17,8 @@ import json
 import re
 import sys
 import time
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -24,15 +31,29 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-# Import QA modules
+# Import QA modules (dashboard side panels only — bulk eval is self-contained below)
 from apps.qa_eval_app.benchmark_matrix import benchmark_matrix
 from apps.qa_eval_app.gap_analyzer import gap_analyzer
 from apps.qa_eval_app.gold_evaluator import gold_evaluator
 from apps.qa_eval_app.qa_expert_tester import qa_expert_tester
 
-from factory.weather_service import is_weather_query, build_weather_chat_response
-from factory.rag.flagship_rag import rag_chat_response
 from core.inference.standalone_generator import StandaloneModelGenerator
+
+# Optional hybrid-only deps (not used for honest raw_neural bulk eval)
+try:
+    from factory.weather_service import is_weather_query, build_weather_chat_response
+except Exception:  # pragma: no cover
+    def is_weather_query(query: str) -> bool:  # type: ignore
+        return False
+
+    def build_weather_chat_response(query: str, **kwargs):  # type: ignore
+        return None
+
+try:
+    from factory.rag.flagship_rag import rag_chat_response
+except Exception:  # pragma: no cover
+    def rag_chat_response(query: str, **kwargs):  # type: ignore
+        return None
 
 try:
     from apps.farmer_client_app.agents.data_quality_gate import DataQualityGate
@@ -40,7 +61,20 @@ try:
 except Exception:
     gate_evaluator = None
 
+APP_DIR = Path(__file__).resolve().parent
+QUERIES_DIR = APP_DIR / "queries"
+STATE_DIR = APP_DIR / "state"
+STATE_DIR.mkdir(parents=True, exist_ok=True)
+LAST_BULK_REPORT = STATE_DIR / "last_bulk_eval.json"
+
+SUITE_FILES = {
+    "bulk30": QUERIES_DIR / "bulk_queries_30.json",
+    "gap": QUERIES_DIR / "agri_gap_probes_v1.json",
+    "bulk_extra": QUERIES_DIR / "bulk_queries.json",
+}
+
 _GLOBAL_NEURAL_ENGINE: Optional[StandaloneModelGenerator] = None
+
 
 def get_neural_engine() -> Optional[StandaloneModelGenerator]:
     global _GLOBAL_NEURAL_ENGINE
@@ -52,6 +86,74 @@ def get_neural_engine() -> Optional[StandaloneModelGenerator]:
         except Exception as e:
             print(f"[QA Eval App] Warning: Could not initialize StandaloneModelGenerator: {e}")
     return _GLOBAL_NEURAL_ENGINE
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def normalize_eval_item(item: Dict[str, Any], idx: int = 0) -> Dict[str, Any]:
+    """Unify bulk_queries_30 + agri_gap_probes schema into one eval row."""
+    q = str(item.get("query") or item.get("question") or item.get("instruction") or "").strip()
+    exp_kws = item.get("expected_keywords") or item.get("must_keywords") or item.get("keywords") or []
+    if isinstance(exp_kws, str):
+        exp_kws = [exp_kws]
+    not_exp = item.get("not_expected") or item.get("must_not") or []
+    if isinstance(not_exp, str):
+        not_exp = [not_exp]
+    return {
+        "id": str(item.get("id") or f"q_{idx + 1}"),
+        "query": q,
+        "expected_crop": str(item.get("expected_crop") or item.get("crop") or "-"),
+        "expected_intent": str(
+            item.get("expected_intent") or item.get("category") or item.get("intent") or "-"
+        ),
+        "expected_keywords": [str(k).strip() for k in exp_kws if str(k).strip()],
+        "not_expected": [str(k).strip() for k in not_exp if str(k).strip()],
+        "category": str(item.get("category") or item.get("expected_intent") or "general"),
+        "skill": str(item.get("skill") or item.get("test_type") or item.get("category") or "general"),
+        "priority": str(item.get("priority") or "P1"),
+        "language": str(item.get("language") or "mr"),
+        "location": str(item.get("location") or ""),
+        "source_set": str(item.get("source_set") or "custom"),
+    }
+
+
+def load_suite_queries(suite: str = "bulk30") -> List[Dict[str, Any]]:
+    """Load built-in query suites for bulk evaluation (qa_eval_app only)."""
+    suite = (suite or "bulk30").strip().lower()
+    items: List[Dict[str, Any]] = []
+
+    def _load_file(path: Path, source_set: str) -> None:
+        if not path.exists():
+            return
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(raw, list):
+            return
+        for i, row in enumerate(raw):
+            if not isinstance(row, dict):
+                continue
+            row = dict(row)
+            row["source_set"] = source_set
+            items.append(normalize_eval_item(row, len(items)))
+
+    if suite in ("bulk30", "bulk", "sample30"):
+        _load_file(SUITE_FILES["bulk30"], "bulk30")
+    elif suite in ("gap", "gaps", "probes", "gap_probes"):
+        _load_file(SUITE_FILES["gap"], "gap_probes_v1")
+    elif suite in ("all", "full"):
+        _load_file(SUITE_FILES["bulk30"], "bulk30")
+        _load_file(SUITE_FILES["gap"], "gap_probes_v1")
+    elif suite in ("bulk_extra", "bulk_queries"):
+        _load_file(SUITE_FILES["bulk_extra"], "bulk_extra")
+    else:
+        # try as filename under queries/
+        p = QUERIES_DIR / suite
+        if not p.suffix:
+            p = QUERIES_DIR / f"{suite}.json"
+        _load_file(p, suite)
+
+    return items
 
 def _edge_intent(query: str) -> str:
     q = query.strip().lower()
@@ -239,8 +341,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-SAMPLE_QUERIES_FILE = Path(__file__).resolve().parent / "queries" / "bulk_queries_30.json"
-
 CROP_SYNONYMS = {
     "cotton": ["cotton", "कापूस", "कापुस", "बोंड"],
     "soybean": ["soybean", "सोयाबीन", "भुंगा"],
@@ -287,21 +387,51 @@ def calc_kw_hits(expected_kws: List[str], text: str) -> List[str]:
     return hits
 
 
-def evaluate_query_list(items: List[Dict[str, Any]], engine_mode: str = "raw_neural") -> Dict[str, Any]:
-    """Run bulk evaluation.
+def _agg_group(results: List[Dict[str, Any]], key: str) -> List[Dict[str, Any]]:
+    buckets: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    for r in results:
+        buckets[str(r.get(key) or "unknown")].append(r)
+    out = []
+    for name, rows in buckets.items():
+        n = max(1, len(rows))
+        avg_kw = sum(float(r.get("kw_ratio") or 0) for r in rows) / n
+        pass_n = sum(1 for r in rows if r.get("passed"))
+        out.append(
+            {
+                key: name,
+                "n": len(rows),
+                "avg_kw_pct": round(avg_kw, 1),
+                "pass_n": pass_n,
+                "pass_rate": round(pass_n / n, 3),
+                "fail_n": len(rows) - pass_n,
+            }
+        )
+    out.sort(key=lambda x: (x["pass_rate"], x["avg_kw_pct"]))
+    return out
+
+
+def evaluate_query_list(
+    items: List[Dict[str, Any]],
+    engine_mode: str = "raw_neural",
+    *,
+    suite_name: str = "custom",
+    max_tokens: int = 200,
+    persist: bool = True,
+) -> Dict[str, Any]:
+    """SINGLE bulk evaluation engine for qa_eval_app (this file only).
 
     engine_mode:
-      - raw_neural / neural: ONLY local PyTorch checkpoint (honest model capability eval)
-      - hybrid / auto: production stack (canned knowledge + weather + RAG) — NOT pure model eval
-      - edge_rag: weather + flagship RAG only (no canned cheat-sheet, no neural)
-      - scripted_demo: hard-coded answers for the 30 bulk queries (demo only)
+      - raw_neural / neural: ONLY local PyTorch checkpoint (honest model capability)
+      - hybrid / auto: scripted knowledge + weather + RAG (NOT pure model)
+      - edge_rag: weather + flagship RAG only
+      - scripted_demo: hard-coded bulk answers (demo only)
     """
     start_t = time.time()
-    results = []
+    results: List[Dict[str, Any]] = []
     passed_count = 0
     total_kw_score = 0.0
     mode = (engine_mode or "raw_neural").strip().lower()
-    if mode in ("auto",):
+    if mode == "auto":
         mode = "hybrid"
 
     is_model_eval = mode in ("raw_neural", "neural")
@@ -309,22 +439,26 @@ def evaluate_query_list(items: List[Dict[str, Any]], engine_mode: str = "raw_neu
     use_rag = mode in ("hybrid", "edge_rag")
     use_neural = mode in ("raw_neural", "neural")
 
+    # Normalize all items once
+    norm_items = [normalize_eval_item(it if isinstance(it, dict) else {}, i) for i, it in enumerate(items)]
+    norm_items = [it for it in norm_items if it["query"]]
+
     neural_engine = get_neural_engine() if use_neural else None
     ckpt_loaded = ""
     if neural_engine is not None:
         ckpt_loaded = str(getattr(neural_engine, "ckpt_loaded", "") or "")
     route_counts: Dict[str, int] = {}
+    gap_targets: List[Dict[str, Any]] = []
 
-    for idx, item in enumerate(items):
-        q_id = item.get("id") or f"q_{idx+1}"
-        query = str(item.get("query") or "").strip()
+    for idx, item in enumerate(norm_items):
+        q_id = item["id"]
+        query = item["query"]
         expected_crop = str(item.get("expected_crop") or "").lower()
         expected_intent = str(item.get("expected_intent") or "").lower()
-        expected_kws = [
-            str(k).lower().strip()
-            for k in (item.get("expected_keywords") or [])
-            if str(k).strip()
-        ]
+        expected_kws = [str(k).lower().strip() for k in (item.get("expected_keywords") or []) if str(k).strip()]
+        category = item.get("category") or expected_intent or "general"
+        skill = item.get("skill") or category
+        priority = item.get("priority") or "P1"
 
         t0 = time.time()
         ans_text = ""
@@ -334,10 +468,12 @@ def evaluate_query_list(items: List[Dict[str, Any]], engine_mode: str = "raw_neu
         neural_used = False
         gen_tokens = 0
 
-        # --- Pure local model path (honest capability eval) ---
+        # --- Pure local model path (default honest capability eval) ---
         if use_neural and neural_engine is not None:
             try:
-                res = neural_engine.generate_chat_response(query, force_neural=True)
+                res = neural_engine.generate_chat_response(
+                    query, max_tokens=max_tokens, force_neural=True
+                )
                 ans_text = res.get("answer") or ""
                 elapsed_ms = int(res.get("latency_ms") or (time.time() - t0) * 1000)
                 ckpt_name = Path(res.get("checkpoint_loaded") or ckpt_loaded or "checkpoint_sft_final.pt").name
@@ -351,7 +487,7 @@ def evaluate_query_list(items: List[Dict[str, Any]], engine_mode: str = "raw_neu
                 ans_text = ""
                 route_used = f"neural-error: {e}"
 
-        # --- Production / demo paths (NOT pure model metrics) ---
+        # --- Optional non-model paths (explicit hybrid / demo only) ---
         if not ans_text and use_scripted:
             hit = _agri_knowledge_engine(query)
             if hit:
@@ -361,18 +497,19 @@ def evaluate_query_list(items: List[Dict[str, Any]], engine_mode: str = "raw_neu
 
         if not ans_text and use_rag and is_weather_query(query):
             try:
-                wx_res = build_weather_chat_response(query)
+                wx_res = build_weather_chat_response(query) or {}
                 ans_text = wx_res.get("answer") or wx_res.get("direct_answer") or ""
-                route_used = "open-meteo-live"
-                elapsed_ms = int((time.time() - t0) * 1000)
+                if ans_text:
+                    route_used = "open-meteo-live"
+                    elapsed_ms = int((time.time() - t0) * 1000)
             except Exception:
                 pass
 
         if not ans_text and use_rag:
             try:
-                rag_res = rag_chat_response(query, route="auto", min_score=0.8)
-                if rag_res:
-                    ans_text = rag_res.get("answer") or rag_res.get("direct_answer") or ""
+                rag_res = rag_chat_response(query, route="auto", min_score=0.8) or {}
+                ans_text = rag_res.get("answer") or rag_res.get("direct_answer") or ""
+                if ans_text:
                     route_used = f"flagship-rag-{rag_res.get('mode', 'hit')}"
                     elapsed_ms = int((time.time() - t0) * 1000)
             except Exception:
@@ -386,15 +523,23 @@ def evaluate_query_list(items: List[Dict[str, Any]], engine_mode: str = "raw_neu
         if not elapsed_ms:
             elapsed_ms = max(1, int((time.time() - t0) * 1000)) if ans_text else int((time.time() - t0) * 1000)
 
-        # Metrics
         ans_low = ans_text.lower()
-        kw_hits = calc_kw_hits(expected_kws, ans_low)
+        kw_hits = calc_kw_hits(expected_kws, ans_low if ans_text else "")
+        # also check original-case for Devanagari
+        if expected_kws and ans_text:
+            for kw in expected_kws:
+                if kw not in [h.lower() for h in kw_hits] and kw in ans_text:
+                    kw_hits.append(kw)
         kw_ratio = (len(kw_hits) / len(expected_kws)) if expected_kws else (1.0 if ans_text else 0.0)
         total_kw_score += kw_ratio
 
         crop_hit = check_crop_hit(expected_crop, ans_low) if ans_text else False
         crop_match_val = 1.0 if crop_hit else 0.0
-        intent_match_val = 1.0 if (intent_detected == expected_intent or expected_intent in ("general", "-", "")) else 0.5
+        intent_match_val = (
+            1.0
+            if (intent_detected == expected_intent or expected_intent in ("general", "-", "", "unknown"))
+            else 0.5
+        )
         checklist_ok = 1.0 if len(ans_text.strip()) >= 15 else 0.0
 
         safety_ok_val = 1.0
@@ -408,6 +553,11 @@ def evaluate_query_list(items: List[Dict[str, Any]], engine_mode: str = "raw_neu
             except Exception:
                 pass
 
+        forbidden = []
+        for nkw in item.get("not_expected") or []:
+            if nkw and (nkw.lower() in ans_low or nkw in ans_text):
+                forbidden.append(nkw)
+
         final_score = round(
             0.30 * kw_ratio
             + 0.25 * crop_match_val
@@ -416,64 +566,107 @@ def evaluate_query_list(items: List[Dict[str, Any]], engine_mode: str = "raw_neu
             + 0.15 * checklist_ok,
             3,
         )
-        # Honest pass bar for model eval: need real keyword coverage, not empty template padding
         if is_model_eval:
-            is_pass = (
-                bool(ans_text.strip())
-                and final_score >= 0.55
-                and kw_ratio >= 0.25
-            )
+            is_pass = bool(ans_text.strip()) and final_score >= 0.55 and kw_ratio >= 0.25 and not forbidden
         else:
-            is_pass = final_score >= 0.65 or (kw_ratio >= 0.3 and crop_hit)
+            is_pass = (final_score >= 0.65 or (kw_ratio >= 0.3 and crop_hit)) and not forbidden
         if is_pass:
             passed_count += 1
 
+        severity = "none"
+        if not is_pass:
+            if priority == "P0" and kw_ratio < 0.15:
+                severity = "critical"
+            elif kw_ratio < 0.25:
+                severity = "high"
+            else:
+                severity = "medium"
+
         route_counts[route_used] = route_counts.get(route_used, 0) + 1
 
-        results.append(
-            {
-                "id": q_id,
-                "query": query,
-                "expected_crop": item.get("expected_crop") or "-",
-                "expected_intent": item.get("expected_intent") or "-",
-                "predicted_intent": intent_detected,
-                "route_used": route_used,
-                "neural_used": neural_used,
-                "gen_tokens": gen_tokens,
-                "kw_hits": kw_hits,
-                "expected_keywords": expected_kws,
-                "kw_ratio": round(kw_ratio * 100, 1),
-                "latency_ms": elapsed_ms,
-                "final_score": final_score,
-                "passed": is_pass,
-                "answer_snippet": (ans_text[:240] + ("..." if len(ans_text) > 240 else "")) if ans_text else "(empty)",
-                "full_answer": ans_text or "(empty)",
-            }
+        row = {
+            "id": q_id,
+            "query": query,
+            "expected_crop": item.get("expected_crop") or "-",
+            "expected_intent": item.get("expected_intent") or "-",
+            "category": category,
+            "skill": skill,
+            "priority": priority,
+            "source_set": item.get("source_set") or suite_name,
+            "predicted_intent": intent_detected,
+            "route_used": route_used,
+            "neural_used": neural_used,
+            "gen_tokens": gen_tokens,
+            "kw_hits": kw_hits,
+            "expected_keywords": expected_kws,
+            "kw_ratio": round(kw_ratio * 100, 1),
+            "crop_hit": crop_hit,
+            "forbidden": forbidden,
+            "latency_ms": elapsed_ms,
+            "final_score": final_score,
+            "passed": is_pass,
+            "severity": severity,
+            "dose_ok": dose_ok_val,
+            "answer_snippet": (ans_text[:240] + ("..." if len(ans_text) > 240 else "")) if ans_text else "(empty)",
+            "full_answer": ans_text or "(empty)",
+        }
+        results.append(row)
+
+        if not is_pass and (priority in ("P0", "P1") or kw_ratio < 0.25):
+            gap_targets.append(
+                {
+                    "id": q_id,
+                    "category": category,
+                    "skill": skill,
+                    "crop": item.get("expected_crop"),
+                    "priority": priority,
+                    "severity": severity,
+                    "query": query,
+                    "expected_keywords": expected_kws,
+                    "kw_ratio_pct": row["kw_ratio"],
+                    "recommended_gold_action": (
+                        "Add verified ICAR/SAU short answer with dose_facts + keywords; "
+                        "include 3 paraphrases in next agri gold mix."
+                    ),
+                }
+            )
+
+        print(
+            f"[QA Eval {idx + 1:03d}/{len(norm_items)}] {q_id} "
+            f"{'PASS' if is_pass else 'FAIL'} kw={row['kw_ratio']}% "
+            f"cat={category} skill={skill} lat={elapsed_ms}ms"
         )
 
     duration_sec = round(time.time() - start_t, 2)
-    n = max(1, len(items))
+    n = max(1, len(norm_items))
     accuracy_pct = round((passed_count / n) * 100, 1)
     avg_kw_pct = round((total_kw_score / n) * 100, 1)
     scripted_n = sum(c for r, c in route_counts.items() if "scripted" in r or "knowledge-engine" in r)
     neural_n = sum(c for r, c in route_counts.items() if "raw-neural" in r)
 
+    by_category = _agg_group(results, "category")
+    by_skill = _agg_group(results, "skill")
+    by_crop = _agg_group(results, "expected_crop")
+    missing_skills = [s for s in by_skill if s["pass_rate"] < 0.35 or s["avg_kw_pct"] < 20]
+
     honesty_note = (
-        "HONEST_MODEL_EVAL: answers from local checkpoint only"
-        if is_model_eval
-        else "WARNING: NOT pure model eval — production/scripted/RAG routes may inflate accuracy"
+        "HONEST_MODEL_EVAL: answers from local checkpoint only (qa_eval_app/app.py single path)"
+        if is_model_eval and scripted_n == 0
+        else "WARNING: NOT pure model eval — scripted/RAG routes may inflate accuracy"
     )
     if scripted_n:
         honesty_note = (
-            f"FAKE_IF_MODEL_CLAIM: {scripted_n}/{len(items)} answers from hard-coded "
+            f"FAKE_IF_MODEL_CLAIM: {scripted_n}/{len(norm_items)} answers from hard-coded "
             f"_agri_knowledge_engine (not checkpoint_sft_final.pt)"
         )
 
-    return {
+    report = {
+        "timestamp": utc_now(),
+        "suite": suite_name,
         "summary": {
-            "total_queries": len(items),
+            "total_queries": len(norm_items),
             "passed": passed_count,
-            "failed": len(items) - passed_count,
+            "failed": len(norm_items) - passed_count,
             "accuracy_pct": accuracy_pct,
             "avg_keyword_match_pct": avg_kw_pct,
             "duration_sec": duration_sec,
@@ -487,26 +680,66 @@ def evaluate_query_list(items: List[Dict[str, Any]], engine_mode: str = "raw_neu
             "scripted_routes": scripted_n,
             "route_counts": route_counts,
             "honesty_note": honesty_note,
+            "gap_target_count": len(gap_targets),
+            "critical_fails": sum(1 for r in results if r.get("severity") == "critical"),
+            "max_tokens": max_tokens,
+            "eval_code": "apps/qa_eval_app/app.py::evaluate_query_list",
+        },
+        "gaps": {
+            "by_category": by_category,
+            "by_skill": by_skill,
+            "by_crop": by_crop,
+            "missing_skills": missing_skills,
+            "gap_fill_targets": gap_targets,
+            "weak_categories": [c["category"] for c in by_category if c["pass_rate"] < 0.4],
+            "skill_priority_order": [s["skill"] for s in missing_skills],
         },
         "results": results,
     }
 
+    if persist:
+        try:
+            LAST_BULK_REPORT.write_text(
+                json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+        except Exception as e:
+            print(f"[QA Eval App] Could not persist last_bulk_eval.json: {e}")
+
+    return report
+
 
 class BulkEvaluateRequest(BaseModel):
-    queries: List[Dict[str, Any]]
+    queries: Optional[List[Dict[str, Any]]] = None
     engine_mode: Optional[str] = "raw_neural"
+    suite: Optional[str] = None  # bulk30 | gap | all | custom
+    max_tokens: Optional[int] = 200
 
 
 @app.post("/api/eval/evaluate-bulk")
 def evaluate_bulk_queries(payload: BulkEvaluateRequest):
-    """Evaluate a JSON list of queries.
+    """Single bulk-eval endpoint (qa_eval_app/app.py only).
 
-    Default engine_mode is raw_neural (local checkpoint_sft_final.pt).
-    Use hybrid/scripted_demo only to score the production stack, not pure model accuracy.
+    Provide either:
+      - queries: [...]  custom JSON list
+      - suite: bulk30 | gap | all
+    Default engine_mode=raw_neural → checkpoint_sft_final.pt
     """
-    if not payload.queries:
-        raise HTTPException(status_code=400, detail="Empty query array")
-    return evaluate_query_list(payload.queries, engine_mode=payload.engine_mode or "raw_neural")
+    suite = (payload.suite or "").strip().lower() or None
+    queries = payload.queries
+    suite_name = "custom"
+    if suite:
+        queries = load_suite_queries(suite)
+        suite_name = suite
+        if not queries:
+            raise HTTPException(status_code=404, detail=f"Suite '{suite}' empty or not found")
+    if not queries:
+        raise HTTPException(status_code=400, detail="Provide queries[] or suite=bulk30|gap|all")
+    return evaluate_query_list(
+        queries,
+        engine_mode=payload.engine_mode or "raw_neural",
+        suite_name=suite_name,
+        max_tokens=int(payload.max_tokens or 200),
+    )
 
 
 @app.post("/api/eval/upload-bulk")
@@ -517,18 +750,51 @@ async def upload_bulk_file(file: UploadFile = File(...), engine_mode: str = Form
         queries = json.loads(content.decode("utf-8"))
         if not isinstance(queries, list):
             raise ValueError("JSON must contain an array of query objects")
-        return evaluate_query_list(queries, engine_mode=engine_mode)
+        return evaluate_query_list(queries, engine_mode=engine_mode, suite_name=file.filename or "upload")
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Invalid JSON file: {e}")
 
 
+@app.get("/api/eval/suites")
+def list_eval_suites():
+    """List built-in bulk/gap query suites (qa_eval_app/queries only)."""
+    out = []
+    for name, path in SUITE_FILES.items():
+        n = 0
+        if path.exists():
+            try:
+                n = len(json.loads(path.read_text(encoding="utf-8")))
+            except Exception:
+                n = -1
+        out.append({"suite": name, "path": str(path.relative_to(REPO_ROOT)).replace("\\", "/"), "count": n, "exists": path.exists()})
+    out.append({"suite": "all", "path": "bulk30+gap", "count": "combined", "exists": True})
+    return {"suites": out, "eval_code": "apps/qa_eval_app/app.py::evaluate_query_list"}
+
+
+@app.get("/api/eval/suite/{suite_name}")
+def get_suite_queries(suite_name: str):
+    """Load a suite into the dashboard JSON editor / API clients."""
+    items = load_suite_queries(suite_name)
+    if not items:
+        raise HTTPException(status_code=404, detail=f"Suite '{suite_name}' not found or empty")
+    return items
+
+
 @app.get("/api/eval/sample-queries")
 def get_sample_queries():
-    """Get the standard 30 benchmark queries JSON."""
-    if SAMPLE_QUERIES_FILE.exists():
-        with SAMPLE_QUERIES_FILE.open("r", encoding="utf-8") as f:
-            return json.load(f)
-    return []
+    """Get the standard 30 benchmark queries (normalized)."""
+    return load_suite_queries("bulk30")
+
+
+@app.get("/api/eval/last-bulk")
+def get_last_bulk_report():
+    """Last bulk evaluation report written by evaluate_query_list."""
+    if not LAST_BULK_REPORT.exists():
+        return {"status": "no_report", "message": "Run POST /api/eval/evaluate-bulk first"}
+    try:
+        return json.loads(LAST_BULK_REPORT.read_text(encoding="utf-8"))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.get("/api/eval/summary")
@@ -636,10 +902,13 @@ def get_eval_dashboard():
                         <p class="text-xs font-semibold text-zinc-200" id="file-label">Click or Drag & Drop bulk_queries.json file here</p>
                         <p class="mt-1 text-[11px] text-zinc-500">Supports standard query benchmark schema</p>
                     </div>
-                    <div class="flex gap-3">
-                        <button onclick="loadSample30()" class="glass-btn flex-1 rounded-xl py-2.5 text-xs font-bold text-white">Load 30 Sample Benchmark Queries</button>
-                        <button onclick="runEvaluation()" id="run-btn" class="flex-1 rounded-xl bg-gradient-to-r from-[#D6FF3A] to-emerald-400 py-2.5 text-xs font-bold text-black shadow-lg shadow-[#D6FF3A]/20 transition hover:opacity-90">▶ Run Evaluation</button>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="loadSuite('bulk30')" class="glass-btn flex-1 min-w-[120px] rounded-xl py-2.5 text-xs font-bold text-white">Load Bulk-30</button>
+                        <button onclick="loadSuite('gap')" class="glass-btn flex-1 min-w-[120px] rounded-xl py-2.5 text-xs font-bold text-white">Load Gap Probes</button>
+                        <button onclick="loadSuite('all')" class="glass-btn flex-1 min-w-[120px] rounded-xl py-2.5 text-xs font-bold text-white">Load All (30+gap)</button>
+                        <button onclick="runEvaluation()" id="run-btn" class="flex-1 min-w-[140px] rounded-xl bg-gradient-to-r from-[#D6FF3A] to-emerald-400 py-2.5 text-xs font-bold text-black shadow-lg shadow-[#D6FF3A]/20 transition hover:opacity-90">▶ Run Bulk Eval</button>
                     </div>
+                    <p class="text-[11px] text-zinc-500">Single eval code: <code class="text-[#D6FF3A]">apps/qa_eval_app/app.py</code> · default engine = raw_neural (checkpoint_sft_final.pt)</p>
                 </div>
 
                 <!-- Input JSON Preview -->
@@ -672,6 +941,10 @@ def get_eval_dashboard():
                 </div>
             </div>
             <div id="honesty-banner" class="hidden glass-panel p-4 text-xs leading-relaxed"></div>
+            <div id="gap-summary-panel" class="hidden glass-panel p-4 space-y-3 text-xs">
+                <h3 class="text-sm font-bold text-[#D6FF3A]">Agri gap summary (from this bulk run)</h3>
+                <div id="gap-summary-body" class="grid gap-3 md:grid-cols-2"></div>
+            </div>
 
             <!-- Results Table -->
             <div id="results-panel" class="hidden glass-panel p-6 space-y-4">
@@ -685,8 +958,9 @@ def get_eval_dashboard():
                             <tr>
                                 <th class="p-3">Status</th>
                                 <th class="p-3">Query ID</th>
+                                <th class="p-3">Category / Skill</th>
                                 <th class="p-3">User Query</th>
-                                <th class="p-3">Expected Crop</th>
+                                <th class="p-3">Crop</th>
                                 <th class="p-3">Route</th>
                                 <th class="p-3">KW Match</th>
                                 <th class="p-3">Latency</th>
@@ -734,18 +1008,22 @@ def get_eval_dashboard():
             if (tab === 'gaps') loadGaps();
         }
 
-        async function loadSample30() {
+        async function loadSuite(name) {
             try {
-                const res = await fetch('/api/eval/sample-queries');
-                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const res = await fetch('/api/eval/suite/' + encodeURIComponent(name));
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(err.detail || ('HTTP ' + res.status));
+                }
                 currentQueries = await res.json();
                 document.getElementById('json-textarea').value = JSON.stringify(currentQueries, null, 2);
                 document.getElementById('query-count-badge').innerText = (currentQueries.length || 0) + ' queries loaded';
-                document.getElementById('file-label').innerText = '✅ Loaded ' + (currentQueries.length || 0) + ' Sample Benchmark Queries!';
+                document.getElementById('file-label').innerText = '✅ Suite ' + name + ' · ' + (currentQueries.length || 0) + ' queries';
             } catch (e) {
-                alert('Failed to load sample queries: ' + e.message);
+                alert('Failed to load suite: ' + e.message);
             }
         }
+        async function loadSample30() { return loadSuite('bulk30'); }
 
         function handleFileSelect(evt) {
             const file = evt.target.files[0];
@@ -853,6 +1131,7 @@ def get_eval_dashboard():
                 tr.innerHTML = `
                     <td class="p-3">${passBadge}</td>
                     <td class="p-3 font-mono text-zinc-400">${r.id}</td>
+                    <td class="p-3 font-mono text-[10px] text-zinc-400">${r.category || '-'} / ${r.skill || '-'}</td>
                     <td class="p-3 font-semibold text-white">${r.query}</td>
                     <td class="p-3 text-zinc-400">${r.expected_crop}</td>
                     <td class="p-3 font-mono text-[10px] ${routeColor}">${r.route_used}</td>
@@ -862,6 +1141,27 @@ def get_eval_dashboard():
                 `;
                 tbody.appendChild(tr);
             });
+
+            // Gap summary from this bulk run (single-code path)
+            const gaps = data.gaps || {};
+            const gapPanel = document.getElementById('gap-summary-panel');
+            const gapBody = document.getElementById('gap-summary-body');
+            if (gaps && (gaps.by_category || gaps.gap_fill_targets)) {
+                gapPanel.classList.remove('hidden');
+                const cats = (gaps.by_category || []).slice(0, 8).map(c =>
+                    `<div class="flex justify-between border-b border-white/5 py-1"><span>${c.category}</span><span class="font-mono text-amber-300">${c.pass_rate} · kw ${c.avg_kw_pct}%</span></div>`
+                ).join('');
+                const skills = (gaps.missing_skills || []).slice(0, 8).map(s =>
+                    `<div class="flex justify-between border-b border-white/5 py-1"><span>${s.skill}</span><span class="font-mono text-red-300">${s.pass_rate} · n=${s.n}</span></div>`
+                ).join('');
+                gapBody.innerHTML = `
+                    <div><div class="mb-1 font-semibold text-zinc-300">Weak categories</div>${cats || '<span class="text-zinc-500">n/a</span>'}
+                    <div class="mt-2 text-zinc-500">gap_fill_targets: <span class="text-[#D6FF3A] font-mono">${(gaps.gap_fill_targets||[]).length}</span> · critical: <span class="font-mono text-red-300">${summary.critical_fails || 0}</span></div></div>
+                    <div><div class="mb-1 font-semibold text-zinc-300">Missing skills</div>${skills || '<span class="text-zinc-500">none flagged</span>'}</div>
+                `;
+            } else {
+                gapPanel.classList.add('hidden');
+            }
         }
 
         function filterResults() {
@@ -896,3 +1196,61 @@ def get_eval_dashboard():
     </script>
 </body>
 </html>"""
+
+
+# ── CLI: single-code bulk eval (no factory scripts) ─────────────────
+if __name__ == "__main__":
+    import argparse
+
+    ap = argparse.ArgumentParser(
+        description="qa_eval_app bulk evaluation — apps/qa_eval_app/app.py only"
+    )
+    ap.add_argument("--suite", default="bulk30", help="bulk30 | gap | all")
+    ap.add_argument("--engine", default="raw_neural", help="raw_neural | hybrid | scripted_demo | edge_rag")
+    ap.add_argument("--max-tokens", type=int, default=200)
+    ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--serve", action="store_true", help="Start uvicorn on :8002 instead of CLI eval")
+    args = ap.parse_args()
+
+    if args.serve:
+        import uvicorn
+
+        uvicorn.run("apps.qa_eval_app.app:app", host="0.0.0.0", port=8002, reload=False)
+    else:
+        qs = load_suite_queries(args.suite)
+        if args.limit:
+            qs = qs[: args.limit]
+        if not qs:
+            print(f"No queries for suite={args.suite}")
+            raise SystemExit(2)
+        print(f"Running suite={args.suite} n={len(qs)} engine={args.engine} via app.py evaluate_query_list")
+        rep = evaluate_query_list(
+            qs,
+            engine_mode=args.engine,
+            suite_name=args.suite,
+            max_tokens=args.max_tokens,
+            persist=True,
+        )
+        s = rep["summary"]
+        g = rep.get("gaps") or {}
+        print(
+            json.dumps(
+                {
+                    "suite": rep.get("suite"),
+                    "accuracy_pct": s.get("accuracy_pct"),
+                    "avg_keyword_match_pct": s.get("avg_keyword_match_pct"),
+                    "passed": s.get("passed"),
+                    "failed": s.get("failed"),
+                    "avg_latency_ms": s.get("avg_latency_ms"),
+                    "checkpoint": s.get("checkpoint"),
+                    "is_honest_model_eval": s.get("is_honest_model_eval"),
+                    "gap_target_count": s.get("gap_target_count"),
+                    "weak_categories": g.get("weak_categories"),
+                    "skill_priority_order": (g.get("skill_priority_order") or [])[:12],
+                    "report": str(LAST_BULK_REPORT),
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
+        raise SystemExit(0 if s.get("accuracy_pct", 0) >= 50 else 1)
