@@ -653,104 +653,98 @@ async def infer(req: InferRequest, request: Request):
             query = f"Previous conversation:\n" + "\n".join(lines) + f"\n\nCurrent question: {req.query}"
 
         intent, conf = classify_intent(req.query)  # classify on the short user query
+        cache_key = hashlib.sha256(query.strip().lower().encode()).hexdigest()[:32]
 
-        # Yellow Mosaic Virus fast-path check
-        ymv_res = get_yellow_mosaic_fast_path(query)
-        if ymv_res:
+        # Phase A: product router policy (weather live / brand / agri neural only)
+        try:
+            from core.inference.product_router import decide_route
+            pr = decide_route(req.query)
+            if pr.route == "realtime_weather":
+                intent = Intent.WEATHER_WEEKLY
+            elif pr.route == "neural_agri":
+                intent = Intent.AGRI_ADVISORY if pr.intent != "scheme" else Intent.SCHEME
+            elif pr.intent == "identity":
+                intent = Intent.IDENTITY
+            elif pr.intent == "greeting":
+                intent = Intent.GREETING
+            elif pr.route == "out_of_domain":
+                intent = Intent.GENERAL
+        except Exception:
+            pr = None
+
+        # LIVE WEATHER — never neural-invented temperatures
+        if intent == Intent.WEATHER_WEEKLY:
+            try:
+                from factory.weather_service import build_weather_chat_response
+                weather_payload = build_weather_chat_response(req.query)
+                elapsed = int((time.time() - start) * 1000)
+                if isinstance(weather_payload, dict):
+                    weather_payload["latency_ms"] = weather_payload.get("latency_ms") or elapsed
+                    weather_payload["phase"] = "A_product_router"
+                    weather_payload["neural_used"] = False
+                return JSONResponse(weather_payload)
+            except Exception as wx_err:
+                ans = (
+                    "🌤️ हवामान सेवा तात्पुरती अनुपलब्ध आहे. "
+                    "कृपया शहर नावासह पुन्हा विचारा. Live API only."
+                )
+                elapsed = int((time.time() - start) * 1000)
+                return JSONResponse({
+                    "answer": ans,
+                    "answer_clean": ans,
+                    "latency_ms": elapsed,
+                    "mode": "weather_error",
+                    "neural_used": False,
+                    "think": f"Weather API error: {wx_err}",
+                    "phase": "A_product_router",
+                })
+
+        # Brand routes: greeting / identity — allow short cache; no agri scripted YMV
+        if intent in (Intent.IDENTITY, Intent.GREETING):
+            cached = inference_cache.get(cache_key)
+            if cached:
+                cached_copy = {**cached}
+                if "premium" in cached_copy and "meta" in cached_copy["premium"]:
+                    cached_copy["premium"]["meta"]["cache_hit"] = True
+                return JSONResponse(cached_copy)
+
+        # Out-of-domain general → brand redirect (no fake agri / no weather invent)
+        if intent == Intent.GENERAL:
+            ans = (
+                "हा प्रश्न सामान्य संभाषणाचा वाटतो. मी **AI Krushi Mitra** — मुख्यतः "
+                "**शेती/कृषी** प्रश्नांसाठी तयार केलेला AI आहे. "
+                "कृपया पीक, खत, सिंचन, कीड, रोग, योजना विचारा. "
+                "हवामानसाठी शहर नावासह विचारा (live API)."
+            )
             elapsed = int((time.time() - start) * 1000)
-            ymv_res["meta"]["latency_ms"] = elapsed
+            premium = build_premium_v8(ans, query, "out_of_domain", elapsed, "cpu", 40)
             result = {
-                "answer": ymv_res["raw_clean"],
-                "answer_clean": ymv_res["raw_clean"],
-                "premium": ymv_res,
+                "answer": ans,
+                "answer_clean": ans,
+                "premium": premium,
                 "latency_ms": elapsed,
-                "mode": "yellow_mosaic_fast_path",
-                "gen_tokens": 100,
-                "think": "Fast-path: Soybean Yellow Mosaic Virus (YMV) ICAR-IISR Indore IPDM Advisory"
+                "device": "cpu",
+                "mode": "product_router:out_of_domain",
+                "gen_tokens": 0,
+                "neural_used": False,
+                "think": "Phase A out-of-domain router",
+                "phase": "A_product_router",
             }
-            cache_key = hashlib.sha256(query.strip().lower().encode()).hexdigest()[:32]
             inference_cache.set(cache_key, result)
+            logger.info("Out-of-domain router",
+                        request_id=request_id, intent="general",
+                        latency_ms=elapsed, mode="out_of_domain")
             return JSONResponse(result)
 
-        # Cache check
-        cache_key = hashlib.sha256(query.strip().lower().encode()).hexdigest()[:32]
-        cached = inference_cache.get(cache_key)
-        if cached:
-            logger.info("Inference cache hit",
-                        request_id=request_id,
-                        intent=intent.value,
-                        cache_hit=True,
-                        latency_ms=int((time.time() - start) * 1000))
-            cached_copy = {**cached}
-            if "premium" in cached_copy and "meta" in cached_copy["premium"]:
-                cached_copy["premium"]["meta"]["cache_hit"] = True
-            return JSONResponse(cached_copy)
-
-        # General queries → search grounding
-        if intent == Intent.GENERAL:
-            search = get_search_agent()
-            search_res = search.execute_search_grounding(query)
-            grounding_context = search_res.get("grounding_context") or ""
-            search_results = search_res.get("search_results") or []
-
-            if search_res.get("status") == "success" and grounding_context:
-                ans = synthesize_smart_general_answer(query, search_results, grounding_context)
-                elapsed = int((time.time() - start) * 1000)
-                premium = build_premium_v8(ans, query, "search_grounded", elapsed, "cpu", 100)
-                result = {
-                    "answer": ans,
-                    "answer_clean": ans,
-                    "premium": premium,
-                    "latency_ms": elapsed,
-                    "device": "cpu",
-                    "mode": "search_grounded",
-                    "gen_tokens": 100,
-                    "think": f"AI Krushi Mitra Web Knowledge Grounding:\n{grounding_context}"
-                }
-                inference_cache.set(cache_key, result)
-                logger.info("General search grounded",
-                            request_id=request_id, intent="general",
-                            latency_ms=elapsed, mode="search_grounded")
-                return JSONResponse(result)
-            else:
-                ans = "माफ करा, ही माहिती माझ्या स्थानिक कृषी डेटाबेसमध्ये उपलब्ध नाही. मी पिकांवरील रोग, फवारणी डोस, खते आणि हवामानविषयक प्रश्नांची अचूक उत्तरे देऊ शकतो."
-                elapsed = int((time.time() - start) * 1000)
-                premium = build_premium_v8(ans, query, "fallback", elapsed, "cpu", 40)
-                result = {
-                    "answer": ans,
-                    "answer_clean": ans,
-                    "premium": premium,
-                    "latency_ms": elapsed,
-                    "device": "cpu",
-                    "mode": "fallback",
-                    "gen_tokens": 40,
-                    "think": "General query fallback triggered (non-agri query)"
-                }
-                logger.info("General fallback",
-                            request_id=request_id, intent="general",
-                            latency_ms=elapsed, mode="fallback")
-                return JSONResponse(result)
-
-        # Agricultural / scheme queries → neural inference
+        # Agricultural / scheme → neural ONLY (force_neural=True)
         gen = get_generator()
         max_t = req.max_tokens
         res = gen.generate_chat_response(
             query,
             max_tokens=max_t,
             temperature=0.2,
-            force_neural=req.force_neural
+            force_neural=True if intent in (Intent.AGRI_ADVISORY, Intent.SCHEME) else bool(req.force_neural),
         )
-
-        # Execute Parallel Search Grounding for live context
-        try:
-            search = get_search_agent()
-            search_res = search.execute_search_grounding(query)
-            if search_res.get("status") == "success" and search_res.get("grounding_context"):
-                res["grounding_context"] = search_res["grounding_context"]
-                if not res.get("think"):
-                    res["think"] = f"Live Search Grounding:\n{search_res['grounding_context']}"
-        except Exception as search_err:
-            logger.warn("Search grounding failed", error=str(search_err))
 
         elapsed = int((time.time() - start) * 1000)
         latency = res.get("latency_ms", elapsed)
@@ -768,9 +762,14 @@ async def infer(req: InferRequest, request: Request):
         res["latency_ms"] = latency
         res["intent"] = intent.value
         res["confidence"] = conf
+        res["neural_used"] = bool(res.get("neural_used", True))
+        res["phase"] = "A_product_router"
+        if pr is not None:
+            res["product_route"] = pr.as_dict()
 
-        # Cache the result
-        inference_cache.set(cache_key, res)
+        # Do not cache neural agri as instant "truth"
+        if intent not in (Intent.AGRI_ADVISORY, Intent.SCHEME):
+            inference_cache.set(cache_key, res)
 
         # Cost estimation (vCPU-seconds)
         vcpu_seconds = (elapsed / 1000) * 2  # 2 vCPUs
