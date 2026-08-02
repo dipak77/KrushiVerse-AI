@@ -56,11 +56,15 @@ _WORD = re.compile(r"[\w\u0900-\u097F]+|[^\s\w]", re.UNICODE)
 
 
 def _resolve_sft_jsonl(prefer: str | Path | None = None) -> Path:
-    """Prefer explicit path, then gapmix gold, then gold SFT, then raw lake."""
+    """Prefer explicit path, then Phase B gold, then gapmix, then gold SFT, then raw lake."""
     if prefer is not None:
         p = Path(prefer)
         if p.exists():
             return p
+    # Phase B: 90% agri / 10% brand, no synthetic live weather
+    phase_b = REPO_ROOT / "data" / "lake" / "gold" / "phase_b" / "sft_instruct_phase_b.jsonl"
+    if phase_b.exists() and phase_b.stat().st_size > 1000:
+        return phase_b
     gapmix = REPO_ROOT / "data" / "lake" / "gold" / "sft_instruct_gapmix.jsonl"
     if gapmix.exists() and gapmix.stat().st_size > 1000:
         return gapmix
