@@ -12,6 +12,7 @@ export function MessageList({
   showReasoning = false,
   compact = false,
   language = "mr",
+  cropPestAnimation = true,
 }: {
   messages: ChatMessage[];
   loading: boolean;
@@ -20,6 +21,7 @@ export function MessageList({
   showReasoning?: boolean;
   compact?: boolean;
   language?: "mr" | "hi" | "en" | "auto";
+  cropPestAnimation?: boolean;
 }) {
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, loading]);
@@ -65,14 +67,29 @@ export function MessageList({
       })}
       {loading && (
         <div className="msg-enter flex items-start gap-3 sm:gap-4">
-          <div className="mt-1 hidden h-9 w-9 items-center justify-center rounded-[12px] border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 text-[16px] shadow-[0_0_16px_-4px_rgba(214,255,58,0.3)] backdrop-blur-xl sm:flex">🌿</div>
+          <div className="mt-1 hidden h-9 w-9 items-center justify-center rounded-[12px] border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 text-[16px] shadow-[0_0_16px_-4px_rgba(214,255,58,0.3)] backdrop-blur-xl sm:flex">
+            {cropPestAnimation ? <span className="pest-caterpillar text-[18px]">🐛</span> : "🌿"}
+          </div>
           <div className="flex items-center gap-3 rounded-[20px] border border-white/[0.06] bg-[rgba(12,18,14,0.7)] px-5 py-4 backdrop-blur-xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.3)]">
+            {cropPestAnimation && (
+              <div className="pest-avatar !h-7 !w-7">
+                <span className="pest-caterpillar !text-[15px]">🐛</span>
+              </div>
+            )}
             <div className="flex items-center gap-1.5">
               <span className="typing-dot h-1.5 w-1.5 rounded-full bg-[#D6FF3A] shadow-[0_0_8px_rgba(214,255,58,0.5)]" />
               <span className="typing-dot h-1.5 w-1.5 rounded-full bg-[#D6FF3A] shadow-[0_0_8px_rgba(214,255,58,0.5)]" />
               <span className="typing-dot h-1.5 w-1.5 rounded-full bg-[#D6FF3A] shadow-[0_0_8px_rgba(214,255,58,0.5)]" />
             </div>
-            <span className="text-[12px] font-medium tracking-wide text-zinc-400">विचार करत आहे… reasoning</span>
+            <span className="text-[12px] font-medium tracking-wide text-zinc-300">
+              {cropPestAnimation
+                ? language === "hi"
+                  ? "फसल कीट (Crop Pests) एवं सलाह विश्लेषण…"
+                  : language === "en"
+                  ? "Analyzing Crop Pests & Advisory…"
+                  : "पिकावरील अळी (Crop Pests / Ali) व कीड विश्लेषण…"
+                : "विचार करत आहे… reasoning"}
+            </span>
           </div>
         </div>
       )}

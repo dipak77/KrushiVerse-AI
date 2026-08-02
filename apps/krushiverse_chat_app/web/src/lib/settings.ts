@@ -17,6 +17,7 @@ export interface AppSettings {
   notifications: boolean;
   soundEnabled?: boolean;
   autoLocation?: boolean;
+  cropPestAnimation?: boolean;
 }
 
 const KEY = "krushi_app_settings_v3"; // bumped from v2 -> v3 for hyper premium
@@ -35,6 +36,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   notifications: false,
   soundEnabled: false,
   autoLocation: true,
+  cropPestAnimation: true,
 };
 
 function migrate(old: any): AppSettings {
@@ -43,6 +45,7 @@ function migrate(old: any): AppSettings {
   // v2 -> v3 migration
   if (old.theme && !["dark","dim","system"].includes(old.theme)) old.theme = "dark";
   if (old.language && !["mr","hi","en","auto"].includes(old.language)) old.language = "mr";
+  if (typeof old.cropPestAnimation !== "boolean") old.cropPestAnimation = true;
   return { ...base, ...old };
 }
 

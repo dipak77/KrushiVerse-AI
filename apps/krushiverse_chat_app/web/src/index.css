@@ -304,3 +304,54 @@ body {
 .laser-track { height: 2px; background: rgba(0,201,80,0.08); overflow:hidden; border-radius:999px; }
 .laser-beam { width:40%; height:100%; background: linear-gradient(90deg, transparent, #00c950, #a7f3d0, transparent); animation: laser-sweep 1.6s ease infinite; box-shadow: 0 0 18px #00c950; }
 @keyframes laser-sweep { 0%{ transform: translateX(-100%); opacity:0 } 20%{opacity:1} 80%{opacity:1} 100%{transform: translateX(250%); opacity:0} }
+
+/* ===========================
+   CROP PEST (अळी) WAVING & LIGHT ANIMATION
+   =========================== */
+.pest-wave-container {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, rgba(214,255,58,0.12), rgba(0,201,80,0.08));
+  border: 1px solid rgba(214,255,58,0.3);
+  box-shadow: 0 0 24px rgba(214,255,58,0.2), inset 0 1px 0 rgba(255,255,255,0.1);
+  backdrop-filter: blur(16px);
+}
+
+.pest-avatar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  background: rgba(12,24,16,0.9);
+  border: 1px solid rgba(214,255,58,0.4);
+  animation: pest-pulse-glow 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes pest-pulse-glow {
+  0% { box-shadow: 0 0 12px rgba(214,255,58,0.3), 0 0 0 1px rgba(214,255,58,0.2); }
+  100% { box-shadow: 0 0 28px rgba(214,255,58,0.7), 0 0 0 4px rgba(0,201,80,0.2); }
+}
+
+.pest-caterpillar {
+  display: inline-block;
+  font-size: 1.35rem;
+  line-height: 1;
+  animation: caterpillar-crawl-wave 1.6s ease-in-out infinite;
+  transform-origin: bottom center;
+  filter: drop-shadow(0 0 8px rgba(214,255,58,0.8));
+}
+
+@keyframes caterpillar-crawl-wave {
+  0% { transform: translateY(0) rotate(0deg) scaleX(1); }
+  25% { transform: translateY(-4px) rotate(-8deg) scaleX(1.08); }
+  50% { transform: translateY(0) rotate(0deg) scaleX(0.92); }
+  75% { transform: translateY(-3px) rotate(8deg) scaleX(1.05); }
+  100% { transform: translateY(0) rotate(0deg) scaleX(1); }
+}

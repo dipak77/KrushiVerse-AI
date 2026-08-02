@@ -570,7 +570,13 @@ export default function App() {
           </div>
         </header>
 
-        {loading && settings.streamStyle && !showOverview && <ThinkingBar active />}
+        {loading && settings.streamStyle && !showOverview && (
+          <ThinkingBar
+            active
+            cropPestAnimation={settings.cropPestAnimation ?? true}
+            language={settings.language}
+          />
+        )}
 
         {error && (
           <div className="mx-auto w-full max-w-[720px] px-3 pt-2.5 sm:px-5">
@@ -599,6 +605,7 @@ export default function App() {
               showReasoning={settings.showReasoning}
               compact={settings.density === "compact"}
               language={settings.language}
+              cropPestAnimation={settings.cropPestAnimation ?? true}
             />
           )}
         </div>
