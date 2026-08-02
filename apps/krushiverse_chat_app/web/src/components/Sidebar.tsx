@@ -63,8 +63,8 @@ export function Sidebar({
       )}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex flex-col border-r backdrop-blur-[28px] backdrop-saturate-[160%] transition-all duration-500 md:static md:translate-x-0",
-          "border-white/[0.06] bg-[rgba(6,12,8,0.88)]",
+          "fixed inset-y-0 left-0 z-50 flex h-full max-h-screen flex-col border-r backdrop-blur-[28px] backdrop-saturate-[160%] transition-all duration-500 md:static md:translate-x-0",
+          "border-white/[0.06] bg-[rgba(6,12,8,0.92)]",
           "shadow-[4px_0_32px_-12px_rgba(0,0,0,0.8),inset_-1px_0_0_0_rgba(255,255,255,0.04)]",
           width,
           open ? "translate-x-0" : "-translate-x-full"
@@ -194,7 +194,7 @@ export function Sidebar({
           </div>
         </div>
 
-        <div className="relative z-10 border-t border-white/[0.06] bg-[rgba(4,10,5,0.6)] p-2.5 backdrop-blur-2xl">
+        <div className="relative z-20 mt-auto shrink-0 sticky bottom-0 border-t border-white/[0.06] bg-[rgba(4,10,5,0.95)] p-2.5 backdrop-blur-2xl">
           {!collapsed && (
             <div className="mb-2.5 flex items-center gap-2 px-2.5 font-mono text-[10px]">
               <span className={cn("h-1.5 w-1.5 rounded-full", healthOk === null ? "bg-zinc-600 animate-pulse" : healthOk ? "bg-[#D6FF3A] live-dot shadow-[0_0_8px_rgba(214,255,58,0.5)]" : "bg-amber-400")} />

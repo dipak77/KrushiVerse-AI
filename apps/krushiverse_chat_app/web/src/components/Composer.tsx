@@ -66,10 +66,10 @@ export function Composer({
   const activePlaceholder = placeholderProp || rotating[phIndex % rotating.length] || "Message Krushi Mitra…";
 
   return (
-    <div className="composer-shell relative shrink-0">
+    <div className="composer-shell sticky bottom-0 z-30 shrink-0 border-t border-white/[0.05] bg-[#040805]/95 backdrop-blur-[32px] backdrop-saturate-[160%]">
       {/* Hyper premium fade + lime aura */}
-      <div className="pointer-events-none absolute inset-x-0 -top-14 h-14 bg-gradient-to-t from-[#040a05] via-[#040a05]/80 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 -top-10 h-[1px] bg-gradient-to-r from-transparent via-[#D6FF3A]/20 to-transparent opacity-60" />
+      <div className="pointer-events-none absolute inset-x-0 -top-12 h-12 bg-gradient-to-t from-[#040805] via-[#040805]/80 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 -top-8 h-[1px] bg-gradient-to-r from-transparent via-[#D6FF3A]/20 to-transparent opacity-60" />
 
       <div className="safe-bottom mx-auto w-full max-w-[760px] px-3 pb-3 pt-1 sm:px-5 sm:pb-5 sm:pt-2">
         <div
