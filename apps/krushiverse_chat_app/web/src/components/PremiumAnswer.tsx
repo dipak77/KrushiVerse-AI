@@ -3,43 +3,16 @@ import { formatSourceLabel, renderSafeInline } from "../lib/format";
 import { cn } from "../lib/cn";
 import { WeatherCard } from "./WeatherCard";
 
-export function getFollowUpsForResponse(data?: ChatResponse | null): { text: string; query: string }[] {
+import { getContextRecommendations } from "../lib/recommendations";
+
+export function getFollowUpsForResponse(data?: ChatResponse | null, lang: "mr" | "hi" | "en" = "mr"): { text: string; query: string }[] {
   const p = data?.premium;
-  const intent = (p?.meta?.intent || p?.type || "").toLowerCase();
-  const crop = String(p?.meta?.crop || "").toLowerCase();
-  if (crop.includes("cotton") || crop.includes("कापूस") || /कापूस|cotton/i.test(data?.answer || "")) {
-    return [
-      { text: "निंबोळी अर्क ५% कसा बनवावा?", query: "कापूस बोंड अळीसाठी निंबोळी अर्क ५% कसा बनवावा?" },
-      { text: "दुसरी फवारणी डोस", query: "कापूस पिकाची दुसरी फवारणी डोस प्रमाण काय असावे?" },
-      { text: "खत वेळापत्रक", query: "कापूस पिकासाठी खत डोस वेळापत्रक काय आहे?" },
-    ];
-  }
-  if (intent.includes("weather") || p?.type === "weather_weekly") {
-    return [
-      { text: "पुढील ३ दिवस पाऊस?", query: "आगामी ३ दिवसांत पाऊस पडेल का?" },
-      { text: "पाणी साचल्यास उपाय", query: "शेतात पावसाचे पाणी साचल्यास पीक संरक्षण उपाय" },
-      { text: "फवारणी वेळ", query: "पावसानंतर फवारणी कधी करावी?" },
-    ];
-  }
-  if (intent.includes("market") || p?.type === "market_price") {
-    return [
-      { text: "कापूस भाव", query: "कापूस आजचे बाजार भाव सांगा" },
-      { text: "सोयाबीन भाव", query: "सोयाबीन आजचे APMC भाव" },
-      { text: "कांदा भाव", query: "कांदा आजचे बाजार भाव" },
-    ];
-  }
-  if (intent.includes("scheme") || p?.type === "scheme") {
-    return [
-      { text: "PM-Kisan e-KYC", query: "पीएम किसान e-KYC कसे करावे?" },
-      { text: "महाडीबीटी अनुदान", query: "महाडीबीटी ठिबक अनुदान अर्ज" },
-      { text: "नमो शेतकरी", query: "नमो शेतकरी महासन्मान योजना अर्ज कसा करावा?" },
-    ];
-  }
-  return [
-    { text: "नमो शेतकरी योजना", query: "नमो शेतकरी महासन्मान योजना अर्ज कसा करावा?" },
-    { text: "आजचे बाजार भाव", query: "महाराष्ट्रातील आजचे ताजे APMC बाजार भाव" },
-    { text: "माती NPK", query: "माती परीक्षण कसे करावे व NPK प्रमाण?" },
-  ];
+  const answerText = p?.direct_answer || data?.answer || "";
+  const queryText = (data as any)?.user_query || (p?.title || "");
+  
+  // Use smart contextual recommendation engine
+  const recs = getContextRecommendations(queryText, answerText, lang);
+  return recs.map(r => ({ text: `${r.icon} ${r.text}`, query: r.text }));
 }
 
 function typeLabel(type?: string, meta?: { city?: string }) {
@@ -59,16 +32,19 @@ export function PremiumAnswer({
   showFollowUps = true,
   showReasoning = false,
   isLatest = false,
+  language = "mr",
 }: {
   data?: ChatResponse | null;
   onSend: (q: string) => void;
   showFollowUps?: boolean;
   showReasoning?: boolean;
   isLatest?: boolean;
+  language?: "mr" | "hi" | "en" | "auto";
 }) {
   const p = data?.premium;
+  const langKey = language === "hi" ? "hi" : language === "en" ? "en" : "mr";
   const answerText = p?.direct_answer || data?.answer || "";
-  const follow = getFollowUpsForResponse(data);
+  const follow = getFollowUpsForResponse(data, langKey);
   const showRecs = showFollowUps && isLatest && follow.length > 0;
   const isWeather = p?.type === "weather_weekly" || p?.meta?.intent === "weather_weekly" || Boolean((p?.meta as any)?.forecast);
 

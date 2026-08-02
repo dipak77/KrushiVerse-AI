@@ -1,6 +1,6 @@
 
 export type ThemeMode = "dark" | "dim" | "system";
-export type LanguagePref = "mr" | "en" | "auto";
+export type LanguagePref = "mr" | "hi" | "en" | "auto";
 export type Density = "comfortable" | "compact";
 
 export interface AppSettings {
@@ -42,7 +42,7 @@ function migrate(old: any): AppSettings {
   if (!old || typeof old !== "object") return base;
   // v2 -> v3 migration
   if (old.theme && !["dark","dim","system"].includes(old.theme)) old.theme = "dark";
-  if (old.language && !["mr","en","auto"].includes(old.language)) old.language = "mr";
+  if (old.language && !["mr","hi","en","auto"].includes(old.language)) old.language = "mr";
   return { ...base, ...old };
 }
 

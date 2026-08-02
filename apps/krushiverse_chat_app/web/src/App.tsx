@@ -517,9 +517,28 @@ export default function App() {
               )}
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {/* Header Language Segment Switcher */}
+            <div className="flex items-center rounded-full border border-white/[0.08] bg-black/40 p-0.5 backdrop-blur-xl">
+              {(["mr", "hi", "en"] as const).map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  onClick={() => patchSettings({ language: lang })}
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[10.5px] font-bold transition-all sm:px-2.5 sm:text-[11px]",
+                    (settings.language === lang || (settings.language === "auto" && lang === "mr"))
+                      ? "bg-[#D6FF3A] text-black shadow-[0_0_12px_rgba(214,255,58,0.4)]"
+                      : "text-zinc-400 hover:text-white"
+                  )}
+                >
+                  {lang === "mr" ? "मराठी" : lang === "hi" ? "हिंदी" : "EN"}
+                </button>
+              ))}
+            </div>
+
             {freeTier && !freeTier.unlimited && (
-              <span className="rounded-full border border-white/[0.06] bg-white/[0.03] px-2 py-1 font-mono text-[10px] text-zinc-500 sm:px-2.5">
+              <span className="hidden rounded-full border border-white/[0.06] bg-white/[0.03] px-2 py-1 font-mono text-[10px] text-zinc-500 sm:inline-block sm:px-2.5">
                 {freeTier.remaining ?? "?"} left
               </span>
             )}
@@ -529,7 +548,7 @@ export default function App() {
                 setSettingsTab("general");
                 setSettingsOpen(true);
               }}
-              className="rounded-xl p-2.5 text-zinc-400 transition hover:bg-white/5 hover:text-zinc-200"
+              className="rounded-xl p-2 text-zinc-400 transition hover:bg-white/5 hover:text-zinc-200"
               title="Settings"
               aria-label="Settings"
             >
@@ -569,7 +588,7 @@ export default function App() {
 
         <div className="chat-scroll min-h-0 flex-1 overflow-y-auto scrollbar-thin">
           {showOverview ? (
-            <Overview onPrompt={(q) => void send(q)} userName={user?.displayName} />
+            <Overview onPrompt={(q) => void send(q)} userName={user?.displayName} language={settings.language} />
           ) : (
             <MessageList
               messages={messages}
@@ -578,6 +597,7 @@ export default function App() {
               showFollowUps={settings.showFollowUps}
               showReasoning={settings.showReasoning}
               compact={settings.density === "compact"}
+              language={settings.language}
             />
           )}
         </div>

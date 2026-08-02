@@ -11,6 +11,7 @@ export function MessageList({
   showFollowUps = true,
   showReasoning = false,
   compact = false,
+  language = "mr",
 }: {
   messages: ChatMessage[];
   loading: boolean;
@@ -18,6 +19,7 @@ export function MessageList({
   showFollowUps?: boolean;
   showReasoning?: boolean;
   compact?: boolean;
+  language?: "mr" | "hi" | "en" | "auto";
 }) {
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, loading]);
@@ -50,7 +52,7 @@ export function MessageList({
                 >
                   {isLatestAssistant && <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#D6FF3A]/[0.03] via-transparent to-emerald-500/[0.02]" />}
                   {m.data?.premium || m.data?.answer ? (
-                    <PremiumAnswer data={m.data} onSend={onSend} showFollowUps={showFollowUps} showReasoning={showReasoning} isLatest={isLatestAssistant} />
+                    <PremiumAnswer data={m.data} onSend={onSend} showFollowUps={showFollowUps} showReasoning={showReasoning} isLatest={isLatestAssistant} language={language} />
                   ) : (
                     <div className="answer-body prose-kv whitespace-pre-wrap break-words text-[15px] leading-[1.75] text-zinc-100 sm:text-[15.5px]" dangerouslySetInnerHTML={{ __html: renderSafeInline(m.content || "") }} />
                   )}

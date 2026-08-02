@@ -19,6 +19,15 @@ const PLACEHOLDERS_EN = [
   "Pest control for cotton…",
 ];
 
+const PLACEHOLDERS_HI = [
+  "कपास इल्ली स्प्रे डोज पूछें…",
+  "इस सप्ताह का मौसम अनुमान…",
+  "नमो शेतकरी योजना आवेदन कैसे…",
+  "सोयाबीन उर्वरक मात्रा कितनी…",
+  "आज के मंडी भाव…",
+  "मृदा NPK परीक्षण कैसे करें…",
+];
+
 export function Composer({
   value,
   onChange,
@@ -35,11 +44,14 @@ export function Composer({
   loading?: boolean;
   disabled?: boolean;
   enterToSend?: boolean;
-  language?: "mr" | "en" | "auto";
+  language?: "mr" | "hi" | "en" | "auto";
   placeholder?: string;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
-  const rotating = useMemo(() => (language === "en" ? PLACEHOLDERS_EN : PLACEHOLDERS_MR), [language]);
+  const rotating = useMemo(
+    () => (language === "en" ? PLACEHOLDERS_EN : language === "hi" ? PLACEHOLDERS_HI : PLACEHOLDERS_MR),
+    [language]
+  );
   const [phIndex, setPhIndex] = useState(0);
   const [phFade, setPhFade] = useState(true);
 
