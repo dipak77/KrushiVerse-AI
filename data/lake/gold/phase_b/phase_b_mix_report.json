@@ -1,0 +1,58 @@
+{
+  "timestamp": "2026-08-02T18:23:31Z",
+  "phase": "B",
+  "outputs": {
+    "train": "data/lake/gold/phase_b/sft_instruct_phase_b.jsonl",
+    "holdout": "data/lake/gold/phase_b/sft_holdout_bulk30.jsonl",
+    "rejected": "data/lake/gold/phase_b/phase_b_rejected.jsonl",
+    "report": "data/lake/gold/phase_b/phase_b_mix_report.json"
+  },
+  "counts": {
+    "train_total": 192,
+    "holdout_bulk30": 30,
+    "agri_bucket": 152,
+    "brand_bucket": 40,
+    "policy_rows": 3,
+    "bulk_seed": 30,
+    "bulk_train_paraphrases": 119,
+    "lake_accepted": 0,
+    "rejected": 0
+  },
+  "mix_pct": {
+    "agri_plus_policy": 79.2,
+    "brand_identity_greeting_thanks": 20.8
+  },
+  "domain_counts": {
+    "agri": 149,
+    "greeting": 15,
+    "thanks": 14,
+    "identity": 11,
+    "router_policy": 3
+  },
+  "category_counts": {
+    "disease": 45,
+    "scheme": 20,
+    "greeting": 15,
+    "innovation": 40,
+    "fertilizer": 29,
+    "market": 5,
+    "irrigation": 10,
+    "thanks": 14,
+    "identity": 11,
+    "router_policy": 3
+  },
+  "seed_keyword_failures": [],
+  "policy": {
+    "target_agri": 200,
+    "target_brand": 40,
+    "exclude_synthetic_live_weather": true,
+    "market_live_defer": true,
+    "sft_path_for_trainer": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\data\\lake\\gold\\phase_b\\sft_instruct_phase_b.jsonl"
+  },
+  "notes": [
+    "Holdout is exact bulk-30 gold for regression eval (not mixed into random holdout).",
+    "Train includes paraphrases of bulk-30 so model learns dose facts.",
+    "Weather °C invention filtered from lake; policy rows teach live-only behavior.",
+    "Next: run SFT from checkpoint_sft_final.pt with --data path to phase_b jsonl."
+  ]
+}

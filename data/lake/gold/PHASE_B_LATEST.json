@@ -1,0 +1,12 @@
+{
+  "timestamp": "2026-08-02T18:23:31Z",
+  "phase": "B",
+  "train_jsonl": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\data\\lake\\gold\\phase_b\\sft_instruct_phase_b.jsonl",
+  "holdout_jsonl": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\data\\lake\\gold\\phase_b\\sft_holdout_bulk30.jsonl",
+  "mix_report": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\data\\lake\\gold\\phase_b\\phase_b_mix_report.json",
+  "mix_pct": {
+    "agri_plus_policy": 79.2,
+    "brand_identity_greeting_thanks": 20.8
+  },
+  "train_total": 192
+}

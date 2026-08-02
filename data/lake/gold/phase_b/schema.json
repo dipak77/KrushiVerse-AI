@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KrushiVerse Phase B Gold SFT Record",
+  "description": "Gold instruction records for next SFT: ~90% agri, ~10% identity/greeting. No synthetic live weather temperatures.",
+  "type": "object",
+  "required": ["id", "instruction", "answer", "category", "domain"],
+  "properties": {
+    "id": { "type": "string" },
+    "instruction": { "type": "string", "description": "User question / prompt" },
+    "question": { "type": "string" },
+    "think": { "type": "string", "description": "Short CoT reasoning (Marathi/English)" },
+    "answer": { "type": "string" },
+    "content_mr": { "type": "string" },
+    "category": {
+      "type": "string",
+      "enum": [
+        "disease", "fertilizer", "irrigation", "scheme", "market", "innovation",
+        "post_harvest", "ipm", "math", "identity", "greeting", "thanks",
+        "router_policy", "general_agri"
+      ]
+    },
+    "domain": {
+      "type": "string",
+      "enum": ["agri", "identity", "greeting", "thanks", "router_policy"],
+      "description": "Top-level mix bucket for 90/10 reporting"
+    },
+    "crop": { "type": "string" },
+    "intent": { "type": "string" },
+    "dose_facts": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Atomic dose/fact strings the answer must teach"
+    },
+    "expected_keywords": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "location": { "type": "string" },
+    "language": { "type": "string", "enum": ["mr", "en", "mixed"] },
+    "source": { "type": "string" },
+    "source_tag": { "type": "string" },
+    "bulk_id": { "type": ["string", "null"] },
+    "quality": { "type": "string" },
+    "verified": { "type": "boolean" },
+    "split": { "type": "string", "enum": ["train", "holdout", "policy"] },
+    "phase": { "type": "string", "const": "B" }
+  }
+}
