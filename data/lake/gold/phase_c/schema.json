@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KrushiVerse Phase C Super-Quality SFT Record",
+  "description": "Gated gold records for next SFT. 90% agri / 10% brand. No live weather temps.",
+  "type": "object",
+  "required": [
+    "id",
+    "instruction",
+    "answer",
+    "domain",
+    "category",
+    "quality",
+    "phase"
+  ],
+  "properties": {
+    "id": { "type": "string" },
+    "instruction": { "type": "string" },
+    "question": { "type": "string" },
+    "think": { "type": "string" },
+    "answer": { "type": "string", "minLength": 20 },
+    "content_mr": { "type": "string" },
+    "domain": {
+      "type": "string",
+      "enum": ["agri", "identity", "greeting", "thanks", "router_policy"]
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "disease", "fertilizer", "irrigation", "scheme", "market", "innovation",
+        "post_harvest", "ipm", "math", "safety", "seed", "soil", "alias",
+        "router_policy", "identity", "greeting", "thanks", "general_agri"
+      ]
+    },
+    "skill": { "type": "string" },
+    "crop": { "type": "string" },
+    "intent": { "type": "string" },
+    "priority": { "type": "string", "enum": ["P0", "P1", "P2"] },
+    "dose_facts": { "type": "array", "items": { "type": "string" } },
+    "expected_keywords": { "type": "array", "items": { "type": "string" } },
+    "must_not": { "type": "array", "items": { "type": "string" } },
+    "language": { "type": "string", "enum": ["mr", "en", "mixed"] },
+    "location": { "type": "string" },
+    "source": { "type": "string" },
+    "source_tag": { "type": "string" },
+    "bulk_id": { "type": ["string", "null"] },
+    "probe_id": { "type": ["string", "null"] },
+    "quality": { "type": "string", "enum": ["super", "gold", "silver"] },
+    "verified": { "type": "boolean" },
+    "sq_pass": { "type": "boolean" },
+    "split": { "type": "string", "enum": ["train", "holdout"] },
+    "phase": { "type": "string", "const": "C" }
+  }
+}
