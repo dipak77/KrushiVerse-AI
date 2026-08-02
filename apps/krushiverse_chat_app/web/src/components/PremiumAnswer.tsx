@@ -44,18 +44,12 @@ export function getFollowUpsForResponse(data?: ChatResponse | null): { text: str
 
 function typeLabel(type?: string, meta?: { city?: string }) {
   switch (type) {
-    case "identity":
-      return "Identity";
-    case "weather_weekly":
-      return meta?.city ? `Weather · ${meta.city}` : "Weather";
-    case "market_price":
-      return "Market";
-    case "scheme":
-      return "Scheme";
-    case "greeting":
-      return "Greeting";
-    default:
-      return "Advisory";
+    case "identity": return "Identity";
+    case "weather_weekly": return meta?.city ? `Weather · ${meta.city}` : "Weather";
+    case "market_price": return "Market";
+    case "scheme": return "Scheme";
+    case "greeting": return "Greeting";
+    default: return "Advisory";
   }
 }
 
@@ -70,33 +64,26 @@ export function PremiumAnswer({
   onSend: (q: string) => void;
   showFollowUps?: boolean;
   showReasoning?: boolean;
-  /** Only the latest assistant message shows recommendations */
   isLatest?: boolean;
 }) {
   const p = data?.premium;
   const answerText = p?.direct_answer || data?.answer || "";
   const follow = getFollowUpsForResponse(data);
   const showRecs = showFollowUps && isLatest && follow.length > 0;
-  const isWeather =
-    p?.type === "weather_weekly" ||
-    p?.meta?.intent === "weather_weekly" ||
-    Boolean((p?.meta as { forecast?: unknown } | undefined)?.forecast);
+  const isWeather = p?.type === "weather_weekly" || p?.meta?.intent === "weather_weekly" || Boolean((p?.meta as any)?.forecast);
 
   if (!p) {
     return (
-      <div className="space-y-4">
-        <div className="answer-body whitespace-pre-wrap text-[15px] leading-[1.72] text-zinc-100 sm:text-[15.5px] sm:leading-[1.78]">
-          {data?.answer || ""}
-        </div>
+      <div className="space-y-5">
+        <div className="answer-body prose-kv whitespace-pre-wrap text-[15px] leading-[1.78] text-zinc-100 sm:text-[15.5px]">{data?.answer || ""}</div>
         {showRecs && <FollowUpRow items={follow} onSend={onSend} />}
       </div>
     );
   }
 
-  // Premium weather card (Google Weather–style) — no section spam / no reasoning
   if (isWeather) {
     return (
-      <div className="space-y-3.5 sm:space-y-4">
+      <div className="space-y-4">
         <WeatherCard data={data} />
         {showRecs && <FollowUpRow items={follow} onSend={onSend} />}
       </div>
@@ -104,95 +91,72 @@ export function PremiumAnswer({
   }
 
   return (
-    <div className="space-y-3.5 sm:space-y-4">
-      {/* Meta chips */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="inline-flex items-center rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-400 sm:text-[11px]">
+    <div className="space-y-4 sm:space-y-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/15 to-emerald-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#D6FF3A] shadow-[0_0_12px_-4px_rgba(214,255,58,0.3)] backdrop-blur-xl sm:text-[11px]">
+          <span className="h-1 w-1 rounded-full bg-[#D6FF3A] animate-pulse" />
           {typeLabel(p.type, p.meta)}
         </span>
-        <span className="font-mono text-[10px] text-zinc-500 sm:text-[11px]">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] text-zinc-400 backdrop-blur-xl sm:text-[11px]">
           {formatSourceLabel(p.meta)}
         </span>
       </div>
 
-      {p.title && (
-        <h3 className="font-display text-[16px] font-semibold leading-snug tracking-tight text-white sm:text-[17px]">
-          {p.title}
-        </h3>
-      )}
+      {p.title && <h3 className="font-display text-[17px] font-bold leading-tight tracking-tight text-white sm:text-[18px]">{p.title}</h3>}
 
-      {/* Primary answer */}
       {answerText && (
-        <div
-          className="answer-body whitespace-pre-wrap text-[15px] font-normal leading-[1.72] text-zinc-100 sm:text-[15.5px] sm:leading-[1.78]"
-          dangerouslySetInnerHTML={{ __html: renderSafeInline(answerText) }}
-        />
+        <div className="answer-body prose-kv relative overflow-hidden rounded-[16px] border border-white/[0.06] bg-[rgba(0,0,0,0.2)] px-4 py-4 text-[15px] font-[450] leading-[1.75] text-zinc-100 backdrop-blur-xl sm:px-5 sm:py-5 sm:text-[15.5px] sm:leading-[1.8]" dangerouslySetInnerHTML={{ __html: renderSafeInline(answerText) }} />
       )}
 
-      {/* Secondary cards — skip for weather (handled above) */}
       {p.sections && p.sections.length > 0 && (
-        <div className="grid gap-2 sm:gap-2.5">
+        <div className="grid gap-2.5 sm:gap-3">
           {p.sections.map((sec, i) => (
             <div
               key={i}
               className={cn(
-                "rounded-2xl border px-3.5 py-3 sm:px-4 sm:py-3.5",
+                "group relative overflow-hidden rounded-[16px] border px-4 py-3.5 backdrop-blur-xl transition-all duration-300 hover:scale-[1.01] sm:px-5 sm:py-4",
                 sec.color === "blue"
-                  ? "border-blue-500/20 bg-blue-500/[0.06]"
+                  ? "border-sky-500/20 bg-gradient-to-br from-sky-500/[0.08] to-blue-500/[0.04] shadow-[0_0_0_1px_rgba(14,165,233,0.08)_inset] hover:border-sky-400/30 hover:shadow-[0_8px_24px_-8px_rgba(14,165,233,0.2)]"
                   : sec.color === "amber"
-                    ? "border-amber-500/20 bg-amber-500/[0.06]"
-                    : "border-white/[0.06] bg-white/[0.03]"
+                    ? "border-amber-500/20 bg-gradient-to-br from-amber-500/[0.08] to-orange-500/[0.04] shadow-[0_0_0_1px_rgba(245,158,11,0.08)_inset] hover:border-amber-400/30 hover:shadow-[0_8px_24px_-8px_rgba(245,158,11,0.2)]"
+                    : "border-white/[0.06] bg-gradient-to-br from-white/[0.04] to-white/[0.02] shadow-[0_0_0_1px_rgba(255,255,255,0.04)_inset] hover:border-white/[0.1] hover:bg-gradient-to-br hover:from-white/[0.06] hover:to-white/[0.03]"
               )}
             >
-              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-500 sm:text-[11px]">
-                {sec.icon && <span className="text-sm normal-case">{sec.icon}</span>}
+              <div className="absolute inset-0 bg-gradient-to-br from-white/[0.03] to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+              <div className="relative mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                {sec.icon && <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.06] text-[12px]">{sec.icon}</span>}
                 <span>{sec.title}</span>
               </div>
-              <div className="whitespace-pre-line text-[13.5px] leading-relaxed text-zinc-300 sm:text-[14px]">
-                {sec.content}
-              </div>
+              <div className="relative whitespace-pre-line text-[13.5px] leading-relaxed text-zinc-300 sm:text-[14px]">{sec.content}</div>
             </div>
           ))}
         </div>
       )}
 
-      {/* Reasoning hidden by default (settings → Chat → Show reasoning) */}
       {showReasoning && data?.think ? (
-        <details className="group rounded-2xl border border-white/[0.06] bg-black/25 text-xs">
-          <summary className="cursor-pointer select-none px-3.5 py-2.5 text-zinc-500 transition hover:text-zinc-300">
-            Reasoning details
+        <details className="group overflow-hidden rounded-[16px] border border-white/[0.06] bg-black/30 backdrop-blur-xl">
+          <summary className="flex cursor-pointer select-none items-center justify-between px-4 py-3 text-[12px] font-medium text-zinc-400 transition hover:bg-white/[0.03] hover:text-zinc-200">
+            <span className="flex items-center gap-2"><span>🧠</span> Reasoning details</span>
+            <span className="text-[10px] transition-transform group-open:rotate-180">▼</span>
           </summary>
-          <pre className="max-h-40 overflow-auto border-t border-white/[0.05] p-3.5 font-mono text-[10px] leading-relaxed text-emerald-400/75 whitespace-pre-wrap sm:text-[11px]">
-            {data.think}
-          </pre>
+          <pre className="max-h-48 overflow-auto border-t border-white/[0.05] bg-black/20 p-4 font-mono text-[11px] leading-relaxed text-emerald-400/70 whitespace-pre-wrap">{data.think}</pre>
         </details>
       ) : null}
 
-      {p.reference && (
-        <p className="text-[11px] leading-relaxed text-zinc-600 sm:text-[12px]">📌 {p.reference}</p>
-      )}
+      {p.reference && <p className="flex items-center gap-1.5 text-[11px] leading-relaxed text-zinc-500 sm:text-[12px]"><span className="text-[12px]">📌</span> {p.reference}</p>}
 
-      {/* Recommended next questions — only under latest response */}
       {showRecs && <FollowUpRow items={follow} onSend={onSend} />}
     </div>
   );
 }
 
-function FollowUpRow({
-  items,
-  onSend,
-}: {
-  items: { text: string; query: string }[];
-  onSend: (q: string) => void;
-}) {
+function FollowUpRow({ items, onSend }: { items: { text: string; query: string }[]; onSend: (q: string) => void }) {
   return (
-    <div className="follow-ups mt-1 border-t border-white/[0.07] pt-4">
-      <div className="mb-2.5 flex items-center gap-2">
-        <span className="h-px flex-1 bg-gradient-to-r from-emerald-500/30 to-transparent sm:hidden" />
-        <p className="text-[11px] font-medium tracking-wide text-zinc-500 sm:text-[12px]">
-          <span className="text-emerald-400/90">✦</span> पुढील प्रश्न · Suggested
-        </p>
-        <span className="h-px flex-1 bg-gradient-to-l from-emerald-500/30 to-transparent sm:hidden" />
+    <div className="follow-ups mt-2 border-t border-white/[0.06] pt-5">
+      <div className="mb-3 flex items-center gap-3">
+        <div className="h-px flex-1 bg-gradient-to-r from-[#D6FF3A]/20 via-emerald-500/10 to-transparent" />
+        <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-zinc-500"><span className="text-[#D6FF3A]">✦</span> पुढील प्रश्न · Suggested</p>
+        <div className="h-px flex-1 bg-gradient-to-l from-[#D6FF3A]/20 via-emerald-500/10 to-transparent" />
       </div>
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {items.map((f) => (
@@ -200,10 +164,10 @@ function FollowUpRow({
             key={f.query}
             type="button"
             onClick={() => onSend(f.query)}
-            className="group flex w-full items-center justify-between gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3 text-left text-[13px] text-zinc-200 transition duration-200 hover:border-emerald-400/40 hover:bg-emerald-500/[0.08] active:scale-[0.985] sm:w-auto sm:max-w-full sm:rounded-full sm:py-2 sm:text-[13px]"
+            className="group relative flex w-full items-center justify-between gap-2 overflow-hidden rounded-[14px] border border-white/[0.08] bg-gradient-to-br from-white/[0.05] to-white/[0.02] px-4 py-3 text-left text-[13px] font-medium text-zinc-200 backdrop-blur-xl transition-all duration-300 hover:border-[#D6FF3A]/30 hover:from-[#D6FF3A]/10 hover:to-emerald-500/5 hover:text-white hover:shadow-[0_4px_20px_-8px_rgba(214,255,58,0.3)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] sm:w-auto sm:rounded-full sm:px-4 sm:py-2"
           >
-            <span className="min-w-0 flex-1 leading-snug">{f.text}</span>
-            <span className="shrink-0 text-zinc-600 transition group-hover:text-emerald-400">→</span>
+            <span className="relative min-w-0 flex-1 leading-snug tracking-tight">{f.text}</span>
+            <span className="relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[10px] text-zinc-500 transition-all group-hover:bg-[#D6FF3A] group-hover:text-black group-hover:shadow-[0_0_12px_rgba(214,255,58,0.5)]">→</span>
           </button>
         ))}
       </div>

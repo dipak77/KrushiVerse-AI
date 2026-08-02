@@ -15,7 +15,7 @@ const PLACEHOLDERS_EN = [
   "Weekly weather forecast…",
   "Government scheme steps…",
   "Soil NPK and fertilizer…",
-  "Today’s APMC market rates…",
+  "Today's APMC market rates…",
   "Pest control for cotton…",
 ];
 
@@ -39,14 +39,10 @@ export function Composer({
   placeholder?: string;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
-  const rotating = useMemo(
-    () => (language === "en" ? PLACEHOLDERS_EN : PLACEHOLDERS_MR),
-    [language]
-  );
+  const rotating = useMemo(() => (language === "en" ? PLACEHOLDERS_EN : PLACEHOLDERS_MR), [language]);
   const [phIndex, setPhIndex] = useState(0);
   const [phFade, setPhFade] = useState(true);
 
-  // Rotate placeholder only when input is empty
   useEffect(() => {
     if (value.trim() || placeholderProp) return;
     const id = window.setInterval(() => {
@@ -67,34 +63,40 @@ export function Composer({
   }, [value]);
 
   const canSend = Boolean(value.trim()) && !loading && !disabled;
-  const activePlaceholder =
-    placeholderProp || rotating[phIndex % rotating.length] || "Message Krushi Mitra…";
+  const activePlaceholder = placeholderProp || rotating[phIndex % rotating.length] || "Message Krushi Mitra…";
 
   return (
     <div className="composer-shell relative shrink-0">
-      {/* Soft fade into chat */}
-      <div className="pointer-events-none absolute inset-x-0 -top-10 h-10 bg-gradient-to-t from-[#040805] to-transparent" />
+      {/* Hyper premium fade + lime aura */}
+      <div className="pointer-events-none absolute inset-x-0 -top-14 h-14 bg-gradient-to-t from-[#040a05] via-[#040a05]/80 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 -top-10 h-[1px] bg-gradient-to-r from-transparent via-[#D6FF3A]/20 to-transparent opacity-60" />
 
-      <div className="safe-bottom mx-auto w-full max-w-[720px] px-3 pb-2.5 pt-1 sm:px-5 sm:pb-4 sm:pt-1.5">
+      <div className="safe-bottom mx-auto w-full max-w-[760px] px-3 pb-3 pt-1 sm:px-5 sm:pb-5 sm:pt-2">
         <div
           className={cn(
-            "composer-box relative flex items-end gap-1.5 rounded-[22px] border px-2 py-1.5 transition-all duration-200 sm:gap-2 sm:rounded-[26px] sm:px-2.5 sm:py-2",
-            "border-white/[0.09] bg-[#0b120e]/90 shadow-[0_8px_40px_rgba(0,0,0,0.45)] backdrop-blur-2xl",
-            "focus-within:border-emerald-500/45 focus-within:shadow-[0_0_0_1px_rgba(0,201,80,0.18),0_12px_48px_rgba(0,0,0,0.5)]"
+            "composer-box group relative flex items-end gap-2 rounded-[26px] border px-2.5 py-2 transition-all duration-300 sm:gap-2.5 sm:rounded-[28px] sm:px-3 sm:py-2.5",
+            "border-white/[0.08] bg-[rgba(12,18,14,0.86)] backdrop-blur-[32px] backdrop-saturate-[160%]",
+            "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_8px_40px_-12px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.03)_inset]",
+            "focus-within:border-[#D6FF3A]/40 focus-within:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08),0_0_0_1px_rgba(214,255,58,0.15)_inset,0_12px_48px_-8px_rgba(0,0,0,0.6),0_0_40px_-10px_rgba(214,255,58,0.25)]",
+            "hover:border-white/[0.12] hover:bg-[rgba(14,22,16,0.9)]"
           )}
         >
+          {/* Lime inner glow on focus */}
+          <div className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-focus-within:opacity-100">
+            <div className="absolute inset-0 rounded-[inherit] bg-gradient-to-b from-[#D6FF3A]/[0.06] to-transparent" />
+          </div>
+
           <div className="relative min-w-0 flex-1">
-            {/* Animated placeholder overlay when empty */}
             {!value && !placeholderProp && (
               <div
                 className={cn(
-                  "pointer-events-none absolute inset-0 flex items-center px-2.5 py-2.5 text-[14.5px] transition-opacity duration-200 sm:px-3 sm:text-[15px]",
-                  phFade ? "opacity-100" : "opacity-0",
-                  "text-zinc-600"
+                  "pointer-events-none absolute inset-0 flex items-center px-3 py-3 text-[14.5px] transition-all duration-300 sm:px-3.5 sm:text-[15px]",
+                  phFade ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1",
+                  "text-zinc-500"
                 )}
                 aria-hidden
               >
-                <span className="truncate">{activePlaceholder}</span>
+                <span className="truncate tracking-tight">{activePlaceholder}</span>
               </div>
             )}
             <textarea
@@ -111,7 +113,7 @@ export function Composer({
               }}
               placeholder={placeholderProp || (value ? "" : " ")}
               aria-label="Message"
-              className="max-h-[168px] min-h-[44px] w-full resize-none bg-transparent px-2.5 py-2.5 text-[14.5px] leading-relaxed text-zinc-100 outline-none placeholder:text-zinc-600 disabled:opacity-50 sm:min-h-[48px] sm:px-3 sm:text-[15px]"
+              className="relative z-10 max-h-[168px] min-h-[48px] w-full resize-none bg-transparent px-3 py-3 text-[14.5px] font-[450] leading-relaxed text-zinc-100 outline-none placeholder:text-zinc-600 disabled:opacity-50 sm:min-h-[52px] sm:px-3.5 sm:text-[15px]"
             />
           </div>
 
@@ -120,35 +122,30 @@ export function Composer({
             disabled={!canSend}
             onClick={onSend}
             className={cn(
-              "mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-200 sm:mb-1 sm:h-11 sm:w-11",
+              "btn-lime relative mb-1 flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full transition-all duration-300 sm:h-12 sm:w-12",
               canSend
-                ? "bg-emerald-500 text-black shadow-[0_0_24px_-4px_rgba(0,201,80,0.65)] hover:bg-emerald-400 hover:scale-105 active:scale-95"
-                : "bg-zinc-800/80 text-zinc-600"
+                ? "shadow-[0_0_0_1px_rgba(214,255,58,0.3)_inset,0_1px_0_0_rgba(255,255,255,0.6)_inset,0_10px_30px_-10px_rgba(214,255,58,0.6),0_0_40px_-10px_rgba(214,255,58,0.35)] hover:shadow-[0_0_0_1px_rgba(214,255,58,0.5)_inset,0_1px_0_0_rgba(255,255,255,0.7)_inset,0_14px_36px_-12px_rgba(214,255,58,0.7),0_0_60px_-15px_rgba(214,255,58,0.5)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97]"
+                : "bg-white/[0.06] text-zinc-600 border border-white/[0.06]"
             )}
             aria-label="Send"
           >
             {loading ? (
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-500 border-t-transparent" />
+              <span className="h-5 w-5 animate-spin rounded-full border-2 border-black/20 border-t-black" />
             ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-                <path
-                  d="M12 19V5M12 5l-7 7M12 5l7 7"
-                  stroke="currentColor"
-                  strokeWidth="2.25"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden className="relative z-10">
+                <path d="M12 5v14M5 12l7-7 7 7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             )}
           </button>
         </div>
 
-        <p className="mt-2 px-1 text-center text-[10px] leading-snug text-zinc-600 sm:mt-2.5 sm:text-[11px]">
-          <span className="hidden sm:inline">
-            General agri guidance · label rates & local experts ·{" "}
-            {enterToSend ? "Enter to send · Shift+Enter new line" : "Click send"}
+        <p className="mt-2.5 flex items-center justify-center gap-2 px-1 text-center text-[10px] leading-snug text-zinc-500 sm:text-[11px]">
+          <span className="hidden h-px w-8 bg-gradient-to-r from-transparent to-white/10 sm:inline-block" />
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-1 w-1 rounded-full bg-emerald-400/60" />
+            General agri guidance · label rates & local experts · {enterToSend ? "Enter to send" : "Click send"}
           </span>
-          <span className="sm:hidden">मार्गदर्शन · लेबल डोस तपासा</span>
+          <span className="hidden h-px w-8 bg-gradient-to-l from-transparent to-white/10 sm:inline-block" />
         </p>
       </div>
     </div>

@@ -20,99 +20,61 @@ export function MessageList({
   compact?: boolean;
 }) {
   const endRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages, loading]);
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, loading]);
 
-  const lastAssistantIdx = (() => {
-    for (let i = messages.length - 1; i >= 0; i--) {
-      if (messages[i]?.role === "assistant") return i;
-    }
-    return -1;
-  })();
+  const lastAssistantIdx = (() => { for (let i = messages.length - 1; i >= 0; i--) { if (messages[i]?.role === "assistant") return i; } return -1; })();
 
   return (
-    <div
-      className={cn(
-        "mx-auto w-full max-w-[720px] px-3 sm:px-5",
-        compact ? "space-y-5 py-4" : "space-y-6 py-5 sm:space-y-9 sm:py-8"
-      )}
-    >
+    <div className={cn("mx-auto w-full max-w-[760px] px-3 sm:px-5", compact ? "space-y-5 py-4" : "space-y-6 py-5 sm:space-y-8 sm:py-8")}>
       {messages.map((m, i) => {
         const isLatestAssistant = m.role === "assistant" && i === lastAssistantIdx && !loading;
         return (
-          <div
-            key={i}
-            className={cn(
-              "msg-enter flex w-full gap-2.5 sm:gap-3.5",
-              m.role === "user" ? "justify-end" : "justify-start"
-            )}
-          >
+          <div key={i} className={cn("msg-enter flex w-full gap-3 sm:gap-4", m.role === "user" ? "justify-end" : "justify-start")}>
             {m.role === "assistant" && (
-              <div className="mt-1 hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500/20 to-emerald-700/10 text-sm ring-1 ring-emerald-500/30 sm:flex">
-                🌿
-              </div>
+              <div className="mt-1 hidden h-9 w-9 shrink-0 items-center justify-center rounded-[12px] border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 text-[16px] shadow-[0_0_16px_-4px_rgba(214,255,58,0.3)] sm:flex backdrop-blur-xl">🌿</div>
             )}
-
-            <div
-              className={cn(
-                "min-w-0",
-                m.role === "user"
-                  ? "max-w-[min(92%,28rem)] sm:max-w-[min(82%,34rem)]"
-                  : "w-full max-w-full flex-1"
-              )}
-            >
+            <div className={cn("min-w-0", m.role === "user" ? "max-w-[min(92%,28rem)] sm:max-w-[min(82%,36rem)]" : "w-full max-w-full flex-1")}>
               {m.role === "user" ? (
-                <div className="rounded-2xl rounded-br-md bg-gradient-to-br from-[#1a2e22] to-[#14241b] px-3.5 py-2.5 text-[14.5px] leading-relaxed text-zinc-50 shadow-[0_2px_12px_rgba(0,0,0,0.2)] ring-1 ring-white/[0.04] sm:px-4 sm:py-3 sm:text-[15px]">
-                  <div className="whitespace-pre-wrap break-words">{m.content}</div>
+                <div className="group relative overflow-hidden rounded-[20px] rounded-br-[6px] border border-[#D6FF3A]/10 bg-gradient-to-br from-[#1a2e22] via-[#14241b] to-[#0f1a13] px-4 py-3 text-[14.5px] leading-relaxed text-zinc-50 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.4),inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-xl transition-all hover:border-[#D6FF3A]/20 hover:shadow-[0_8px_32px_-8px_rgba(0,0,0,0.5),0_0_20px_-8px_rgba(214,255,58,0.2)] sm:px-5 sm:py-3.5 sm:text-[15px]">
+                  <div className="absolute inset-0 bg-gradient-to-br from-white/[0.06] to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+                  <div className="relative whitespace-pre-wrap break-words font-[450] tracking-tight">{m.content}</div>
                 </div>
               ) : (
                 <div
                   className={cn(
-                    "rounded-2xl border px-3.5 py-3.5 sm:rounded-[1.25rem] sm:px-5 sm:py-5",
+                    "group relative overflow-hidden rounded-[20px] border backdrop-blur-[20px] transition-all duration-500 sm:rounded-[22px]",
                     isLatestAssistant
-                      ? "border-emerald-500/15 bg-gradient-to-b from-white/[0.04] to-white/[0.015] shadow-[0_8px_32px_-12px_rgba(0,201,80,0.12)]"
-                      : "border-white/[0.06] bg-white/[0.025]"
+                      ? "border-[#D6FF3A]/15 bg-gradient-to-b from-white/[0.06] to-white/[0.02] px-4 py-4 shadow-[0_8px_40px_-12px_rgba(214,255,58,0.15),inset_0_1px_0_0_rgba(255,255,255,0.06)] sm:px-6 sm:py-6 hover:border-[#D6FF3A]/20 hover:shadow-[0_12px_48px_-16px_rgba(214,255,58,0.2)]"
+                      : "border-white/[0.06] bg-[rgba(12,18,14,0.6)] px-4 py-4 shadow-[0_4px_24px_-8px_rgba(0,0,0,0.4)] sm:px-6 sm:py-5 hover:border-white/[0.08] hover:bg-[rgba(14,20,16,0.7)]"
                   )}
                 >
+                  {isLatestAssistant && <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#D6FF3A]/[0.03] via-transparent to-emerald-500/[0.02]" />}
                   {m.data?.premium || m.data?.answer ? (
-                    <PremiumAnswer
-                      data={m.data}
-                      onSend={onSend}
-                      showFollowUps={showFollowUps}
-                      showReasoning={showReasoning}
-                      isLatest={isLatestAssistant}
-                    />
+                    <PremiumAnswer data={m.data} onSend={onSend} showFollowUps={showFollowUps} showReasoning={showReasoning} isLatest={isLatestAssistant} />
                   ) : (
-                    <div
-                      className="answer-body whitespace-pre-wrap break-words text-[15px] leading-[1.72] text-zinc-100 sm:text-[15.5px]"
-                      dangerouslySetInnerHTML={{
-                        __html: renderSafeInline(m.content || ""),
-                      }}
-                    />
+                    <div className="answer-body prose-kv whitespace-pre-wrap break-words text-[15px] leading-[1.75] text-zinc-100 sm:text-[15.5px]" dangerouslySetInnerHTML={{ __html: renderSafeInline(m.content || "") }} />
                   )}
                 </div>
               )}
             </div>
+            {m.role === "user" && <div className="mt-1 hidden h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/[0.06] bg-white/[0.04] text-[14px] backdrop-blur-xl sm:flex">👨‍🌾</div>}
           </div>
         );
       })}
-
       {loading && (
-        <div className="msg-enter flex items-start gap-2.5 sm:gap-3.5">
-          <div className="mt-1 hidden h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500/20 to-emerald-700/10 text-sm ring-1 ring-emerald-500/30 sm:flex">
-            🌿
-          </div>
-          <div className="flex items-center gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-4 py-3.5">
-            <span className="typing-dot h-1.5 w-1.5 rounded-full bg-emerald-400/90" />
-            <span className="typing-dot h-1.5 w-1.5 rounded-full bg-emerald-400/90" />
-            <span className="typing-dot h-1.5 w-1.5 rounded-full bg-emerald-400/90" />
-            <span className="ml-1 text-[12px] text-zinc-500">विचार करत आहे…</span>
+        <div className="msg-enter flex items-start gap-3 sm:gap-4">
+          <div className="mt-1 hidden h-9 w-9 items-center justify-center rounded-[12px] border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 text-[16px] shadow-[0_0_16px_-4px_rgba(214,255,58,0.3)] backdrop-blur-xl sm:flex">🌿</div>
+          <div className="flex items-center gap-3 rounded-[20px] border border-white/[0.06] bg-[rgba(12,18,14,0.7)] px-5 py-4 backdrop-blur-xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.3)]">
+            <div className="flex items-center gap-1.5">
+              <span className="typing-dot h-1.5 w-1.5 rounded-full bg-[#D6FF3A] shadow-[0_0_8px_rgba(214,255,58,0.5)]" />
+              <span className="typing-dot h-1.5 w-1.5 rounded-full bg-[#D6FF3A] shadow-[0_0_8px_rgba(214,255,58,0.5)]" />
+              <span className="typing-dot h-1.5 w-1.5 rounded-full bg-[#D6FF3A] shadow-[0_0_8px_rgba(214,255,58,0.5)]" />
+            </div>
+            <span className="text-[12px] font-medium tracking-wide text-zinc-400">विचार करत आहे… reasoning</span>
           </div>
         </div>
       )}
-      {/* Extra scroll room so follow-ups + composer don't collide */}
-      <div ref={endRef} className="h-6 sm:h-8" />
+      <div ref={endRef} className="h-8 sm:h-12" />
     </div>
   );
 }

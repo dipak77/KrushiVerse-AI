@@ -1,3 +1,4 @@
+
 export type ThemeMode = "dark" | "dim" | "system";
 export type LanguagePref = "mr" | "en" | "auto";
 export type Density = "comfortable" | "compact";
@@ -14,9 +15,11 @@ export interface AppSettings {
   webSearchDefault: boolean;
   localLlmDefault: boolean;
   notifications: boolean;
+  soundEnabled?: boolean;
+  autoLocation?: boolean;
 }
 
-const KEY = "krushi_app_settings_v2";
+const KEY = "krushi_app_settings_v3"; // bumped from v2 -> v3 for hyper premium
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: "dark",
@@ -24,46 +27,56 @@ export const DEFAULT_SETTINGS: AppSettings = {
   density: "comfortable",
   enterToSend: true,
   showFollowUps: true,
-  /** Off for new users — keep CoT hidden unless explicitly enabled */
   showReasoning: false,
   streamStyle: true,
   saveHistory: true,
   webSearchDefault: true,
   localLlmDefault: true,
   notifications: false,
+  soundEnabled: false,
+  autoLocation: true,
 };
+
+function migrate(old: any): AppSettings {
+  const base = { ...DEFAULT_SETTINGS };
+  if (!old || typeof old !== "object") return base;
+  // v2 -> v3 migration
+  if (old.theme && !["dark","dim","system"].includes(old.theme)) old.theme = "dark";
+  if (old.language && !["mr","en","auto"].includes(old.language)) old.language = "mr";
+  return { ...base, ...old };
+}
 
 export function loadSettings(): AppSettings {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(KEY) || localStorage.getItem("krushi_app_settings_v2");
     if (!raw) return { ...DEFAULT_SETTINGS };
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
-  } catch {
-    return { ...DEFAULT_SETTINGS };
-  }
+    const parsed = JSON.parse(raw);
+    const migrated = migrate(parsed);
+    // Save migrated
+    try { localStorage.setItem(KEY, JSON.stringify(migrated)); } catch {}
+    return migrated;
+  } catch { return { ...DEFAULT_SETTINGS }; }
 }
 
 export function saveSettings(s: AppSettings) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
-  } catch {
-    /* ignore */
+    const clean = migrate(s);
+    localStorage.setItem(KEY, JSON.stringify(clean));
+  } catch (e: any) {
+    if (e?.name === "QuotaExceededError") {
+      // Try clearing old keys
+      try { localStorage.removeItem("krushi_app_settings_v2"); localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
+    }
   }
 }
 
-export type SettingsTab =
-  | "general"
-  | "account"
-  | "appearance"
-  | "chat"
-  | "data"
-  | "about";
+export type SettingsTab = "general" | "account" | "appearance" | "chat" | "data" | "about";
 
-export const SETTINGS_NAV: { id: SettingsTab; label: string; icon: string }[] = [
-  { id: "general", label: "General", icon: "⚙️" },
-  { id: "account", label: "Account", icon: "👤" },
-  { id: "appearance", label: "Appearance", icon: "🎨" },
-  { id: "chat", label: "Chat", icon: "💬" },
-  { id: "data", label: "Data controls", icon: "🗄️" },
-  { id: "about", label: "About", icon: "ℹ️" },
+export const SETTINGS_NAV: { id: SettingsTab; label: string; icon: string; desc: string }[] = [
+  { id: "general", label: "General", icon: "⚙️", desc: "Language & behavior" },
+  { id: "account", label: "Account", icon: "👤", desc: "Profile & sync" },
+  { id: "appearance", label: "Appearance", icon: "🎨", desc: "Theme & density" },
+  { id: "chat", label: "Chat", icon: "💬", desc: "Composer & AI" },
+  { id: "data", label: "Data", icon: "🗄️", desc: "Privacy & export" },
+  { id: "about", label: "About", icon: "ℹ️", desc: "Version & info" },
 ];
