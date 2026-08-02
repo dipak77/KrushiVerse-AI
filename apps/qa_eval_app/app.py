@@ -382,7 +382,7 @@ def get_eval_dashboard():
             <div id="summary-cards" class="hidden grid gap-4 grid-cols-2 sm:grid-cols-4">
                 <div class="glass-panel p-4 text-center">
                     <div class="text-xs text-zinc-400">Model Accuracy</div>
-                    <div class="mt-1 text-2xl font-extrabold text-[#D6FF3A]" id-[#acc-val]">0%</div>
+                    <div class="mt-1 text-2xl font-extrabold text-[#D6FF3A]" id="acc-val">0%</div>
                 </div>
                 <div class="glass-panel p-4 text-center">
                     <div class="text-xs text-zinc-400">Avg Keyword Match</div>
@@ -462,11 +462,14 @@ def get_eval_dashboard():
         async function loadSample30() {
             try {
                 const res = await fetch('/api/eval/sample-queries');
+                if (!res.ok) throw new Error('HTTP ' + res.status);
                 currentQueries = await res.json();
                 document.getElementById('json-textarea').value = JSON.stringify(currentQueries, null, 2);
-                document.getElementById('query-count-badge').innerText = currentQueries.length + ' queries';
-                document.getElementById('file-label').innerText = 'Loaded 30 Sample Benchmark Queries!';
-            } catch (e) { alert('Failed to load sample queries: ' + e); }
+                document.getElementById('query-count-badge').innerText = (currentQueries.length || 0) + ' queries loaded';
+                document.getElementById('file-label').innerText = '✅ Loaded ' + (currentQueries.length || 0) + ' Sample Benchmark Queries!';
+            } catch (e) {
+                alert('Failed to load sample queries: ' + e.message);
+            }
         }
 
         function handleFileSelect(evt) {
@@ -478,8 +481,8 @@ def get_eval_dashboard():
                 try {
                     currentQueries = JSON.parse(e.target.result);
                     document.getElementById('json-textarea').value = JSON.stringify(currentQueries, null, 2);
-                    document.getElementById('query-count-badge').innerText = (currentQueries.length || 0) + ' queries';
-                } catch (err) { alert('Invalid JSON file format'); }
+                    document.getElementById('query-count-badge').innerText = (currentQueries.length || 0) + ' queries loaded';
+                } catch (err) { alert('Invalid JSON file format: ' + err.message); }
             };
             reader.readAsText(file);
         }
@@ -487,11 +490,11 @@ def get_eval_dashboard():
         async function runEvaluation() {
             const rawText = document.getElementById('json-textarea').value.trim();
             if (!rawText) { alert('Please load or paste queries JSON first.'); return; }
-            try { currentQueries = JSON.parse(rawText); } catch (e) { alert('Invalid JSON in textarea'); return; }
+            try { currentQueries = JSON.parse(rawText); } catch (e) { alert('Invalid JSON in textarea: ' + e.message); return; }
 
             const runBtn = document.getElementById('run-btn');
             runBtn.disabled = true;
-            runBtn.innerText = '⏳ Evaluating...';
+            runBtn.innerText = '⏳ Evaluating (' + currentQueries.length + ')...';
 
             try {
                 const res = await fetch('/api/eval/evaluate-bulk', {
@@ -499,10 +502,14 @@ def get_eval_dashboard():
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ queries: currentQueries })
                 });
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({ detail: res.statusText }));
+                    throw new Error(errData.detail || 'HTTP Error ' + res.status);
+                }
                 const data = await res.json();
                 renderResults(data);
             } catch (err) {
-                alert('Evaluation error: ' + err);
+                alert('Evaluation error: ' + err.message);
             } finally {
                 runBtn.disabled = false;
                 runBtn.innerText = '▶ Run Evaluation';
@@ -514,7 +521,7 @@ def get_eval_dashboard():
             document.getElementById('summary-cards').classList.remove('hidden');
             document.getElementById('results-panel').classList.remove('hidden');
 
-            document.getElementById('#acc-val').innerText = summary.accuracy_pct + '%';
+            document.getElementById('acc-val').innerText = summary.accuracy_pct + '%';
             document.getElementById('kw-val').innerText = summary.avg_keyword_match_pct + '%';
             document.getElementById('lat-val').innerText = summary.avg_latency_ms + ' ms';
             document.getElementById('pass-val').innerText = summary.passed + ' / ' + summary.total_queries;
