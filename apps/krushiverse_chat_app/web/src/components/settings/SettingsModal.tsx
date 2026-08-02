@@ -40,7 +40,7 @@ export function SettingsModal({ open, tab, onTab, onClose, settings, onChange, u
           <div className="flex-1 overflow-y-auto px-5 py-6 scrollbar-thin sm:px-8 sm:py-8">
             {tab === "general" && (
               <Section title="General" desc="Language and behavior preferences">
-                <SelectRow label="Language" description="UI and preferred reply language" value={settings.language} options={[{ value: "mr", label: "मराठी (Marathi)" },{ value: "en", label: "English" },{ value: "auto", label: "Auto-detect" }]} onChange={(v) => onChange({ language: v as any })} />
+                <SelectRow label="Language" description="UI and preferred reply language" value={settings.language} options={[{ value: "mr", label: "मराठी (Marathi)" },{ value: "hi", label: "हिंदी (Hindi)" },{ value: "en", label: "English" },{ value: "auto", label: "Auto-detect" }]} onChange={(v) => onChange({ language: v as any })} />
                 <Toggle label="Notifications" description="Browser tips when long answers finish (local only)" checked={settings.notifications} onChange={(v) => onChange({ notifications: v })} />
                 <Toggle label="Web search default" description="Prefer live web context when backend supports it" checked={settings.webSearchDefault} onChange={(v) => onChange({ webSearchDefault: v })} />
                 <Toggle label="Local LLM default" description="Use on-device / factory model when available" checked={settings.localLlmDefault} onChange={(v) => onChange({ localLlmDefault: v })} />

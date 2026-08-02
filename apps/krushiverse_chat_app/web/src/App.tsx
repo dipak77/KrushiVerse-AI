@@ -110,6 +110,7 @@ export default function App() {
     saveSettings(settings);
     document.documentElement.dataset.theme = settings.theme;
     document.documentElement.dataset.density = settings.density;
+    document.documentElement.lang = settings.language === "auto" ? "mr" : settings.language;
   }, [settings]);
 
   useEffect(() => {

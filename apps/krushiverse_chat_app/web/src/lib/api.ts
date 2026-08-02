@@ -76,7 +76,7 @@ export async function postChat(query: string, history: ChatMessage[]): Promise<C
     role: m.role, content: safeText(m.content, 500)
   })).filter(m => m.content);
 
-  const language = settings.language === "auto" ? "mr" : settings.language === "en" ? "en" : "mr";
+  const language = settings.language === "auto" ? "mr" : settings.language === "en" ? "en" : settings.language === "hi" ? "hi" : "mr";
   const profileCity = getProfileCity();
   const looksWeather = /हवामान|पाऊस|weather|rain|forecast|तापमान|अंदाज|आठवड/i.test(q);
   const loc = looksWeather ? await ensureUserLocation(5000) : null;
