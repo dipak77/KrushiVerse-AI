@@ -14,14 +14,14 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from app.agents.data_quality_gate import DataQualityGate
+from apps.farmer_client_app.agents.data_quality_gate import DataQualityGate
 from factory.state import atomic_write_json, utc_now
 from core.inference.standalone_generator import StandaloneModelGenerator
 
 OUT_JSON = REPO_ROOT / "factory" / "state" / "bulk30_neural_eval.json"
 OUT_MD = REPO_ROOT / "factory" / "state" / "bulk30_neural_eval.md"
 OUT_CSV = REPO_ROOT / "factory" / "state" / "bulk30_neural_eval.csv"
-BULK = REPO_ROOT / "bulk_queries_30.json"
+BULK = REPO_ROOT / "apps" / "qa_eval_app" / "queries" / "bulk_queries_30.json"
 
 CROP_MAP = {
     "cotton": ["कापूस", "कापुस", "cotton", "बोंड"],
