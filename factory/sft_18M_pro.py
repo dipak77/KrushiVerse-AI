@@ -61,6 +61,10 @@ def _resolve_sft_jsonl(prefer: str | Path | None = None) -> Path:
         p = Path(prefer)
         if p.exists():
             return p
+    # Phase C super-quality (flagship) preferred over Phase B
+    phase_c = REPO_ROOT / "data" / "lake" / "gold" / "phase_c" / "sft_instruct_phase_c_super.jsonl"
+    if phase_c.exists() and phase_c.stat().st_size > 1000:
+        return phase_c
     # Phase B: 90% agri / 10% brand, no synthetic live weather
     phase_b = REPO_ROOT / "data" / "lake" / "gold" / "phase_b" / "sft_instruct_phase_b.jsonl"
     if phase_b.exists() and phase_b.stat().st_size > 1000:

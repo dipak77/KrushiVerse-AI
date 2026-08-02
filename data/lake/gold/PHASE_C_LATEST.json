@@ -1,0 +1,13 @@
+{
+  "timestamp": "2026-08-02T19:05:18Z",
+  "phase": "C",
+  "train_jsonl": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\data\\lake\\gold\\phase_c\\sft_instruct_phase_c_super.jsonl",
+  "report": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\data\\lake\\gold\\phase_c\\phase_c_sq_report.json",
+  "mix_pct": {
+    "agri_plus_policy": 89.2,
+    "brand": 10.8
+  },
+  "train_total": 5552,
+  "sq_pass_rate": 1.0,
+  "gap_targets": 91
+}
