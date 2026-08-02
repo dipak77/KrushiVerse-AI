@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel
@@ -32,6 +32,20 @@ from apps.qa_eval_app.qa_expert_tester import qa_expert_tester
 
 from factory.weather_service import is_weather_query, build_weather_chat_response
 from factory.rag.flagship_rag import rag_chat_response
+from core.inference.standalone_generator import StandaloneModelGenerator
+
+_GLOBAL_NEURAL_ENGINE: Optional[StandaloneModelGenerator] = None
+
+def get_neural_engine() -> Optional[StandaloneModelGenerator]:
+    global _GLOBAL_NEURAL_ENGINE
+    if _GLOBAL_NEURAL_ENGINE is None:
+        try:
+            print("[QA Eval App] Initializing StandaloneModelGenerator PyTorch neural model checkpoint...")
+            _GLOBAL_NEURAL_ENGINE = StandaloneModelGenerator()
+            print(f"[QA Eval App] PyTorch Neural Engine ready. Checkpoint: {_GLOBAL_NEURAL_ENGINE.ckpt_loaded}")
+        except Exception as e:
+            print(f"[QA Eval App] Warning: Could not initialize StandaloneModelGenerator: {e}")
+    return _GLOBAL_NEURAL_ENGINE
 
 def _edge_intent(query: str) -> str:
     q = query.strip().lower()
@@ -110,26 +124,13 @@ def calc_kw_hits(expected_kws: List[str], text: str) -> List[str]:
     return hits
 
 
-def evaluate_query_list(items: List[Dict[str, Any]]) -> Dict[str, Any]:
+def evaluate_query_list(items: List[Dict[str, Any]], engine_mode: str = "neural") -> Dict[str, Any]:
     start_t = time.time()
     results = []
     passed_count = 0
     total_kw_score = 0.0
 
-    class DummyReq:
-        method = "POST"
-        path = "/api/chat"
-        query_string = b""
-        headers = {}
-
-        def __init__(self, q: str):
-            self.q = q
-
-        def get_json(self, silent=True):
-            return {"query": self.q}
-
-        def get_data(self, as_text=True):
-            return json.dumps({"query": self.q})
+    neural_engine = get_neural_engine() if engine_mode == "neural" else None
 
     for idx, item in enumerate(items):
         q_id = item.get("id") or f"q_{idx+1}"
@@ -143,42 +144,52 @@ def evaluate_query_list(items: List[Dict[str, Any]]) -> Dict[str, Any]:
         ]
 
         t0 = time.time()
-        req = DummyReq(query)
         ans_text = ""
         intent_detected = _edge_intent(query)
         route_used = "agri-expert"
+        elapsed_ms = 0
 
-        # 1. Live Weather
-        if is_weather_query(query):
+        # 1. Pure PyTorch Neural Model Inference (force_neural=True)
+        if neural_engine and engine_mode == "neural":
             try:
-                wx_res = build_weather_chat_response(query)
-                ans_text = wx_res.get("answer") or wx_res.get("direct_answer") or ""
-                route_used = "open-meteo-live"
-            except Exception:
-                pass
+                res = neural_engine.generate_chat_response(query, force_neural=True)
+                ans_text = res.get("answer") or ""
+                elapsed_ms = res.get("latency_ms") or int((time.time() - t0) * 1000)
+                ckpt_name = Path(res.get("checkpoint_loaded") or "checkpoint_sft_final.pt").name
+                route_used = f"neural-pt ({ckpt_name})"
+            except Exception as e:
+                print(f"[QA Eval App] Neural inference error for query '{query}': {e}")
 
-        # 2. Agri Knowledge Engine
+        # 2. Edge / RAG Fallback
         if not ans_text:
-            hit = _agri_knowledge_engine(query)
-            if hit:
-                ans_text = hit.get("answer") or hit.get("direct_answer") or ""
-                route_used = "agri-knowledge-engine"
+            if is_weather_query(query):
+                try:
+                    wx_res = build_weather_chat_response(query)
+                    ans_text = wx_res.get("answer") or wx_res.get("direct_answer") or ""
+                    route_used = "open-meteo-live"
+                except Exception:
+                    pass
 
-        # 3. Flagship RAG
-        if not ans_text:
-            try:
-                rag_res = rag_chat_response(query, route="auto", min_score=0.8)
-                if rag_res:
-                    ans_text = rag_res.get("answer") or rag_res.get("direct_answer") or ""
-                    route_used = f"flagship-rag-{rag_res.get('mode', 'hit')}"
-            except Exception:
-                pass
+            if not ans_text:
+                hit = _agri_knowledge_engine(query)
+                if hit:
+                    ans_text = hit.get("answer") or hit.get("direct_answer") or ""
+                    route_used = "agri-knowledge-engine"
 
-        if not ans_text:
-            ans_text = "सल्ला सध्या उपलब्ध आहे — कृषी मार्गदर्शन."
-            route_used = "agri-fallback"
+            if not ans_text:
+                try:
+                    rag_res = rag_chat_response(query, route="auto", min_score=0.8)
+                    if rag_res:
+                        ans_text = rag_res.get("answer") or rag_res.get("direct_answer") or ""
+                        route_used = f"flagship-rag-{rag_res.get('mode', 'hit')}"
+                except Exception:
+                    pass
 
-        elapsed_ms = int((time.time() - t0) * 1000)
+            if not ans_text:
+                ans_text = "सल्ला सध्या उपलब्ध आहे — कृषी मार्गदर्शन."
+                route_used = "agri-fallback"
+
+            elapsed_ms = int((time.time() - t0) * 1000)
 
         # Metrics computation
         ans_low = ans_text.lower()
@@ -231,6 +242,7 @@ def evaluate_query_list(items: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 class BulkEvaluateRequest(BaseModel):
     queries: List[Dict[str, Any]]
+    engine_mode: Optional[str] = "neural"
 
 
 @app.post("/api/eval/evaluate-bulk")
@@ -238,18 +250,18 @@ def evaluate_bulk_queries(payload: BulkEvaluateRequest):
     """Evaluate a JSON list of queries against the model engine."""
     if not payload.queries:
         raise HTTPException(status_code=400, detail="Empty query array")
-    return evaluate_query_list(payload.queries)
+    return evaluate_query_list(payload.queries, engine_mode=payload.engine_mode or "neural")
 
 
 @app.post("/api/eval/upload-bulk")
-async def upload_bulk_file(file: UploadFile = File(...)):
+async def upload_bulk_file(file: UploadFile = File(...), engine_mode: str = Form("neural")):
     """Upload a JSON file of test queries for evaluation."""
     try:
         content = await file.read()
         queries = json.loads(content.decode("utf-8"))
         if not isinstance(queries, list):
             raise ValueError("JSON must contain an array of query objects")
-        return evaluate_query_list(queries)
+        return evaluate_query_list(queries, engine_mode=engine_mode)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Invalid JSON file: {e}")
 
@@ -335,6 +347,10 @@ def get_eval_dashboard():
                 </div>
             </div>
             <div class="flex items-center gap-3">
+                <select id="engine-select" class="rounded-xl border border-[#D6FF3A]/30 bg-black/60 px-3 py-1.5 font-mono text-xs text-[#D6FF3A] focus:outline-none">
+                    <option value="neural">🧠 Real PyTorch Neural LLM (checkpoint_sft_final.pt)</option>
+                    <option value="edge_rag">⚡ Fast Edge Router / RAG Engine</option>
+                </select>
                 <span class="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400">
                     <span class="h-2 w-2 animate-ping rounded-full bg-emerald-400"></span> Engine Online
                 </span>
@@ -493,14 +509,15 @@ def get_eval_dashboard():
             try { currentQueries = JSON.parse(rawText); } catch (e) { alert('Invalid JSON in textarea: ' + e.message); return; }
 
             const runBtn = document.getElementById('run-btn');
+            const engineMode = document.getElementById('engine-select').value;
             runBtn.disabled = true;
-            runBtn.innerText = '⏳ Evaluating (' + currentQueries.length + ')...';
+            runBtn.innerText = '⏳ Running ' + (engineMode === 'neural' ? 'Neural PyTorch' : 'Edge RAG') + ' (' + currentQueries.length + ')...';
 
             try {
                 const res = await fetch('/api/eval/evaluate-bulk', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ queries: currentQueries })
+                    body: JSON.stringify({ queries: currentQueries, engine_mode: engineMode })
                 });
                 if (!res.ok) {
                     const errData = await res.json().catch(() => ({ detail: res.statusText }));
