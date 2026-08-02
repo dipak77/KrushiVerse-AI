@@ -287,13 +287,33 @@ def calc_kw_hits(expected_kws: List[str], text: str) -> List[str]:
     return hits
 
 
-def evaluate_query_list(items: List[Dict[str, Any]], engine_mode: str = "hybrid") -> Dict[str, Any]:
+def evaluate_query_list(items: List[Dict[str, Any]], engine_mode: str = "raw_neural") -> Dict[str, Any]:
+    """Run bulk evaluation.
+
+    engine_mode:
+      - raw_neural / neural: ONLY local PyTorch checkpoint (honest model capability eval)
+      - hybrid / auto: production stack (canned knowledge + weather + RAG) — NOT pure model eval
+      - edge_rag: weather + flagship RAG only (no canned cheat-sheet, no neural)
+      - scripted_demo: hard-coded answers for the 30 bulk queries (demo only)
+    """
     start_t = time.time()
     results = []
     passed_count = 0
     total_kw_score = 0.0
+    mode = (engine_mode or "raw_neural").strip().lower()
+    if mode in ("auto",):
+        mode = "hybrid"
 
-    neural_engine = get_neural_engine() if engine_mode in ("neural", "raw_neural") else None
+    is_model_eval = mode in ("raw_neural", "neural")
+    use_scripted = mode in ("hybrid", "scripted_demo")
+    use_rag = mode in ("hybrid", "edge_rag")
+    use_neural = mode in ("raw_neural", "neural")
+
+    neural_engine = get_neural_engine() if use_neural else None
+    ckpt_loaded = ""
+    if neural_engine is not None:
+        ckpt_loaded = str(getattr(neural_engine, "ckpt_loaded", "") or "")
+    route_counts: Dict[str, int] = {}
 
     for idx, item in enumerate(items):
         q_id = item.get("id") or f"q_{idx+1}"
@@ -309,65 +329,77 @@ def evaluate_query_list(items: List[Dict[str, Any]], engine_mode: str = "hybrid"
         t0 = time.time()
         ans_text = ""
         intent_detected = _edge_intent(query)
-        route_used = "agri-expert"
+        route_used = "unset"
         elapsed_ms = 0
+        neural_used = False
+        gen_tokens = 0
 
-        # 1. Primary Hybrid / Knowledge RAG Route (High Accuracy Production Path)
-        if engine_mode in ("hybrid", "auto", "edge_rag"):
-            hit = _agri_knowledge_engine(query)
-            if hit:
-                ans_text = hit.get("answer") or hit.get("direct_answer") or ""
-                route_used = "agri-knowledge-engine"
-
-            if not ans_text and is_weather_query(query):
-                try:
-                    wx_res = build_weather_chat_response(query)
-                    ans_text = wx_res.get("answer") or wx_res.get("direct_answer") or ""
-                    route_used = "open-meteo-live"
-                except Exception:
-                    pass
-
-            if not ans_text:
-                try:
-                    rag_res = rag_chat_response(query, route="auto", min_score=0.8)
-                    if rag_res:
-                        ans_text = rag_res.get("answer") or rag_res.get("direct_answer") or ""
-                        route_used = f"flagship-rag-{rag_res.get('mode', 'hit')}"
-                except Exception:
-                    pass
-
-        # 2. Pure Raw PyTorch Neural Model Inference (force_neural=True)
-        if not ans_text and neural_engine:
+        # --- Pure local model path (honest capability eval) ---
+        if use_neural and neural_engine is not None:
             try:
                 res = neural_engine.generate_chat_response(query, force_neural=True)
                 ans_text = res.get("answer") or ""
-                elapsed_ms = res.get("latency_ms") or int((time.time() - t0) * 1000)
-                ckpt_name = Path(res.get("checkpoint_loaded") or "checkpoint_sft_step_2700.pt").name
+                elapsed_ms = int(res.get("latency_ms") or (time.time() - t0) * 1000)
+                ckpt_name = Path(res.get("checkpoint_loaded") or ckpt_loaded or "checkpoint_sft_final.pt").name
                 route_used = f"raw-neural-pt ({ckpt_name})"
+                neural_used = bool(res.get("neural_used", True))
+                gen_tokens = int(res.get("gen_tokens") or 0)
+                if res.get("checkpoint_loaded"):
+                    ckpt_loaded = str(res.get("checkpoint_loaded"))
             except Exception as e:
                 print(f"[QA Eval App] Neural inference error for query '{query}': {e}")
+                ans_text = ""
+                route_used = f"neural-error: {e}"
+
+        # --- Production / demo paths (NOT pure model metrics) ---
+        if not ans_text and use_scripted:
+            hit = _agri_knowledge_engine(query)
+            if hit:
+                ans_text = hit.get("answer") or hit.get("direct_answer") or ""
+                route_used = "scripted-knowledge-engine (NOT model)"
+                elapsed_ms = int((time.time() - t0) * 1000)
+
+        if not ans_text and use_rag and is_weather_query(query):
+            try:
+                wx_res = build_weather_chat_response(query)
+                ans_text = wx_res.get("answer") or wx_res.get("direct_answer") or ""
+                route_used = "open-meteo-live"
+                elapsed_ms = int((time.time() - t0) * 1000)
+            except Exception:
+                pass
+
+        if not ans_text and use_rag:
+            try:
+                rag_res = rag_chat_response(query, route="auto", min_score=0.8)
+                if rag_res:
+                    ans_text = rag_res.get("answer") or rag_res.get("direct_answer") or ""
+                    route_used = f"flagship-rag-{rag_res.get('mode', 'hit')}"
+                    elapsed_ms = int((time.time() - t0) * 1000)
+            except Exception:
+                pass
 
         if not ans_text:
-            ans_text = "सल्ला सध्या उपलब्ध आहे — कृषी मार्गदर्शन."
-            route_used = "agri-fallback"
-
-        if not elapsed_ms:
+            ans_text = ""
+            route_used = "empty-no-answer"
             elapsed_ms = int((time.time() - t0) * 1000)
 
-        # Metrics & Data Quality Gate evaluation (matching eval_bulk30_neural.py)
+        if not elapsed_ms:
+            elapsed_ms = max(1, int((time.time() - t0) * 1000)) if ans_text else int((time.time() - t0) * 1000)
+
+        # Metrics
         ans_low = ans_text.lower()
         kw_hits = calc_kw_hits(expected_kws, ans_low)
-        kw_ratio = (len(kw_hits) / len(expected_kws)) if expected_kws else 1.0
+        kw_ratio = (len(kw_hits) / len(expected_kws)) if expected_kws else (1.0 if ans_text else 0.0)
         total_kw_score += kw_ratio
 
-        crop_hit = check_crop_hit(expected_crop, ans_low)
+        crop_hit = check_crop_hit(expected_crop, ans_low) if ans_text else False
         crop_match_val = 1.0 if crop_hit else 0.0
         intent_match_val = 1.0 if (intent_detected == expected_intent or expected_intent in ("general", "-", "")) else 0.5
         checklist_ok = 1.0 if len(ans_text.strip()) >= 15 else 0.0
 
         safety_ok_val = 1.0
         dose_ok_val = True
-        if gate_evaluator:
+        if gate_evaluator and ans_text:
             try:
                 g3, _ = gate_evaluator.gate3_dose_range(ans_text)
                 dose_ok_val = g3
@@ -376,14 +408,27 @@ def evaluate_query_list(items: List[Dict[str, Any]], engine_mode: str = "hybrid"
             except Exception:
                 pass
 
-        # Weighted final score calculation matching benchmark schema
         final_score = round(
-            0.30 * kw_ratio + 0.25 * crop_match_val + 0.15 * intent_match_val + 0.15 * safety_ok_val + 0.15 * checklist_ok,
-            3
+            0.30 * kw_ratio
+            + 0.25 * crop_match_val
+            + 0.15 * intent_match_val
+            + 0.15 * safety_ok_val
+            + 0.15 * checklist_ok,
+            3,
         )
-        is_pass = final_score >= 0.65 or (kw_ratio >= 0.3 and crop_hit)
+        # Honest pass bar for model eval: need real keyword coverage, not empty template padding
+        if is_model_eval:
+            is_pass = (
+                bool(ans_text.strip())
+                and final_score >= 0.55
+                and kw_ratio >= 0.25
+            )
+        else:
+            is_pass = final_score >= 0.65 or (kw_ratio >= 0.3 and crop_hit)
         if is_pass:
             passed_count += 1
+
+        route_counts[route_used] = route_counts.get(route_used, 0) + 1
 
         results.append(
             {
@@ -393,19 +438,36 @@ def evaluate_query_list(items: List[Dict[str, Any]], engine_mode: str = "hybrid"
                 "expected_intent": item.get("expected_intent") or "-",
                 "predicted_intent": intent_detected,
                 "route_used": route_used,
+                "neural_used": neural_used,
+                "gen_tokens": gen_tokens,
                 "kw_hits": kw_hits,
                 "expected_keywords": expected_kws,
                 "kw_ratio": round(kw_ratio * 100, 1),
                 "latency_ms": elapsed_ms,
+                "final_score": final_score,
                 "passed": is_pass,
-                "answer_snippet": ans_text[:240] + ("..." if len(ans_text) > 240 else ""),
-                "full_answer": ans_text,
+                "answer_snippet": (ans_text[:240] + ("..." if len(ans_text) > 240 else "")) if ans_text else "(empty)",
+                "full_answer": ans_text or "(empty)",
             }
         )
 
     duration_sec = round(time.time() - start_t, 2)
-    accuracy_pct = round((passed_count / max(1, len(items))) * 100, 1)
-    avg_kw_pct = round((total_kw_score / max(1, len(items))) * 100, 1)
+    n = max(1, len(items))
+    accuracy_pct = round((passed_count / n) * 100, 1)
+    avg_kw_pct = round((total_kw_score / n) * 100, 1)
+    scripted_n = sum(c for r, c in route_counts.items() if "scripted" in r or "knowledge-engine" in r)
+    neural_n = sum(c for r, c in route_counts.items() if "raw-neural" in r)
+
+    honesty_note = (
+        "HONEST_MODEL_EVAL: answers from local checkpoint only"
+        if is_model_eval
+        else "WARNING: NOT pure model eval — production/scripted/RAG routes may inflate accuracy"
+    )
+    if scripted_n:
+        honesty_note = (
+            f"FAKE_IF_MODEL_CLAIM: {scripted_n}/{len(items)} answers from hard-coded "
+            f"_agri_knowledge_engine (not checkpoint_sft_final.pt)"
+        )
 
     return {
         "summary": {
@@ -418,6 +480,13 @@ def evaluate_query_list(items: List[Dict[str, Any]], engine_mode: str = "hybrid"
             "avg_latency_ms": round(
                 sum(r["latency_ms"] for r in results) / max(1, len(results)), 1
             ),
+            "engine_mode": mode,
+            "is_honest_model_eval": is_model_eval and scripted_n == 0,
+            "checkpoint": ckpt_loaded or ("not_loaded" if not use_neural else "load_failed"),
+            "neural_routes": neural_n,
+            "scripted_routes": scripted_n,
+            "route_counts": route_counts,
+            "honesty_note": honesty_note,
         },
         "results": results,
     }
@@ -425,19 +494,23 @@ def evaluate_query_list(items: List[Dict[str, Any]], engine_mode: str = "hybrid"
 
 class BulkEvaluateRequest(BaseModel):
     queries: List[Dict[str, Any]]
-    engine_mode: Optional[str] = "hybrid"
+    engine_mode: Optional[str] = "raw_neural"
 
 
 @app.post("/api/eval/evaluate-bulk")
 def evaluate_bulk_queries(payload: BulkEvaluateRequest):
-    """Evaluate a JSON list of queries against the model engine."""
+    """Evaluate a JSON list of queries.
+
+    Default engine_mode is raw_neural (local checkpoint_sft_final.pt).
+    Use hybrid/scripted_demo only to score the production stack, not pure model accuracy.
+    """
     if not payload.queries:
         raise HTTPException(status_code=400, detail="Empty query array")
-    return evaluate_query_list(payload.queries, engine_mode=payload.engine_mode or "hybrid")
+    return evaluate_query_list(payload.queries, engine_mode=payload.engine_mode or "raw_neural")
 
 
 @app.post("/api/eval/upload-bulk")
-async def upload_bulk_file(file: UploadFile = File(...), engine_mode: str = Form("hybrid")):
+async def upload_bulk_file(file: UploadFile = File(...), engine_mode: str = Form("raw_neural")):
     """Upload a JSON file of test queries for evaluation."""
     try:
         content = await file.read()
@@ -530,10 +603,11 @@ def get_eval_dashboard():
                 </div>
             </div>
             <div class="flex items-center gap-3">
-                <select id="engine-select" class="rounded-xl border border-[#D6FF3A]/30 bg-black/60 px-3 py-1.5 font-mono text-xs text-[#D6FF3A] focus:outline-none">
-                    <option value="hybrid">🌿 Hybrid Neural RAG Engine (Production Default)</option>
-                    <option value="raw_neural">🧠 Raw 18M PyTorch Neural LLM (checkpoint_sft_step_2700.pt)</option>
-                    <option value="edge_rag">⚡ Fast Edge Router</option>
+                <select id="engine-select" class="rounded-xl border border-[#D6FF3A]/30 bg-black/60 px-3 py-1.5 font-mono text-xs text-[#D6FF3A] focus:outline-none" onchange="onEngineChange()">
+                    <option value="raw_neural" selected>🧠 Raw Neural ONLY — checkpoint_sft_final.pt (honest model eval)</option>
+                    <option value="hybrid">⚠️ Hybrid production stack (scripted + RAG — NOT pure model)</option>
+                    <option value="edge_rag">⚡ Flagship RAG only (no neural, no scripted)</option>
+                    <option value="scripted_demo">🎭 Scripted demo answers (hard-coded cheat-sheet)</option>
                 </select>
                 <span class="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400">
                     <span class="h-2 w-2 animate-ping rounded-full bg-emerald-400"></span> Engine Online
@@ -581,7 +655,7 @@ def get_eval_dashboard():
             <!-- Execution Status & Summary Stats -->
             <div id="summary-cards" class="hidden grid gap-4 grid-cols-2 sm:grid-cols-4">
                 <div class="glass-panel p-4 text-center">
-                    <div class="text-xs text-zinc-400">Model Accuracy</div>
+                    <div class="text-xs text-zinc-400">Pass Rate</div>
                     <div class="mt-1 text-2xl font-extrabold text-[#D6FF3A]" id="acc-val">0%</div>
                 </div>
                 <div class="glass-panel p-4 text-center">
@@ -597,6 +671,7 @@ def get_eval_dashboard():
                     <div class="mt-1 text-2xl font-extrabold text-white" id="pass-val">0 / 0</div>
                 </div>
             </div>
+            <div id="honesty-banner" class="hidden glass-panel p-4 text-xs leading-relaxed"></div>
 
             <!-- Results Table -->
             <div id="results-panel" class="hidden glass-panel p-6 space-y-4">
@@ -687,6 +762,25 @@ def get_eval_dashboard():
             reader.readAsText(file);
         }
 
+        function onEngineChange() {
+            const mode = document.getElementById('engine-select').value;
+            const banner = document.getElementById('honesty-banner');
+            if (mode === 'raw_neural' || mode === 'neural') {
+                banner.classList.remove('hidden');
+                banner.innerHTML = '<span class="text-emerald-400 font-bold">Honest model eval:</span> answers come only from local <code class="text-[#D6FF3A]">checkpoint_sft_final.pt</code>. Expect ~1–3s latency/query on GPU — 0ms means something is wrong.';
+            } else if (mode === 'scripted_demo') {
+                banner.classList.remove('hidden');
+                banner.innerHTML = '<span class="text-red-400 font-bold">NOT model eval:</span> hard-coded answers for bulk_queries_30.json. Will show ~100% / ~0ms — useful only as a UI demo.';
+            } else if (mode === 'hybrid') {
+                banner.classList.remove('hidden');
+                banner.innerHTML = '<span class="text-amber-400 font-bold">Production stack eval (not pure model):</span> may use scripted knowledge + weather + RAG. Scores do not measure checkpoint capability alone.';
+            } else {
+                banner.classList.remove('hidden');
+                banner.innerHTML = '<span class="text-sky-400 font-bold">RAG-only:</span> flagship RAG retrieval path, no neural generation.';
+            }
+        }
+        document.addEventListener('DOMContentLoaded', onEngineChange);
+
         async function runEvaluation() {
             const rawText = document.getElementById('json-textarea').value.trim();
             if (!rawText) { alert('Please load or paste queries JSON first.'); return; }
@@ -694,8 +788,15 @@ def get_eval_dashboard():
 
             const runBtn = document.getElementById('run-btn');
             const engineMode = document.getElementById('engine-select').value;
+            const labels = {
+                raw_neural: 'Raw Neural (checkpoint_sft_final.pt)',
+                neural: 'Raw Neural',
+                hybrid: 'Hybrid production stack',
+                edge_rag: 'Flagship RAG',
+                scripted_demo: 'Scripted demo (NOT model)'
+            };
             runBtn.disabled = true;
-            runBtn.innerText = '⏳ Running ' + (engineMode === 'neural' ? 'Neural PyTorch' : 'Edge RAG') + ' (' + currentQueries.length + ')...';
+            runBtn.innerText = '⏳ Running ' + (labels[engineMode] || engineMode) + ' (' + currentQueries.length + ')...';
 
             try {
                 const res = await fetch('/api/eval/evaluate-bulk', {
@@ -727,6 +828,20 @@ def get_eval_dashboard():
             document.getElementById('lat-val').innerText = summary.avg_latency_ms + ' ms';
             document.getElementById('pass-val').innerText = summary.passed + ' / ' + summary.total_queries;
 
+            const banner = document.getElementById('honesty-banner');
+            banner.classList.remove('hidden');
+            const honest = summary.is_honest_model_eval;
+            const ckpt = summary.checkpoint || 'unknown';
+            const note = summary.honesty_note || '';
+            banner.innerHTML = (honest
+                ? '<span class="text-emerald-400 font-bold">✓ Honest model eval</span>'
+                : '<span class="text-red-400 font-bold">⚠ Not pure model metrics</span>')
+                + ' · mode=<code class="text-[#D6FF3A]">' + (summary.engine_mode || '') + '</code>'
+                + ' · ckpt=<code class="text-sky-300">' + ckpt + '</code>'
+                + ' · neural_routes=' + (summary.neural_routes || 0)
+                + ' · scripted_routes=' + (summary.scripted_routes || 0)
+                + '<br><span class="text-zinc-400">' + note + '</span>';
+
             const tbody = document.getElementById('results-tbody');
             tbody.innerHTML = '';
 
@@ -734,15 +849,16 @@ def get_eval_dashboard():
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-white/5 transition';
                 const passBadge = r.passed ? '<span class="badge-pass px-2 py-0.5 rounded text-[10px] font-bold">PASS</span>' : '<span class="badge-fail px-2 py-0.5 rounded text-[10px] font-bold">FAIL</span>';
+                const routeColor = (r.route_used || '').includes('raw-neural') ? 'text-emerald-400' : ((r.route_used || '').includes('scripted') || (r.route_used || '').includes('knowledge') ? 'text-red-400' : 'text-amber-300');
                 tr.innerHTML = `
                     <td class="p-3">${passBadge}</td>
                     <td class="p-3 font-mono text-zinc-400">${r.id}</td>
                     <td class="p-3 font-semibold text-white">${r.query}</td>
                     <td class="p-3 text-zinc-400">${r.expected_crop}</td>
-                    <td class="p-3 font-mono text-[10px] text-emerald-400">${r.route_used}</td>
+                    <td class="p-3 font-mono text-[10px] ${routeColor}">${r.route_used}</td>
                     <td class="p-3 font-mono">${r.kw_ratio}%</td>
                     <td class="p-3 font-mono text-sky-300">${r.latency_ms}ms</td>
-                    <td class="p-3 text-zinc-300 max-w-xs truncate" title="${r.full_answer.replace(/"/g, '&quot;')}">${r.answer_snippet}</td>
+                    <td class="p-3 text-zinc-300 max-w-xs truncate" title="${(r.full_answer || '').replace(/"/g, '&quot;')}">${r.answer_snippet}</td>
                 `;
                 tbody.appendChild(tr);
             });
