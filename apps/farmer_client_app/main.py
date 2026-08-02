@@ -312,11 +312,13 @@ class V3ChatRequest(BaseModel):
 
 @app.post("/api/v3/chat")
 def v3_chat_endpoint(request: V3ChatRequest):
-    """Exact API endpoint wrapping StandaloneModelGenerator (the v3 18M Pro model from chat_ui_v3.py)."""
+    """v3 chat: Phase A product router (weather live / brand router / agri neural only)."""
     try:
         from core.inference.standalone_generator import StandaloneModelGenerator
+        from core.inference.product_router import apply_product_route
+
         gen = StandaloneModelGenerator()
-        res = gen.generate_chat_response(request.query)
+        res = apply_product_route(gen, request.query, max_tokens=200)
         return {
             "ok": True,
             "query": request.query,
@@ -327,7 +329,9 @@ def v3_chat_endpoint(request: V3ChatRequest):
             "checkpoint_loaded": str(res.get("checkpoint_loaded", "checkpoint_sft_final.pt")),
             "gen_tokens": res.get("gen_tokens", 0),
             "mode": res.get("mode", "neural"),
-            "neural_used": res.get("neural_used", True),
+            "intent": res.get("intent"),
+            "neural_used": res.get("neural_used", False),
+            "product_route": res.get("product_route"),
             "formatted_response": res.get("formatted_response", "")
         }
     except Exception as e:

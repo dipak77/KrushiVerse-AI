@@ -515,7 +515,21 @@ def refine_and_normalize_query(query: str) -> tuple[str, dict[str, str]]:
 
 
 def classify_chat_intent(user_prompt: str) -> str:
-    """Return greeting | identity | thanks | weather | agri | other."""
+    """Return greeting | identity | thanks | weather | agri | scheme | other.
+
+    Phase A: delegates to product_router so weather never depends on bare city
+    names and agri dose queries are not mis-routed to weather.
+    """
+    try:
+        from core.inference.product_router import classify_product_intent
+
+        intent = classify_product_intent(user_prompt)
+        # Map scheme → agri for generator path labels (scheme is agri-domain)
+        if intent == "scheme":
+            return "agri"
+        return intent
+    except Exception:
+        pass
     t = (user_prompt or "").strip()
     if not t:
         return "other"
@@ -525,11 +539,15 @@ def classify_chat_intent(user_prompt: str) -> str:
         return "thanks"
     if _IDENTITY_RE.search(t):
         return "identity"
-    if _WEATHER_RE.search(t):
+    # Fallback weather: core words only (no bare city names)
+    if re.search(
+        r"(?:weather|forecast|हवामान|पाऊस|तापमान|आर्द्रता|climate|rain\b)",
+        t,
+        re.I,
+    ):
         return "weather"
     if _AGRI_HINT_RE.search(t):
         return "agri"
-    # short non-agri smalltalk
     if len(t.split()) <= 6 and not re.search(r"[\u0900-\u097F]{4,}", t):
         if re.search(r"^(what|who|where|when|why|how|can|do|are|is)\b", t, re.I):
             return "identity" if re.search(r"you|your|name|self|founder|ceo|dipak", t, re.I) else "other"
@@ -712,11 +730,37 @@ class StandaloneModelGenerator:
         refined_prompt, ref_info = refine_and_normalize_query(user_prompt)
         intent = classify_chat_intent(refined_prompt)
 
-        # Non-agri smalltalk / weather: use deterministic branded router; identity uses pure neural model
-        if not force_neural and intent in ("greeting", "thanks", "weather"):
-            rr = router_response(refined_prompt, intent)
+        # Phase A product policy (when not force_neural for eval):
+        #   weather → live API only (never invent temps with neural)
+        #   greeting / thanks / identity → brand router (~10% surface)
+        #   agri → pure neural only (below)
+        if not force_neural and intent == "weather":
+            rr = router_response(refined_prompt, "weather")
             latency_ms = int((time.time() - t0) * 1000)
-            refined_out = refine_premium_chat_response(rr["answer"], rr["think"], intent)
+            refined_out = refine_premium_chat_response(rr["answer"], rr["think"], "weather", query=user_prompt)
+            return {
+                "query": user_prompt,
+                "refined_query": refined_prompt,
+                "corrections": ref_info.get("corrections", "none"),
+                "checkpoint_loaded": self.ckpt_loaded,
+                "think": refined_out["think"],
+                "answer": refined_out["answer"],
+                "formatted_response": f"<answer>\n{refined_out['answer']}\n</answer>",
+                "latency_ms": latency_ms,
+                "device": "api",
+                "params": f"{round(self.model.get_num_params()/1e6, 2)}M",
+                "tokenizer": "sentencepiece" if self.sp is not None else "word_vocab",
+                "gen_tokens": 0,
+                "mode": "chat_router:weather",
+                "intent": "weather",
+                "neural_used": False,
+                "timestamp": utc_now(),
+            }
+
+        if not force_neural and intent in ("greeting", "thanks", "identity", "other"):
+            rr = router_response(refined_prompt, intent if intent != "other" else "other")
+            latency_ms = int((time.time() - t0) * 1000)
+            refined_out = refine_premium_chat_response(rr["answer"], rr["think"], intent, query=user_prompt)
             return {
                 "query": user_prompt,
                 "refined_query": refined_prompt,
@@ -736,7 +780,8 @@ class StandaloneModelGenerator:
                 "timestamp": utc_now(),
             }
 
-        # Agri path: pure neural generate
+        # Agri path (default product): pure neural generate
+        # force_neural=True also lands here for eval of any intent
         formatted_prompt = f"<|user|>\n{refined_prompt}\n<|assistant|>\n"
         input_ids = self.encode(formatted_prompt)
         if len(input_ids) > 900:
@@ -795,9 +840,10 @@ class StandaloneModelGenerator:
             "params": f"{round(self.model.get_num_params()/1e6, 2)}M",
             "tokenizer": "sentencepiece" if self.sp is not None else "word_vocab",
             "gen_tokens": len(gen_tokens),
-            "mode": "neural_agri",
+            "mode": "neural_agri" if intent in ("agri", "scheme") or force_neural else f"neural_{intent}",
             "intent": intent,
             "neural_used": True,
+            "force_neural": force_neural,
             "timestamp": utc_now(),
         }
 

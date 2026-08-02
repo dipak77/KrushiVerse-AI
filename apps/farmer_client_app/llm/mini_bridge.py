@@ -97,7 +97,10 @@ def _run_production_18m(
     resolved = resolve_checkpoint(version=version or "production", stage=stage)
     ckpt = resolved.get("checkpoint")
     gen = StandaloneModelGenerator(ckpt_path=ckpt if ckpt else None)
-    result = gen.generate_chat_response(query, max_tokens=max_new_tokens)
+    # Phase A: weather→live API, brand→router, agri→neural only
+    from core.inference.product_router import apply_product_route
+
+    result = apply_product_route(gen, query, max_tokens=max_new_tokens)
     answer = ""
     if isinstance(result, dict):
         answer = (
@@ -117,6 +120,10 @@ def _run_production_18m(
         "version": resolved.get("version"),
         "checkpoint": resolved.get("checkpoint_repo_relative") or resolved.get("checkpoint"),
         "used_fallback": False,
+        "mode": (result or {}).get("mode") if isinstance(result, dict) else None,
+        "intent": (result or {}).get("intent") if isinstance(result, dict) else None,
+        "neural_used": (result or {}).get("neural_used") if isinstance(result, dict) else None,
+        "product_route": (result or {}).get("product_route") if isinstance(result, dict) else None,
         "generation": result if isinstance(result, dict) else {"text": answer},
         "registry": True,
     }

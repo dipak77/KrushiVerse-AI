@@ -1,8 +1,10 @@
 """Instruct CoT Chat Service for KrushiVerse-AI.
 
-Hybrid path:
-- Neural answer from gold SFT MiniLMPro checkpoint (pure PyTorch generate)
-- Optional RAG citations from HybridRetriever for grounding display
+Phase A routing:
+- weather  → realtime API only (no neural weather numbers)
+- greeting / identity / thanks → brand router
+- agri / scheme → local neural checkpoint only (force_neural)
+- optional RAG citations for agri display only (does not replace neural answer)
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ if str(REPO_ROOT) not in sys.path:
 from apps.farmer_client_app.services.hybrid_retriever import HybridRetriever
 from factory.state import utc_now
 from core.inference.standalone_generator import StandaloneModelGenerator
+from core.inference.product_router import apply_product_route, decide_route
 
 SFT_CKPT_PATH = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro_sft" / "checkpoint_sft_final.pt"
 LOG_DIR = REPO_ROOT / "factory" / "logs"
@@ -29,7 +32,7 @@ logger.setLevel(logging.INFO)
 
 
 class AgriChatService:
-    """Chat service: neural SFT model + optional RAG citations."""
+    """Chat service: Phase A product router + neural SFT + optional RAG citations."""
 
     def __init__(self, *, use_rag: bool = True, ckpt_path: str | Path | None = None) -> None:
         self.use_rag = use_rag
@@ -38,8 +41,14 @@ class AgriChatService:
         logger.info("AgriChatService ready ckpt=%s rag=%s", self.generator.ckpt_loaded, use_rag)
 
     def generate_response(self, user_prompt: str) -> dict[str, Any]:
-        """Neural CoT generation; RAG used for citations / grounding metadata only."""
-        neural = self.generator.generate_chat_response(user_prompt, max_tokens=160, temperature=0.4)
+        """Phase A: route weather/brand/agri, then optional RAG citations for agri only."""
+        decision = decide_route(user_prompt)
+        neural = apply_product_route(
+            self.generator,
+            user_prompt,
+            max_tokens=160 if decision.route == "neural_agri" else 80,
+            temperature=0.4 if decision.route == "neural_agri" else 0.25,
+        )
 
         citations: list[dict[str, Any]] = []
         grounding_passed = False
@@ -47,7 +56,8 @@ class AgriChatService:
         kg_nodes = 0
         retrieved: list[dict[str, Any]] = []
 
-        if self.retriever is not None:
+        # RAG only for agri domain — never for weather/brand routes
+        if self.retriever is not None and decision.route == "neural_agri":
             try:
                 rag_res = self.retriever.retrieve(user_prompt, top_k=2)
                 citations = rag_res.get("citations") or []
@@ -58,17 +68,25 @@ class AgriChatService:
             except Exception as exc:
                 logger.warning("RAG retrieve failed: %s", exc)
                 grounding_reason = f"rag_error:{exc}"
+        elif decision.route == "realtime_weather":
+            grounding_reason = "weather_live_api"
+        elif decision.use_brand_router:
+            grounding_reason = "brand_router"
 
         citations_str = " ".join(
             f"{c.get('citation_idx', '')} {c.get('source', '')}".strip() for c in citations
         ).strip()
         answer_text = neural.get("answer") or ""
-        if citations_str:
+        if citations_str and decision.route == "neural_agri":
             answer_with_cite = f"{answer_text}\n\n**प्रमाणित स्रोत:** {citations_str}"
         else:
             answer_with_cite = answer_text
 
-        think_block = f"AI Krushi Mitra Advisory Engine (latency={neural.get('latency_ms', 0)}ms)"
+        think_block = (
+            f"AI Krushi Mitra Phase A router "
+            f"(route={decision.route} intent={decision.intent} "
+            f"neural={neural.get('neural_used')} latency={neural.get('latency_ms', 0)}ms)"
+        )
 
         return {
             "query": user_prompt,
@@ -77,9 +95,19 @@ class AgriChatService:
             "neural_answer": answer_text,
             "citations": citations,
             "grounding_passed": grounding_passed,
+            "grounding_reason": grounding_reason,
             "latency_ms": neural.get("latency_ms", 0),
             "model_name": "KrushiVerseAI Mini v3",
+            "mode": neural.get("mode"),
+            "intent": decision.intent,
+            "route": decision.route,
+            "neural_used": bool(neural.get("neural_used")),
+            "product_route": neural.get("product_route") or decision.as_dict(),
+            "kg_nodes": kg_nodes,
+            "retrieved_count": len(retrieved),
             "timestamp": utc_now(),
+            "formatted_response": neural.get("formatted_response")
+            or f"<answer>\n{answer_with_cite}\n</answer>",
         }
 
 
@@ -87,7 +115,8 @@ def main() -> None:
     service = AgriChatService()
     res = service.generate_response("तीळ फुलोरा अवस्थेत पाणी द्यावे का?")
     print("AgriChatService Response:")
-    print(f"Grounding Passed: {res['grounding_passed']}")
+    print(f"Route: {res.get('route')} intent={res.get('intent')} neural={res.get('neural_used')}")
+    print(f"Grounding: {res['grounding_reason']}")
     print(f"Formatted Output:\n{res['formatted_response']}")
 
 

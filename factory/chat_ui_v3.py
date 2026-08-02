@@ -363,7 +363,12 @@ if query_to_run:
         st.markdown(query_to_run)
     with st.chat_message("assistant", avatar="🌿"):
         with st.spinner("🧠 Generating..."):
-            response = generator.generate_chat_response(query_to_run)
+            # Phase A: weather→live API, brand→router, agri→neural only
+            try:
+                from core.inference.product_router import apply_product_route
+                response = apply_product_route(generator, query_to_run)
+            except Exception:
+                response = generator.generate_chat_response(query_to_run)
         if response.get("think"):
             with st.expander(f"🧠 CoT — {response['latency_ms']}ms", expanded=False):
                 st.markdown(f"```text\n{response['think']}\n```")
