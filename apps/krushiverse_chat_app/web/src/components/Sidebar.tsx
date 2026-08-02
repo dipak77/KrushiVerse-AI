@@ -76,10 +76,10 @@ export function Sidebar({
           <div className="absolute top-1/2 -right-20 h-48 w-48 rounded-full bg-[radial-gradient(circle_at_center,rgba(214,255,58,0.06),transparent_70%)] blur-[16px]" />
         </div>
 
-        {/* Brand row - hyper premium */}
+        {/* Brand row - hyper premium fixed top */}
         <div
           className={cn(
-            "relative z-10 flex h-[64px] items-center gap-2 border-b border-white/[0.05] px-4 backdrop-blur-xl",
+            "sticky top-0 z-20 flex h-[64px] shrink-0 items-center gap-2 border-b border-white/[0.05] bg-[#060c08]/95 px-4 backdrop-blur-xl",
             collapsed && "justify-center px-2"
           )}
         >
