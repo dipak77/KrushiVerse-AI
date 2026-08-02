@@ -15,7 +15,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 FUNCTIONS_DIR = ROOT_DIR / "deploy" / "firebase" / "functions"
 
 # Subdirectories to remove from functions/ directory to eliminate code duplication
-DUPLICATE_DIRS = ["app", "apps", "core", "mini", "factory", "configs", "data", "artifacts", ".cache", "venv"]
+DUPLICATE_DIRS = ["app", "apps", "core", "mini", "configs", "data", "artifacts", ".cache", "venv"]
 
 
 def clean_functions_duplicates():

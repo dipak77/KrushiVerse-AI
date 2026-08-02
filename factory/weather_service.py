@@ -98,6 +98,13 @@ def is_weather_query(query: str) -> bool:
     q = (query or "").strip().lower()
     if not q:
         return False
+
+    # Exclude cost/expense/subsidy/price queries unless weather is explicitly mentioned
+    agri_finance = ("खर्च", "उत्पन्न", "उत्पादन", "सबसिडी", "अनुदान", "दर", "भाव", "रक्कम", "बजेट", "एकरी")
+    if any(k in q for k in agri_finance):
+        if not any(k in q for k in ("हवामान", "पाऊस", "तापमान", "गारा", "वातावरण", "ढग", " weather")):
+            return False
+
     keys = (
         "weather",
         "rain",
@@ -106,9 +113,6 @@ def is_weather_query(query: str) -> bool:
         "हवामान",
         "पाऊस",
         "तापमान",
-        "अंदाज",
-        "आठवड्याचा",
-        "आठवडा",
         "climate",
         "पावसाची",
         "पाऊस किती",
