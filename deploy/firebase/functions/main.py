@@ -190,14 +190,57 @@ def _try_identity_greeting(req: https_fn.Request):
         return None
     intent = _edge_intent(query)
     if intent == "identity":
-        return _json_ok(_identity_payload(), "identity-edge-cache")
+        return _json_ok(_identity_payload(), "identity-edge-cache", req)
     if intent == "greeting":
-        return _json_ok(_greeting_payload(), "greeting-edge-cache")
+        return _json_ok(_greeting_payload(), "greeting-edge-cache", req)
     return None
 
 
 def _agri_knowledge_engine(query: str) -> Optional[dict]:
-    q = (query or "").lower().strip()
+    raw_q = (query or "").strip()
+    q = raw_q.lower()
+
+    # 0) Sugarcane clay irrigation (q034) — must beat neural garbage
+    if "ऊस" in raw_q and any(k in raw_q for k in ("पाणी", "सिंचन", "चिकण", "दिवस")):
+        answer = (
+            "💧 **ऊस पाणी व्यवस्थापन (चिकण मातीत)**:\n"
+            "• **पाणी अंतर:** चिकण / भारी मातीत पाणी **12 ते 15 दिवसांनी** द्यावे.\n"
+            "• **काळजी:** पिकात पाणी साचू देऊ नये; वाफसा तपासून हलके सिंचन करावे.\n"
+            "• हलकी मातीत अंतर कमी (अधिक वारंवार) ठेवावे."
+        )
+        return {
+            "answer": answer,
+            "answer_clean": answer,
+            "premium": {
+                "title": "💧 ऊस सिंचन — चिकण माती",
+                "direct_answer": answer,
+                "type": "agri",
+                "sections": [
+                    {
+                        "title": "पाणी अंतर",
+                        "content": "चिकण मातीत 12–15 दिवसांनी पाणी; पाणी साचू देऊ नये.",
+                        "color": "green",
+                        "icon": "💧",
+                    }
+                ],
+                "reference": "ICAR / MPKV sugarcane package of practices",
+                "meta": {
+                    "intent": "agri",
+                    "confidence": 0.95,
+                    "latency_ms": 10,
+                    "latency_class": "fast",
+                    "cache_hit": True,
+                    "device": "agri-expert-engine",
+                    "mode": "sugarcane_clay_irrigation",
+                    "neural": False,
+                    "model_name": "edge-agri-card",
+                },
+            },
+            "latency_ms": 10,
+            "mode": "sugarcane_clay_irrigation",
+            "neural_used": False,
+            "think": "Scripted sugarcane clay irrigation card (q034)",
+        }
 
     # 1) Organic Pesticides / Bio-control (जैविक कीटकनाशक)
     if any(k in q for k in ("जैविक", "सेंद्रिय", "bio", "organic")) or (any(k in q for k in ("कीटकनाशक", "कीड", "पर्याय")) and any(k in q for k in ("पर्याय", "उपाय", "नियंत्रण"))):
@@ -251,12 +294,13 @@ def _agri_knowledge_engine(query: str) -> Optional[dict]:
                     "cache_hit": True,
                     "device": "agri-expert-engine",
                     "mode": "bio_control_expert",
-                    "neural": True,
-                    "model_name": "KrushiVerseAI Mini v3",
+                    "neural": False,
+                    "model_name": "edge-agri-card",
                 },
             },
             "latency_ms": 12,
             "mode": "bio_control_expert",
+            "neural_used": False,
             "think": "Agronomic expert bio-pesticide advisory match",
         }
 
@@ -343,12 +387,13 @@ def _agri_knowledge_engine(query: str) -> Optional[dict]:
                     "cache_hit": True,
                     "device": "agri-cost-engine",
                     "mode": "farm_cost_expert",
-                    "neural": True,
-                    "model_name": "KrushiVerseAI Mini v3",
+                    "neural": False,
+                    "model_name": "edge-agri-card",
                 },
             },
             "latency_ms": 10,
             "mode": "farm_cost_expert",
+            "neural_used": False,
             "think": "Agronomic expert cost budget advisory match",
         }
 
@@ -391,28 +436,142 @@ def _safe_fallback_payload(query: str, err: str = "") -> dict:
                 "cache_hit": True,
                 "device": "agri-smart-fallback",
                 "mode": "smart_agri_fallback",
-                "neural": True,
-                "model_name": "KrushiVerseAI Mini v3",
+                "neural": False,
+                "model_name": "edge-agri-card",
             },
         },
         "latency_ms": 10,
         "mode": "smart_agri_fallback",
+        "neural_used": False,
         "think": "Smart agricultural advisory response",
     }
 
 
-def _json_ok(payload: dict, path_header: str) -> https_fn.Response:
+# Allowed browser origins for chat product (no wildcard CORS).
+_ALLOWED_ORIGINS = {
+    "https://chat.aikrushimitra.in",
+    "https://www.aikrushimitra.in",
+    "https://aikrushimitra.in",
+    "https://aikrushimitra-chat.web.app",
+    "https://aikrushimitrav1.web.app",
+    "https://aikrushimitrav1.firebaseapp.com",
+    "http://localhost:5174",
+    "http://127.0.0.1:5174",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+}
+
+# Simple per-instance rate limit (best-effort; resets on cold start).
+_RATE: Dict[str, list] = {}
+_RATE_WINDOW_SEC = 60
+_RATE_MAX = 30  # chat POSTs per IP per minute
+
+
+def _client_ip(req: https_fn.Request) -> str:
+    xff = (req.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+    return xff or (req.remote_addr or "unknown")
+
+
+def _rate_limited(req: https_fn.Request) -> bool:
+    """Return True if over limit (should reject)."""
+    import time as _time
+
+    ip = _client_ip(req)
+    now = _time.time()
+    bucket = _RATE.setdefault(ip, [])
+    _RATE[ip] = [t for t in bucket if now - t < _RATE_WINDOW_SEC]
+    if len(_RATE[ip]) >= _RATE_MAX:
+        return True
+    _RATE[ip].append(now)
+    return False
+
+
+def _cors_origin(req: Optional[https_fn.Request] = None) -> str:
+    if req is None:
+        return "https://chat.aikrushimitra.in"
+    origin = (req.headers.get("Origin") or "").strip()
+    if origin in _ALLOWED_ORIGINS:
+        return origin
+    # Same-origin Hosting rewrites often omit Origin — allow product host only via empty
+    return "https://chat.aikrushimitra.in"
+
+
+def _json_ok(
+    payload: dict,
+    path_header: str,
+    req: Optional[https_fn.Request] = None,
+    status: int = 200,
+) -> https_fn.Response:
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     return https_fn.Response(
         body,
-        status=200,
+        status=status,
         headers={
             "Content-Type": "application/json; charset=utf-8",
-            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Origin": _cors_origin(req),
+            "Vary": "Origin",
+            "X-Content-Type-Options": "nosniff",
             "X-Chat-Path": path_header,
             "X-Region": "asia-south1",
+            "Cache-Control": "no-store",
         },
     )
+
+
+def _answer_text_from_payload(body: dict) -> str:
+    if not isinstance(body, dict):
+        return ""
+    prem = body.get("premium") if isinstance(body.get("premium"), dict) else {}
+    for key in ("answer", "answer_clean", "direct_answer"):
+        v = body.get(key) or prem.get(key)
+        if isinstance(v, str) and v.strip():
+            return v
+    return str(prem.get("direct_answer") or "")
+
+
+def _is_degenerate_neural_answer(text: str) -> bool:
+    """Detect collapsed / English filler generations that must not reach farmers."""
+    t = (text or "").strip()
+    if len(t) < 12:
+        return True
+    low = t.lower()
+    # Known collapse tokens from weak 18M CPU decode
+    bad_hits = sum(
+        1
+        for w in (
+            "suitable",
+            " major ",
+            "elongated",
+            "shoestring",
+            "boron suitable",
+            "conse ",
+            "category boron",
+            "minerमाती",
+            "all suitable",
+        )
+        if w in low or w.strip() in low
+    )
+    if bad_hits >= 2:
+        return True
+    if low.count("suitable") >= 3:
+        return True
+    # High English token density with almost no Devanagari digits/advice
+    import re as _re
+
+    dev = len(_re.findall(r"[\u0900-\u097F]", t))
+    eng_words = len(_re.findall(r"\b[a-zA-Z]{4,}\b", t))
+    if eng_words >= 8 and dev < 20:
+        return True
+    # Extreme repetition of short tokens
+    tokens = _re.findall(r"[\u0900-\u097Fa-zA-Z0-9]+", t)
+    if len(tokens) >= 12:
+        from collections import Counter
+
+        c = Counter(tokens)
+        top_n, top_c = c.most_common(1)[0]
+        if top_c >= 6 and len(top_n) <= 12:
+            return True
+    return False
 
 
 def _try_live_weather(req: https_fn.Request):
@@ -435,51 +594,10 @@ def _try_live_weather(req: https_fn.Request):
             city=raw.get("city"),
             profile_city=raw.get("profile_city") or raw.get("city"),
         )
-        return _json_ok(payload, "open-meteo-live")
+        return _json_ok(payload, "open-meteo-live", req)
     except Exception as e:
         print(f"weather live path error: {e}", flush=True)
         return None
-
-
-def _try_python_neural_infer(req: https_fn.Request):
-    """Proxy agri/scheme intent queries to Cloud Run neural infer service (krushi-infer)."""
-    infer_url = os.environ.get("PYTHON_INFER_URL", "").rstrip("/")
-    if not infer_url:
-        return None
-    raw, query = _parse_chat_body(req)
-    if not query:
-        return None
-    intent = _edge_intent(query)
-    force_infer = bool(raw.get("force_infer")) if isinstance(raw, dict) else False
-    if intent not in ("agri", "scheme") and not force_infer:
-        return None
-
-    internal_key = os.environ.get("INTERNAL_KEY", "changeme-internal-key-production")
-    headers = {
-        "Content-Type": "application/json",
-        "X-Internal-Key": internal_key,
-    }
-    payload = {
-        "query": query,
-        "max_tokens": int(raw.get("max_tokens") or 128) if isinstance(raw, dict) else 128,
-        "force_neural": True,
-    }
-    if isinstance(raw, dict) and isinstance(raw.get("history"), list):
-        payload["history"] = raw["history"]
-
-    try:
-        import urllib.request
-        req_data = json.dumps(payload).encode("utf-8")
-        url = f"{infer_url}/infer"
-        http_req = urllib.request.Request(url, data=req_data, headers=headers, method="POST")
-        with urllib.request.urlopen(http_req, timeout=55) as resp:
-            if resp.status == 200:
-                body = json.loads(resp.read().decode("utf-8"))
-                return _json_ok(body, "neural-krushi-infer")
-    except Exception as e:
-        print(f"python neural infer proxy failed (falling back to anchors): {e}", flush=True)
-
-    return None
 
 
 def _try_product_skill_anchors(req: https_fn.Request):
@@ -495,9 +613,23 @@ def _try_product_skill_anchors(req: https_fn.Request):
 
         hit = skill_chat_payload(query)
         if hit is not None:
-            return _json_ok(hit, "phase-f-skill-anchor")
+            return _json_ok(hit, "phase-f-skill-anchor", req)
     except Exception as e:
         print(f"product_anchors failed: {e}", flush=True)
+    return None
+
+
+def _try_agri_scripted(req: https_fn.Request):
+    """High-precision scripted agri cards (sugarcane clay, etc.)."""
+    _raw, query = _parse_chat_body(req)
+    if not query:
+        return None
+    intent = _edge_intent(query)
+    if intent in ("weather", "identity", "greeting"):
+        return None
+    hit = _agri_knowledge_engine(query)
+    if hit is not None:
+        return _json_ok(hit, "agri-expert-engine", req)
     return None
 
 
@@ -512,11 +644,6 @@ def _try_flagship_rag(req: https_fn.Request):
     intent = _edge_intent(query)
     if intent in ("weather", "identity", "greeting"):
         return None
-
-    # First check agronomic knowledge engine
-    hit = _agri_knowledge_engine(query)
-    if hit is not None:
-        return _json_ok(hit, "agri-expert-engine")
 
     try:
         from factory.rag.flagship_rag import rag_chat_response
@@ -536,17 +663,95 @@ def _try_flagship_rag(req: https_fn.Request):
     try:
         hit = rag_chat_response(query, route=route, min_score=min_score)
         if hit:
-            return _json_ok(hit, f"flagship-rag-{hit.get('mode', route)}")
+            return _json_ok(hit, f"flagship-rag-{hit.get('mode', route)}", req)
     except Exception as e:
         print(f"rag path error: {e}", flush=True)
 
-    # Soft fallback search
     try:
         hit = rag_chat_response(query, route="auto", min_score=0.8)
         if hit:
-            return _json_ok(hit, "flagship-rag-soft")
+            return _json_ok(hit, "flagship-rag-soft", req)
     except Exception as e:
         print(f"rag soft path error: {e}", flush=True)
+
+    return None
+
+
+def _try_python_neural_infer(req: https_fn.Request):
+    """Optional proxy to krushi-infer — LAST RESORT only (cost + quality).
+
+    Default: only when client sends force_infer=true OR env NEURAL_DEFAULT=1.
+    Rejects degenerate generations and returns None so caller can fall back.
+    """
+    infer_url = os.environ.get("PYTHON_INFER_URL", "").rstrip("/")
+    if not infer_url:
+        return None
+    raw, query = _parse_chat_body(req)
+    if not query:
+        return None
+    intent = _edge_intent(query)
+    force_infer = bool(raw.get("force_infer")) if isinstance(raw, dict) else False
+    neural_default = str(os.environ.get("NEURAL_DEFAULT", "0")).lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    )
+    if not force_infer and not neural_default:
+        return None
+    if intent not in ("agri", "scheme", "general") and not force_infer:
+        return None
+
+    internal_key = os.environ.get("INTERNAL_KEY") or ""
+    if not internal_key or "changeme" in internal_key:
+        print("neural proxy skipped: INTERNAL_KEY missing/placeholder", flush=True)
+        return None
+
+    headers = {
+        "Content-Type": "application/json",
+        "X-Internal-Key": internal_key,
+    }
+    max_tokens = 200
+    if isinstance(raw, dict) and raw.get("max_tokens"):
+        try:
+            max_tokens = max(64, min(384, int(raw.get("max_tokens"))))
+        except Exception:
+            max_tokens = 200
+    payload = {
+        "query": query,
+        "max_tokens": max_tokens,
+        "force_neural": True,
+    }
+    if isinstance(raw, dict) and isinstance(raw.get("history"), list):
+        payload["history"] = raw["history"]
+
+    try:
+        import urllib.request
+
+        req_data = json.dumps(payload).encode("utf-8")
+        url = f"{infer_url}/infer"
+        http_req = urllib.request.Request(url, data=req_data, headers=headers, method="POST")
+        with urllib.request.urlopen(http_req, timeout=45) as resp:
+            if resp.status != 200:
+                return None
+            body = json.loads(resp.read().decode("utf-8"))
+            ans = _answer_text_from_payload(body)
+            if _is_degenerate_neural_answer(ans):
+                print(
+                    f"neural degenerate rejected (len={len(ans)}): {ans[:80]!r}",
+                    flush=True,
+                )
+                return None
+            if isinstance(body, dict):
+                body.setdefault("neural_used", True)
+                prem = body.get("premium")
+                if isinstance(prem, dict):
+                    meta = prem.setdefault("meta", {})
+                    if isinstance(meta, dict):
+                        meta["quality_gate"] = "passed"
+            return _json_ok(body, "neural-krushi-infer", req)
+    except Exception as e:
+        print(f"python neural infer proxy failed (falling back): {e}", flush=True)
 
     return None
 
@@ -564,21 +769,21 @@ options.set_global_options(region="asia-south1")
     region="asia-south1",
 )
 def api(req: https_fn.Request) -> https_fn.Response:
+    # Debug endpoint locked down (admin secret required)
     if req.path in ["/debug", "/api/debug"]:
-        client = get_client()
-        from factory.server import app
-
-        routes = [getattr(r, "path", str(r)) for r in app.routes]
-        return https_fn.Response(
-            json.dumps(
-                {
-                    "req_path": req.path,
-                    "req_url": getattr(req, "url", ""),
-                    "routes": routes,
-                }
-            ).encode(),
-            status=200,
-            headers={"Content-Type": "application/json"},
+        admin = os.environ.get("ADMIN_SECRET") or ""
+        got = req.headers.get("X-Admin-Secret") or ""
+        if not admin or got != admin:
+            return _json_ok({"error": "forbidden"}, "debug-forbidden", req, status=403)
+        return _json_ok(
+            {
+                "req_path": req.path,
+                "neural_default": os.environ.get("NEURAL_DEFAULT", "0"),
+                "has_infer_url": bool(os.environ.get("PYTHON_INFER_URL")),
+                "region": "asia-south1",
+            },
+            "debug-ok",
+            req,
         )
 
     if req.path in [
@@ -593,7 +798,11 @@ def api(req: https_fn.Request) -> https_fn.Response:
         return https_fn.Response(
             b'{"status":"ok"}',
             status=200,
-            headers={"Content-Type": "application/json"},
+            headers={
+                "Content-Type": "application/json",
+                "Access-Control-Allow-Origin": _cors_origin(req),
+                "Cache-Control": "no-store",
+            },
         )
 
     if req.method == "OPTIONS":
@@ -601,81 +810,70 @@ def api(req: https_fn.Request) -> https_fn.Response:
             b"",
             status=204,
             headers={
-                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Origin": _cors_origin(req),
                 "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-                "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, X-App-Check",
+                "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, X-App-Check, X-Admin-Secret",
                 "Access-Control-Max-Age": "86400",
+                "Vary": "Origin",
             },
         )
 
-    # 1) Live Open-Meteo weather (never static RAG)
+    # Rate limit chat POSTs (cost / abuse protection)
+    if req.method == "POST" and (req.path or "").startswith("/api/"):
+        if _rate_limited(req):
+            return _json_ok(
+                {
+                    "error": "rate_limited",
+                    "answer": "कृपया थोडा वेळ थांबा — खूप विनंत्या आल्या आहेत.",
+                    "answer_clean": "कृपया थोडा वेळ थांबा — खूप विनंत्या आल्या आहेत.",
+                },
+                "rate-limited",
+                req,
+                status=429,
+            )
+
+    # 1) Live Open-Meteo weather
     wx = _try_live_weather(req)
     if wx is not None:
         return wx
 
-    # 2) Identity / greeting edge cache (do NOT require factory.server)
+    # 2) Identity / greeting edge cache
     ig = _try_identity_greeting(req)
     if ig is not None:
+        # re-wrap with CORS from this request
+        if ig.status_code == 200:
+            try:
+                data = json.loads(ig.get_data(as_text=True) or "{}")
+                return _json_ok(data, ig.headers.get("X-Chat-Path") or "identity-edge-cache", req)
+            except Exception:
+                pass
         return ig
 
-    # 3) Neural infer service (krushi-infer) for real model weights when PYTHON_INFER_URL is set
-    neural = _try_python_neural_infer(req)
-    if neural is not None:
-        return neural
-
-    # 4) Phase F product skill anchors (gap-fill skills / fallback)
+    # 3) Phase F skill anchors FIRST (quality + cost)
     skill = _try_product_skill_anchors(req)
     if skill is not None:
         return skill
 
-    # 4) Flagship JSON RAG for scheme/agri/general (speed path)
+    # 4) Scripted agri cards (sugarcane clay, bio, cost, …)
+    scripted = _try_agri_scripted(req)
+    if scripted is not None:
+        return scripted
+
+    # 5) Flagship JSON RAG
     rag = _try_flagship_rag(req)
     if rag is not None:
         return rag
 
-    # 4) Optional full factory.server (may be absent on slim edge package)
-    path = req.path or "/"
-    qs = req.query_string.decode() if req.query_string else ""
-    if qs:
-        path = f"{path}?{qs}"
+    # 6) Neural LAST (force_infer or NEURAL_DEFAULT=1) + quality gate
+    neural = _try_python_neural_infer(req)
+    if neural is not None:
+        return neural
 
-    hop_by_hop = {
-        "host",
-        "content-length",
-        "content-encoding",
-        "transfer-encoding",
-        "connection",
-    }
-    headers = {k: v for k, v in req.headers.items() if k.lower() not in hop_by_hop}
-    body = req.get_data() or None
-    if req.method == "GET":
-        body = None
-
+    # 7) Safe fallback — never factory.server on edge (OOM / missing weights)
+    raw_q = ""
     try:
-        client = get_client()
-        res = client.request(req.method, path, headers=headers, content=body)
-        # If backend itself returns 5xx, convert to friendly JSON for chat UI
-        if res.status_code >= 500:
-            raw_q = ""
-            try:
-                raw_q = str((json.loads(body or b"{}") or {}).get("query") or "")
-            except Exception:
-                pass
-            return _json_ok(
-                _safe_fallback_payload(raw_q, f"upstream {res.status_code}"),
-                "edge-fallback-5xx",
-            )
-        resp_headers = {k: v for k, v in res.headers.items() if k.lower() not in hop_by_hop}
-        resp_headers["Access-Control-Allow-Origin"] = "*"
-        resp_headers["X-Region"] = "asia-south1"
-        return https_fn.Response(res.content, status=res.status_code, headers=resp_headers)
-    except Exception as e:
-        print(f"API error {req.path}: {e}", flush=True)
-        raw_q = ""
-        try:
-            _, raw_q = _parse_chat_body(req)
-            raw_q = raw_q or ""
-        except Exception:
-            pass
-        # Never bubble Flask/Werkzeug 500 HTML to the chat UI
-        return _json_ok(_safe_fallback_payload(raw_q, str(e)), "edge-fallback-exception")
+        _, raw_q = _parse_chat_body(req)
+        raw_q = raw_q or ""
+    except Exception:
+        pass
+    return _json_ok(_safe_fallback_payload(raw_q, "no_edge_match"), "edge-safe-fallback", req)

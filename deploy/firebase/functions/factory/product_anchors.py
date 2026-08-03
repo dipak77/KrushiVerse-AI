@@ -129,6 +129,23 @@ def anchor_critical_agri_facts(query: str, answer: str = "") -> str | None:
                 "📌 Market live policy — no stored mandi rate."
             )
 
+    # --- Sugarcane irrigation on clay soil (q034 / prod critical) ---
+    if _query_mentions(q, ["ऊस", "sugarcane"]) and _query_mentions(
+        q, ["पाणी", "सिंचन", "water", "irrigation", "दिवस", "चिकण"]
+    ):
+        if not (
+            _answer_has_any(a, ["ऊस", "sugarcane"])
+            and _answer_has_any(a, ["12", "१२", "15", "१५"])
+            and _answer_has_any(a, ["पाणी", "दिवस", "सिंचन"])
+        ):
+            return (
+                "💧 **ऊस पाणी व्यवस्थापन (चिकण मातीत)**\n"
+                "• **ऊस**: चिकण / भारी मातीत **पाणी** साधारण **12 ते 15 दिवसांनी** द्यावे.\n"
+                "• पिकात **पाणी साचू देऊ नये**; वाफसा तपासून हलके सिंचन.\n"
+                "• हलकी / वालुकामय मातीत अंतर कमी (अधिक वारंवार) ठेवावे.\n"
+                "📌 Sugarcane clay-soil irrigation interval."
+            )
+
     if (
         _query_mentions(q, ["कापस", "कापूस", "cotton"])
         and _query_mentions(q, ["ठिबक", "drip"])
