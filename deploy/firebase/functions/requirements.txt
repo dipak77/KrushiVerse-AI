@@ -1,14 +1,7 @@
---extra-index-url https://download.pytorch.org/whl/cpu
+# Slim edge Function deps — NO torch (neural is Cloud Run krushi-infer only).
+# Keeps cold-start small and avoids multi‑GB image / bill surprises.
 firebase-functions==0.4.2
 firebase-admin==6.5.0
-fastapi==0.110.2
-uvicorn[standard]==0.29.0
-pydantic==2.7.1
-numpy==1.26.4
-torch==2.2.0+cpu
-sentencepiece==0.2.0
-python-multipart==0.0.9
 httpx==0.27.0
-duckduckgo-search>=6.0.0
 rank-bm25==0.2.2
-asgiref==3.8.1
+numpy==1.26.4

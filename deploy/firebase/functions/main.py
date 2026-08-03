@@ -21,18 +21,13 @@ try:
 except ValueError:
     pass
 
-# Global cache - survives warm invocations
-_client = None
+# NOTE: Do NOT import factory.server / FastAPI TestClient here.
+# The slim Functions package has no monorepo factory.server, no .pt weights, and
+# TestClient-in-prod would risk OOM, 30s timeouts, and fake "neural" paths.
+# Chat order: weather → identity → anchors → scripted → RAG → optional infer proxy.
 
 
-def get_client():
-    global _client
-    if _client is None:
-        from factory.server import app
-        from fastapi.testclient import TestClient
-        # raise_server_exceptions=False prevents health check crash
-        _client = TestClient(app, raise_server_exceptions=False)
-    return _client
+_MAX_QUERY_LEN = 500
 
 
 def _parse_chat_body(req: https_fn.Request):
@@ -52,6 +47,19 @@ def _parse_chat_body(req: https_fn.Request):
     query = str(raw.get("query") or "").strip()
     if not query:
         return None, None
+    if len(query) > _MAX_QUERY_LEN:
+        raw = dict(raw)
+        raw["query"] = query[:_MAX_QUERY_LEN]
+        raw["_query_truncated"] = True
+        query = raw["query"]
+    # force_infer is a cost bomb if public — only honor with admin secret
+    if isinstance(raw, dict) and raw.get("force_infer"):
+        admin = os.environ.get("ADMIN_SECRET") or ""
+        got = req.headers.get("X-Admin-Secret") or ""
+        if not admin or got != admin:
+            raw = dict(raw)
+            raw["force_infer"] = False
+            raw["_force_infer_denied"] = True
     return raw, query
 
 
@@ -763,7 +771,7 @@ options.set_global_options(region="asia-south1")
     memory=options.MemoryOption.GB_1,
     cpu=1,
     timeout_sec=60,
-    concurrency=50,
+    concurrency=20,  # cost: less parallel burst than 50
     max_instances=3,
     min_instances=0,
     region="asia-south1",
@@ -832,6 +840,17 @@ def api(req: https_fn.Request) -> https_fn.Response:
                 status=429,
             )
 
+    # Reject empty / non-chat POSTs early (cost)
+    if req.method == "POST" and (req.path or "").rstrip("/").endswith("chat"):
+        raw0, q0 = _parse_chat_body(req)
+        if not q0:
+            return _json_ok(
+                {"error": "empty_query", "answer": "कृपया प्रश्न लिहा.", "answer_clean": "कृपया प्रश्न लिहा."},
+                "empty-query",
+                req,
+                status=400,
+            )
+
     # 1) Live Open-Meteo weather
     wx = _try_live_weather(req)
     if wx is not None:
@@ -859,12 +878,15 @@ def api(req: https_fn.Request) -> https_fn.Response:
     if scripted is not None:
         return scripted
 
-    # 5) Flagship JSON RAG
-    rag = _try_flagship_rag(req)
-    if rag is not None:
-        return rag
+    # 5) Flagship JSON RAG (skip when admin force_infer — intentional neural test only)
+    raw_for_force, _ = _parse_chat_body(req)
+    admin_force = bool(isinstance(raw_for_force, dict) and raw_for_force.get("force_infer"))
+    if not admin_force:
+        rag = _try_flagship_rag(req)
+        if rag is not None:
+            return rag
 
-    # 6) Neural LAST (force_infer or NEURAL_DEFAULT=1) + quality gate
+    # 6) Neural LAST (admin force_infer or NEURAL_DEFAULT=1) + quality gate
     neural = _try_python_neural_infer(req)
     if neural is not None:
         return neural
