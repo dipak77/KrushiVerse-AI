@@ -70,22 +70,22 @@
       "rewrites": [
         {
           "source": "/api/**",
-          "function": {
-            "functionId": "api",
+          "run": {
+            "serviceId": "krushi-api-node",
             "region": "asia-south1"
           }
         },
         {
           "source": "/health",
-          "function": {
-            "functionId": "api",
+          "run": {
+            "serviceId": "krushi-api-node",
             "region": "asia-south1"
           }
         },
         {
           "source": "/ready",
-          "function": {
-            "functionId": "api",
+          "run": {
+            "serviceId": "krushi-api-node",
             "region": "asia-south1"
           }
         },

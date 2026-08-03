@@ -46,6 +46,12 @@ const {
   dayKeyUtc,
   hashUid,
 } = require("./lib/p3_freetier");
+const {
+  skillChatPayload,
+  isDegenerateNeuralAnswer,
+  extractAnswerText,
+  GATEWAY_VERSION,
+} = require("./lib/p4_anchors");
 
 // ─── CONFIG ──────────────────────────────────────────────────────────
 const PORT = parseInt(process.env.PORT || "3000", 10);
@@ -54,17 +60,21 @@ const INTERNAL_KEY = process.env.INTERNAL_KEY || "changeme-internal-key-producti
 const ADMIN_SECRET = process.env.ADMIN_SECRET || "changeme-admin-secret-production";
 const FREE_TIER_DAILY_LIMIT = parseInt(process.env.FREE_TIER_DAILY_LIMIT || "30", 10);
 const NODE_ENV = process.env.NODE_ENV || "development";
-// P2: optional farmer multi-agent backend (planner + RAG + response contract)
+// P2: optional farmer multi-agent — default OFF for cost (explicit opt-in only)
 const FARMER_API_URL = (process.env.FARMER_API_URL || process.env.PYTHON_FARMER_URL || "").replace(
   /\/$/,
   ""
 );
 const FARMER_PROXY_ENABLED = (() => {
-  const flag = String(process.env.FARMER_PROXY_ENABLED || "").toLowerCase();
-  if (flag === "false" || flag === "0" || flag === "off") return false;
+  const flag = String(process.env.FARMER_PROXY_ENABLED || "false").toLowerCase();
+  if (flag === "false" || flag === "0" || flag === "off" || flag === "") return false;
   if (flag === "true" || flag === "1" || flag === "on") return true;
-  // Auto-enable when farmer URL is configured
-  return Boolean(FARMER_API_URL);
+  return false;
+})();
+// Neural last-resort: default ON for agri after anchors (set NEURAL_DEFAULT=0 to disable)
+const NEURAL_DEFAULT = (() => {
+  const flag = String(process.env.NEURAL_DEFAULT || "1").toLowerCase();
+  return !(flag === "0" || flag === "false" || flag === "off");
 })();
 
 // P0-2: Refuse to boot in production with placeholder secrets
@@ -102,6 +112,7 @@ const ALLOWED_ORIGINS = [
   "https://dashboard.aikrushimitra.in",
   "https://aikrushimitrav1.web.app",
   "https://aikrushimitrav1.firebaseapp.com",
+  "https://aikrushimitra-chat.web.app",
 ];
 // Local Vite UI (marketing :5175 · chat :5174 · dashboard later)
 ALLOWED_ORIGINS.push(
@@ -1074,6 +1085,23 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
       });
     }
 
+    // 7c. Phase F product skill anchors (cost + quality; before farmer/neural)
+    const forceInfer =
+      Boolean(req.body?.force_infer) &&
+      isAdminUser(req); // cost bomb guard: admin only
+    if (!forceInfer) {
+      const skill = skillChatPayload(query);
+      if (skill) {
+        queryCache.set(cacheKey, skill);
+        return respondOk(skill, "Phase F skill anchor", {
+          latency_ms: skill.latency_ms || 12,
+          model: "edge-agri-card",
+          path: "phase_f_skill_anchor",
+          tokens: 80,
+        });
+      }
+    }
+
     // 8. P2: Prefer farmer multi-agent /api/query for agri/general when FARMER_API_URL set
     const startProxy = Date.now();
     if (
@@ -1081,7 +1109,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
         farmerUrl: FARMER_API_URL,
         enabled: FARMER_PROXY_ENABLED && Boolean(FARMER_API_URL),
       }) &&
-      !req.body?.force_infer
+      !forceInfer
     ) {
       try {
         const farmerResult = await proxyFarmerQuery({
@@ -1120,7 +1148,28 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
       }
     }
 
-    // 9. SLOW-PATH: Proxy to Python inference service (P1-1 history + P1-3 tokens)
+    // 9. SLOW-PATH: Proxy to Python inference (last resort; skip if NEURAL_DEFAULT=0)
+    if (!forceInfer && !NEURAL_DEFAULT) {
+      const skillFallback = skillChatPayload(query);
+      if (skillFallback) {
+        queryCache.set(cacheKey, skillFallback);
+        return respondOk(skillFallback, "Skill fallback (neural disabled)", {
+          latency_ms: 12,
+          model: "edge-agri-card",
+          path: "neural_disabled_skill",
+        });
+      }
+      return res.json({
+        answer:
+          "नमस्कार! कृपया पीक, रोग/कीड किंवा सिंचन प्रश्न स्पष्ट लिहा. (उदा. ऊस पाणी चिकण माती, कापूस ठिबक).",
+        answer_clean:
+          "नमस्कार! कृपया पीक, रोग/कीड किंवा सिंचन प्रश्न स्पष्ट लिहा.",
+        mode: "edge-safe-fallback",
+        gateway_version: GATEWAY_VERSION,
+        free_tier: freeTierSnapshotFromState(uid, isAdmin, freeTierState),
+      });
+    }
+
     const maxTokens = maxTokensForIntent(intent);
     const queryForInfer = buildQueryWithHistory(query, history);
     try {
@@ -1138,14 +1187,13 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
           query: queryForInfer,
           history,
           max_tokens: maxTokens,
-          force_neural: req.body?.force_neural || false,
+          force_neural: true,
         }),
         signal: controller.signal,
       });
       clearTimeout(timeout);
 
       if (inferRes.status === 429) {
-        // Python is overloaded — backpressure (do not burn free-tier)
         structuredLog("warn", "Python service busy (429)", {
           requestId,
           uid,
@@ -1164,10 +1212,37 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
         throw new Error(`Python infer returned ${inferRes.status}`);
       }
 
-      const result = await inferRes.json();
-      const latency = Date.now() - req.startTime;
+      let result = await inferRes.json();
+      const ansText = extractAnswerText(result);
+      if (isDegenerateNeuralAnswer(ansText)) {
+        structuredLog("warn", "Degenerate neural rejected — skill fallback", {
+          requestId,
+          uid,
+          ans_snip: ansText.slice(0, 80),
+        });
+        const skillFb = skillChatPayload(query);
+        if (skillFb) {
+          queryCache.set(cacheKey, skillFb);
+          return respondOk(skillFb, "Skill fallback after bad neural", {
+            latency_ms: Date.now() - req.startTime,
+            model: "edge-agri-card",
+            path: "neural_quality_gate_fail",
+          });
+        }
+        // soft safe reply rather than garbage
+        result = {
+          answer:
+            "क्षमस्व — मॉडेल प्रतिसाद अस्पष्ट आला. कृपया प्रश्न थोडक्यात पुन्हा विचारा (पीक + समस्या).",
+          answer_clean:
+            "क्षमस्व — मॉडेल प्रतिसाद अस्पष्ट आला. कृपया प्रश्न थोडक्यात पुन्हा विचारा.",
+          mode: "neural_quality_rejected",
+          neural_used: false,
+          gateway_version: GATEWAY_VERSION,
+        };
+      }
 
-      // Cache the result (history-aware key)
+      const latency = Date.now() - req.startTime;
+      result.gateway_version = GATEWAY_VERSION;
       queryCache.set(cacheKey, result);
 
       structuredLog("info", "Inference proxy", {
@@ -1183,7 +1258,8 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
         latency_ms: latency,
         proxy_ms: Date.now() - startProxy,
         model: result.premium?.meta?.model_name || result.mode || "neural",
-        tokens: result.premium?.meta?.tokens || 0
+        tokens: result.premium?.meta?.tokens || 0,
+        gateway_version: GATEWAY_VERSION,
       });
 
       return res.json({
@@ -1202,6 +1278,16 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, firestoreRateLimiter, 
         return res.status(504).json({
           error: "Gateway Timeout",
           message: "AI प्रतिसाद वेळ संपला. कृपया पुन्हा प्रयत्न करा.",
+        });
+      }
+      // Infer down → skill card if any
+      const skillDown = skillChatPayload(query);
+      if (skillDown) {
+        return respondOk(skillDown, "Skill fallback (infer error)", {
+          latency_ms: Date.now() - req.startTime,
+          model: "edge-agri-card",
+          path: "infer_error_skill",
+          error: proxyErr.message,
         });
       }
       throw proxyErr;
@@ -1467,11 +1553,24 @@ function structuredLog(level, message, meta = {}) {
 
 // Health (no auth, no rate limit — for Cloud Run probes)
 app.get("/health", (_req, res) => {
-  res.json({ ok: true, service: "krushi-api-node", version: "1.0.0" });
+  res.json({
+    ok: true,
+    service: "krushi-api-node",
+    version: GATEWAY_VERSION,
+    gateway: "node",
+    neural_default: NEURAL_DEFAULT,
+    farmer_proxy: FARMER_PROXY_ENABLED,
+  });
 });
 
 app.get("/ready", (_req, res) => {
-  res.json({ ok: true, service: "krushi-api-node", version: "1.0.0", uptime: process.uptime() });
+  res.json({
+    ok: true,
+    service: "krushi-api-node",
+    version: GATEWAY_VERSION,
+    uptime: process.uptime(),
+    gateway: "node",
+  });
 });
 
 

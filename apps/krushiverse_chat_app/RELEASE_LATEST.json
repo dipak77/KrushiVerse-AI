@@ -1,0 +1,9 @@
+﻿{
+    "gateway_revision":  "krushi-api-node-00003-s27",
+    "version":  "2.0.0",
+    "architecture":  "hosting -\u003e node gateway -\u003e private infer",
+    "gateway_service":  "krushi-api-node",
+    "released_at_utc":  "2026-08-03T14:53:25.3361128Z",
+    "hosting_target":  "chat",
+    "project":  "aikrushimitrav1"
+}

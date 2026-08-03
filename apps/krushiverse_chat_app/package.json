@@ -1,7 +1,7 @@
 {
   "name": "krushi-api-node",
-  "version": "1.0.0",
-  "description": "AI Krushi Mitra — Node.js API Gateway (security, rate-limit, cache, proxy)",
+  "version": "2.0.0",
+  "description": "AI Krushi Mitra — Node.js API Gateway (auth, rate-limit, Phase F anchors, infer proxy)",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
@@ -10,9 +10,11 @@
     "test:p0": "node --test test/test_p0_guards.mjs",
     "test:p1": "node --test test/test_p1_chat.mjs",
     "test:p2": "node --test test/test_p2_routing.mjs",
+    "test:p4": "node --test test/test_p4_anchors.mjs",
     "build:ui": "node scripts/build_chat_ui.mjs",
     "build:ui:vite": "npm --prefix web run build",
-    "dev:ui": "npm --prefix web run dev"
+    "dev:ui": "npm --prefix web run dev",
+    "release:info": "node -e \"console.log(require('./package.json').version)\""
   },
   "engines": {
     "node": ">=20.0.0"
