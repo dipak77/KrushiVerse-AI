@@ -84,8 +84,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-INTERNAL_KEY = os.environ.get("INTERNAL_KEY", "changeme-internal-key-production")
-ADMIN_SECRET = os.environ.get("ADMIN_SECRET", "changeme-admin-secret-production")
+INTERNAL_KEY = os.environ.get("INTERNAL_KEY", "changeme-internal-key-production").strip()
+ADMIN_SECRET = os.environ.get("ADMIN_SECRET", "changeme-admin-secret-production").strip()
 MAX_QUERY_LENGTH = 8000
 # MWF Phase 4: refuse default secrets when ENV=production
 _APP_ENV = (os.environ.get("ENV") or os.environ.get("APP_ENV") or "development").lower()
@@ -141,6 +141,43 @@ _generator = None
 _search_agent = None
 
 
+def _ensure_checkpoint_exists(ckpt_path_str: str) -> str:
+    """Ensure the target checkpoint exists on local disk; download from GCS if absent."""
+    if not ckpt_path_str:
+        return ckpt_path_str
+    ckpt_path = Path(ckpt_path_str)
+    if ckpt_path.exists() and ckpt_path.stat().st_size > 1000000:
+        return str(ckpt_path)
+
+    gcs_uri = os.environ.get(
+        "GCS_MODEL_URI",
+        "gs://aikrushimitrav1-krushi-models/v3_18M_pro_sft/checkpoint_sft_final.pt",
+    )
+    logger.info("Checkpoint missing locally, downloading from GCS", ckpt_path=str(ckpt_path), gcs_uri=gcs_uri)
+    ckpt_path.parent.mkdir(parents=True, exist_ok=True)
+
+    if gcs_uri.startswith("gs://"):
+        parts = gcs_uri[5:].split("/", 1)
+        bucket_name = parts[0]
+        blob_name = parts[1] if len(parts) > 1 else ""
+        try:
+            from google.cloud import storage
+            client = storage.Client()
+            bucket = client.bucket(bucket_name)
+            blob = bucket.blob(blob_name)
+            blob.download_to_filename(str(ckpt_path))
+            logger.info("Downloaded checkpoint via google-cloud-storage", size_bytes=ckpt_path.stat().st_size)
+            return str(ckpt_path)
+        except Exception as err:
+            logger.warn("google-cloud-storage download failed, attempting HTTPS fallback", error=str(err))
+            https_url = f"https://storage.googleapis.com/{bucket_name}/{blob_name}"
+            import urllib.request
+            urllib.request.urlretrieve(https_url, str(ckpt_path))
+            logger.info("Downloaded checkpoint via HTTPS fallback", size_bytes=ckpt_path.stat().st_size)
+            return str(ckpt_path)
+    return str(ckpt_path)
+
+
 def get_generator():
     """Lazy-load the torch model. NEVER called on /health."""
     global _generator
@@ -151,7 +188,9 @@ def get_generator():
         from factory.registry import resolve_checkpoint
 
         resolved = resolve_checkpoint(version="production", stage="sft")
-        _generator = StandaloneModelGenerator(ckpt_path=resolved.get("checkpoint"))
+        raw_ckpt = resolved.get("checkpoint")
+        ckpt_path = _ensure_checkpoint_exists(raw_ckpt)
+        _generator = StandaloneModelGenerator(ckpt_path=ckpt_path)
         load_ms = int((time.time() - load_start) * 1000)
         logger.info("Model loaded", load_ms=load_ms)
     return _generator

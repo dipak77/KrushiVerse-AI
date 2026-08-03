@@ -2,6 +2,7 @@
 from firebase_functions import https_fn, options
 from firebase_admin import initialize_app
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -79,12 +80,13 @@ def _edge_intent(query: str) -> str:
     if any(k in q for k in ("scheme", "subsidy", "yojana", "योजना", "अनुदान", "pm kisan", "pmfby", "नमो", "महाडीबीटी", "mandi", "बाजार", "भाव", "apmc")):
         return "scheme"
     agri = (
-        "पिक", "खत", "कीड", "रोग", "फवारणी", "कापूस", "सोयाबीन", "ऊस", "कांदा",
-        "crop", "soil", "fertilizer", "spray", "dose", "bollworm", "बोंड",
+        "पिक", "खत", "कीड", "रोग", "फवारणी", "कापूस", "कापस", "सोयाबीन", "सोयाबिन", "ऊस", "कांदा",
+        "ठिबक", "सिंचन", "लागवड", "वांगी", "अळी", "तण", "पाणी", "तास", "dose", "spray",
+        "crop", "soil", "fertilizer", "bollworm", "बोंड", "drip", "irrigation", "pesticide"
     )
     if any(k in q for k in agri):
         return "agri"
-    return "general"
+    return "agri" if any(w in q for w in ("तास", "पाणी", "खर्च", "कीड")) else "general"
 
 
 def _identity_payload() -> dict:
@@ -439,6 +441,47 @@ def _try_live_weather(req: https_fn.Request):
         return None
 
 
+def _try_python_neural_infer(req: https_fn.Request):
+    """Proxy agri/scheme intent queries to Cloud Run neural infer service (krushi-infer)."""
+    infer_url = os.environ.get("PYTHON_INFER_URL", "").rstrip("/")
+    if not infer_url:
+        return None
+    raw, query = _parse_chat_body(req)
+    if not query:
+        return None
+    intent = _edge_intent(query)
+    force_infer = bool(raw.get("force_infer")) if isinstance(raw, dict) else False
+    if intent not in ("agri", "scheme") and not force_infer:
+        return None
+
+    internal_key = os.environ.get("INTERNAL_KEY", "changeme-internal-key-production")
+    headers = {
+        "Content-Type": "application/json",
+        "X-Internal-Key": internal_key,
+    }
+    payload = {
+        "query": query,
+        "max_tokens": int(raw.get("max_tokens") or 128) if isinstance(raw, dict) else 128,
+        "force_neural": True,
+    }
+    if isinstance(raw, dict) and isinstance(raw.get("history"), list):
+        payload["history"] = raw["history"]
+
+    try:
+        import urllib.request
+        req_data = json.dumps(payload).encode("utf-8")
+        url = f"{infer_url}/infer"
+        http_req = urllib.request.Request(url, data=req_data, headers=headers, method="POST")
+        with urllib.request.urlopen(http_req, timeout=55) as resp:
+            if resp.status == 200:
+                body = json.loads(resp.read().decode("utf-8"))
+                return _json_ok(body, "neural-krushi-infer")
+    except Exception as e:
+        print(f"python neural infer proxy failed (falling back to anchors): {e}", flush=True)
+
+    return None
+
+
 def _try_product_skill_anchors(req: https_fn.Request):
     """Phase F skill cards (stemmer/irrigation/IPM/SRI/FAW/…) — no torch weights."""
     _raw, query = _parse_chat_body(req)
@@ -514,7 +557,7 @@ options.set_global_options(region="asia-south1")
 @https_fn.on_request(
     memory=options.MemoryOption.GB_1,
     cpu=1,
-    timeout_sec=30,
+    timeout_sec=60,
     concurrency=50,
     max_instances=3,
     min_instances=0,
@@ -575,7 +618,12 @@ def api(req: https_fn.Request) -> https_fn.Response:
     if ig is not None:
         return ig
 
-    # 3) Phase F product skill anchors (gap-fill skills; no .pt on Functions)
+    # 3) Neural infer service (krushi-infer) for real model weights when PYTHON_INFER_URL is set
+    neural = _try_python_neural_infer(req)
+    if neural is not None:
+        return neural
+
+    # 4) Phase F product skill anchors (gap-fill skills / fallback)
     skill = _try_product_skill_anchors(req)
     if skill is not None:
         return skill
