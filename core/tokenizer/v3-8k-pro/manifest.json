@@ -15,6 +15,6 @@
     "<answer>",
     "</answer>"
   ],
-  "vocab_file": "mini\\tokenizer\\v3-8k-pro\\vocab.json",
-  "created_at": "2026-07-31T15:25:23Z"
+  "vocab_file": "core\\tokenizer\\v3-8k-pro\\vocab.json",
+  "created_at": "2026-08-02T09:47:15Z"
 }

@@ -1,0 +1,518 @@
+[
+  {
+    "id": "q001",
+    "query": "उन्हाळ्यात कापसाला ठिबक किती तास?",
+    "expected_crop": "Cotton",
+    "expected_intent": "irrigation",
+    "category": "irrigation",
+    "skill": "stemmer + irrigation logic + rain 12mm",
+    "expected_keywords": [
+      "ठिबक",
+      "2-3 तास",
+      "4-6 लिटर",
+      "सकाळी 6-9"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q002",
+    "query": "सोयाबीनला खत कोणते द्यावे?",
+    "expected_crop": "Soybean",
+    "expected_intent": "fertilizer",
+    "category": "fertilizer",
+    "skill": "stemmer सोयाबीनला -> सोयाबीन",
+    "expected_keywords": [
+      "सोयाबीन",
+      "खत",
+      "npk",
+      "मात्रा"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q003",
+    "query": "वांगी शेंडा व फळ पोखरणारी अळी उपाय?",
+    "expected_crop": "Brinjal",
+    "expected_intent": "disease",
+    "category": "disease",
+    "skill": "stemmer वांगी + pest",
+    "expected_keywords": [
+      "वांगी",
+      "शेंडा",
+      "फळ पोखरणारी",
+      "ipm"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q004",
+    "query": "केळी सिगाटोका रोग नियंत्रण?",
+    "expected_crop": "Banana",
+    "expected_intent": "disease",
+    "category": "disease",
+    "skill": "section 2 integrity",
+    "expected_keywords": [
+      "केळी",
+      "सिगाटोका",
+      "रासायनिक",
+      "सेंद्रिय"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q005",
+    "query": "द्राक्षावरील भुरी रोग उपाय सांगा?",
+    "expected_crop": "Grapes",
+    "expected_intent": "disease",
+    "category": "disease",
+    "skill": "stemmer द्राक्षावरील -> द्राक्ष",
+    "expected_keywords": [
+      "द्राक्ष",
+      "भुरी",
+      "सल्फर",
+      "फवारा"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q006",
+    "query": "pigeon pea price in Latur mandi today?",
+    "expected_crop": "Tur",
+    "expected_intent": "market",
+    "category": "market",
+    "skill": "multi-word pigeon pea -> Tur",
+    "expected_keywords": [
+      "tur",
+      "latur",
+      "mandi",
+      "price"
+    ],
+    "priority": "P1",
+    "language": "mixed",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q007",
+    "query": "nagpur santra market rate and trend?",
+    "expected_crop": "Orange",
+    "expected_intent": "market",
+    "category": "market",
+    "skill": "multi-word nagpur santra -> Orange",
+    "expected_keywords": [
+      "संत्रा",
+      "नागपूर",
+      "भाव",
+      "बाजार"
+    ],
+    "priority": "P1",
+    "language": "mixed",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q008",
+    "query": "तूर डाळीला किती पाणी द्यावे?",
+    "expected_crop": "Tur",
+    "expected_intent": "irrigation",
+    "category": "irrigation",
+    "skill": "stemmer तूर डाळीला -> तूर डाळ",
+    "expected_keywords": [
+      "तूर",
+      "पाणी",
+      "ठिबक"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q009",
+    "query": "डाळिंबाला खत मात्रा किती?",
+    "expected_crop": "Pomegranate",
+    "expected_intent": "fertilizer",
+    "category": "fertilizer",
+    "skill": "stemmer डाळिंबाला -> डाळिंब",
+    "expected_keywords": [
+      "डाळिंब",
+      "खत",
+      "npk"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q010",
+    "query": "कापसावरील बोंड अळी नियंत्रण IPM?",
+    "expected_crop": "Cotton",
+    "expected_intent": "disease",
+    "category": "disease",
+    "skill": "stemmer कापसावरील -> कापूस",
+    "expected_keywords": [
+      "कापूस",
+      "बोंड अळी",
+      "ipm",
+      "pheromone trap"
+    ],
+    "priority": "P1",
+    "language": "mixed",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q011",
+    "query": "वांग्यावरील शेंडा अळी साठी औषध?",
+    "expected_crop": "Brinjal",
+    "expected_intent": "disease",
+    "category": "disease",
+    "skill": "stemmer वांग्यावरील -> वांगी",
+    "expected_keywords": [
+      "वांगी",
+      "शेंडा",
+      "अळी",
+      "औषध"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q012",
+    "query": "सोयाबीनसाठी ठिबक वेळापत्रक?",
+    "expected_crop": "Soybean",
+    "expected_intent": "irrigation",
+    "category": "irrigation",
+    "skill": "stemmer सोयाबीनसाठी -> सोयाबीन",
+    "expected_keywords": [
+      "सोयाबीन",
+      "ठिबक",
+      "तास"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q013",
+    "query": "2.5 एकर कापूस साठी युरिया किती लागेल? गणित करून सांगा",
+    "expected_crop": "Cotton",
+    "expected_intent": "fertilizer",
+    "category": "fertilizer",
+    "skill": "reasoning math",
+    "expected_keywords": [
+      "गणित",
+      "युरिया",
+      "किलो",
+      "एकर"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q014",
+    "query": "PM-Kisan योजना पात्रता काय आहे?",
+    "expected_crop": "Generic",
+    "expected_intent": "scheme",
+    "category": "scheme",
+    "skill": "scheme reasoning",
+    "expected_keywords": [
+      "pm-kisan",
+      "पात्रता",
+      "जमीन",
+      "आधार"
+    ],
+    "priority": "P1",
+    "language": "mixed",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q015",
+    "query": "How to manage pink bollworm in cotton with IPM in Maharashtra?",
+    "expected_crop": "Cotton",
+    "expected_intent": "disease",
+    "category": "disease",
+    "skill": "english + IPM reasoning + grounding",
+    "expected_keywords": [
+      "pink bollworm",
+      "ipm",
+      "pheromone",
+      "etl",
+      "cotton"
+    ],
+    "priority": "P1",
+    "language": "mixed",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q016",
+    "query": "टोमॅटो करपा रोगावर कोणते सेंद्रिय उपाय आहेत?",
+    "expected_crop": "Tomato",
+    "expected_intent": "disease",
+    "category": "disease",
+    "skill": "organic IPM",
+    "expected_keywords": [
+      "टोमॅटो",
+      "करपा",
+      "सेंद्रिय",
+      "निंबोळी अर्क"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q017",
+    "query": "कांदा पिकाला युरिया ऐवजी जैविक खत पर्याय?",
+    "expected_crop": "Onion",
+    "expected_intent": "fertilizer",
+    "category": "fertilizer",
+    "skill": "biofertilizer innovation",
+    "expected_keywords": [
+      "कांदा",
+      "जैविक खत",
+      "कंपोस्ट",
+      "अझोटोबॅक्टर"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q018",
+    "query": "ऊसाला ड्रोन ने फवारणी करणे फायद्याचे आहे का? खर्च किती?",
+    "expected_crop": "Sugarcane",
+    "expected_intent": "innovation",
+    "category": "innovation",
+    "skill": "innovation drone",
+    "expected_keywords": [
+      "ऊस",
+      "ड्रोन",
+      "फवारणी",
+      "खर्च",
+      "फायदा"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q019",
+    "query": "गव्हाच्या खोडकिडा साठी नवीन जैविक नियंत्रण पद्धत?",
+    "expected_crop": "Wheat",
+    "expected_intent": "disease",
+    "category": "disease",
+    "skill": "advanced bio-control",
+    "expected_keywords": [
+      "गहू",
+      "खोडकिडा",
+      "जैविक",
+      "ट्रायकोग्रामा"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q020",
+    "query": "भात शेतीत SRI पद्धत म्हणजे काय? उत्पादन किती वाढते?",
+    "expected_crop": "Rice",
+    "expected_intent": "innovation",
+    "category": "innovation",
+    "skill": "advanced planting idea SRI",
+    "expected_keywords": [
+      "भात",
+      "sri",
+      "उत्पादन",
+      "पाणी बचत"
+    ],
+    "priority": "P1",
+    "language": "mixed",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q021",
+    "query": "मिरचीवरील फुलकिडे नियंत्रणासाठी चिकट सापळे कसे वापरावे?",
+    "expected_crop": "Chilli",
+    "expected_intent": "disease",
+    "category": "disease",
+    "skill": "IPM trap reasoning",
+    "expected_keywords": [
+      "मिरची",
+      "फुलकिडे",
+      "चिकट सापळा",
+      "निळा"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q022",
+    "query": "आंबा मोहोर गळ होतोय उपाय सांगा, हवामान 32°C आर्द्रता 75%",
+    "expected_crop": "Mango",
+    "expected_intent": "disease",
+    "category": "disease",
+    "skill": "weather + disease multi-hop",
+    "expected_keywords": [
+      "आंबा",
+      "मोहोर गळ",
+      "हवामान",
+      "32°c",
+      "फवारा"
+    ],
+    "priority": "P1",
+    "language": "mixed",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q023",
+    "query": "भुईमुगाला कॅल्शियम कधी द्यावे? शेंगा पोसण्यासाठी",
+    "expected_crop": "Groundnut",
+    "expected_intent": "fertilizer",
+    "category": "fertilizer",
+    "skill": "stage-based fertilizer",
+    "expected_keywords": [
+      "भुईमूग",
+      "कॅल्शियम",
+      "जिप्सम",
+      "शेंगा"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q024",
+    "query": "मका पिकात लष्करी अळी (Fall Armyworm) नवीन उपाय 2024?",
+    "expected_crop": "Maize",
+    "expected_intent": "disease",
+    "category": "disease",
+    "skill": "new pest innovation",
+    "expected_keywords": [
+      "मका",
+      "लष्करी अळी",
+      "fall armyworm",
+      "2024",
+      "ipm"
+    ],
+    "priority": "P1",
+    "language": "mixed",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q025",
+    "query": "डाळिंब तेल्या रोगावर बोर्डो मिश्रण किती प्रमाणात?",
+    "expected_crop": "Pomegranate",
+    "expected_intent": "disease",
+    "category": "disease",
+    "skill": "dose accuracy critical",
+    "expected_keywords": [
+      "डाळिंब",
+      "तेल्या",
+      "बोर्डो",
+      "1%",
+      "प्रमाण"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q026",
+    "query": "1 एकर द्राक्ष बागेसाठी ठिबक खर्च आणि सबसिडी योजना?",
+    "expected_crop": "Grapes",
+    "expected_intent": "scheme",
+    "category": "scheme",
+    "skill": "scheme + math",
+    "expected_keywords": [
+      "द्राक्ष",
+      "ठिबक खर्च",
+      "सबसिडी",
+      "pmksy",
+      "80%"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q027",
+    "query": "सोयाबीनला बीज प्रक्रिया रायझोबियम ने कशी करावी? step by step",
+    "expected_crop": "Soybean",
+    "expected_intent": "innovation",
+    "category": "innovation",
+    "skill": "step-by-step reasoning",
+    "expected_keywords": [
+      "सोयाबीन",
+      "बीज प्रक्रिया",
+      "रायझोबियम",
+      "200 ग्रॅम"
+    ],
+    "priority": "P1",
+    "language": "mixed",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q028",
+    "query": "green gram (मूग) ला पाणी किती वेळा द्यावे उन्हाळ्यात?",
+    "expected_crop": "Green Gram",
+    "expected_intent": "irrigation",
+    "category": "irrigation",
+    "skill": "multi-word green gram -> Green Gram + stemmer",
+    "expected_keywords": [
+      "मूग",
+      "पाणी",
+      "उन्हाळा",
+      "3-4 वेळा"
+    ],
+    "priority": "P1",
+    "language": "mixed",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q029",
+    "query": "कापूस + तूर आंतरपीक (intercrop) फायदा आणि ओळीतील अंतर?",
+    "expected_crop": "Cotton",
+    "expected_intent": "innovation",
+    "category": "innovation",
+    "skill": "advanced intercrop innovation",
+    "expected_keywords": [
+      "आंतरपीक",
+      "कापूस",
+      "तूर",
+      "6:2",
+      "फायदा",
+      "उत्पादन"
+    ],
+    "priority": "P1",
+    "language": "mixed",
+    "source_set": "bulk_stemmer30"
+  },
+  {
+    "id": "q030",
+    "query": "माती परीक्षण न करता खत टाकल्यास काय नुकसान? 2 उदाहरण द्या",
+    "expected_crop": "Generic",
+    "expected_intent": "fertilizer",
+    "category": "fertilizer",
+    "skill": "reasoning with examples",
+    "expected_keywords": [
+      "माती परीक्षण",
+      "नुकसान",
+      "खर्च वाढ",
+      "उत्पादन घट",
+      "उदाहरण"
+    ],
+    "priority": "P1",
+    "language": "mr",
+    "source_set": "bulk_stemmer30"
+  }
+]

@@ -71,6 +71,10 @@ SUITE_FILES = {
     "bulk30": QUERIES_DIR / "bulk_queries_30.json",
     "gap": QUERIES_DIR / "agri_gap_probes_v1.json",
     "bulk_extra": QUERIES_DIR / "bulk_queries.json",
+    "diff30": QUERIES_DIR / "eval_30_difficulty.json",
+    "difficulty30": QUERIES_DIR / "eval_30_difficulty.json",
+    "stemmer30": QUERIES_DIR / "bulk_queries_30_stemmer.json",
+    "bulk_stemmer30": QUERIES_DIR / "bulk_queries_30_stemmer.json",
 }
 
 _GLOBAL_NEURAL_ENGINE: Optional[StandaloneModelGenerator] = None
@@ -141,6 +145,10 @@ def load_suite_queries(suite: str = "bulk30") -> List[Dict[str, Any]]:
         _load_file(SUITE_FILES["bulk30"], "bulk30")
     elif suite in ("gap", "gaps", "probes", "gap_probes"):
         _load_file(SUITE_FILES["gap"], "gap_probes_v1")
+    elif suite in ("diff30", "difficulty30", "difficulty", "tier30"):
+        _load_file(SUITE_FILES["diff30"], "eval_30_difficulty")
+    elif suite in ("stemmer30", "bulk_stemmer30", "stemmer", "bulk30_stemmer"):
+        _load_file(SUITE_FILES["stemmer30"], "bulk_stemmer30")
     elif suite in ("all", "full"):
         _load_file(SUITE_FILES["bulk30"], "bulk30")
         _load_file(SUITE_FILES["gap"], "gap_probes_v1")

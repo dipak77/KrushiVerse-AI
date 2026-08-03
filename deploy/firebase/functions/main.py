@@ -439,6 +439,25 @@ def _try_live_weather(req: https_fn.Request):
         return None
 
 
+def _try_product_skill_anchors(req: https_fn.Request):
+    """Phase F skill cards (stemmer/irrigation/IPM/SRI/FAW/…) — no torch weights."""
+    _raw, query = _parse_chat_body(req)
+    if not query:
+        return None
+    intent = _edge_intent(query)
+    if intent in ("weather", "identity", "greeting"):
+        return None
+    try:
+        from factory.product_anchors import skill_chat_payload
+
+        hit = skill_chat_payload(query)
+        if hit is not None:
+            return _json_ok(hit, "phase-f-skill-anchor")
+    except Exception as e:
+        print(f"product_anchors failed: {e}", flush=True)
+    return None
+
+
 def _try_flagship_rag(req: https_fn.Request):
     """
     Scheme / agri / general JSON RAG (no vector DB).
@@ -556,7 +575,12 @@ def api(req: https_fn.Request) -> https_fn.Response:
     if ig is not None:
         return ig
 
-    # 3) Flagship JSON RAG for scheme/agri/general (speed path)
+    # 3) Phase F product skill anchors (gap-fill skills; no .pt on Functions)
+    skill = _try_product_skill_anchors(req)
+    if skill is not None:
+        return skill
+
+    # 4) Flagship JSON RAG for scheme/agri/general (speed path)
     rag = _try_flagship_rag(req)
     if rag is not None:
         return rag
