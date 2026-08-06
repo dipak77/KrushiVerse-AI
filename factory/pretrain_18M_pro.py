@@ -31,7 +31,7 @@ from factory.health_monitor import HealthMonitor
 from factory.risk_manager import RiskManager
 from factory.state import atomic_write_json, utc_now
 from core.models.corpus import AgriCorpusDataset, prepare_pretrain_data
-from core.models.v3_18M_pro import build_18M_pro_model
+from core.models.v3_18M_pro import _arch_fingerprint, build_18M_pro_model
 
 CHECKPOINT_DIR = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro"
 DEFAULT_CONFIG = REPO_ROOT / "configs" / "config_v3_18M_pro.json"
@@ -141,6 +141,7 @@ class Pretrainer18MPro:
 
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.model = build_18M_pro_model(vocab_size=int(self.hparams["vocab_size"])).to(self.device)
+        self.arch_hash = _arch_fingerprint(self.model)
 
         # Soft gradient checkpointing via activation recompute if available
         if self.hparams.get("gradient_checkpointing"):
@@ -237,6 +238,7 @@ class Pretrainer18MPro:
             "loss": loss,
             "hparams": {k: v for k, v in self.hparams.items() if k != "raw"},
             "config_path": self.hparams["config_path"],
+            "arch_hash": self.arch_hash,
             "timestamp": utc_now(),
         }
         # Always refresh latest (resume). Named step files only on milestones to save disk.

@@ -6,6 +6,7 @@ Embedding: 320 | Head Dim: 40 | SwiGLU FFN: 864 | RoPE Theta: 50,000 | RMSNorm |
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -236,6 +237,43 @@ class MiniLMPro(nn.Module):
             if stops and int(idx_next.item()) in stops:
                 break
         return idx
+
+
+def _arch_fingerprint(model: "MiniLMPro") -> str:
+    """Stable sha256 over the model's architecture hyperparameters.
+
+    Written into checkpoints and compared at load time so a checkpoint
+    trained under a different architecture (e.g. legacy 12M MiniLM, or a
+    drifted v3 config) is rejected instead of silently loading with
+    missing/unexpected tensors. Fields are derived from the live model so
+    the hash always reflects what the weights were trained for.
+    """
+    try:
+        first_layer = model.layers[0]
+        rope_theta = 50000.0
+        if hasattr(model, "rope") and hasattr(model.rope, "inv_freq"):
+            # theta ** (2 / dim) = inv_freq[1] ** -1  →  theta = inv_freq[1] ** (-dim / 2)
+            dim = first_layer.attn.head_dim
+            inv = model.rope.inv_freq.detach().cpu().tolist()
+            if len(inv) >= 2 and inv[1]:
+                try:
+                    rope_theta = round(float(inv[1]) ** (-dim / 2.0), 4)
+                except (ValueError, OverflowError):
+                    rope_theta = 50000.0
+        canon = {
+            "vocab_size": int(model.vocab_size),
+            "n_embd": int(model.n_embd),
+            "n_layer": len(model.layers),
+            "n_head": int(first_layer.attn.n_head),
+            "n_kv_head": int(first_layer.attn.n_kv_head),
+            "head_dim": int(first_layer.attn.head_dim),
+            "n_hidden": int(first_layer.ffn.w1.out_features),
+            "block_size": int(model.block_size),
+            "rope_theta": rope_theta,
+        }
+        return hashlib.sha256(json.dumps(canon, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+    except Exception:
+        return "unknown"
 
 
 def build_18M_pro_model(vocab_size: int | None = None) -> MiniLMPro:

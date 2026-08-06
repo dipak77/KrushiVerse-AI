@@ -24,7 +24,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from factory.state import utc_now
-from core.models.v3_18M_pro import build_18M_pro_model
+from core.models.v3_18M_pro import _arch_fingerprint, build_18M_pro_model
 
 # Prefer registry production pointer (MWF Phase 1); fall back to factory checkpoint paths.
 def _registry_paths() -> tuple[Path, Path, Path | None, str]:
@@ -1162,15 +1162,26 @@ def router_response(user_prompt: str, intent: str) -> dict[str, str]:
 
 
 class StandaloneModelGenerator:
-    """Pure PyTorch neural inference for 18M Pro SFT checkpoint."""
+    """Pure PyTorch neural inference for 18M Pro SFT checkpoint.
+
+    Fail-loud contract: if no valid checkpoint loads (missing file,
+    architecture mismatch, corrupt weights) the generator refuses to
+    generate rather than answering from random weights. Callers must
+    treat an uninitialized model as an error (503/500), never as truth.
+    """
 
     def __init__(self, ckpt_path: str | Path | None = None) -> None:
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.model = build_18M_pro_model(vocab_size=8192).to(self.device)
+        self.arch_hash = _arch_fingerprint(self.model)
         self.sp = self._load_sp()
         self.vocab, self.id_to_token = self._load_vocab()
         self.ckpt_loaded = self._load_checkpoint(Path(ckpt_path) if ckpt_path else None)
         self._stop_ids = self._build_stop_ids()
+
+    @property
+    def model_ready(self) -> bool:
+        return self.ckpt_loaded != "UNINITIALIZED"
 
     def _load_sp(self):
         for p in SP_CANDIDATES:
@@ -1204,6 +1215,7 @@ class StandaloneModelGenerator:
         if explicit is not None:
             candidates.append(explicit)
         candidates.extend([SFT_CKPT_PATH, PRETRAIN_CKPT_PATH])
+        errors: list[str] = []
         for target_path in candidates:
             if not target_path.exists():
                 continue
@@ -1211,19 +1223,36 @@ class StandaloneModelGenerator:
                 ckpt = torch.load(target_path, map_location=self.device, weights_only=False)
                 state_dict = ckpt.get("model_state_dict", ckpt)
                 missing, unexpected = self.model.load_state_dict(state_dict, strict=False)
+                # Architecture fingerprint check: reject weights trained under a
+                # different architecture even when strict=False would accept them.
+                ckpt_arch = ckpt.get("arch_hash")
+                if ckpt_arch and ckpt_arch != self.arch_hash:
+                    errors.append(
+                        f"{target_path.name}: arch_hash mismatch {ckpt_arch} != {self.arch_hash} (architecture drift)"
+                    )
+                    continue
+                if missing or unexpected:
+                    errors.append(
+                        f"{target_path.name}: {len(missing)} missing / {len(unexpected)} unexpected "
+                        f"tensors (architecture mismatch)"
+                    )
+                    continue
                 self.model.eval()
                 logger.info(
-                    "Loaded checkpoint %s step=%s missing=%s unexpected=%s",
+                    "Loaded checkpoint %s step=%s missing=0 unexpected=0 arch=%s",
                     target_path.name,
                     ckpt.get("step"),
-                    len(missing),
-                    len(unexpected),
+                    self.arch_hash,
                 )
                 return str(target_path)
             except Exception as e:
-                logger.warning("Error loading checkpoint %s: %s", target_path, e)
+                errors.append(f"{target_path.name}: {e}")
         self.model.eval()
-        return "UNINITIALIZED"
+        msg = "; ".join(errors) if errors else "no checkpoint candidates found"
+        raise RuntimeError(
+            f"Refusing to serve: no valid 18M Pro checkpoint loaded ({msg}). "
+            f"expected arch_hash={self.arch_hash}"
+        )
 
     def _load_vocab(self) -> tuple[dict[str, int], dict[int, str]]:
         if VOCAB_PATH.exists():
@@ -1280,6 +1309,11 @@ class StandaloneModelGenerator:
         force_neural: bool = False,
     ) -> dict[str, Any]:
         t0 = time.time()
+        if not self.model_ready:
+            raise RuntimeError(
+                "Refusing to generate: model checkpoint not loaded. "
+                "Check factory/checkpoints and the registry before serving."
+            )
         refined_prompt, ref_info = refine_and_normalize_query(user_prompt)
         intent = classify_chat_intent(refined_prompt)
 

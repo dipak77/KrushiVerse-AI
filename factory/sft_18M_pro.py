@@ -26,7 +26,7 @@ if str(REPO_ROOT) not in sys.path:
 from factory.health_monitor import HealthMonitor
 from factory.risk_manager import RiskManager
 from factory.state import atomic_write_json, utc_now
-from core.models.v3_18M_pro import build_18M_pro_model
+from core.models.v3_18M_pro import _arch_fingerprint, build_18M_pro_model
 
 PRETRAIN_CKPT_DIR = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro"
 SFT_CKPT_DIR = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro_sft"
@@ -208,19 +208,30 @@ class SFTTrainer18MPro:
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         # Force 8192 to match pretrain checkpoints / config_v3_18M_pro
         self.model = build_18M_pro_model(vocab_size=8192).to(self.device)
+        self.arch_hash = _arch_fingerprint(self.model)
 
         base_ckpt = _pick_base_ckpt(prefer_sft=prefer_sft_base)
         if base_ckpt is not None:
             try:
                 state = torch.load(base_ckpt, map_location=self.device, weights_only=False)
                 sd = state.get("model_state_dict", state)
+                base_arch = state.get("arch_hash")
+                if base_arch and base_arch != self.arch_hash:
+                    raise ValueError(
+                        f"Base checkpoint {base_ckpt.name} arch_hash {base_arch} "
+                        f"!= expected {self.arch_hash} (architecture drift; stop SFT)"
+                    )
                 missing, unexpected = self.model.load_state_dict(sd, strict=False)
+                if missing or unexpected:
+                    raise RuntimeError(
+                        f"Base checkpoint {base_ckpt.name} has {len(missing)} missing / "
+                        f"{len(unexpected)} unexpected tensors (architecture mismatch)"
+                    )
                 logger.info(
-                    "Loaded base weights from %s (step=%s) missing=%s unexpected=%s",
+                    "Loaded base weights from %s (step=%s) arch=%s",
                     base_ckpt,
                     state.get("step"),
-                    len(missing),
-                    len(unexpected),
+                    self.arch_hash,
                 )
             except Exception as e:
                 logger.error("Could not load base checkpoint: %s", e)
@@ -324,6 +335,7 @@ class SFTTrainer18MPro:
                     "optimizer_state_dict": self.optimizer.state_dict(),
                     "final_sft_loss": loss_val,
                     "data_path": str(jsonl),
+                    "arch_hash": self.arch_hash,
                     "timestamp": utc_now(),
                 }
                 torch.save(payload, sft_ckpt_path)
