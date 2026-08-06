@@ -16,9 +16,10 @@ import re
 import sys
 
 # Ensure root in path
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+sys.path.insert(0, _REPO_ROOT)
 
-DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "data"))
+DATA_DIR = os.environ.get("KRUSHI_DATA_DIR", os.path.join(_REPO_ROOT, "data"))
 CROPS_FILE = os.path.join(DATA_DIR, "crops_and_diseases.json")
 ADVISORIES_FILE = os.path.join(DATA_DIR, "agri_advisories.json")
 

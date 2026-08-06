@@ -10,7 +10,12 @@ from factory.state import atomic_write_json, utc_now
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 STATE_DIR = REPO_ROOT / "factory" / "state"
-CACHE_DIR = REPO_ROOT / "apps" / ".cache"
+# Dense index cache is owned by apps.farmer_client_app.config (settings.CACHE_DIR).
+try:
+    from apps.farmer_client_app.config import settings as _app_settings
+    CACHE_DIR = Path(_app_settings.CACHE_DIR)
+except Exception:
+    CACHE_DIR = REPO_ROOT / "apps" / ".cache"
 
 
 def refresh_rag_indexes(*, rebuild_dense: bool = True) -> dict[str, Any]:

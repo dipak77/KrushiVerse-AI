@@ -1,6 +1,8 @@
 import os
 from pydantic import BaseModel, Field
 
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 
 def _env_bool(name: str, default: str = "false") -> bool:
     return os.getenv(name, default).lower() in ("1", "true", "yes", "on")
@@ -30,8 +32,8 @@ class Settings(BaseModel):
     APP_NAME: str = "KrushiVerse-AI — Autonomous Agriculture Platform"
     VERSION: str = "10.2.0"
     DEFAULT_LANGUAGE: str = "mr"  # Marathi by default
-    DATA_DIR: str = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
-    CACHE_DIR: str = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".cache")
+    DATA_DIR: str = os.getenv("KRUSHI_DATA_DIR", os.path.join(_REPO_ROOT, "data"))
+    CACHE_DIR: str = os.getenv("KRUSHI_CACHE_DIR", os.path.join(_REPO_ROOT, ".cache"))
 
     # MWF Phase 4 — public API surface
     ENV: str = os.getenv("ENV", os.getenv("APP_ENV", "development"))
