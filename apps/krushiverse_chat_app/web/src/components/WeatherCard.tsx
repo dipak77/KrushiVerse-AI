@@ -13,16 +13,37 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
   const p = data?.premium;
   const meta = (p?.meta || {}) as Record<string, unknown>;
   const forecast = (meta.forecast || null) as Forecast | null;
-  const days = forecast?.days || [];
+  let days: ForecastDay[] = forecast?.days || [];
+
+  // Fallback: Parse days from sections if forecast.days is not available
+  if (days.length === 0 && Array.isArray(p?.sections)) {
+    days = p.sections
+      .filter((s: any) => s.title && String(s.title).includes("📅"))
+      .map((s: any) => {
+        const date = String(s.title).replace(/^📅\s*/, "").trim();
+        const content = String(s.content || "");
+        const tempMatch = content.match(/([\d.]+)\s*°?C?\s*-\s*([\d.]+)/);
+        const rainMatch = content.match(/पाऊस:\s*([\d.]+)/i) || content.match(/([\d.]+)\s*mm/i);
+        const condLine = content.split("\n")[0] || "";
+        return {
+          date,
+          min_temp: tempMatch ? parseFloat(tempMatch[1]) : null,
+          max_temp: tempMatch ? parseFloat(tempMatch[2]) : null,
+          precipitation: rainMatch ? parseFloat(rainMatch[1]) : null,
+          condition: condLine,
+        };
+      });
+  }
+
   const city = forecast?.city || String(meta.city || "Pune");
   const region = forecast?.region || "Maharashtra";
   const d0 = days[0];
-  const temp = forecast?.current_temp ?? d0?.max_temp;
-  const high = forecast?.high ?? d0?.max_temp;
-  const low = forecast?.low ?? d0?.min_temp;
-  const cond = forecast?.current_condition || d0?.condition || "—";
-  const code = forecast?.weathercode ?? d0?.weathercode;
-  const precipProb = forecast?.precip_prob_today ?? d0?.precip_prob;
+  const temp = forecast?.current_temp ?? (meta.current_temp as number) ?? d0?.max_temp;
+  const high = forecast?.high ?? (meta.high as number) ?? d0?.max_temp;
+  const low = forecast?.low ?? (meta.low as number) ?? d0?.min_temp;
+  const cond = forecast?.current_condition || (meta.current_condition as string) || d0?.condition || "—";
+  const code = forecast?.weathercode ?? (meta.weathercode as number) ?? d0?.weathercode;
+  const precipProb = forecast?.precip_prob_today ?? (meta.precip_prob_today as number) ?? d0?.precip_prob;
   const narrative = forecast?.narrative || p?.direct_answer || data?.answer || "";
   const tip = forecast?.farm_tip || String(meta.farm_tip || "");
   const askCity = Boolean(meta.ask_city_hint);

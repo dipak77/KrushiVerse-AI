@@ -653,7 +653,7 @@ async function fetchWeather(city) {
   if (cached) return { ...cached, cache_hit: true };
 
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode&timezone=Asia%2FKolkata&forecast_days=7`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current_weather=true&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,weathercode,windspeed_10m_max&timezone=Asia%2FKolkata&forecast_days=7`;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
     const res = await fetch(url, { signal: controller.signal });
@@ -662,17 +662,39 @@ async function fetchWeather(city) {
     if (!res.ok) throw new Error(`Open-Meteo ${res.status}`);
     const data = await res.json();
     const daily = data.daily || {};
+    const current = data.current_weather || {};
 
-    const days = (daily.time || []).map((date, i) => ({
-      date,
-      max_temp: daily.temperature_2m_max?.[i],
-      min_temp: daily.temperature_2m_min?.[i],
-      precipitation: daily.precipitation_sum?.[i],
-      condition: WEATHER_CODES[daily.weathercode?.[i]] || "❓ अज्ञात",
-    }));
+    const days = (daily.time || []).map((date, i) => {
+      const code = daily.weathercode?.[i];
+      return {
+        date,
+        max_temp: daily.temperature_2m_max?.[i] ?? null,
+        min_temp: daily.temperature_2m_min?.[i] ?? null,
+        precipitation: daily.precipitation_sum?.[i] ?? null,
+        precip_prob: daily.precipitation_probability_max?.[i] != null ? Math.round(daily.precipitation_probability_max[i]) : null,
+        wind_max: daily.windspeed_10m_max?.[i] ?? null,
+        condition: WEATHER_CODES[code] || "❓ अज्ञात",
+        weathercode: code ?? null,
+      };
+    });
+
+    const d0 = days[0] || {};
+    const heroTemp = current.temperature ?? d0.max_temp ?? null;
+    const heroCode = current.weathercode ?? d0.weathercode ?? null;
+    const heroCondition = (current.weathercode != null ? WEATHER_CODES[current.weathercode] : null) || d0.condition || "☀️ নিরভ্র";
+    const windNow = current.windspeed ?? d0.wind_max ?? null;
 
     const result = {
       city: city.name,
+      region: "Maharashtra",
+      current_temp: heroTemp,
+      current_condition: heroCondition,
+      weathercode: heroCode,
+      high: d0.max_temp ?? null,
+      low: d0.min_temp ?? null,
+      precip_today_mm: d0.precipitation ?? null,
+      precip_prob_today: d0.precip_prob ?? null,
+      wind_kmh: windNow,
       days,
       fetched_at: new Date().toISOString(),
       cache_hit: false,
@@ -684,6 +706,7 @@ async function fetchWeather(city) {
     // Fallback demo data if Open-Meteo fails
     return {
       city: city.name,
+      region: "Maharashtra",
       days: [],
       error: "Weather data temporarily unavailable",
       cache_hit: false,
@@ -711,9 +734,39 @@ function buildWeatherResponse(query, weatherData, loc = {}) {
 
   if (loc.askCity || weatherData.askCity) {
     answer +=
-      "\n\n📌 शहर सांगितले नव्हते — पुणे डीफॉल्ट.\n" +
+      "\n\n📌 शहर सांगितले नव्हते — पुणे डीफॉルト.\n" +
       "इतर शहर: «नागपूर हवामान» / «नाशिक या आठवड्याचा पाऊस»";
   }
+
+  let farmTip = "मध्यम पाऊस — फवारणीसाठी सकाळ/संध्याकाळ कोरडी खिडकी निवडा.";
+  if (totalRain >= 40) {
+    farmTip = "पाऊस जास्त दिसतो — फवारणी आधी स्थानिक अंदाज तपासा; पाणी निचरा सुनिश्चित करा.";
+  } else if (totalRain <= 5) {
+    farmTip = "पाऊस कमी — सिंचन नियोजन व माती ओलावा तपासा.";
+  }
+
+  const narrative = weatherData.current_temp != null
+    ? `${weatherData.city} is currently around ${Math.round(weatherData.current_temp)}°C with ${weatherData.current_condition || 'live weather'}. Today's range is roughly ${Math.round(weatherData.low || 0)}–${Math.round(weatherData.high || 0)}°C. Over the next 7 days, total rainfall is about ${totalRain.toFixed(1)} mm across ${rainyDays} wet day(s).`
+    : `${weatherData.city} — 7-day live forecast. Total rain: ${totalRain.toFixed(1)} mm across ${rainyDays} wet day(s).`;
+
+  const forecastObj = {
+    city: weatherData.city,
+    region: weatherData.region || "Maharashtra",
+    current_temp: weatherData.current_temp,
+    current_condition: weatherData.current_condition,
+    weathercode: weatherData.weathercode,
+    high: weatherData.high,
+    low: weatherData.low,
+    precip_today_mm: weatherData.precip_today_mm,
+    precip_prob_today: weatherData.precip_prob_today,
+    wind_kmh: weatherData.wind_kmh,
+    total_rain_mm: Math.round(totalRain * 10) / 10,
+    rainy_days: rainyDays,
+    days: weatherData.days || [],
+    narrative,
+    farm_tip: farmTip,
+    provider: "Open-Meteo",
+  };
 
   const sections = days.map((d) => ({
     title: `📅 ${d.date}`,
@@ -756,6 +809,9 @@ function buildWeatherResponse(query, weatherData, loc = {}) {
           location_source: loc.source || weatherData.source || "default_pune",
           total_rain_mm: Math.round(totalRain * 10) / 10,
           rainy_days: rainyDays,
+          farm_tip: farmTip,
+          ask_city_hint: Boolean(loc.askCity || weatherData.askCity),
+          forecast: forecastObj,
           neural: false,
         },
       }),
