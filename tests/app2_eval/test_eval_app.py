@@ -27,8 +27,9 @@ client = TestClient(app)
 def test_eval_app_root():
     res = client.get("/")
     assert res.status_code == 200
-    body = res.json()
-    assert body.get("app") == "App 2: QA Evaluation & Gap Analysis"
+    # Dashboard HTML (internal factory/eval app — not a public URL)
+    assert "text/html" in (res.headers.get("content-type") or "")
+    assert "QA" in res.text or "eval" in res.text.lower()
 
 
 def test_eval_summary_endpoint():

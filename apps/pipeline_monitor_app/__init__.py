@@ -1,9 +1,5 @@
-"""App 3: Model Build Pipeline Monitor & Control Application (Internal Ops App).
+"""Compatibility shim. Canonical package: internal.pipeline_monitor"""
 
-Provides autonomous 6-stage model build DAG launcher, real-time stage tracking,
-live log inspection, GPU hardware health telemetry, and safety controls.
-"""
+from pathlib import Path
 
-from __future__ import annotations
-
-__version__ = "10.2.0"
+__path__ = [str(Path(__file__).resolve().parents[2] / "internal" / "pipeline_monitor")]

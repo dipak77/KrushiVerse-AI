@@ -6,7 +6,7 @@
 
 | Host | Role |
 |------|------|
-| `aikrushimitra.in` | Marketing / product / blog / releases (`apps/krushiverse_marketing`) |
+| `aikrushimitra.in` | Marketing / product / blog / releases (`products/marketing`) |
 | `chat.aikrushimitra.in` | **This chat app** |
 | `dashboard.aikrushimitra.in` | Farmer dashboard (later) |
 
@@ -34,7 +34,7 @@ Env files: `.env`, `.env.development`, `.env.production` (see `.env.example`).
 ## Local (real Google + real model via prod gateway)
 
 ```bash
-cd apps/krushiverse_chat_app/web
+cd products/chat/web
 npm install
 npm run dev
 # http://127.0.0.1:5174
@@ -48,7 +48,7 @@ npm run dev
 
 ```bash
 # terminal A — needs GOOGLE_APPLICATION_CREDENTIALS for Firebase Admin
-cd apps/krushiverse_chat_app
+cd products/chat
 set FARMER_API_URL=http://127.0.0.1:8000
 set PYTHON_INFER_URL=http://127.0.0.1:8080
 node index.js
@@ -68,12 +68,12 @@ VITE_LOCAL_REVIEW=true
 ## Production build + Hosting
 
 ```bash
-cd apps/krushiverse_chat_app/web
+cd products/chat/web
 npm run build
-# → deploy/firebase/public
+# → deploy/firebase/public-chat
 
 # from repo root
-firebase deploy --only hosting --project aikrushimitrav1
+firebase deploy --only hosting:chat --project aikrushimitrav1
 ```
 
 Hosting rewrites (`firebase.json`):

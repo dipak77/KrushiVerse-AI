@@ -25,12 +25,16 @@ venv/
 .env.*
 !.env.example
 
-# Node gateway (deploy separately from deploy/gateway or apps/krushiverse_chat_app)
+# Node gateway (deploy separately from products/chat)
 deploy/gateway/node_modules/
 **/node_modules/
 apps/krushiverse_chat_app/node_modules/
+products/chat/node_modules/
+products/chat/web/node_modules/
+products/marketing/node_modules/
 apps/farmer_client_app/ui/web/node_modules/
 apps/farmer_client_app/ui/web/dist/
+products/farmer/ui/web/node_modules/
 
 # Firebase hosting static (not needed in Python image)
 deploy/firebase/public/
@@ -69,6 +73,12 @@ core/tokenizer/**/corpus.txt
 apps/pipeline_monitor_app/
 apps/qa_eval_app/
 apps/farmer_client_app/ui/
+internal/
+products/farmer/
+products/chat/
+products/marketing/
+factory/eval/
+factory/data_ops/
 tests/
 docs/
 scripts/

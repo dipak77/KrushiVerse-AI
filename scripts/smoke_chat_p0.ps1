@@ -5,13 +5,13 @@ if (-not $Root) { $Root = Get-Location }
 Set-Location $Root
 
 Write-Host "=== P0 pure guards (no Firebase) ===" -ForegroundColor Cyan
-node --test apps/krushiverse_chat_app/test/test_p0_guards.mjs
+node --test products/chat/test/test_p0_guards.mjs
 if ($LASTEXITCODE -ne 0) { throw "P0 guard tests failed" }
 
 Write-Host "=== P0: production boot would refuse placeholder secrets ===" -ForegroundColor Cyan
 # Invoke pure function only (do not start Express / Firebase)
 node -e @"
-const { assertProductionSecrets, fastPathMeta } = require('./apps/krushiverse_chat_app/lib/p0_guards.js');
+const { assertProductionSecrets, fastPathMeta } = require('./products/chat/lib/p0_guards.js');
 const bad = assertProductionSecrets({
   nodeEnv: 'production',
   internalKey: 'changeme-internal-key-production',
@@ -38,7 +38,7 @@ if ($LASTEXITCODE -ne 0) { throw "P0 node checks failed" }
 
 Write-Host "=== P0: frontend auth markers present ===" -ForegroundColor Cyan
 # P2: production shell is prebuilt; auth logic lives in source HTML and/or chat-app.js
-$srcHtml = "apps/krushiverse_chat_app/web/index.source.html"
+$srcHtml = "products/chat/web/index.source.html"
 if (-not (Test-Path $srcHtml)) { $srcHtml = "deploy/firebase/public/index.html" }
 $html = Get-Content -Raw $srcHtml
 $bundlePath = "deploy/firebase/public/chat-app.js"
@@ -67,7 +67,7 @@ if ($html -match 'Uptime:\s*99\.9%') {
 Write-Host "frontend markers ok"
 
 Write-Host "=== P0: gateway index uses p0_guards ===" -ForegroundColor Cyan
-$gw = Get-Content -Raw "apps/krushiverse_chat_app/index.js"
+$gw = Get-Content -Raw "products/chat/index.js"
 if ($gw -notmatch 'p0_guards') { throw "index.js missing p0_guards require" }
 if ($gw -notmatch 'fastPathMeta') { throw "index.js missing fastPathMeta" }
 if ($gw -match 'checkpoint:\s*"checkpoint_sft_final\.pt"') {
@@ -76,11 +76,11 @@ if ($gw -match 'checkpoint:\s*"checkpoint_sft_final\.pt"') {
 Write-Host "gateway markers ok"
 
 Write-Host "=== P1 pure helpers ===" -ForegroundColor Cyan
-node --test apps/krushiverse_chat_app/test/test_p1_chat.mjs
+node --test products/chat/test/test_p1_chat.mjs
 if ($LASTEXITCODE -ne 0) { throw "P1 chat tests failed" }
 
 node -e @"
-const p1 = require('./apps/krushiverse_chat_app/lib/p1_chat.js');
+const p1 = require('./products/chat/lib/p1_chat.js');
 const q = p1.buildQueryWithHistory('dose?', [{role:'user',content:'cotton'},{role:'assistant',content:'ok'}]);
 if (!q.includes('Previous conversation') || !q.includes('Current question')) process.exit(1);
 if (p1.maxTokensForIntent('agri_advisory') < 300) process.exit(2);
@@ -90,18 +90,18 @@ console.log('p1 helpers ok', p1.maxTokensForIntent('agri_advisory'));
 "@
 if ($LASTEXITCODE -ne 0) { throw "P1 helper check failed" }
 
-$gw = Get-Content -Raw "apps/krushiverse_chat_app/index.js"
+$gw = Get-Content -Raw "products/chat/index.js"
 if ($gw -notmatch 'buildQueryWithHistory') { throw "gateway missing history fold" }
 if ($gw -notmatch 'evaluateFreeTier|checkFreeTier') { throw "gateway free-tier not referenced" }
 if ($gw -notmatch 'maxTokensForIntent') { throw "gateway missing maxTokensForIntent" }
 
 Write-Host "=== P2 routing helpers ===" -ForegroundColor Cyan
-node --test apps/krushiverse_chat_app/test/test_p2_routing.mjs
+node --test products/chat/test/test_p2_routing.mjs
 if ($LASTEXITCODE -ne 0) { throw "P2 routing tests failed" }
 
 node -e @"
-const p2 = require('./apps/krushiverse_chat_app/lib/p2_routing.js');
-const { fastPathMeta } = require('./apps/krushiverse_chat_app/lib/p0_guards.js');
+const p2 = require('./products/chat/lib/p2_routing.js');
+const { fastPathMeta } = require('./products/chat/lib/p0_guards.js');
 if (!p2.isMarketQuery('cotton APMC market price today')) process.exit(1);
 const r = p2.classifyIntentP2('soybean market rates', () => ({intent:'agri_advisory'}));
 if (r.intent !== 'market_price') process.exit(2);
@@ -112,7 +112,7 @@ console.log('p2 ok', r.intent, m.mode);
 "@
 if ($LASTEXITCODE -ne 0) { throw "P2 helper check failed" }
 
-$gw = Get-Content -Raw "apps/krushiverse_chat_app/index.js"
+$gw = Get-Content -Raw "products/chat/index.js"
 if ($gw -notmatch 'market_price|buildMarketResponse') { throw "gateway missing market path" }
 if ($gw -notmatch 'proxyFarmerQuery|FARMER_API_URL') { throw "gateway missing farmer proxy" }
 
@@ -131,7 +131,7 @@ if (-not $hasVite -and -not $hasLegacy) {
 Write-Host "prebuilt UI ok (vite=$hasVite legacy=$hasLegacy)"
 
 Write-Host "=== P3 free-tier pure helpers ===" -ForegroundColor Cyan
-node --test apps/krushiverse_chat_app/test/test_p3_freetier.mjs
+node --test products/chat/test/test_p3_freetier.mjs
 if ($LASTEXITCODE -ne 0) { throw "P3 freetier tests failed" }
 
 Write-Host "=== P3 Vite UI build artifacts ===" -ForegroundColor Cyan
@@ -144,7 +144,7 @@ if ($pubHtml -match "babel\.min\.js|text/babel|unpkg.com/react") {
 if ($pubHtml -notmatch "assets/") {
   throw "P3 public UI missing Vite assets/"
 }
-if (-not (Test-Path "apps/krushiverse_chat_app/web/src/App.tsx")) {
+if (-not (Test-Path "products/chat/web/src/App.tsx")) {
   throw "missing Vite App.tsx"
 }
 Write-Host "vite grok ui ok"

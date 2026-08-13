@@ -2,7 +2,7 @@
 # - Builds UI
 # - Deploys krushi-api-node (public gateway)
 # - Deploys Firebase Hosting target chat (rewrites → Node)
-# Version source of truth: apps/krushiverse_chat_app/package.json
+# Version source of truth: products/chat/package.json
 #
 # Usage:
 #   .\scripts\release_chat_prod.ps1
@@ -23,7 +23,7 @@ param(
 $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Set-Location $Root
-$App = Join-Path $Root "apps\krushiverse_chat_app"
+$App = Join-Path $Root "products\chat"
 $Gcloud = Join-Path $env:USERPROFILE "google-cloud-sdk\bin\gcloud.cmd"
 if (-not (Test-Path $Gcloud)) {
   $Gcloud = (Get-Command gcloud -ErrorAction SilentlyContinue)?.Source

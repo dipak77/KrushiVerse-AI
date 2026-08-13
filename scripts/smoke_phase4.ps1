@@ -13,7 +13,7 @@ print('cors', settings.CORS_ORIGINS[:3], '...')
 Write-Host "=== no chemical hardcode rewrite ===" -ForegroundColor Cyan
 python -c @"
 from pathlib import Path
-t = Path('apps/farmer_client_app/llm/generator.py').read_text(encoding='utf-8')
+t = Path('products/farmer/llm/generator.py').read_text(encoding='utf-8')
 assert 'स्ट्रेप्टोसायक्लीन' not in t
 assert 'never rewrite' in t or 'Phase 4' in t
 print('generator hardcode removed')

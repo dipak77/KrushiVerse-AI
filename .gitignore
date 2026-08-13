@@ -1,4 +1,4 @@
-venv/
+venv*/
 .pytest_cache/
 __pycache__/
 *.pyc
@@ -149,6 +149,7 @@ core/runs/
 apps/factory/state/
 apps/factory/logs/
 apps/qa_eval_app/state/
+factory/eval/state/
 apps/qa_eval_app/queries/_tmp_*
 
 

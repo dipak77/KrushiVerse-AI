@@ -30,8 +30,13 @@ venv
 node_modules
 deploy/gateway/node_modules
 apps/krushiverse_chat_app/node_modules
+products/chat/node_modules
+products/chat/web/node_modules
+products/marketing/node_modules
 apps/farmer_client_app/ui/web/node_modules
 apps/farmer_client_app/ui/web/dist
+products/farmer/ui/web/node_modules
+products/farmer/ui/web/dist
 
 # Heavy data / training (never bake lake into image)
 data
@@ -70,6 +75,12 @@ apps/pipeline_monitor_app
 apps/qa_eval_app
 apps/farmer_client_app/ui
 apps/farmer_client_app/ui_dashboard.py
+internal
+products/farmer
+products/chat
+products/marketing
+factory/eval
+factory/data_ops
 
 # Firebase hosting static (not for Python image)
 deploy/firebase/public

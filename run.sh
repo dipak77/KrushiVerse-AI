@@ -13,11 +13,11 @@ fi
 case "$1" in
     api)
         echo "Starting FastAPI backend server on http://localhost:8000 ..."
-        ./venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+        ./venv/bin/uvicorn products.farmer.main:app --host 0.0.0.0 --port 8000 --reload
         ;;
     ui)
         echo "Starting Streamlit UI dashboard on http://localhost:8501 ..."
-        ./venv/bin/streamlit run ui/dashboard.py --server.port 8501
+        ./venv/bin/streamlit run products/farmer/ui/streamlit/dashboard.py --server.port 8501
         ;;
     test)
         echo "Running pytest suite..."

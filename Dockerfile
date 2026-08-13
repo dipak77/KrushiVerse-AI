@@ -32,4 +32,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')" || exit 1
 
 # Hardened internal service only — set INTERNAL_KEY + ADMIN_SECRET at runtime
-CMD ["sh", "-c", "uvicorn factory.server_hardened:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1 --timeout-keep-alive 30"]
+# serve.infer.app is an alias of factory.server_hardened (same routes)
+CMD ["sh", "-c", "uvicorn serve.infer.app:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1 --timeout-keep-alive 30"]

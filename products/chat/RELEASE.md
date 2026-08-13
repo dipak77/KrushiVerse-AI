@@ -3,7 +3,7 @@
 **Public gateway:** Cloud Run `krushi-api-node`  
 **Private model:** Cloud Run `krushi-infer`  
 **UI Hosting:** Firebase target `chat` → `chat.aikrushimitra.in`  
-**Version source of truth:** `apps/krushiverse_chat_app/package.json` → `version`
+**Version source of truth:** `products/chat/package.json` → `version`
 
 ## Architecture (v2.0+)
 
@@ -35,12 +35,12 @@ What it does:
 3. Vite build UI → `deploy/firebase/public-chat`  
 4. Deploy Cloud Run `krushi-api-node` (source)  
 5. Deploy Firebase Hosting target `chat`  
-6. Writes `apps/krushiverse_chat_app/RELEASE_LATEST.json` with version + timestamps  
+6. Writes `products/chat/RELEASE_LATEST.json` with version + timestamps  
 
 ## Manual steps
 
 ```powershell
-cd apps\krushiverse_chat_app
+cd products\chat
 npm test
 npm run build:ui:vite
 

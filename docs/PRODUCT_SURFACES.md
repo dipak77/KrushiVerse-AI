@@ -1,22 +1,24 @@
 # Product surfaces — AI Krushi Mitra / KrushiVerse
 
+**Layout / deploy lanes:** see [`PRODUCT_ARCHITECTURE.md`](PRODUCT_ARCHITECTURE.md) (public vs factory vs internal vs serve). Do **not** split the repo into `client/` vs `server/`.
+
 Top-tier style split: **marketing domain** vs **product apps** on subdomains.
 
 | Host | App | Status | Source |
 |------|-----|--------|--------|
-| `aikrushimitra.in` / `www` | Product site (overview, blog, releases, about) | Live build path | `apps/krushiverse_marketing` → `deploy/firebase/public` |
-| `chat.aikrushimitra.in` | AI Krushi Mitra chat | Live product | `apps/krushiverse_chat_app` → `deploy/firebase/public-chat` |
-| `dashboard.aikrushimitra.in` | Farmer client dashboard | Planned | `apps/farmer_client_app/ui/web` (later) |
+| `aikrushimitra.in` / `www` | Product site (overview, blog, releases, about) | Live build path | `products/marketing` → `deploy/firebase/public` |
+| `chat.aikrushimitra.in` | AI Krushi Mitra chat | Live product | `products/chat` → `deploy/firebase/public-chat` |
+| `dashboard.aikrushimitra.in` | Farmer client dashboard | Parked (future) | `products/farmer/ui/web` |
 
 ## Local review
 
 ```bash
 # Marketing (main product story)
-cd apps/krushiverse_marketing && npm install && npm run dev
+cd products/marketing && npm install && npm run dev
 # http://127.0.0.1:5175
 
 # Chat product
-cd apps/krushiverse_chat_app/web && npm run dev
+cd products/chat/web && npm run dev
 # http://127.0.0.1:5174
 ```
 
@@ -25,8 +27,8 @@ CTAs on the marketing site open the chat URL (`VITE_CHAT_URL`, default local `51
 ## Build
 
 ```bash
-cd apps/krushiverse_marketing && npm run build   # → deploy/firebase/public
-cd apps/krushiverse_chat_app/web && npm run build # → deploy/firebase/public-chat
+cd products/marketing && npm run build   # → deploy/firebase/public
+cd products/chat/web && npm run build # → deploy/firebase/public-chat
 ```
 
 ## Firebase Hosting (multi-site)
@@ -58,7 +60,7 @@ firebase deploy --only hosting:www,hosting:chat --project aikrushimitrav1
 
 ## Gateway CORS
 
-`apps/krushiverse_chat_app/index.js` allows:
+`products/chat/index.js` allows:
 
 - `https://aikrushimitra.in`, `www`, `chat.aikrushimitra.in`, `dashboard.aikrushimitra.in`
 - local Vite ports `5174` (chat), `5175` (marketing)

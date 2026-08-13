@@ -40,7 +40,11 @@ data → quality → tokenizer → kg → synth
 
 ## What does not belong here
 
-- Product UI / farmer RAG agents → `apps/`
+- Public chat / marketing → `products/chat`, `products/marketing`
+- Parked farmer API/dashboard → `products/farmer` (not deployed)
+- QA eval app → `factory/eval` (shim: `apps.qa_eval_app`)
+- Pipeline monitor → `internal/pipeline_monitor`
+- Infer ASGI alias → `serve.infer.app` (same routes as `factory.server_hardened`)
 - Pure model class definitions → `core/models/`
 - Second competing training stack → **forbidden**
 

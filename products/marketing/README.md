@@ -5,13 +5,13 @@
 | Host | Role |
 |------|------|
 | `aikrushimitra.in` | This app — product overview, blog, releases, about |
-| `chat.aikrushimitra.in` | Chat product (`apps/krushiverse_chat_app`) |
+| `chat.aikrushimitra.in` | Chat product (`products/chat`) |
 | `dashboard.aikrushimitra.in` | Farmer client (later) |
 
 ## Dev
 
 ```bash
-cd apps/krushiverse_marketing
+cd products/marketing
 npm install
 npm run dev
 # → http://127.0.0.1:5175
@@ -20,7 +20,7 @@ npm run dev
 Chat UI (separate terminal):
 
 ```bash
-cd apps/krushiverse_chat_app/web
+cd products/chat/web
 npm run dev
 # → http://127.0.0.1:5174
 ```

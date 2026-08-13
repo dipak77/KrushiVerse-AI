@@ -1,9 +1,5 @@
-"""App 2: QA Evaluation & Gap Analysis Application (Internal QA App).
+"""Compatibility shim. Canonical package: factory.eval"""
 
-Provides model quality benchmarks, gap details analysis, failing query isolation,
-and comparative version scorecards.
-"""
+from pathlib import Path
 
-from __future__ import annotations
-
-__version__ = "10.2.0"
+__path__ = [str(Path(__file__).resolve().parents[2] / "factory" / "eval")]
