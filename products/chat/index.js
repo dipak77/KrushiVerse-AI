@@ -71,10 +71,10 @@ const FARMER_PROXY_ENABLED = (() => {
   if (flag === "true" || flag === "1" || flag === "on") return true;
   return false;
 })();
-// Neural last-resort: default ON for agri after anchors (set NEURAL_DEFAULT=0 to disable)
+// Neural last-resort: default OFF for cost / until honest content_pass is green (set NEURAL_DEFAULT=1 to enable)
 const NEURAL_DEFAULT = (() => {
-  const flag = String(process.env.NEURAL_DEFAULT || "1").toLowerCase();
-  return !(flag === "0" || flag === "false" || flag === "off");
+  const flag = String(process.env.NEURAL_DEFAULT || "0").toLowerCase();
+  return flag === "1" || flag === "true" || flag === "on";
 })();
 
 // P0-2: Refuse to boot in production with placeholder secrets
@@ -98,24 +98,25 @@ if (_secretCheck.reason === "allow_insecure_override") {
   console.warn(
     JSON.stringify({
       severity: "WARNING",
-      message: "ALLOW_INSECURE_SECRETS is set — do not use in real production",
+      message: "ALLOW_INSECURE_SECRETS is active — DO NOT USE IN REAL PRODUCTION",
       timestamp: new Date().toISOString(),
     })
   );
 }
 
-// Allowed CORS origins (no wildcard)
-const ALLOWED_ORIGINS = [
-  "https://aikrushimitra.in",
-  "https://www.aikrushimitra.in",
-  "https://chat.aikrushimitra.in",
-  "https://dashboard.aikrushimitra.in",
-  "https://aikrushimitrav1.web.app",
-  "https://aikrushimitrav1.firebaseapp.com",
-  "https://aikrushimitra-chat.web.app",
-];
-// Local Vite UI (marketing :5175 · chat :5174 · dashboard later)
-ALLOWED_ORIGINS.push(
+// ─── ALLOWED ORIGINS ────────────────────────────────────────────────
+const ALLOWED_ORIGINS = Object.freeze(
+  (
+    process.env.ALLOWED_ORIGINS ||
+    "https://chat.aikrushimitra.in,https://aikrushimitra.in,https://www.aikrushimitra.in,https://aikrushimitrav1.web.app,https://aikrushimitrav1.firebaseapp.com,https://aikrushimitra-chat.web.app,https://aikrushimitra-chat.firebaseapp.com"
+  )
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean)
+);
+
+// In development, also allow localhost
+const DEV_ORIGINS = Object.freeze([
   "http://localhost:3000",
   "http://localhost:5173",
   "http://localhost:5174",
@@ -123,8 +124,8 @@ ALLOWED_ORIGINS.push(
   "http://127.0.0.1:5173",
   "http://127.0.0.1:5174",
   "http://127.0.0.1:5175",
-  "http://localhost:8501"
-);
+  "http://localhost:8501",
+]);
 
 // ─── FIREBASE INIT ──────────────────────────────────────────────────
 admin.initializeApp();
@@ -141,24 +142,21 @@ app.use(
         defaultSrc: ["'self'"],
         scriptSrc: [
           "'self'",
-          "https://cdn.tailwindcss.com",
-          "https://unpkg.com",
-          "https://www.gstatic.com",       // reCAPTCHA
-          "https://www.google.com",         // reCAPTCHA
-          "'unsafe-eval'",                  // Babel in-browser (TODO: remove after build step)
+          "https://www.gstatic.com", // reCAPTCHA
+          "https://www.google.com", // reCAPTCHA
         ],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "https:"],
         connectSrc: ["'self'", "https://api.open-meteo.com", "https://firestore.googleapis.com"],
-        frameSrc: ["https://www.google.com", "https://www.gstatic.com"],  // reCAPTCHA iframe
+        frameSrc: ["https://www.google.com", "https://www.gstatic.com"], // reCAPTCHA iframe
         frameAncestors: ["'none'"],
       },
     },
-    crossOriginEmbedderPolicy: false,  // needed for cross-origin fonts/scripts
+    crossOriginEmbedderPolicy: false, // needed for cross-origin fonts/scripts
     hsts: { maxAge: 31536000, includeSubDomains: true, preload: true },
     xFrameOptions: { action: "deny" },
-    xContentTypeOptions: true,         // nosniff
+    xContentTypeOptions: true, // nosniff
     referrerPolicy: { policy: "strict-origin-when-cross-origin" },
   })
 );
@@ -169,7 +167,9 @@ app.use(
     origin: (origin, cb) => {
       // Allow requests with no origin (server-to-server, health checks)
       if (!origin) return cb(null, true);
-      if (ALLOWED_ORIGINS.includes(origin)) return cb(null, true);
+      if (ALLOWED_ORIGINS.includes(origin) || (NODE_ENV !== "production" && DEV_ORIGINS.includes(origin))) {
+        return cb(null, true);
+      }
       cb(new Error(`CORS blocked: ${origin}`));
     },
     methods: ["GET", "POST", "OPTIONS"],

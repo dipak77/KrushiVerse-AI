@@ -143,6 +143,8 @@ firebase-debug.log
 
 # Local deploy packages
 deploy/dist/
+deploy/**/venv/
+deploy/**/node_modules/
 
 # --- Training runs & App state / logs / temp files ---
 core/runs/
@@ -151,5 +153,6 @@ apps/factory/logs/
 apps/qa_eval_app/state/
 factory/eval/state/
 apps/qa_eval_app/queries/_tmp_*
+
 
 

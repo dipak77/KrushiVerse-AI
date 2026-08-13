@@ -78,6 +78,8 @@ if (-not $SkipTests) {
     if ($LASTEXITCODE -ne 0) { throw "test:p1 failed" }
     cmd /c "npm run test:p2"
     if ($LASTEXITCODE -ne 0) { throw "test:p2 failed" }
+    cmd /c "npm run test:p3"
+    if ($LASTEXITCODE -ne 0) { throw "test:p3 failed" }
     cmd /c "npm run test:p4"
     if ($LASTEXITCODE -ne 0) { throw "test:p4 failed" }
   } finally {
@@ -98,7 +100,7 @@ if (-not $SkipUi) {
 
 if (-not $SkipDeploy) {
   Write-Host "`n=== Deploy Cloud Run krushi-api-node ===" -ForegroundColor Cyan
-  $envVars = "NODE_ENV=production,PYTHON_INFER_URL=$InferUrl,FARMER_PROXY_ENABLED=false,NEURAL_DEFAULT=1,FREE_TIER_DAILY_LIMIT=30,GATEWAY_VERSION=$Version"
+  $envVars = "NODE_ENV=production,PYTHON_INFER_URL=$InferUrl,FARMER_PROXY_ENABLED=false,NEURAL_DEFAULT=0,FREE_TIER_DAILY_LIMIT=30,GATEWAY_VERSION=$Version"
   Push-Location $App
   try {
     & $Gcloud run deploy krushi-api-node `

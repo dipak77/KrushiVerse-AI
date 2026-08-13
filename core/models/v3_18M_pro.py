@@ -46,8 +46,8 @@ class RotaryPositionalEmbedding(nn.Module):
         self.register_buffer("cos_cached", emb.cos(), persistent=False)
         self.register_buffer("sin_cached", emb.sin(), persistent=False)
 
-    def forward(self, x: torch.Tensor, seq_len: int) -> tuple[torch.Tensor, torch.Tensor]:
-        return self.cos_cached[:seq_len, :], self.sin_cached[:seq_len, :]
+    def forward(self, x: torch.Tensor, seq_len: int, start_pos: int = 0) -> tuple[torch.Tensor, torch.Tensor]:
+        return self.cos_cached[start_pos : start_pos + seq_len, :], self.sin_cached[start_pos : start_pos + seq_len, :]
 
 
 def apply_rope(x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor:
@@ -63,7 +63,7 @@ def apply_rope(x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.T
 
 
 class GroupedQueryAttention(nn.Module):
-    """Grouped-Query Attention (GQA) with 8 Query heads & 4 KV heads (2:1 ratio)."""
+    """Grouped-Query Attention (GQA) with 8 Query heads & 4 KV heads (2:1 ratio) and KV caching."""
 
     def __init__(self, n_embd: int = 320, n_head: int = 8, n_kv_head: int = 4, head_dim: int = 40, qk_norm: bool = True) -> None:
         super().__init__()
@@ -82,7 +82,14 @@ class GroupedQueryAttention(nn.Module):
             self.q_norm = RMSNorm(head_dim)
             self.k_norm = RMSNorm(head_dim)
 
-    def forward(self, x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor:
+    def forward(
+        self,
+        x: torch.Tensor,
+        cos: torch.Tensor,
+        sin: torch.Tensor,
+        kv_cache: tuple[torch.Tensor, torch.Tensor] | None = None,
+        use_cache: bool = False,
+    ) -> tuple[torch.Tensor, tuple[torch.Tensor, torch.Tensor] | None]:
         B, T, C = x.shape
 
         q = self.q_proj(x).view(B, T, self.n_head, self.head_dim)
@@ -96,19 +103,27 @@ class GroupedQueryAttention(nn.Module):
         q = apply_rope(q, cos, sin)
         k = apply_rope(k, cos, sin)
 
+        if kv_cache is not None:
+            k_prev, v_prev = kv_cache
+            k = torch.cat([k_prev, k], dim=1)
+            v = torch.cat([v_prev, v], dim=1)
+
+        new_kv_cache = (k, v) if use_cache else None
+
         # Expand KV heads to match Q heads for GQA
-        k = k.repeat_interleave(self.num_queries_per_kv, dim=2)
-        v = v.repeat_interleave(self.num_queries_per_kv, dim=2)
+        k_expanded = k.repeat_interleave(self.num_queries_per_kv, dim=2)
+        v_expanded = v.repeat_interleave(self.num_queries_per_kv, dim=2)
 
         # Transpose for PyTorch Scaled Dot-Product Attention: [B, H, T, HeadDim]
-        q = q.transpose(1, 2)
-        k = k.transpose(1, 2)
-        v = v.transpose(1, 2)
+        q_t = q.transpose(1, 2)
+        k_t = k_expanded.transpose(1, 2)
+        v_t = v_expanded.transpose(1, 2)
 
-        # SDPA (Causal Attention)
-        out = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+        # SDPA (Causal Attention when full sequence, unmasked when single-token decoding with cache)
+        is_causal = (T > 1 and kv_cache is None)
+        out = F.scaled_dot_product_attention(q_t, k_t, v_t, is_causal=is_causal)
         out = out.transpose(1, 2).contiguous().view(B, T, -1)
-        return self.out_proj(out)
+        return self.out_proj(out), new_kv_cache
 
 
 class SwiGLUFFN(nn.Module):
@@ -134,14 +149,22 @@ class TransformerBlock(nn.Module):
         self.ln_2 = RMSNorm(n_embd)
         self.ffn = SwiGLUFFN(n_embd, n_hidden)
 
-    def forward(self, x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor:
-        x = x + self.attn(self.ln_1(x), cos, sin)
+    def forward(
+        self,
+        x: torch.Tensor,
+        cos: torch.Tensor,
+        sin: torch.Tensor,
+        kv_cache: tuple[torch.Tensor, torch.Tensor] | None = None,
+        use_cache: bool = False,
+    ) -> tuple[torch.Tensor, tuple[torch.Tensor, torch.Tensor] | None]:
+        attn_out, new_kv = self.attn(self.ln_1(x), cos, sin, kv_cache=kv_cache, use_cache=use_cache)
+        x = x + attn_out
         x = x + self.ffn(self.ln_2(x))
-        return x
+        return x, new_kv
 
 
 class MiniLMPro(nn.Module):
-    """KrushiVerseAI Mini v3 - 18M Pro Premium Decoder Transformer (18.12M Parameters)."""
+    """KrushiVerseAI Mini v3 - 18M Pro Premium Decoder Transformer (16.27M Parameters)."""
 
     def __init__(
         self,
@@ -186,13 +209,24 @@ class MiniLMPro(nn.Module):
         """Returns total trainable parameter count."""
         return sum(p.numel() for p in self.parameters() if p.requires_grad)
 
-    def forward(self, idx: torch.Tensor, targets: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
+    def forward(
+        self,
+        idx: torch.Tensor,
+        targets: torch.Tensor | None = None,
+        kv_caches: list[tuple[torch.Tensor, torch.Tensor] | None] | None = None,
+        use_cache: bool = False,
+        start_pos: int = 0,
+    ) -> tuple[torch.Tensor, torch.Tensor | None, list[tuple[torch.Tensor, torch.Tensor] | None] | None]:
         B, T = idx.shape
         x = self.tok_embeddings(idx)
-        cos, sin = self.rope(x, T)
+        cos, sin = self.rope(x, T, start_pos=start_pos)
 
-        for layer in self.layers:
-            x = layer(x, cos, sin)
+        new_kv_caches = [] if use_cache else None
+        for i, layer in enumerate(self.layers):
+            layer_cache = kv_caches[i] if kv_caches is not None else None
+            x, new_kv = layer(x, cos, sin, kv_cache=layer_cache, use_cache=use_cache)
+            if use_cache:
+                new_kv_caches.append(new_kv)
 
         x = self.ln_f(x)
         logits = self.lm_head(x)
@@ -206,6 +240,8 @@ class MiniLMPro(nn.Module):
                 ignore_index=-100,
             )
 
+        if use_cache:
+            return logits, loss, new_kv_caches
         return logits, loss
 
     @torch.no_grad()
@@ -217,25 +253,71 @@ class MiniLMPro(nn.Module):
         top_k: int = 40,
         eos_token_id: int | None = 3,
         stop_token_ids: list[int] | None = None,
+        use_cache: bool = True,
     ) -> torch.Tensor:
-        """Autoregressively generates token IDs; stops early on EOS / stop ids."""
+        """Autoregressively generates token IDs with KV-caching; stops early on EOS / stop ids."""
         stops = set(int(x) for x in (stop_token_ids or []))
         if eos_token_id is not None:
             stops.add(int(eos_token_id))
-        for _ in range(max_new_tokens):
-            idx_cond = idx if idx.size(1) <= self.block_size else idx[:, -self.block_size :]
-            logits, _ = self(idx_cond)
-            logits = logits[:, -1, :] / max(temperature, 1e-5)
+
+        if not use_cache:
+            for _ in range(max_new_tokens):
+                idx_cond = idx if idx.size(1) <= self.block_size else idx[:, -self.block_size :]
+                logits, _ = self(idx_cond)
+                logits = logits[:, -1, :] / max(temperature, 1e-5)
+                if top_k is not None and top_k > 0:
+                    v, _ = torch.topk(logits, min(top_k, logits.size(-1)))
+                    logits[logits < v[:, [-1]]] = -float("Inf")
+                probs = F.softmax(logits, dim=-1)
+                idx_next = torch.multinomial(probs, num_samples=1)
+                idx = torch.cat((idx, idx_next), dim=1)
+                if stops and int(idx_next.item()) in stops:
+                    break
+            return idx
+
+        # Fast KV-cached generation
+        B, prompt_len = idx.shape
+        # 1. Prefill step
+        logits, _, kv_caches = self(idx, use_cache=True, start_pos=0)
+        last_logits = logits[:, -1, :] / max(temperature, 1e-5)
+
+        if top_k is not None and top_k > 0:
+            v, _ = torch.topk(last_logits, min(top_k, last_logits.size(-1)))
+            last_logits[last_logits < v[:, [-1]]] = -float("Inf")
+
+        probs = F.softmax(last_logits, dim=-1)
+        curr_token = torch.multinomial(probs, num_samples=1)
+        idx = torch.cat((idx, curr_token), dim=1)
+
+        if stops and int(curr_token.item()) in stops:
+            return idx
+
+        # 2. Incremental single-token decoding
+        curr_pos = prompt_len
+        for _ in range(max_new_tokens - 1):
+            if curr_pos >= self.block_size:
+                break
+
+            logits, _, kv_caches = self(
+                curr_token,
+                kv_caches=kv_caches,
+                use_cache=True,
+                start_pos=curr_pos,
+            )
+            last_logits = logits[:, -1, :] / max(temperature, 1e-5)
 
             if top_k is not None and top_k > 0:
-                v, _ = torch.topk(logits, min(top_k, logits.size(-1)))
-                logits[logits < v[:, [-1]]] = -float("Inf")
+                v, _ = torch.topk(last_logits, min(top_k, last_logits.size(-1)))
+                last_logits[last_logits < v[:, [-1]]] = -float("Inf")
 
-            probs = F.softmax(logits, dim=-1)
-            idx_next = torch.multinomial(probs, num_samples=1)
-            idx = torch.cat((idx, idx_next), dim=1)
-            if stops and int(idx_next.item()) in stops:
+            probs = F.softmax(last_logits, dim=-1)
+            curr_token = torch.multinomial(probs, num_samples=1)
+            idx = torch.cat((idx, curr_token), dim=1)
+            curr_pos += 1
+
+            if stops and int(curr_token.item()) in stops:
                 break
+
         return idx
 
 

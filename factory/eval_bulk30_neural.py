@@ -293,8 +293,9 @@ def run_bulk30(
         "timestamp": utc_now(),
         "phase": "bulk30-neural-honest",
         "metrics": metrics,
-        "overall_pass": soft_system_pass,
-        "content_pass": content_pass,
+        "overall_pass": bool(soft_system_pass and content_pass),
+        "content_pass": bool(content_pass),
+        "infra_pass": bool(soft_system_pass),
         "pass_bar": "honest_model_bar: PASS needs final>=0.55 AND kw>=0.25; force_neural default True",
         "results": rows,
     }

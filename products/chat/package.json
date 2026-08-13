@@ -6,12 +6,12 @@
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
-    "test": "node --test test/",
+    "test": "node --test test/test_p0_guards.mjs test/test_p1_chat.mjs test/test_p2_routing.mjs test/test_p3_freetier.mjs test/test_p4_anchors.mjs",
     "test:p0": "node --test test/test_p0_guards.mjs",
     "test:p1": "node --test test/test_p1_chat.mjs",
     "test:p2": "node --test test/test_p2_routing.mjs",
+    "test:p3": "node --test test/test_p3_freetier.mjs",
     "test:p4": "node --test test/test_p4_anchors.mjs",
-    "build:ui": "node scripts/build_chat_ui.mjs",
     "build:ui:vite": "npm --prefix web run build",
     "dev:ui": "npm --prefix web run dev",
     "release:info": "node -e \"console.log(require('./package.json').version)\""

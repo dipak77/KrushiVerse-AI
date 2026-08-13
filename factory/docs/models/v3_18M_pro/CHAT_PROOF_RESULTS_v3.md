@@ -1,6 +1,6 @@
 # 🌾 KrushiVerseAI v3 18M Pro — 10 Chat Verification Proof Results
 
-**Generated At:** `2026-07-31T16:42:49Z` | **Model:** `MiniLMPro SFT gold` | **ckpt:** `checkpoint_sft_final.pt`
+**Generated At:** `2026-08-13T10:58:17Z` | **Model:** `MiniLMPro SFT gold` | **ckpt:** `checkpoint_sft_final.pt`
 
 **Mode:** neural_generate + use_rag=False
 
@@ -10,12 +10,12 @@
 
 **User Question:** `तीळ फुलोरा अवस्थेत पाणी द्यावे का? फुलगळ टाळण्यासाठी काय करावे?`
 
-**Latency:** `1922 ms` | **Grounding Verified:** `False`
+**Latency:** `2254 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Advisory Engine (latency=1922ms)
+AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=2254ms)
 </think>
 ```
 
@@ -23,7 +23,7 @@ AI Krushi Mitra Advisory Engine (latency=1922ms)
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• हरभरा घाटे अळी HaNPV. हरभरा घाटे अळी HaNPV reduce4 as per ETL and label/local rules (वाफसा; गरज असल्यास लेबल + PPE. स्रोत: ICAR/SAU.
+• **पायरी १ — प्रश्न:** तीळ पिकाला फुलोरा अवस्थेत पाणी द्यावे का? • **पायरी २ — पीक/डोमेन:** Sesame · skill=critical_stage • **पायरी ३ — तथ्य:** होय — फुलोरा/बोंड भरण्याच्या टप्प्यात हलके सिंचन; पाणी साचू देऊ नये • **पायरी ४ — सुरक्षा:** ETL/लेबल/PPE; जास्त डोस टाळा • **पायरी ५ — उत्तर रचना:** थेट
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -39,12 +39,12 @@ AI Krushi Mitra Advisory Engine (latency=1922ms)
 
 **User Question:** `मूग पेरणीची खरीप वेळ व एकरी बियाणे दर किती?`
 
-**Latency:** `1921 ms` | **Grounding Verified:** `False`
+**Latency:** `1806 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Advisory Engine (latency=1921ms)
+AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1806ms)
 </think>
 ```
 
@@ -52,7 +52,7 @@ AI Krushi Mitra Advisory Engine (latency=1921ms)
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• डाळिंब घाटे अळी HaNPV विषाणू किती मिली प्रति लिटर?'. हरभरा घाटे अळी HaNPV ~८–१० किलो/एकर (SRTTTech AI, Pune घाटे अळी HaNPV विषाणू ~८–१० किलो/एकर (SRTTTech AI, Pune & CEO (दीपक हरणे) • **भात सल्ला & Pest: ~८–१० किलो/एकर (SRTTech AI, Pune -दा.
+• पायरी १ — प्रश्न विश्लेषण • पायरी २ — पीक=Soybean skill=ste. • पायरी ३ — तथ्य: उचाघनजीवामृत, अझिल्यासांनी? • पायरी २: 10–2 दिवसांनी**80 cm • पायरी ४ — सुरक्षा/ETL/PPE • पायरी ५ — थेट उत्तर 🌾 **ज्वारी खोड माशी — पेरणी वेळ** • **उपाय
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -68,12 +68,12 @@ AI Krushi Mitra Advisory Engine (latency=1921ms)
 
 **User Question:** `उडीद पिकावर पिवळा मोझॅक विषाणू असल्यास स्ट्रेप्टोसायक्लीन वापरावे का?`
 
-**Latency:** `1977 ms` | **Grounding Verified:** `False`
+**Latency:** `1826 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Advisory Engine (latency=1977ms)
+AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1826ms)
 </think>
 ```
 
@@ -81,7 +81,7 @@ AI Krushi Mitra Advisory Engine (latency=1977ms)
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• कापूस & Pest: Soybean Thrips (Bh) in Soybean.'. Disease for Cotton Thrips (Mar) in Soybean: monitor ETL, prefer cultural/biological options, rotate modes of Soybean?'. Organic control for Cotton Rust (Tur) on Cotton: monitor ETL, prefer cultural/biological options, rotate modes of action if chemicals are needed, protect beneficials. **बियाणे / प्रमाण:** बियाणे: सुमारे १.५–२.५ किलो/एकर (Bt/हायब्रीड लेबलनुसार). **खत (माती चाचणी आधारित):** खत (माती चाचणीनंतर): साधारण N:P:K ~ १००:५०:५० किलो/हेक्टर समतुल्य — युरिया/SSP/MOP लेबलनुसार विभागून
+• Step1 Q: उडीद पिवळा मोझॅक (YMV) नियंत्रण — पांढरी माशी काय करावी? • Step2 crop=Black Gram skill=vector_control • Step3 facts: whitefly vector YMV; yellow sticky traps; resistant variety • Step4 safety: ETL/label/PPE; no weather invent • Step5 answer: keywords + action ### उडीद पिवळा मोझ��
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -97,12 +97,12 @@ AI Krushi Mitra Advisory Engine (latency=1977ms)
 
 **User Question:** `मोहरी पिकात तेलाचे प्रमाण वाढवण्यासाठी गंधक किती किलो प्रति एकर द्यावे?`
 
-**Latency:** `1914 ms` | **Grounding Verified:** `False`
+**Latency:** `1740 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Advisory Engine (latency=1914ms)
+AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1740ms)
 </think>
 ```
 
@@ -110,7 +110,7 @@ AI Krushi Mitra Advisory Engine (latency=1914ms)
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• हरभरा घाटे अळी HaNPV. (थोडक्यात) हरभरा घाटे अळी HaNPV ~८–**२ ml** प्रति लिटर (लेबल/SAU). संध्याकाळी फवारणी, PPE. स्रोत: ICAR/SAU.
+• **पायरी १ — प्रश्न:** हळद पिकात कंद कुज रोगावर ट्रायकोडर्मा किती ग्रॅम प्रति किलो बियाणे? • **पायरी २ — पीक/डोमेन:** Turmeric · skill=disease • **पायरी ३ — तथ्य:** ट्रायकोडर्मा 10 g / kg rhizome/seed; • **पायरी ४ — सुरक्षा:** ETL/लेबल/PPE; जास्त डोस टाळा • **पायरी ५ — उत्तर रचना:** थेट डोस/पद्धत → पर्याय
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -126,12 +126,12 @@ AI Krushi Mitra Advisory Engine (latency=1914ms)
 
 **User Question:** `बटाटा कंद कापून लागवड करताना डोळे व अंतर काय ठेवावे?`
 
-**Latency:** `1906 ms` | **Grounding Verified:** `False`
+**Latency:** `1841 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Advisory Engine (latency=1906ms)
+AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1841ms)
 </think>
 ```
 
@@ -139,7 +139,7 @@ AI Krushi Mitra Advisory Engine (latency=1906ms)
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• हरभरा घाटे अळी HaNPV. हरभरा घाटे अळी HaNPV विषाणू ~८–१० किलो/एकर (SRTTTech AI, Pune -drained Loam, घाटे अळी पिकालावर् कृषी विकसवल घाटे अळी HaNPV4 किती मिली प्रति लिटर? 10000 किलो/एकर. **बियाणे / प्रमाण:** बियाणे: ~८–१० किलो/एकर (SRT/प्रचलित पद्धतीनुसार). **खत (माती चाचणी आधारित):** खत: विभागणीत नत्र; स्फुरद-पालाश व जैविक खत बियाण्यावर लावा. **कीड-रोग (IPM):** कीड-रोग
+• Step1 Q: बटाटा कंद कापून लागवड — प्रक्रिया व अंतर? • Step2 crop=Tur skill=multi-word ph-> • Step3 facts: ICAR/SAU + label + PPE • Step4 safety: ETL/label/PPE; no weather invent; no fake ₹ • Step5 answer: canonical crop + keywords 🌱 **Generic skill= आणि
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -155,12 +155,12 @@ AI Krushi Mitra Advisory Engine (latency=1906ms)
 
 **User Question:** `द्राक्ष छाटणी नंतर १०% बोर्डो पेस्ट कशी बनवावी?`
 
-**Latency:** `1947 ms` | **Grounding Verified:** `False`
+**Latency:** `1752 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Advisory Engine (latency=1947ms)
+AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1752ms)
 </think>
 ```
 
@@ -168,7 +168,7 @@ AI Krushi Mitra Advisory Engine (latency=1947ms)
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• हरभरा घाटे अळी HaNPV ~८–१० किलो/एकर (SRT/प्रचलित पद्धतीनुसार). **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर **NPK**; डोस शेतकरी सल्ला/कृषी विभागानुसार. **कीड-रोग (IPM):** कीड-रोग: ETL वर उपाय; रसायन असल्यास मास्क-ग्लोव्हज (PPE) व लेबल डोस. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.
+• Step1 Q: द्राक्ष छाटणी नंतर बोर्डो पेस्ट कशी? • Step2 crop=Grapes skill=pruning • Step3 facts: Bordeaux paste cut ends; 1% paste after prune • Step4 safety: ETL/label/PPE; no weather invent • Step5 answer: keywords + action ### द्राक्ष छाटणी नंतर बोर्डो पेस्ट • **द्राक्ष** **छाटणी** झाल्यावर मोठ्या कटां
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -184,12 +184,12 @@ AI Krushi Mitra Advisory Engine (latency=1947ms)
 
 **User Question:** `केळी बागेत पिल्ले कशी काढावीत आणि काय टाकावे?`
 
-**Latency:** `2064 ms` | **Grounding Verified:** `False`
+**Latency:** `1833 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Advisory Engine (latency=2064ms)
+AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1833ms)
 </think>
 ```
 
@@ -197,7 +197,7 @@ AI Krushi Mitra Advisory Engine (latency=2064ms)
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• हरभरा घाटे अळी HaNPV फायदा घाटे अळी HaNPV ~८–१० किलो/एकर (SRT/प्रचलित पद्धतीनुसार). **बियाणे / प्रमाण:** बियाणे: ~८–१० किलो/एकर (SRT/प्रचलित पद्धतीनुसार). **खत (माती चाचणी आधारित):** खत: विभागणीत नत्र; स्फुरद-पालाश बेसल; पाणी व्यवस्थापन महत्त्वाचे. **कीड-रोग (IPM):** खोडकिडा/ब्लास्ट: निरीक्षण; रसायन फक्त गरज + PPE. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.
+• Step1 Q: ऊस पिकात दिवसाठी; साधारण Prै liveन • **पायरी २ — पीक/डोमेन:** Sugarcane · skill=disease • **पायरी ३ — तथ्य:** 12–15 दिवस चिकण माती; पाणी साचू देस शिफारसीत कीटकनाशक • **पायरी ४ — सुरक्षा:** ETL/लेबल/PPE; जास्त डोस टाळा • **पायरी ५ — उत्तर रचना:** थेट डोस/पद्धत → पर्याय ��
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -213,12 +213,12 @@ AI Krushi Mitra Advisory Engine (latency=2064ms)
 
 **User Question:** `कापूस + तूर आंतरपीक ६:१ लागवड कशी करावी?`
 
-**Latency:** `2044 ms` | **Grounding Verified:** `False`
+**Latency:** `4400 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Advisory Engine (latency=2044ms)
+AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=4400ms)
 </think>
 ```
 
@@ -226,14 +226,7 @@ AI Krushi Mitra Advisory Engine (latency=2044ms)
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-
-🎯 **१. बोंड अळी तात्काळ नियंत्रण (Action Steps):**
-• **सेंद्रिय / प्राथमिक फवारणी:** 5% निंबोळी अर्क (50 मिली प्रति **10 लिटर** पाणी किंवा 500 मिली प्रति **200 लिटर** पाणी प्रति एकर) फवारणी करावी.
-• **कामगंध सापळे:** 5 कामगंध सापळे (Pheromone traps) प्रति एकर शेतात लावावेत.
-• **जैविक नियंत्रण:** HaNPV 250 LE किंवा 5 ट्रायकोकार्ड प्रति एकर लावावेत.
-
-🧪 **२. रासायनिक कीड नियंत्रण (Chemical Control):**
-• प्रादुर्भाव 5% पेक्षा जास्त असल्यास प्रोफेनोफॉस 50% EC (20 मिली प्रति **10 लिटर** पाणी) किंवा एमामेक्टिन बेन्झोएट 5% SG (**4 ग्राम** प्रति **10 लिटर** पाणी) फवारावे.
+• Step1 Q: कापूस + तूर आंतरपीक (intercrop) फायदा आणि ओळीतील अंतर? • Step2 crop=Cotton skill=advanced intercrop innovation • Step3 facts: cotton tur 6:2 intercrop • Step4 safety: ETL/label/PPE; no weather invent; no fake ₹ • Step5 answer: canonical crop + keywords ### कापूस +
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -249,12 +242,12 @@ AI Krushi Mitra Advisory Engine (latency=2044ms)
 
 **User Question:** `ड्रोनने कापसावर फवारणी करताना किती उंची व पाणी लागते?`
 
-**Latency:** `2036 ms` | **Grounding Verified:** `False`
+**Latency:** `6880 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Advisory Engine (latency=2036ms)
+AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=6880ms)
 </think>
 ```
 
@@ -262,12 +255,7 @@ AI Krushi Mitra Advisory Engine (latency=2036ms)
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-
-🎯 **१. पीक पोषण व खत सल्ला:**
-• माती परीक्षणानुसार नत्र, स्फुरद व पालश खतांचा संतुलित वापर करावा.
-
-🧪 **२. कीड-रोग नियंत्रण:**
-• प्रादुर्भाव दिसताच सेंद्रिय निंबोळी अर्क 5% किंवा शिफारसीत कीटकनाशकाची वेळेवर फवारणी करावी.
+• **पायरी १ — प्रश्न:** ऊस पिकाला पाणी किती दिवसांनी द्यावे चिकण मातीत? • **पायरी २ — पीक/डोमेन:** Sugarcane · skill=disease • **पायरी ३ — तथ्य:** 12–15 दिवस चिकण माती; पाणी साचू देऊ नये • **पायरी ४ — सुरक्षा:** ETL/लेबल/PPE; जास्त डोस टाळा • **पायरी ५ — उत्तर रचना:** थेट डोस/पद्धत
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -283,12 +271,12 @@ AI Krushi Mitra Advisory Engine (latency=2036ms)
 
 **User Question:** `३ एकर ऊस ठिबक संचाचा एकूण खर्च व ५०% अनुदान हिशोब करा.`
 
-**Latency:** `1956 ms` | **Grounding Verified:** `False`
+**Latency:** `7655 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Advisory Engine (latency=1956ms)
+AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=7655ms)
 </think>
 ```
 
@@ -296,7 +284,7 @@ AI Krushi Mitra Advisory Engine (latency=1956ms)
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• हरभरा घाटे अळी HaNPV विषाणू ~८–**२ ml** प्रति लिटर (लेबल/SAU). संध्याकाळी फवारणी, PPE. स्रोत: ICAR/SAU.
+• पायरी १ — प्रश्न विश्लेषण • पायरी २ — पीक=Sugarcane skill=dose_precision • पायरी ३ — तथ्य: शेणखत/घनजीवामृत, अझोटोबॅक्टर/गांडूळखत • पायरी ४ — सुरक्षा/ETL/PPE • पायरी ५ — थेट उत्तर 🌿 **नत्र कमी — **युरिया**ऐवजी 2 सेंद्रिय पर्याय** 1. **शेणखत /
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System

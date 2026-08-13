@@ -169,20 +169,24 @@ def enhance_record(rec: dict[str, Any]) -> dict[str, Any]:
             text = text.replace(typo, fix)
             corrections.append({"type": "typo", "from": typo, "to": fix})
 
+    category = str(out.get("category") or "").lower()
+    is_agronomy = category in ("crop", "disease", "fertilizer", "soil", "pest", "irrigation", "cultivation") or bool(crop and crop != "DEFAULT")
+
     tmpl = CROP_TEMPLATES[_crop_key(crop)]
     needs_units = not any(u in text for u in ["एकर", "किलो", "क्विंटल", "लिटर", "ग्रॅम", "ml", "kg", "acre"])
     thin = len(text.strip()) < 280
     has_chem = any(x in text.lower() for x in ["इमिडाक्लोप्रिड", "imidacloprid", "प्रोफेनोफॉस", "emamectin", "फवार"])
 
     blocks: list[str] = []
-    if thin or needs_units:
+    # Only enhance crop agronomy details if it is an agronomy record and a specific crop is known
+    if is_agronomy and _crop_key(crop) != "DEFAULT" and (thin or needs_units):
         blocks.append(f"**बियाणे / प्रमाण:** {tmpl['seed']}")
         blocks.append(f"**खत (माती चाचणी आधारित):** {tmpl['npk']}")
         blocks.append(f"**कीड-रोग (IPM):** {tmpl['ipm']}")
         blocks.append("**सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा.")
         corrections.append({"type": "enhance_crop_template", "crop": _crop_key(crop)})
 
-    if has_chem or (thin and "ipm" in "".join(blocks).lower()):
+    if has_chem:
         if not any(p in text for p in ["PPE", "मास्क", "ग्लोव्हज", "हातमोजे", "लेबल डोस", "सुरक्षा"]):
             blocks.append("**सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.")
             corrections.append({"type": "safety_ppe"})
@@ -317,10 +321,11 @@ def run_enhance_and_gold(
                 "gate_results": results,
             }
             f_gold.write(json.dumps(gold_row, ensure_ascii=False) + "\n")
-            # pretrain lines: answer + optional Q
-            f_pt.write(text.replace("\n", " ").strip() + "\n")
-            if q:
-                f_pt.write(f"Q: {q} A: {text[:500]}".replace("\n", " ") + "\n")
+            # pretrain line: write conversational QA or clean text (avoid duplicate clone of same paragraph)
+            if q and not text.startswith("Q:"):
+                f_pt.write(f"Q: {q} A: {text}".replace("\n", " ").strip() + "\n")
+            else:
+                f_pt.write(text.replace("\n", " ").strip() + "\n")
             gold_n += 1
             stats["gold"] += 1
 

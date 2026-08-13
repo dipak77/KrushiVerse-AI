@@ -719,19 +719,20 @@ def refine_premium_chat_response(answer: str, think: str = "", intent: str = "ag
     lines = [l.strip() for l in clean_ans.split("\n") if l.strip()]
     formatted_lines = []
 
-    # Identity / pure weather UX — skip agri shell (but keep fact-anchored agri math/cards)
-    is_brand_or_wx = intent in ("identity", "weather") or any(
-        k in q_low for k in ["dipak", "harane", "founder", "ceo", "diptech", "weather", "हवामान"]
-    )
-    if is_brand_or_wx and not anchored:
+    is_anchored = bool(anchored or anchored2)
+    is_template = bool(need_fallback and not is_anchored)
+
+    if is_brand_or_wx and not is_anchored:
         for line in lines:
             formatted_lines.append(line)
         return {
             "think": clean_think,
-            "answer": "\n".join(formatted_lines)
+            "answer": "\n".join(formatted_lines),
+            "is_anchored": is_anchored,
+            "is_template": is_template,
         }
 
-    if intent in ("agri", "neural_agri") or anchored or intent_like_agri_query(query or ""):
+    if intent in ("agri", "neural_agri") or is_anchored or intent_like_agri_query(query or ""):
         formatted_lines.append("### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**\n")
     else:
         formatted_lines.append("### 🏢 **AI Krushi Mitra — Corporate Identity & Specs**\n")
@@ -761,7 +762,7 @@ def refine_premium_chat_response(answer: str, think: str = "", intent: str = "ag
 
     body = "\n".join(formatted_lines)
 
-    if intent in ("agri", "neural_agri") or anchored or intent_like_agri_query(query or ""):
+    if intent in ("agri", "neural_agri") or is_anchored or intent_like_agri_query(query or ""):
         footer = (
             "\n\n---\n"
             "📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System\n"
@@ -771,7 +772,9 @@ def refine_premium_chat_response(answer: str, think: str = "", intent: str = "ag
 
     return {
         "think": clean_think,
-        "answer": body
+        "answer": body,
+        "is_anchored": is_anchored,
+        "is_template": is_template,
     }
 
 
@@ -1414,6 +1417,16 @@ class StandaloneModelGenerator:
             else f"<answer>\n{answer_text}\n</answer>"
         )
 
+        is_card_override = bool(refined_out.get("is_anchored") or refined_out.get("is_template"))
+        if is_card_override:
+            neural_used = False
+            source_tag = "guideline_card" if refined_out.get("is_anchored") else "template_fallback"
+            mode_tag = "guideline_card"
+        else:
+            neural_used = True
+            source_tag = "neural_model"
+            mode_tag = "neural_agri" if intent in ("agri", "scheme") or force_neural else f"neural_{intent}"
+
         return {
             "query": user_prompt,
             "refined_query": refined_prompt,
@@ -1427,9 +1440,10 @@ class StandaloneModelGenerator:
             "params": f"{round(self.model.get_num_params()/1e6, 2)}M",
             "tokenizer": "sentencepiece" if self.sp is not None else "word_vocab",
             "gen_tokens": len(gen_tokens),
-            "mode": "neural_agri" if intent in ("agri", "scheme") or force_neural else f"neural_{intent}",
+            "mode": mode_tag,
+            "source": source_tag,
             "intent": intent,
-            "neural_used": True,
+            "neural_used": neural_used,
             "force_neural": force_neural,
             "timestamp": utc_now(),
         }

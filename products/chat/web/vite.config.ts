@@ -5,9 +5,7 @@ import react from "@vitejs/plugin-react";
 // Build into Firebase Hosting public dir
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, path.resolve(__dirname), "");
-  const proxyTarget =
-    env.VITE_API_PROXY_TARGET ||
-    (mode === "development" ? "https://aikrushimitrav1.web.app" : "http://127.0.0.1:3000");
+  const proxyTarget = env.VITE_API_PROXY_TARGET || "http://127.0.0.1:3000";
 
   return {
     plugins: [react()],
