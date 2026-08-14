@@ -757,10 +757,32 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       }
     }
 
-    if (!forceInfer && !NEURAL_DEFAULT) {
+    // 9. SLOW-PATH: Proxy to Python inference
+    // Cost-saving guard: If NEURAL_DEFAULT is OFF, we ONLY wake up the Python 
+    // model for CONFIRMED agricultural intents. Random chit-chat is blocked.
+    const isAgriIntent = ["agri_advisory", "scheme", "market_price"].includes(intent);
+    
+    if (!forceInfer && !NEURAL_DEFAULT && !isAgriIntent) {
       const skillFallback = skillChatPayload(query);
-      if (skillFallback) { queryCache.set(cacheKey, skillFallback); return respondOk(skillFallback, "Skill fallback (neural disabled)", { latency_ms: 12, model: "edge-agri-card", path: "neural_disabled_skill" }); }
-      return res.json({ answer: "नमस्कार! कृपया पीक, रोग/कीड किंवा सिंचन प्रश्न स्पष्ट लिहा. (उदा. ऊस पाणी चिकण माती, कापूस ठिबक).", answer_clean: "नमस्कार! कृपया पीक, रोग/कीड किंवा सिंचन प्रश्न स्पष्ट लिहा.", mode: "edge-safe-fallback", gateway_version: GATEWAY_VERSION, free_tier: freeTierSnapshotFromState(uid, isAdmin, freeTierState) });
+      if (skillFallback) {
+        queryCache.set(cacheKey, skillFallback);
+        return respondOk(skillFallback, "Skill fallback (neural disabled)", {
+          latency_ms: 12,
+          model: "edge-agri-card",
+          path: "neural_disabled_skill",
+        });
+      }
+      
+      // Bilingual fallback for actual non-agri chit-chat
+      return res.json({
+        answer:
+          "नमस्कार! कृपया पीक, रोग/कीड किंवा सिंचन प्रश्न स्पष्ट लिहा. (उदा. ऊस पाणी चिकण माती, कापूस ठिबक).\n\nनमस्ते! कृपया फसल, रोग/कीट या सिंचाई का प्रश्न स्पष्ट लिखें। (उदा. कपास में गुलाबी सुंडी, गेहूं में खाद).",
+        answer_clean:
+          "नमस्कार! कृपया पीक किंवा फसल प्रश्न स्पष्ट लिहा.",
+        mode: "edge-safe-fallback",
+        gateway_version: GATEWAY_VERSION,
+        free_tier: freeTierSnapshotFromState(uid, isAdmin, freeTierState),
+      });
     }
 
     const maxTokens = maxTokensForIntent(intent);
