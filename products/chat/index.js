@@ -320,20 +320,24 @@ const WEATHER_KEYWORDS = [
   "weather", "rain", "temperature", "forecast", "climate", "हवामान", "पाऊस", "तापमान", "अंदाज", "आठवड्याचा",
   "आठवडा हवामान", "पावसाची", "पाऊस किती", "weekly weather",
 ];
-const AGRI_DOSE_KEYWORDS = ["डोस", "फवारणी", "खत", "रोग", "कीड", "dose", "spray"];
+const AGRI_DOSE_KEYWORDS = [
+  "डोस", "फवारणी", "खत", "रोग", "कीड", "dose", "spray", "पाणी", "सिंचन", "ठिबक", "वाफसा", "निचरा", "थांबवा",
+  "करावी", "उपाय", "नुकसान", "अळी", "बियाणे", "वाण", "water", "irrigation", "drip",
+];
 const AGRI_KEYWORDS = [
   "पिक", "पिके", "पिकांवरील", "खत", "कीड", "रोग", "फवारणी", "पेरणी", "बियाणे", "उत्पादन", "सिंचन", "माती",
   "शेत", "शेतकरी", "बोंड", "अळी", "कापूस", "सोयाबीन", "टोमॅटो", "कांदा", "गहू", "भात", "द्राक्ष", "मका",
-  "तूर", "हरभरा", "डाळिंब", "केळी", "ऊस", "मिरची", "crop", "soil", "pesticide", "fertilizer", "agri", "farm",
-  "cotton", "soybean", "onion", "wheat", "sugarcane", "tomato", "harvest", "irrigation", "spray", "dose",
+  "तूर", "हरभरा", "डाळिंब", "केळी", "ऊस", "मिरची", "पाणी", "ठिबक", "वाफसा", "निचरा", "crop", "soil", "pesticide",
+  "fertilizer", "agri", "farm", "cotton", "soybean", "onion", "wheat", "sugarcane", "tomato", "harvest",
+  "irrigation", "spray", "dose", "water",
 ];
-const SCHEME_KEYWORDS = ["scheme", "subsidy", "yojana", "योजना", "अनुदान", "pm kisan", "pmfby", "शेततळे"];
+const SCHEME_KEYWORDS = ["scheme", "subsidy", "yojana", "योजना", "अनुदान", "pm kisan", "pmfby", "शेततळे", "नमो"];
 
 function classifyIntentBase(query) {
   const q = query.trim().toLowerCase();
   if (IDENTITY_KEYWORDS.some((k) => q.includes(k))) return { intent: "identity", confidence: 0.99 };
   if (WEATHER_KEYWORDS.some((k) => q.includes(k))) {
-    if (AGRI_DOSE_KEYWORDS.some((k) => q.includes(k))) return { intent: "agri_advisory", confidence: 0.85 };
+    if (AGRI_DOSE_KEYWORDS.some((k) => q.includes(k))) return { intent: "agri_advisory", confidence: 0.90 };
     return { intent: "weather_weekly", confidence: 0.95 };
   }
   if (GREETING_KEYWORDS.some((k) => q.includes(k))) return { intent: "greeting", confidence: 0.90 };

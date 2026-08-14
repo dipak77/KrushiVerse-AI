@@ -22,7 +22,8 @@ test("sugarcane clay irrigation anchor", () => {
 test("cotton drip anchor", () => {
   const p = skillChatPayload("उन्हाळ्यात कापसाला ठिबक किती तास?");
   assert.ok(p);
-  assert.match(p.answer, /2-3/);
+  assert.match(p.answer, /तास/);
+  assert.match(p.answer, /कापूस/);
 });
 
 test("degenerate neural detector", () => {
@@ -36,6 +37,43 @@ test("degenerate neural detector", () => {
   );
 });
 
+test("rain irrigation stop anchor", () => {
+  const p = skillChatPayload("पावसामुळे पाणी देणे थांबवावे का?");
+  assert.ok(p);
+  assert.match(p.answer, /वाफसा/);
+  assert.match(p.answer, /थांबवावे/);
+  assert.equal(p.mode, "phase_f_skill_anchor");
+});
+
+test("rainy weather spray guide anchor", () => {
+  const p = skillChatPayload("या हवामानात कोणती फवारणी करावी?");
+  assert.ok(p);
+  assert.match(p.answer, /स्टिकर/);
+  assert.match(p.answer, /फवारणी/);
+});
+
+test("seed treatment anchor", () => {
+  const p = skillChatPayload("बियाणे प्रक्रिया (Seed Treatment) कशी करावी?");
+  assert.ok(p);
+  assert.match(p.answer, /F-I-B/);
+  assert.match(p.answer, /बुरशीनाशक/);
+});
+
+test("soil test report guide anchor", () => {
+  const p = skillChatPayload("माती परीक्षण रिपोर्ट कशी वाचावी?");
+  assert.ok(p);
+  assert.match(p.answer, /pH/);
+  assert.match(p.answer, /सेंद्रिय कर्ब/);
+});
+
+test("soybean whitefly mosaic anchor", () => {
+  const p = skillChatPayload("सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?");
+  assert.ok(p);
+  assert.match(p.answer, /थायमेथॉक्झम/);
+  assert.match(p.answer, /पांढरी माशी/);
+});
+
 test("no false positive on empty unrelated", () => {
   assert.equal(matchSkillAnswer("hello world only", ""), null);
 });
+

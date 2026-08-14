@@ -32,6 +32,8 @@ data/
 data/**
 !data/.gitkeep
 !data/truth_sources_whitelist_v3.json
+!products/chat/data/skills_db.json
+!deploy/firebase/functions/data/skills_db.json
 
 core/datasets/**
 !core/datasets/

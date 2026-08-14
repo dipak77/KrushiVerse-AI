@@ -16,6 +16,26 @@ try {
   GATEWAY_VERSION = require("../package.json").version || GATEWAY_VERSION;
 } catch (e) { /* fallback */ }
 
+let DB_SKILLS = [];
+try {
+  const dbPath = path.join(__dirname, "../data/skills_db.json");
+  if (fs.existsSync(dbPath)) {
+    DB_SKILLS = JSON.parse(fs.readFileSync(dbPath, "utf8"));
+  }
+} catch (e) {
+  // fallback
+}
+
+function matchTriggers(query, triggers) {
+  if (!query || !triggers || !Array.isArray(triggers.allOf)) return false;
+  const q = String(query).toLowerCase();
+  for (const group of triggers.allOf) {
+    const hasMatch = group.some((token) => q.includes(String(token).toLowerCase()));
+    if (!hasMatch) return false;
+  }
+  return true;
+}
+
 function mentions(q, tokens) {
   const s = String(q || "");
   const low = s.toLowerCase();
@@ -32,8 +52,19 @@ function hasAny(ans, tokens) {
  * Get structured flagship skill card data with distinct summary, sections, and metadata.
  */
 function getSkillCard(query) {
-  const q = String(query || "");
+  const q = String(query || "").trim();
+  if (!q) return null;
 
+  // 1. Dynamic JSON Knowledge Base Check (1,000+ Scalable Records)
+  if (Array.isArray(DB_SKILLS) && DB_SKILLS.length > 0) {
+    for (const item of DB_SKILLS) {
+      if (item && item.triggers && matchTriggers(q, item.triggers)) {
+        return item.card;
+      }
+    }
+  }
+
+  // 2. Core Built-In Anchors (Sugarcane, Cotton, Soybean, Chilli, Onion, etc.)
   // 1. Sugarcane clay irrigation
   if (mentions(q, ["ऊस", "sugarcane"]) && mentions(q, ["पाणी", "सिंचन", "water", "irrigation", "दिवस", "चिकण"])) {
     return {
