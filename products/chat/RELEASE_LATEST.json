@@ -1,9 +1,10 @@
-{
-    "gateway_revision":  "krushi-api-node-00004-5bb",
+﻿{
     "version":  "2.0.0",
-    "architecture":  "hosting -> node gateway -> private infer",
+    "released_at_utc":  "2026-08-13T19:57:08.2992045Z",
+    "project":  "aikrushimitrav1",
+    "region":  "asia-south1",
     "gateway_service":  "krushi-api-node",
-    "released_at_utc":  "2026-08-13T10:30:00Z",
+    "infer_url":  "https://krushi-infer-jh3wto2jya-el.a.run.app",
     "hosting_target":  "chat",
-    "project":  "aikrushimitrav1"
+    "architecture":  "hosting -\u003e node gateway -\u003e private infer"
 }

@@ -1,13 +1,8 @@
 # Single-place production release for AI Krushi Mitra chat
 # - Builds UI
 # - Deploys krushi-api-node (public gateway)
-# - Deploys Firebase Hosting target chat (rewrites → Node)
+# - Deploys Firebase Hosting target chat (rewrites -> Node)
 # Version source of truth: products/chat/package.json
-#
-# Usage:
-#   .\scripts\release_chat_prod.ps1
-#   .\scripts\release_chat_prod.ps1 -Bump patch
-#   .\scripts\release_chat_prod.ps1 -SkipUi -SkipTests
 
 param(
   [ValidateSet("", "patch", "minor", "major")]
@@ -15,6 +10,7 @@ param(
   [switch]$SkipUi,
   [switch]$SkipTests,
   [switch]$SkipDeploy,
+  [switch]$SkipNode,
   [string]$Project = "aikrushimitrav1",
   [string]$Region = "asia-south1",
   [string]$InferUrl = "https://krushi-infer-jh3wto2jya-el.a.run.app"
@@ -24,12 +20,18 @@ $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Set-Location $Root
 $App = Join-Path $Root "products\chat"
+
 $Gcloud = Join-Path $env:USERPROFILE "google-cloud-sdk\bin\gcloud.cmd"
 if (-not (Test-Path $Gcloud)) {
-  $Gcloud = (Get-Command gcloud -ErrorAction SilentlyContinue)?.Source
+  $cmd = Get-Command gcloud -ErrorAction SilentlyContinue
+  if ($cmd) {
+    $Gcloud = $cmd.Source
+  }
 }
-if (-not $Gcloud -or -not (Test-Path $Gcloud)) {
-  throw "gcloud not found. Install Google Cloud SDK or place at ~/google-cloud-sdk"
+
+$FirebaseCmd = "firebase"
+if (Test-Path "$env:APPDATA\npm\firebase.cmd") {
+  $FirebaseCmd = "$env:APPDATA\npm\firebase.cmd"
 }
 
 function Get-PkgVersion {
@@ -52,7 +54,7 @@ function Bump-Semver([string]$ver, [string]$part) {
     "minor" { $bits[1]++; $bits[2] = 0 }
     "patch" { $bits[2]++ }
   }
-  return "{0}.{1}.{2}" -f $bits[0], $bits[1], $bits[2]
+  return ("{0}.{1}.{2}" -f $bits[0], $bits[1], $bits[2])
 }
 
 Write-Host "=== Krushi Chat Release ===" -ForegroundColor Cyan
@@ -62,7 +64,7 @@ if ($Bump) {
   $old = Get-PkgVersion
   $new = Bump-Semver $old $Bump
   Set-PkgVersion $new
-  Write-Host "Version bump: $old → $new"
+  Write-Host "Version bump: $old -> $new"
 }
 
 $Version = Get-PkgVersion
@@ -72,15 +74,15 @@ if (-not $SkipTests) {
   Write-Host "`n=== Tests ===" -ForegroundColor Cyan
   Push-Location $App
   try {
-    cmd /c "npm run test:p0"
+    npm.cmd run test:p0
     if ($LASTEXITCODE -ne 0) { throw "test:p0 failed" }
-    cmd /c "npm run test:p1"
+    npm.cmd run test:p1
     if ($LASTEXITCODE -ne 0) { throw "test:p1 failed" }
-    cmd /c "npm run test:p2"
+    npm.cmd run test:p2
     if ($LASTEXITCODE -ne 0) { throw "test:p2 failed" }
-    cmd /c "npm run test:p3"
+    npm.cmd run test:p3
     if ($LASTEXITCODE -ne 0) { throw "test:p3 failed" }
-    cmd /c "npm run test:p4"
+    npm.cmd run test:p4
     if ($LASTEXITCODE -ne 0) { throw "test:p4 failed" }
   } finally {
     Pop-Location
@@ -88,10 +90,10 @@ if (-not $SkipTests) {
 }
 
 if (-not $SkipUi) {
-  Write-Host "`n=== Build chat UI (Vite → public-chat) ===" -ForegroundColor Cyan
+  Write-Host "`n=== Build chat UI (Vite -> public-chat) ===" -ForegroundColor Cyan
   Push-Location (Join-Path $App "web")
   try {
-    cmd /c "npm run build"
+    npm.cmd run build
     if ($LASTEXITCODE -ne 0) { throw "UI build failed" }
   } finally {
     Pop-Location
@@ -99,55 +101,65 @@ if (-not $SkipUi) {
 }
 
 if (-not $SkipDeploy) {
-  Write-Host "`n=== Deploy Cloud Run krushi-api-node ===" -ForegroundColor Cyan
-  $envVars = "NODE_ENV=production,PYTHON_INFER_URL=$InferUrl,FARMER_PROXY_ENABLED=false,NEURAL_DEFAULT=0,FREE_TIER_DAILY_LIMIT=30,GATEWAY_VERSION=$Version"
-  Push-Location $App
-  try {
-    & $Gcloud run deploy krushi-api-node `
-      --source . `
-      --project $Project `
-      --region $Region `
-      --memory 512Mi `
-      --cpu 1 `
-      --min-instances 0 `
-      --max-instances 10 `
-      --concurrency 80 `
-      --timeout 60 `
-      --cpu-throttling `
-      --set-env-vars $envVars `
-      --set-secrets "INTERNAL_KEY=krushi-internal-key:latest,ADMIN_SECRET=krushi-admin-secret:latest" `
-      --allow-unauthenticated `
-      --quiet
-    if ($LASTEXITCODE -ne 0) {
-      Write-Host "WARN: secrets may be missing — retrying with env-only secrets from process env if set" -ForegroundColor Yellow
-      $ik = $env:INTERNAL_KEY
-      $as = $env:ADMIN_SECRET
-      if (-not $ik -or -not $as) {
-        throw "gcloud deploy failed and INTERNAL_KEY/ADMIN_SECRET not in env for fallback"
+  if (-not $SkipNode -and $Gcloud -and (Test-Path $Gcloud)) {
+    Write-Host "`n=== Deploy Cloud Run krushi-api-node ===" -ForegroundColor Cyan
+    $envVars = "NODE_ENV=production,PYTHON_INFER_URL=$InferUrl,FARMER_PROXY_ENABLED=false,NEURAL_DEFAULT=0,FREE_TIER_DAILY_LIMIT=30,GATEWAY_VERSION=$Version"
+    Push-Location $App
+    try {
+      $deployArgs = @(
+        "run", "deploy", "krushi-api-node",
+        "--source", ".",
+        "--project", $Project,
+        "--region", $Region,
+        "--memory", "512Mi",
+        "--cpu", "1",
+        "--min-instances", "0",
+        "--max-instances", "10",
+        "--concurrency", "80",
+        "--timeout", "60",
+        "--cpu-throttling",
+        "--set-env-vars", $envVars,
+        "--set-secrets", "INTERNAL_KEY=krushi-internal-key:latest,ADMIN_SECRET=krushi-admin-secret:latest",
+        "--allow-unauthenticated",
+        "--quiet"
+      )
+      & $Gcloud @deployArgs
+      if ($LASTEXITCODE -ne 0) {
+        Write-Host "WARN: secrets may be missing - retrying with env-only secrets" -ForegroundColor Yellow
+        $ik = $env:INTERNAL_KEY
+        $as = $env:ADMIN_SECRET
+        if (-not $ik -or -not $as) {
+          throw "gcloud deploy failed and INTERNAL_KEY/ADMIN_SECRET not in env for fallback"
+        }
+        $envVars2 = "$envVars,INTERNAL_KEY=$ik,ADMIN_SECRET=$as"
+        $deployArgs2 = @(
+          "run", "deploy", "krushi-api-node",
+          "--source", ".",
+          "--project", $Project,
+          "--region", $Region,
+          "--memory", "512Mi",
+          "--cpu", "1",
+          "--min-instances", "0",
+          "--max-instances", "10",
+          "--concurrency", "80",
+          "--timeout", "60",
+          "--cpu-throttling",
+          "--set-env-vars", $envVars2,
+          "--allow-unauthenticated",
+          "--quiet"
+        )
+        & $Gcloud @deployArgs2
+        if ($LASTEXITCODE -ne 0) { throw "Node deploy failed" }
       }
-      $envVars2 = "$envVars,INTERNAL_KEY=$ik,ADMIN_SECRET=$as"
-      & $Gcloud run deploy krushi-api-node `
-        --source . `
-        --project $Project `
-        --region $Region `
-        --memory 512Mi `
-        --cpu 1 `
-        --min-instances 0 `
-        --max-instances 10 `
-        --concurrency 80 `
-        --timeout 60 `
-        --cpu-throttling `
-        --set-env-vars $envVars2 `
-        --allow-unauthenticated `
-        --quiet
-      if ($LASTEXITCODE -ne 0) { throw "Node deploy failed" }
+    } finally {
+      Pop-Location
     }
-  } finally {
-    Pop-Location
+  } elseif (-not $SkipNode) {
+    Write-Host "NOTE: gcloud CLI not found at '$Gcloud'. Skipping Cloud Run deploy step." -ForegroundColor Yellow
   }
 
   Write-Host "`n=== Deploy Firebase Hosting chat ===" -ForegroundColor Cyan
-  cmd /c "firebase deploy --only hosting:chat --project $Project --non-interactive"
+  & $FirebaseCmd deploy --only hosting:chat --project $Project --non-interactive
   if ($LASTEXITCODE -ne 0) { throw "Hosting deploy failed" }
 }
 
