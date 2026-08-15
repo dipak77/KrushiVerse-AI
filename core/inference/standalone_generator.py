@@ -205,9 +205,8 @@ def refine_premium_chat_response(answer: str, think: str = "", intent: str = "ag
     # Never force bollworm template on rotation / intercrop / non-pest cotton questions
     is_rotation = any(k in q_low for k in ("फेरपालट", "rotation", "आंतरपीक", "intercrop"))
     is_pest_cotton = any(k in q_low for k in ("बोंड", "अळी", "bollworm", "कीड", "pest", "निंबोळी"))
-    # Critical fact anchors FIRST (before generic bollworm/NPK templates).
-    # Run on query pattern match regardless of intent label (math/unit often not "agri").
     anchored = anchor_critical_agri_facts(query, clean_ans)
+    anchored2 = None
     if anchored:
         clean_ans = anchored
         need_fallback = False
@@ -261,6 +260,7 @@ def refine_premium_chat_response(answer: str, think: str = "", intent: str = "ag
 
     is_anchored = bool(anchored or anchored2)
     is_template = bool(need_fallback and not is_anchored)
+    is_brand_or_wx = intent in ("identity", "greeting", "weather", "weather_weekly") or any(k in q_low for k in ("हवामान", "weather", "hello", "hi", "namaste", "creator", "founder"))
 
     if is_brand_or_wx and not is_anchored:
         for line in lines:

@@ -32,6 +32,8 @@ OUT_JSON = REPO_ROOT / "factory" / "state" / "bulk30_neural_eval.json"
 OUT_MD = REPO_ROOT / "factory" / "state" / "bulk30_neural_eval.md"
 OUT_CSV = REPO_ROOT / "factory" / "state" / "bulk30_neural_eval.csv"
 BULK = REPO_ROOT / "apps" / "qa_eval_app" / "queries" / "bulk_queries_30.json"
+if not BULK.exists():
+    BULK = REPO_ROOT / "factory" / "eval" / "queries" / "bulk_queries_30.json"
 
 CROP_MAP = {
     "cotton": ["कापूस", "कापुस", "cotton", "बोंड"],
