@@ -17,6 +17,8 @@ import json
 import re
 import sys
 import time
+import csv
+import io
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -24,7 +26,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -840,6 +842,174 @@ def get_benchmark_matrix():
     return {"matrix": benchmark_matrix.get_version_matrix()}
 
 
+@app.get("/api/eval/export/json")
+def export_eval_json():
+    """Export the latest bulk evaluation report as JSON attachment."""
+    if not LAST_BULK_REPORT.exists():
+        raise HTTPException(status_code=404, detail="No evaluation results found. Please run a bulk evaluation first.")
+    try:
+        content = LAST_BULK_REPORT.read_text(encoding="utf-8")
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"krushiverse_eval_report_{timestamp}.json"
+        return Response(
+            content=content,
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/eval/export/csv")
+def export_eval_csv():
+    """Export the latest bulk evaluation query results as CSV attachment."""
+    if not LAST_BULK_REPORT.exists():
+        raise HTTPException(status_code=404, detail="No evaluation results found. Please run a bulk evaluation first.")
+    try:
+        report = json.loads(LAST_BULK_REPORT.read_text(encoding="utf-8"))
+        results = report.get("results", [])
+        if not results:
+            raise HTTPException(status_code=404, detail="No query results found in the latest report.")
+
+        output = io.StringIO()
+        writer = csv.writer(output)
+        
+        # CSV Headers
+        writer.writerow([
+            "Query_ID",
+            "Category",
+            "Skill",
+            "Priority",
+            "User_Query",
+            "Expected_Crop",
+            "Crop_Hit",
+            "Keyword_Match_Pct",
+            "Dose_OK",
+            "Safety_OK",
+            "Final_Score",
+            "Status",
+            "Severity",
+            "Latency_ms",
+            "Route_Used",
+            "Expected_Keywords",
+            "Keyword_Hits",
+            "Forbidden_Hits",
+            "Full_Answer",
+        ])
+        
+        for r in results:
+            writer.writerow([
+                r.get("id", ""),
+                r.get("category", ""),
+                r.get("skill", ""),
+                r.get("priority", ""),
+                r.get("query", ""),
+                r.get("expected_crop", ""),
+                "YES" if r.get("crop_hit") else "NO",
+                f"{r.get('kw_ratio', 0)}%",
+                "YES" if r.get("dose_ok") else "NO",
+                "PASS" if r.get("severity") != "critical" else "FAIL",
+                r.get("final_score", 0),
+                "PASS" if r.get("passed") else "FAIL",
+                r.get("severity", "none"),
+                r.get("latency_ms", 0),
+                r.get("route_used", ""),
+                "; ".join(r.get("expected_keywords", [])),
+                "; ".join(r.get("kw_hits", [])),
+                "; ".join(r.get("forbidden", [])),
+                r.get("full_answer", ""),
+            ])
+        
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"krushiverse_eval_results_{timestamp}.csv"
+        
+        return Response(
+            content=output.getvalue().encode("utf-8-sig"),
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/eval/export/markdown")
+def export_eval_markdown():
+    """Export the latest bulk evaluation report as a clean Markdown report."""
+    if not LAST_BULK_REPORT.exists():
+        raise HTTPException(status_code=404, detail="No evaluation results found. Please run a bulk evaluation first.")
+    try:
+        report = json.loads(LAST_BULK_REPORT.read_text(encoding="utf-8"))
+        summary = report.get("summary", {})
+        gaps = report.get("gaps", {})
+        results = report.get("results", [])
+        
+        lines = []
+        lines.append("# KrushiVerse-AI QA Evaluation & Model Benchmark Report\n")
+        lines.append(f"**Generated:** {report.get('timestamp', utc_now())}  ")
+        lines.append(f"**Suite:** `{report.get('suite', 'N/A')}`  ")
+        lines.append(f"**Engine Mode:** `{summary.get('engine_mode', 'N/A')}`  ")
+        lines.append(f"**Checkpoint:** `{summary.get('checkpoint', 'N/A')}`  \n")
+        lines.append(f"> **Honesty Note:** {summary.get('honesty_note', '')}\n")
+        
+        lines.append("## 1. Executive Summary\n")
+        lines.append("| Metric | Value |")
+        lines.append("|---|---|")
+        lines.append(f"| **Total Queries** | {summary.get('total_queries', 0)} |")
+        lines.append(f"| **Passed / Failed** | {summary.get('passed', 0)} / {summary.get('failed', 0)} |")
+        lines.append(f"| **Accuracy / Pass Rate** | **{summary.get('accuracy_pct', 0)}%** |")
+        lines.append(f"| **Avg Keyword Match** | {summary.get('avg_keyword_match_pct', 0)}% |")
+        lines.append(f"| **Avg Latency** | {summary.get('avg_latency_ms', 0)} ms |")
+        lines.append(f"| **Evaluation Duration** | {summary.get('duration_sec', 0)} s |\n")
+        
+        if gaps.get("by_category"):
+            lines.append("## 2. Category Performance Breakdown\n")
+            lines.append("| Category | Queries | Pass Rate | Avg KW Match |")
+            lines.append("|---|---|---|---|")
+            for c in gaps.get("by_category", []):
+                lines.append(f"| {c.get('category')} | {c.get('n')} | {c.get('pass_rate')} | {c.get('avg_kw_pct')}% |")
+            lines.append("")
+            
+        lines.append("## 3. Query Results Breakdown\n")
+        lines.append("| Status | ID | Category / Skill | Query | Expected Crop | KW Match | Latency | Route |")
+        lines.append("|---|---|---|---|---|---|---|---|")
+        for r in results:
+            status_icon = "✅ PASS" if r.get("passed") else "❌ FAIL"
+            clean_q = r.get("query", "").replace("|", "\\|")
+            lines.append(f"| {status_icon} | `{r.get('id')}` | {r.get('category')}/{r.get('skill')} | {clean_q} | {r.get('expected_crop')} | {r.get('kw_ratio')}% | {r.get('latency_ms')}ms | `{r.get('route_used')}` |")
+        lines.append("")
+        
+        content = "\n".join(lines)
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"krushiverse_eval_report_{timestamp}.md"
+        
+        return Response(
+            content=content,
+            media_type="text/markdown",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/eval/export/gaps")
+def export_eval_gaps():
+    """Export identified knowledge gap fill targets as JSON for synthetic training."""
+    if not LAST_BULK_REPORT.exists():
+        raise HTTPException(status_code=404, detail="No evaluation results found.")
+    try:
+        report = json.loads(LAST_BULK_REPORT.read_text(encoding="utf-8"))
+        gaps = report.get("gaps", {}).get("gap_fill_targets", [])
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"krushiverse_gap_targets_{timestamp}.json"
+        return Response(
+            content=json.dumps(gaps, indent=2, ensure_ascii=False),
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.get("/", response_class=HTMLResponse)
 def get_eval_dashboard():
     """Serve interactive QA Evaluation Dashboard."""
@@ -956,9 +1126,30 @@ def get_eval_dashboard():
 
             <!-- Results Table -->
             <div id="results-panel" class="hidden glass-panel p-6 space-y-4">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-sm font-bold uppercase tracking-wider text-[#D6FF3A]">Evaluation Results Breakdown</h2>
-                    <input type="text" id="filter-input" placeholder="Search query or crop..." onkeyup="filterResults()" class="rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white focus:outline-none">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-[#D6FF3A]">Evaluation Results Breakdown</h2>
+                        <p class="text-[11px] text-zinc-400">Detailed metric analysis per test query</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="text" id="filter-input" placeholder="Search query or crop..." onkeyup="filterResults()" class="rounded-xl border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white focus:border-[#D6FF3A]/50 focus:outline-none">
+                        
+                        <!-- Export Actions Group -->
+                        <div class="flex items-center gap-1.5 border-l border-white/10 pl-2">
+                            <button onclick="exportCSV()" title="Export CSV for Excel/Spreadsheet" class="glass-btn flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold text-emerald-300">
+                                📥 <span>CSV</span>
+                            </button>
+                            <button onclick="exportJSON()" title="Export Full Report as JSON" class="glass-btn flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold text-sky-300">
+                                📋 <span>JSON</span>
+                            </button>
+                            <button onclick="exportMarkdown()" title="Export Formatted Markdown Report" class="glass-btn flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold text-[#D6FF3A]">
+                                📄 <span>MD</span>
+                            </button>
+                            <button onclick="exportGaps()" title="Export Gap Targets JSON for SFT" class="glass-btn flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold text-amber-300">
+                                🎯 <span>Gaps</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
                 <div class="overflow-x-auto scrollbar-thin">
                     <table class="w-full text-left text-xs">
@@ -1200,6 +1391,23 @@ def get_eval_dashboard():
             const pRes = await fetch('/api/eval/probes');
             const probes = await pRes.json();
             document.getElementById('probes-container').innerHTML = `<pre class="font-mono text-xs text-zinc-300 bg-black/50 p-4 rounded-xl border border-white/10 overflow-x-auto">${JSON.stringify(probes, null, 2)}</pre>`;
+        }
+
+        // ── Result Export Functions ──────────────────────────────
+        function exportCSV() {
+            window.location.href = '/api/eval/export/csv';
+        }
+
+        function exportJSON() {
+            window.location.href = '/api/eval/export/json';
+        }
+
+        function exportMarkdown() {
+            window.location.href = '/api/eval/export/markdown';
+        }
+
+        function exportGaps() {
+            window.location.href = '/api/eval/export/gaps';
         }
     </script>
 </body>
