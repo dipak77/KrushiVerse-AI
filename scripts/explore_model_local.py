@@ -40,7 +40,7 @@ def main():
         print(f"🌾 [Query {i}/6]: {q}")
         print(f"{'─' * 70}")
         
-        res = gen.generate_chat_response(q, max_tokens=220, temperature=0.3)
+        res = gen.generate_chat_response(q, max_tokens=350, temperature=0.3)
         
         print("\n🧠 [CoT Reasoning / Think Step]:")
         print(res.get("think", "N/A"))
@@ -48,8 +48,7 @@ def main():
         print("\n🌱 [Model Direct Advisory Answer]:")
         print(res.get("answer", "N/A"))
         
-        meta = res.get("meta", {})
-        print(f"\n📊 [Meta]: Intent={meta.get('intent')} | Anchored={res.get('is_anchored')} | Latency={meta.get('latency_ms', 'N/A')}ms")
+        print(f"\n📊 [Meta]: Intent={res.get('intent')} | Mode={res.get('mode')} | Latency={res.get('latency_ms', 'N/A')}ms | Neural={res.get('neural_used')}")
 
     print("\n" + "=" * 70)
     print("🎉 Exploration complete! Model generated all 6 responses locally.")

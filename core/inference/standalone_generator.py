@@ -144,6 +144,61 @@ def intent_like_agri_query(q: str) -> bool:
     )
 
 
+def extract_cot_and_answer(raw_text: str) -> tuple[str, str]:
+    """Cleanly split generated output into (think_text, answer_text)."""
+    text = (raw_text or "").strip()
+    if not text:
+        return "", ""
+
+    # 1. Explicit XML tags
+    if "<answer>" in text:
+        parts = text.split("<answer>", 1)
+        think = parts[0].replace("<think>", "").replace("</think>", "").strip()
+        ans = parts[1].replace("</answer>", "").strip()
+        return think, ans
+    if "<think>" in text:
+        parts = text.split("</think>", 1)
+        think = parts[0].replace("<think>", "").strip()
+        ans = parts[1] if len(parts) > 1 else ""
+        return think, ans
+
+    # 2. Check for synthetic training rubric (पायरी १ ... पायरी ५ or Step 1 ... Step 5)
+    step_pattern = re.compile(
+        r"(?:•\s*)?(?:\*\*)?(?:पायरी\s*[१-९1-9]|Step\s*[1-9]|Step[1-9])\s*[-—:]?[^\n•]+",
+        re.I,
+    )
+    matches = list(step_pattern.finditer(text))
+    if matches and len(matches) >= 2:
+        steps = [m.group(0).strip("• *") for m in matches]
+        last_match = matches[-1]
+        raw_ans_part = text[last_match.end():].strip()
+
+        # Clean any leading rubric prompt remnants in raw_ans_part
+        raw_ans_part = re.sub(
+            r"^(?:उत्तर रचना|थेट डोस|पर्याय|काळजी|keywords \+ action|उत्तर:?)[^.\n]*[.\n]*",
+            "",
+            raw_ans_part,
+            flags=re.I,
+        ).strip()
+
+        formatted_steps = []
+        for i, s in enumerate(steps):
+            clean_s = re.sub(r"^(?:•\s*)?(?:\*\*)?(?:पायरी\s*[१-९1-9]|Step\s*[1-9]|Step[1-9])\s*[-—:]?\s*(?:\*\*)?\s*", "", s, flags=re.I).strip()
+            formatted_steps.append(f"• **पायरी {i+1}:** {clean_s}")
+        formatted_think = "\n".join(formatted_steps)
+
+        # If answer part is very short or truncated, synthesize answer from Step 3 (तथ्य) / Step 4
+        if len(raw_ans_part) < 25:
+            facts_line = next((s for s in steps if "तथ्य" in s or "facts" in s.lower()), "")
+            if facts_line:
+                clean_facts = re.sub(r"^.*?तथ्य[:—\-]?\s*", "", facts_line, flags=re.I).strip()
+                raw_ans_part = clean_facts
+
+        return formatted_think, raw_ans_part
+
+    return "", text
+
+
 def refine_premium_chat_response(answer: str, think: str = "", intent: str = "agri", query: str = "") -> dict[str, str]:
     """Master Gemini 1.5 Pro / ChatGPT 4o Class Output Response Refiner."""
     clean_ans = (answer or "").strip()
@@ -154,20 +209,30 @@ def refine_premium_chat_response(answer: str, think: str = "", intent: str = "ag
     clean_ans = re.sub(r"[•\s]*CoT reasoning for [^\n]+", "", clean_ans, flags=re.I).strip()
     clean_think = re.sub(r"^(?:User greeted|Identity query|System prompt|Agri query)[^.\n]*[.\n]*", "", clean_think, flags=re.I).strip()
 
+    # Separate any internal CoT steps from answer body
+    if "पायरी १" in clean_ans or "Step1" in clean_ans or "Step 1" in clean_ans or "पायरी 1" in clean_ans:
+        t_ext, a_ext = extract_cot_and_answer(clean_ans)
+        if t_ext and (not clean_think or clean_think.startswith("• **पायरी १:** युझरच्या")):
+            clean_think = t_ext
+        if a_ext:
+            clean_ans = a_ext
+
     # Format CoT Think Block
     if clean_think:
         think_lines = [l.strip("-* ") for l in clean_think.split("\n") if l.strip()]
         formatted_think = []
         for idx, l in enumerate(think_lines, 1):
-            l_clean = l.lstrip("•1234567890. ").strip()
+            l_clean = re.sub(r"^(?:•\s*)?(?:\*\*)?(?:पायरी\s*[१-९1-9]|Step\s*[1-9]|Step[1-9])\s*[-—:]?\s*(?:\*\*)?\s*", "", l, flags=re.I).strip()
             formatted_think.append(f"• **पायरी {idx}:** {l_clean}")
         clean_think = "\n".join(formatted_think)
     else:
         clean_think = "• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.\n• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले."
 
+    # Strip test harness parentheticals and developer annotations
+    clean_ans = re.sub(r"\((?:SAU\s*[^)]*|fixes\s*[^)]*|ETL\s*\+\s*IPM[^)]*|ambient\s*[^)]*|label\b[^)]*|उ\s*SAU)\)", "", clean_ans, flags=re.I)
+    clean_ans = re.sub(r"·\s*[A-Za-z\s]+(?:geometry|IPM|management|control|dose)\b", "", clean_ans, flags=re.I)
+
     # Standardize Agri Query Fallbacks if leaked or crop mismatched.
-    # IMPORTANT: cotton + soybean in the same answer is VALID for rotation/intercrop —
-    # do NOT treat that as mismatch or overwrite with pink-bollworm template (c04 bug).
     q_low = (query or "").lower()
     multi_crop_ok = any(
         k in q_low
@@ -250,10 +315,13 @@ def refine_premium_chat_response(answer: str, think: str = "", intent: str = "ag
                 "🧪 **२. कीड-रोग नियंत्रण:**\n"
                 "• प्रादुर्भाव दिसताच सेंद्रिय निंबोळी अर्क 5% किंवा शिफारसीत कीटकनाशकाची वेळेवर फवारणी करावी."
             )
-        # Re-apply anchors after generic fallback (never leave NPK shell on tomato spacing etc.)
         anchored2 = anchor_critical_agri_facts(query, clean_ans)
         if anchored2:
             clean_ans = anchored2
+
+    # Strip dangling trailing bullet stems
+    clean_ans = re.sub(r"(?:•\s*)?(?:\*\*)?(?:प्रमाण|Time|उत्तर|डोस|उपाय)?[:—\-]?\s*(?:\*\*)?\s*$", "", clean_ans.rstrip(), flags=re.I).strip()
+    clean_ans = re.sub(r"•\s*\*\*\s*$", "", clean_ans).strip()
 
     lines = [l.strip() for l in clean_ans.split("\n") if l.strip()]
     formatted_lines = []
@@ -283,7 +351,7 @@ def refine_premium_chat_response(answer: str, think: str = "", intent: str = "ag
             continue
 
         # Format subheaders
-        if any(line.startswith(prefix) for prefix in ["🎯", "🧪", "💧", "📋", "✨", "🧠", "🚀"]):
+        if any(line.startswith(prefix) for prefix in ["🎯", "🧪", "💧", "📋", "✨", "🧠", "🚀", "🌾", "🌱", "🍎", "🧅", "🍌", "🍇", "🌽", "🍆"]):
             formatted_lines.append(f"\n{line}")
             continue
 
@@ -294,13 +362,14 @@ def refine_premium_chat_response(answer: str, think: str = "", intent: str = "ag
         elif not line.startswith("•"):
             line = "• " + line
 
-        # Highlight dosages, chemical ratios, percentages, and units
-        line = re.sub(r"\b(\d+(?:\.\d+)?\s*(?:ग्राम|ग्रॅम|मिली|लिटर|किलो|kg|ml|gm|liter|लीटर|%))\b", r"**\1**", line, flags=re.I)
-        line = re.sub(r"\b(19:19:19|12:61:0|0:52:34|0:0:50|DAP|NPK|युरिया|urea)\b", r"**\1**", line, flags=re.I)
+        # Clean multiple nested asterisks **** -> **
+        line = re.sub(r"\*{3,}", "**", line)
 
         formatted_lines.append(line)
 
     body = "\n".join(formatted_lines)
+    # Final cleanup of any trailing empty bullet
+    body = re.sub(r"\n•\s*(?:\*\*)?\s*$", "", body).strip()
 
     if intent in ("agri", "neural_agri") or is_anchored or intent_like_agri_query(query or ""):
         footer = (
@@ -845,7 +914,7 @@ class StandaloneModelGenerator:
     def generate_chat_response(
         self,
         user_prompt: str,
-        max_tokens: int = 250,
+        max_tokens: int = 350,
         temperature: float = 0.25,
         top_k: int = 30,
         *,
@@ -932,18 +1001,7 @@ class StandaloneModelGenerator:
         gen_text = self.decode(gen_tokens)
         latency_ms = int((time.time() - t0) * 1000)
 
-        if "<answer>" in gen_text:
-            parts = gen_text.split("<answer>", 1)
-            think_text = clean_generated_text(parts[0].replace("</think>", ""))
-            answer_text = clean_generated_text(parts[1].replace("</answer>", ""))
-        elif "<think>" in gen_text:
-            parts = gen_text.split("</think>", 1)
-            think_text = clean_generated_text(parts[0].replace("<think>", ""))
-            answer_text = clean_generated_text(parts[1] if len(parts) > 1 else "")
-        else:
-            think_text = ""
-            answer_text = clean_generated_text(gen_text)
-
+        think_text, answer_text = extract_cot_and_answer(gen_text)
         if not answer_text:
             answer_text = clean_generated_text(gen_text) or "(empty generation)"
 

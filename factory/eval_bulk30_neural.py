@@ -357,7 +357,7 @@ def run_bulk30(
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Honest bulk-30 neural eval (force_neural default True)")
     ap.add_argument("--limit", type=int, default=None)
-    ap.add_argument("--max-tokens", type=int, default=250)
+    ap.add_argument("--max-tokens", type=int, default=350)
     ap.add_argument("--temperature", type=float, default=0.3)
     ap.add_argument(
         "--force-neural",

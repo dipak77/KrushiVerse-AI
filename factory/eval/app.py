@@ -425,7 +425,7 @@ def evaluate_query_list(
     engine_mode: str = "raw_neural",
     *,
     suite_name: str = "custom",
-    max_tokens: int = 200,
+    max_tokens: int = 350,
     persist: bool = True,
 ) -> Dict[str, Any]:
     """SINGLE bulk evaluation engine for qa_eval_app (this file only).
@@ -722,7 +722,7 @@ class BulkEvaluateRequest(BaseModel):
     queries: Optional[List[Dict[str, Any]]] = None
     engine_mode: Optional[str] = "raw_neural"
     suite: Optional[str] = None  # bulk30 | gap | all | custom
-    max_tokens: Optional[int] = 200
+    max_tokens: Optional[int] = 350
 
 
 @app.post("/api/eval/evaluate-bulk")
@@ -748,7 +748,7 @@ def evaluate_bulk_queries(payload: BulkEvaluateRequest):
         queries,
         engine_mode=payload.engine_mode or "raw_neural",
         suite_name=suite_name,
-        max_tokens=int(payload.max_tokens or 200),
+        max_tokens=int(payload.max_tokens or 350),
     )
 
 
