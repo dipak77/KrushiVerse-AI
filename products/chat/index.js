@@ -313,8 +313,9 @@ const HTML_STRIP_RE = /<\/?[^>]+(>|$)/g;
 // ─── INTENT CLASSIFIER ──────────────────────────────────────────────
 const IDENTITY_KEYWORDS = [
   "who developed", "who built", "who created", "who made", "you developed", "developed you", "built you", "created you",
-  "founder", "dipak harane", "diptech", "about company", "about diptech", "about ai krushi", "developer",
-  "कोणी बनवले", "संस्थापक", "तुम्हाला कोणी",
+  "founder", "dipak harane", "dipak", "diptech", "about company", "about diptech", "about ai krushi", "developer",
+  "कोणी बनवले", "संस्थापक", "तुम्हाला कोणी", "तुला कोणी", "कोणी विकसित", "निर्माता", "माहिती सांगा",
+  "किसने बनाया", "तुम्हें किसने", "किसने विकसित", "निर्माता कौन", "डेवलपर"
 ];
 const GREETING_KEYWORDS = [
   "hello", "hi", "namaste", "नमस्कार", "हॅलो", "हाय", "good morning", "good evening", "शुभ", "सुप्रभात",

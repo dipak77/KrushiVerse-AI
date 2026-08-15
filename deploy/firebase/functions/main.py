@@ -79,7 +79,8 @@ def _edge_intent(query: str) -> str:
         "who developed", "who built", "who created", "who made",
         "you developed", "developed you", "built you", "created you",
         "founder", "dipak", "diptech", "about company", "about ai krushi",
-        "कोणी बनवले", "संस्थापक", "तुम्हाला कोणी", "developer",
+        "कोणी बनवले", "संस्थापक", "तुम्हाला कोणी", "तुला कोणी", "कोणी विकसित", "निर्माता",
+        "किसने बनाया", "तुम्हें किसने", "किसने विकसित", "निर्माता कौन", "developer", "डेवलपर",
     )
     if any(k in q for k in identity_keys):
         return "identity"
