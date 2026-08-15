@@ -17,6 +17,9 @@ const {
   maxTokensForIntent,
   chatCacheKey,
   evaluateFreeTier,
+  detectLanguage,
+  buildIdentityResponse,
+  buildGreetingResponse,
 } = require(path.join(root, "lib", "p1_chat.js"));
 
 describe("P1-1 history", () => {
@@ -80,3 +83,51 @@ describe("P1-2 free tier", () => {
     assert.equal(r.usage, 5);
   });
 });
+
+describe("P1-4 multilingual identity & greetings", () => {
+  it("detects languages accurately", () => {
+    assert.equal(detectLanguage("तुला कोणी बनवले"), "mr");
+    assert.equal(detectLanguage("तुम्हें किसने बनाया"), "hi");
+    assert.equal(detectLanguage("who created you"), "en");
+    assert.equal(detectLanguage("tula koni banavle"), "mr");
+    assert.equal(detectLanguage("tumhe kisne banaya"), "hi");
+  });
+
+  it("builds Marathi identity response for 'तुला कोणी बनवले'", () => {
+    const res = buildIdentityResponse({ query: "तुला कोणी बनवले" });
+    assert.equal(res.premium.type, "identity");
+    assert.match(res.answer, /दीपक हराणे/);
+    assert.match(res.answer, /DipTech AI Pune/);
+    assert.match(res.premium.title, /ओळख व माहिती/);
+    assert.equal(res.premium.sections.length, 3);
+    assert.equal(res.mode, "identity_cache");
+  });
+
+  it("builds Hindi identity response for 'तुम्हें किसने बनाया'", () => {
+    const res = buildIdentityResponse({ query: "तुम्हें किसने बनाया" });
+    assert.equal(res.premium.type, "identity");
+    assert.match(res.answer, /नमस्ते किसान भाइयों/);
+    assert.match(res.answer, /दीपक हराणे/);
+    assert.match(res.premium.title, /परिचय और विवरण/);
+  });
+
+  it("builds English identity response for 'Who developed AI Krushi Mitra'", () => {
+    const res = buildIdentityResponse({ query: "Who developed AI Krushi Mitra" });
+    assert.equal(res.premium.type, "identity");
+    assert.match(res.answer, /Dipak Harane/);
+    assert.match(res.answer, /DipTech AI Pune/);
+    assert.match(res.premium.title, /Corporate & Model Identity/);
+  });
+
+  it("builds localized greetings", () => {
+    const mr = buildGreetingResponse({ query: "नमस्कार" });
+    assert.match(mr.answer, /नमस्कार शेतकरी बंधूंनो/);
+
+    const hi = buildGreetingResponse({ query: "नमस्ते" });
+    assert.match(hi.answer, /नमस्ते किसान भाइयों/);
+
+    const en = buildGreetingResponse({ query: "hello" });
+    assert.match(en.answer, /AI Krushi Mitra/);
+  });
+});
+

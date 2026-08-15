@@ -466,7 +466,8 @@ def build_premium_v8(raw_answer: str, query: str, mode: str, latency_ms: int, de
         title = "🌐 AI Krushi Mitra — Global Knowledge Engine"
         ref = "AI Krushi Mitra Web Knowledge Hub"
     elif intent == Intent.IDENTITY:
-        title = "🏢 AI Krushi Mitra — Corporate Identity"
+        has_dev = bool(re.search(r"[\u0900-\u097F]", query or ""))
+        title = "🏢 AI Krushi Mitra — कंपनी व मॉडेल ओळख" if has_dev else "🏢 AI Krushi Mitra — Corporate Identity"
         ref = "DipTech AI Corporate Records • Pune 411003"
     elif intent == Intent.WEATHER_WEEKLY:
         title = "🌤️ हवामान अंदाज व कृषी सल्ला"

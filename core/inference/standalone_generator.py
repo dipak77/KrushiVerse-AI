@@ -343,7 +343,11 @@ def refine_premium_chat_response(answer: str, think: str = "", intent: str = "ag
     if intent in ("agri", "neural_agri") or is_anchored or intent_like_agri_query(query or ""):
         formatted_lines.append("### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**\n")
     else:
-        formatted_lines.append("### 🏢 **AI Krushi Mitra — Corporate Identity & Specs**\n")
+        has_dev = bool(re.search(r"[\u0900-\u097F]", query or ""))
+        if has_dev:
+            formatted_lines.append("### 🏢 **AI Krushi Mitra — कंपनी व मॉडेल ओळख**\n")
+        else:
+            formatted_lines.append("### 🏢 **AI Krushi Mitra — Corporate Identity & Specs**\n")
 
     for line in lines:
         if line.startswith("#"):

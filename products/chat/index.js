@@ -24,6 +24,9 @@ const {
   maxTokensForIntent,
   chatCacheKey,
   evaluateFreeTier,
+  detectLanguage,
+  buildIdentityResponse,
+  buildGreetingResponse,
 } = require("./lib/p1_chat");
 const {
   classifyIntentP2,
@@ -715,12 +718,32 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     };
 
     if (intent === "identity") {
-      const response = { ...IDENTITY_RESPONSE }; queryCache.set(cacheKey, response);
-      return respondOk(response, "Identity fast-path", { latency_ms: 5, model: "fast-path", tokens: 60 });
+      const response = buildIdentityResponse({
+        query,
+        language: req.body?.language,
+        fastPathMeta,
+      });
+      queryCache.set(cacheKey, response);
+      return respondOk(response, "Identity fast-path", {
+        latency_ms: 5,
+        model: "fast-path",
+        language: response.premium?.meta?.extra?.language || "mr",
+        tokens: 60,
+      });
     }
     if (intent === "greeting") {
-      const response = { ...GREETING_RESPONSE }; queryCache.set(cacheKey, response);
-      return respondOk(response, "Greeting fast-path", { latency_ms: 10, model: "fast-path", tokens: 40 });
+      const response = buildGreetingResponse({
+        query,
+        language: req.body?.language,
+        fastPathMeta,
+      });
+      queryCache.set(cacheKey, response);
+      return respondOk(response, "Greeting fast-path", {
+        latency_ms: 10,
+        model: "fast-path",
+        language: response.premium?.meta?.extra?.language || "mr",
+        tokens: 40,
+      });
     }
     if (intent === "weather_weekly") {
       const city = extractCity(query, req.body || {});

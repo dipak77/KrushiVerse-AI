@@ -99,10 +99,316 @@ function evaluateFreeTier(uid, usage, limit, { isAdmin = false } = {}) {
   return { allowed: true, usage: u, limit: lim, unlimited: false };
 }
 
+/**
+ * Detect query language: 'mr' (Marathi), 'hi' (Hindi), or 'en' (English).
+ */
+function detectLanguage(query, preferredLang = null) {
+  const pref = String(preferredLang || "").trim().toLowerCase();
+  const q = String(query || "").trim().toLowerCase();
+  if (!q) return ["mr", "hi", "en"].includes(pref) ? pref : "mr";
+
+  const hasDevanagari = /[\u0900-\u097F]/.test(q);
+
+  if (hasDevanagari) {
+    const marathiKeywords = [
+      "तुला", "कोणी", "बनवले", "बनवला", "बनवलं", "आहे", "आहेत", "कोण", "काय", "कसे", "कशी",
+      "माहिती", "सांगा", "पिक", "पिके", "शेतकरी", "खत", "रोग", "कीड", "ऊस", "कापूस",
+      "सोयाबीन", "डोस", "फवारणी", "पाणी", "सिंचन", "सापळे", "झाड", "झाडे", "झाडांना",
+      "बद्दल", "करावे", "करावी", "करावा", "होतो", "होते", "दिले", "द्यावे", "घ्यावे"
+    ];
+    const hindiKeywords = [
+      "तुम्हें", "किसने", "बनाया", "है", "हैं", "क्या", "कैसे", "कैसी", "बताओ", "बताइए",
+      "किसान", "फसल", "बीमारी", "कीट", "खाद", "गन्ना", "कपास", "सिंचाई", "छिड़काव",
+      "बारे में", "कीजिए", "करना", "चाहिए", "होता", "होती", "नमस्ते", "सुप्रभात"
+    ];
+
+    let mrScore = marathiKeywords.filter((k) => q.includes(k)).length;
+    let hiScore = hindiKeywords.filter((k) => q.includes(k)).length;
+
+    if (hiScore > mrScore) return "hi";
+    if (mrScore > 0) return "mr";
+    return pref === "hi" ? "hi" : "mr";
+  }
+
+  // Romanized scripts
+  const romanMarathi = [
+    "tula", "koni", "banavle", "banavla", "kon", "ahe", "kay", "kase", "mahiti", "sanga",
+    "shetkari", "pik", "khat", "rog", "kid", "pani", "kiti", "baddal", "namaskar"
+  ];
+  const romanHindi = [
+    "tumhe", "kisne", "banaya", "hai", "hain", "kya", "kaise", "batao", "bataye",
+    "kisan", "fasal", "bimari", "ke bare me", "chahiye", "namaste"
+  ];
+
+  let rMrScore = romanMarathi.filter((k) => q.includes(k)).length;
+  let rHiScore = romanHindi.filter((k) => q.includes(k)).length;
+
+  if (rMrScore > rHiScore) return "mr";
+  if (rHiScore > rMrScore) return "hi";
+
+  return "en";
+}
+
+/**
+ * Build rich, culturally authentic, localized identity response.
+ */
+function buildIdentityResponse({ query = "", language = "mr", fastPathMeta = null } = {}) {
+  const lang = detectLanguage(query, language);
+
+  let title;
+  let directAnswer;
+  let rawClean;
+  let profile;
+  let sections;
+  let ref;
+
+  if (lang === "mr") {
+    title = "🌿 AI Krushi Mitra — ओळख व माहिती";
+    directAnswer =
+      "नमस्कार शेतकरी बांधवांनो! मी **AI Krushi Mitra** आहे — महाराष्ट्रातील आणि भारतातील सर्व शेतकरी बांधवांना शेतीविषयक अचूक व आधुनिक सल्ला देण्यासाठी **DipTech AI Pune** द्वारे विकसित केलेला प्रगत AI कृषी सहाय्यक!\n\nमला **DipTech AI Pune** चे संस्थापक आणि मुख्य कार्यकारी अधिकारी (Founder & CEO) **दीपक हराणे (Dipak Harane)** यांनी विकसित केले आहे.";
+    rawClean =
+      "मी AI Krushi Mitra आहे. मला DipTech AI Pune चे संस्थापक व CEO दीपक हराणे (Dipak Harane) यांनी विकसित केले आहे.";
+    ref = "DipTech AI कॉर्पोरेट नोंदणी • पुणे ४११००३";
+    profile = {
+      name: "दीपक हराणे (Dipak Harane)",
+      role: "संस्थापक आणि मुख्य कार्यकारी अधिकारी (Founder & CEO), DipTech AI Pune",
+      company: "DipTech AI (पिंपरी-चिंचवड, पुणे - ४११००३, महाराष्ट्र)",
+      version: "AI Krushi Mitra (KrushiVerseAI Mini v3 18.12M Pro / Hybrid RAG Engine)",
+      ecosystem: ["AI Krushi Mitra (Agri Chat)", "MagicTunes Kids AI"],
+      vision: "भारतीय शेतकरी बांधवांना त्यांच्या स्थानिक भाषेत जलद, विश्वासार्ह व विनामूल्य कृषी AI मार्गदर्शन पुरवणे.",
+    };
+    sections = [
+      {
+        title: "👤 संस्थापक व नेतृत्व",
+        content: "• **नाव:** दीपक हराणे (Dipak Harane)\n• **भूमिका:** Founder & CEO, DipTech AI Pune\n• **मुख्यालय:** पिंपरी-चिंचवड, पुणे - ४११००३, महाराष्ट्र",
+        color: "green",
+        icon: "👤",
+      },
+      {
+        title: "🌿 कृषी AI ध्येय (Mission)",
+        content: "• पिकांवरील कीड व रोग नियंत्रण (IPM)\n• खत, पाणी व सूक्ष्म अन्नद्रव्य व्यवस्थापन\n• अचूक हवामान अंदाज व सिंचन सल्ला\n• थेट बाजारभाव व शासकीय योजना मार्गदर्शन",
+        color: "blue",
+        icon: "🌱",
+      },
+      {
+        title: "🧠 AI तंत्रज्ञान व आर्किटेक्चर",
+        content: "• **मॉडेल:** KrushiVerseAI Mini v3 (18.12M Pro)\n• **इंजिन:** हायब्रिड RAG (ICAR व राज्य कृषी विद्यापीठ शिफारशींवर आधारित)\n• **वैशिष्ट्य:** मराठी, हिंदी व इंग्रजी भाषेमध्ये जलद व विश्वासार्ह प्रतिसाद",
+        color: "amber",
+        icon: "⚡",
+      },
+    ];
+  } else if (lang === "hi") {
+    title = "🌿 AI Krushi Mitra — परिचय और विवरण";
+    directAnswer =
+      "नमस्ते किसान भाइयों! मैं **AI Krushi Mitra** हूँ — भारतीय किसान भाइयों को खेती और फसलों की सटीक जानकारी प्रदान करने के लिए **DipTech AI Pune** द्वारा विकसित उन्नत कृषि AI सहायक हूँ।\n\nमुझे **DipTech AI Pune** के संस्थापक और मुख्य कार्यकारी अधिकारी (Founder & CEO) **दीपक हराणे (Dipak Harane)** द्वारा विकसित किया गया है।";
+    rawClean =
+      "मैं AI Krushi Mitra हूँ। मुझे DipTech AI Pune के संस्थापक और CEO दीपक हराणे ने विकसित किया है।";
+    ref = "DipTech AI कॉर्पोरेट रिकॉर्ड्स • पुणे 411003";
+    profile = {
+      name: "दीपक हराणे (Dipak Harane)",
+      role: "संस्थापक और सीईओ (Founder & CEO), DipTech AI Pune",
+      company: "DipTech AI (पिंपरी-चिंचवड़, पुणे - 411003)",
+      version: "AI Krushi Mitra (KrushiVerseAI Mini v3 18.12M Pro / Hybrid RAG Engine)",
+      ecosystem: ["AI Krushi Mitra (Agri Chat)", "MagicTunes Kids AI"],
+      vision: "भारतीय किसानों को अपनी स्थानीय भाषा में त्वरित, सटीक और विश्वसनीय कृषि AI सहायता प्रदान करना।",
+    };
+    sections = [
+      {
+        title: "👤 संस्थापक और नेतृत्व",
+        content: "• **नाम:** दीपक हराणे (Dipak Harane)\n• **पद:** Founder & CEO, DipTech AI Pune\n• **स्थान:** पिंपरी-चिंचवड़, पुणे - 411003",
+        color: "green",
+        icon: "👤",
+      },
+      {
+        title: "🌿 कृषि AI मिशन",
+        content: "• फसलों में कीट और रोग प्रबंधन\n• संतुलित उर्वरक और सिंचाई परामर्श\n• मौसम पूर्वानुमान और मंडी भाव जानकारी",
+        color: "blue",
+        icon: "🌱",
+      },
+      {
+        title: "🧠 AI मॉडल और तकनीक",
+        content: "• **मॉडल:** KrushiVerseAI Mini v3 (18.12M Pro)\n• **तकनीक:** हाइब्रिड RAG (ICAR व कृषि विश्वविद्यालय अनुसंधान आधारित)\n• **भाषाएं:** मराठी, हिंदी और अंग्रेजी",
+        color: "amber",
+        icon: "⚡",
+      },
+    ];
+  } else {
+    // English
+    title = "🏢 AI Krushi Mitra — Corporate & Model Identity";
+    directAnswer =
+      "I am **AI Krushi Mitra** — an advanced agricultural AI assistant developed by **DipTech AI Pune** to empower Indian farmers with intelligent crop management, pest & disease diagnosis, and smart farming advisories.\n\nI was developed by **Dipak Harane**, Founder & CEO of DipTech AI Pune.";
+    rawClean =
+      "AI Krushi Mitra developed by DipTech AI Pune, Founder & CEO Dipak Harane.";
+    ref = "DipTech AI Corporate Records • Pune 411003";
+    profile = {
+      name: "Dipak Harane",
+      role: "Founder & CEO, DipTech AI Pune",
+      company: "DipTech AI (Pimpri-Chinchwad, Pune - 411003, Maharashtra)",
+      version: "AI Krushi Mitra (KrushiVerseAI Mini v3 18.12M Pro / Hybrid RAG Engine)",
+      ecosystem: ["AI Krushi Mitra (Agri Chat)", "MagicTunes Kids AI"],
+      vision: "Empower Indian farmers with fast, reliable, privacy-first AI in regional languages.",
+    };
+    sections = [
+      {
+        title: "👤 Founder & Leadership",
+        content: "• **Founder & CEO:** Dipak Harane\n• **Organization:** DipTech AI Pune\n• **Location:** Pimpri-Chinchwad, Pune - 411003, Maharashtra",
+        color: "green",
+        icon: "👤",
+      },
+      {
+        title: "🌿 Agricultural Mission",
+        content: "• Integrated Pest & Disease Management (IPM)\n• Scientific Fertilizer & Fertigation Schedules\n• Live Weather Forecasts & Mandi Market Intelligence\n• Government Schemes & Subsidies Guidance",
+        color: "blue",
+        icon: "🌱",
+      },
+      {
+        title: "🧠 Model Architecture & Ecosystem",
+        content: "• **SLM:** KrushiVerseAI Mini v3 (18.12M Pro Fine-tuned Model)\n• **Engine:** Hybrid RAG Grounded on ICAR & State Agricultural Universities\n• **Languages:** Native Marathi, Hindi, and English",
+        color: "amber",
+        icon: "⚡",
+      },
+    ];
+  }
+
+  const meta = fastPathMeta
+    ? fastPathMeta({
+        intent: "identity",
+        confidence: 0.99,
+        latency_ms: 5,
+        mode: "identity_cache",
+        tokens: 60,
+        extra: { language: lang, founder: "Dipak Harane", company: "DipTech AI Pune" },
+      })
+    : {
+        intent: "identity",
+        confidence: 0.99,
+        latency_ms: 5,
+        mode: "identity_cache",
+        tokens: 60,
+        neural: false,
+        model_name: "node-fast-path",
+        language: lang,
+      };
+
+  return {
+    answer: directAnswer,
+    answer_clean: rawClean,
+    premium: {
+      title,
+      direct_answer: directAnswer,
+      type: "identity",
+      profile,
+      sections,
+      reference: ref,
+      raw_clean: rawClean,
+      meta,
+    },
+    latency_ms: 5,
+    device: "node-cache",
+    mode: "identity_cache",
+    gen_tokens: 60,
+    think: `Fast-path: localized (${lang}) identity cache — DipTech AI Pune / Dipak Harane`,
+  };
+}
+
+/**
+ * Build rich, localized greeting response.
+ */
+function buildGreetingResponse({ query = "", language = "mr", fastPathMeta = null } = {}) {
+  const lang = detectLanguage(query, language);
+
+  let title;
+  let directAnswer;
+  let rawClean;
+  let sections;
+  let ref;
+
+  if (lang === "mr") {
+    title = "💬 नमस्कार! AI Krushi Mitra मध्ये आपले स्वागत आहे";
+    directAnswer =
+      "नमस्कार शेतकरी बंधूंनो! मी **AI Krushi Mitra** आहे. पिकांवरील रोग, खत व्यवस्थापन, हवामान आणि शेतीविषयक माहितीसाठी विचारा.";
+    rawClean = "नमस्कार! मी AI Krushi Mitra आहे. शेतीविषयक प्रश्नांसाठी विचारू शकता.";
+    ref = "AI Krushi Mitra Help Desk";
+    sections = [{
+      title: "🌾 मदत कशासाठी हवी आहे?",
+      content: "1. पिकांवरील कीड/रोग व फवारणी डोस\n2. खत व सिंचन व्यवस्थापन\n3. साप्ताहिक हवामान अंदाज\n4. बाजारभाव व शासकीय योजना",
+      color: "green",
+      icon: "💡",
+    }];
+  } else if (lang === "hi") {
+    title = "💬 नमस्ते! AI Krushi Mitra में आपका स्वागत है";
+    directAnswer =
+      "नमस्ते किसान भाइयों! मैं **AI Krushi Mitra** हूँ। फसलों के रोग, खाद, मौसम और कृषि संबंधी किसी भी जानकारी के लिए पूछें।";
+    rawClean = "नमस्ते! मैं AI Krushi Mitra हूँ। कृषि संबंधी प्रश्नों के लिए पूछ सकते हैं।";
+    ref = "AI Krushi Mitra Help Desk";
+    sections = [{
+      title: "🌾 सहायता के प्रमुख विषय",
+      content: "1. फसलों के कीट, रोग व छिड़काव खुराक\n2. उर्वरक व सिंचाई प्रबंधन\n3. मौसम पूर्वानुमान\n4. मंडी भाव व सरकारी योजनाएं",
+      color: "green",
+      icon: "💡",
+    }];
+  } else {
+    title = "💬 Welcome to AI Krushi Mitra";
+    directAnswer =
+      "Hello! I am **AI Krushi Mitra**, your intelligent agricultural assistant. How can I assist with your crops, weather, fertilizer, or farming queries today?";
+    rawClean = "Hello! I am AI Krushi Mitra. Ask me any farming or crop question.";
+    ref = "AI Krushi Mitra Help Desk";
+    sections = [{
+      title: "🌾 Suggested Inquiries",
+      content: "1. Crop Pest & Disease Control Doses\n2. Fertilizer & Irrigation Schedules\n3. 7-Day Live Weather Forecast\n4. Mandi Market Prices & Schemes",
+      color: "green",
+      icon: "💡",
+    }];
+  }
+
+  const meta = fastPathMeta
+    ? fastPathMeta({
+        intent: "greeting",
+        confidence: 0.95,
+        latency_ms: 10,
+        mode: "greeting_cache",
+        tokens: 40,
+        extra: { language: lang },
+      })
+    : {
+        intent: "greeting",
+        confidence: 0.95,
+        latency_ms: 10,
+        mode: "greeting_cache",
+        tokens: 40,
+        neural: false,
+        model_name: "node-fast-path",
+        language: lang,
+      };
+
+  return {
+    answer: directAnswer,
+    answer_clean: rawClean,
+    premium: {
+      title,
+      direct_answer: directAnswer,
+      type: "greeting",
+      sections,
+      reference: ref,
+      raw_clean: rawClean,
+      meta,
+    },
+    latency_ms: 10,
+    device: "node-cache",
+    mode: "greeting_cache",
+    gen_tokens: 40,
+    think: `Fast-path: localized (${lang}) greeting template`,
+  };
+}
+
 module.exports = {
   normalizeHistory,
   buildQueryWithHistory,
   maxTokensForIntent,
   chatCacheKey,
   evaluateFreeTier,
+  detectLanguage,
+  buildIdentityResponse,
+  buildGreetingResponse,
 };
+

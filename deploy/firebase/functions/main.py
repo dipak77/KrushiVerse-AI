@@ -97,40 +97,169 @@ def _edge_intent(query: str) -> str:
     return "agri" if any(w in q for w in ("तास", "पाणी", "खर्च", "कीड")) else "general"
 
 
-def _identity_payload() -> dict:
-    answer = (
-        "AI Krushi Mitra is developed by DipTech AI (Pimpri-Chinchwad, Pune 411003). "
-        "Founder & CEO: Dipak Harane. Model: KrushiVerseAI Mini v3 — 18.12M Pro Premium."
-    )
+def _detect_lang(query: str, preferred_lang: Optional[str] = None) -> str:
+    pref = str(preferred_lang or "").strip().lower()
+    q = str(query or "").strip().lower()
+    if not q:
+        return pref if pref in ("mr", "hi", "en") else "mr"
+
+    import re as _re
+    has_dev = bool(_re.search(r"[\u0900-\u097F]", q))
+    if has_dev:
+        mr_keys = (
+            "तुला", "कोणी", "बनवले", "बनवला", "बनवलं", "आहे", "आहेत", "कोण", "काय", "कसे",
+            "माहिती", "सांगा", "पिक", "पिके", "शेतकरी", "खत", "रोग", "कीड", "ऊस", "कापूस",
+            "सोयाबीन", "डोस", "फवारणी", "पाणी", "सिंचन", "बद्दल", "करावे", "करावी"
+        )
+        hi_keys = (
+            "तुम्हें", "किसने", "बनाया", "है", "हैं", "क्या", "कैसे", "बताओ", "बताइए",
+            "किसान", "फसल", "बीमारी", "कीट", "खाद", "गन्ना", "कपास", "बारे में", "नमस्ते"
+        )
+        mr_score = sum(1 for k in mr_keys if k in q)
+        hi_score = sum(1 for k in hi_keys if k in q)
+        if hi_score > mr_score:
+            return "hi"
+        if mr_score > 0:
+            return "mr"
+        return "hi" if pref == "hi" else "mr"
+
+    roman_mr = ("tula", "koni", "banavle", "banavla", "kon", "ahe", "kay", "kase", "mahiti", "shetkari", "namaskar")
+    roman_hi = ("tumhe", "kisne", "banaya", "hai", "hain", "kya", "kaise", "batao", "kisan", "namaste")
+    r_mr = sum(1 for k in roman_mr if k in q)
+    r_hi = sum(1 for k in roman_hi if k in q)
+    if r_mr > r_hi:
+        return "mr"
+    if r_hi > r_mr:
+        return "hi"
+    return "en"
+
+
+def _identity_payload(query: str = "", language: Optional[str] = None) -> dict:
+    lang = _detect_lang(query, language)
+
+    if lang == "mr":
+        title = "🌿 AI Krushi Mitra — ओळख व माहिती"
+        direct_answer = (
+            "नमस्कार शेतकरी बांधवांनो! मी **AI Krushi Mitra** आहे — महाराष्ट्रातील आणि भारतातील सर्व शेतकरी "
+            "बांधवांना शेतीविषयक अचूक व आधुनिक सल्ला देण्यासाठी **DipTech AI Pune** द्वारे विकसित केलेला प्रगत AI कृषी सहाय्यक!\n\n"
+            "मला **DipTech AI Pune** चे संस्थापक आणि मुख्य कार्यकारी अधिकारी (Founder & CEO) **दीपक हराणे (Dipak Harane)** यांनी विकसित केले आहे."
+        )
+        raw_clean = "मी AI Krushi Mitra आहे. मला DipTech AI Pune चे संस्थापक व CEO दीपक हराणे (Dipak Harane) यांनी विकसित केले आहे."
+        ref = "DipTech AI कॉर्पोरेट नोंदणी • पुणे ४११००३"
+        profile = {
+            "name": "दीपक हराणे (Dipak Harane)",
+            "role": "संस्थापक आणि मुख्य कार्यकारी अधिकारी (Founder & CEO), DipTech AI Pune",
+            "company": "DipTech AI (पिंपरी-चिंचवड, पुणे - ४११००३, महाराष्ट्र)",
+            "version": "AI Krushi Mitra (KrushiVerseAI Mini v3 18.12M Pro / Hybrid RAG Engine)",
+            "ecosystem": ["AI Krushi Mitra (Agri Chat)", "MagicTunes Kids AI"],
+            "vision": "भारतीय शेतकरी बांधवांना त्यांच्या स्थानिक भाषेत जलद, विश्वासार्ह व विनामूल्य कृषी AI मार्गदर्शन पुरवणे.",
+        }
+        sections = [
+            {
+                "title": "👤 संस्थापक व नेतृत्व",
+                "content": "• **नाव:** दीपक हराणे (Dipak Harane)\n• **भूमिका:** Founder & CEO, DipTech AI Pune\n• **मुख्यालय:** पिंपरी-चिंचवड, पुणे - ४११००३, महाराष्ट्र",
+                "color": "green",
+                "icon": "👤",
+            },
+            {
+                "title": "🌿 कृषी AI ध्येय (Mission)",
+                "content": "• पिकांवरील कीड व रोग नियंत्रण (IPM)\n• खत, पाणी व सूक्ष्म अन्नद्रव्य व्यवस्थापन\n• अचूक हवामान अंदाज व सिंचन सल्ला\n• थेट बाजारभाव व शासकीय योजना मार्गदर्शन",
+                "color": "blue",
+                "icon": "🌱",
+            },
+            {
+                "title": "🧠 AI तंत्रज्ञान व आर्किटेक्चर",
+                "content": "• **मॉडेल:** KrushiVerseAI Mini v3 (18.12M Pro)\n• **इंजिन:** हायब्रिड RAG (ICAR व राज्य कृषी विद्यापीठ शिफारशींवर आधारित)\n• **वैशिष्ट्य:** मराठी, हिंदी व इंग्रजी भाषेमध्ये जलद व विश्वासार्ह प्रतिसाद",
+                "color": "amber",
+                "icon": "⚡",
+            },
+        ]
+    elif lang == "hi":
+        title = "🌿 AI Krushi Mitra — परिचय और विवरण"
+        direct_answer = (
+            "नमस्ते किसान भाइयों! मैं **AI Krushi Mitra** हूँ — भारतीय किसान भाइयों को खेती और फसलों की सटीक "
+            "जानकारी प्रदान करने के लिए **DipTech AI Pune** द्वारा विकसित उन्नत कृषि AI सहायक हूँ।\n\n"
+            "मुझे **DipTech AI Pune** के संस्थापक और मुख्य कार्यकारी अधिकारी (Founder & CEO) **दीपक हराणे (Dipak Harane)** द्वारा विकसित किया गया है।"
+        )
+        raw_clean = "मैं AI Krushi Mitra हूँ। मुझे DipTech AI Pune के संस्थापक और CEO दीपक हराणे ने विकसित किया है।"
+        ref = "DipTech AI कॉर्पोरेट रिकॉर्ड्स • पुणे 411003"
+        profile = {
+            "name": "दीपक हराणे (Dipak Harane)",
+            "role": "संस्थापक और सीईओ (Founder & CEO), DipTech AI Pune",
+            "company": "DipTech AI (पिंपरी-चिंचवड़, पुणे - 411003)",
+            "version": "AI Krushi Mitra (KrushiVerseAI Mini v3 18.12M Pro / Hybrid RAG Engine)",
+            "ecosystem": ["AI Krushi Mitra (Agri Chat)", "MagicTunes Kids AI"],
+            "vision": "भारतीय किसानों को अपनी स्थानीय भाषा में त्वरित, सटीक और विश्वसनीय कृषि AI सहायता प्रदान करना।",
+        }
+        sections = [
+            {
+                "title": "👤 संस्थापक और नेतृत्व",
+                "content": "• **नाम:** दीपक हराणे (Dipak Harane)\n• **पद:** Founder & CEO, DipTech AI Pune\n• **स्थान:** पिंपरी-चिंचवड़, पुणे - 411003",
+                "color": "green",
+                "icon": "👤",
+            },
+            {
+                "title": "🌿 कृषि AI मिशन",
+                "content": "• फसलों में कीट और रोग प्रबंधन\n• संतुलित उर्वरक और सिंचाई परामर्श\n• मौसम पूर्वानुमान और मंडी भाव जानकारी",
+                "color": "blue",
+                "icon": "🌱",
+            },
+            {
+                "title": "🧠 AI मॉडल और तकनीक",
+                "content": "• **मॉडल:** KrushiVerseAI Mini v3 (18.12M Pro)\n• **तकनीक:** हाइब्रिड RAG (ICAR व कृषि विश्वविद्यालय अनुसंधान आधारित)\n• **भाषाएं:** मराठी, हिंदी और अंग्रेजी",
+                "color": "amber",
+                "icon": "⚡",
+            },
+        ]
+    else:
+        title = "🏢 AI Krushi Mitra — Corporate & Model Identity"
+        direct_answer = (
+            "I am **AI Krushi Mitra** — an advanced agricultural AI assistant developed by **DipTech AI Pune** "
+            "to empower Indian farmers with intelligent crop management, pest & disease diagnosis, and smart farming advisories.\n\n"
+            "I was developed by **Dipak Harane**, Founder & CEO of DipTech AI Pune."
+        )
+        raw_clean = "AI Krushi Mitra developed by DipTech AI Pune, Founder & CEO Dipak Harane."
+        ref = "DipTech AI Corporate Records • Pune 411003"
+        profile = {
+            "name": "Dipak Harane",
+            "role": "Founder & CEO, DipTech AI Pune",
+            "company": "DipTech AI (Pimpri-Chinchwad, Pune - 411003, Maharashtra)",
+            "version": "AI Krushi Mitra (KrushiVerseAI Mini v3 18.12M Pro / Hybrid RAG Engine)",
+            "ecosystem": ["AI Krushi Mitra (Agri Chat)", "MagicTunes Kids AI"],
+            "vision": "Empower Indian farmers with fast, reliable, privacy-first AI in regional languages.",
+        }
+        sections = [
+            {
+                "title": "👤 Founder & Leadership",
+                "content": "• **Founder & CEO:** Dipak Harane\n• **Organization:** DipTech AI Pune\n• **Location:** Pimpri-Chinchwad, Pune - 411003, Maharashtra",
+                "color": "green",
+                "icon": "👤",
+            },
+            {
+                "title": "🌿 Agricultural Mission",
+                "content": "• Integrated Pest & Disease Management (IPM)\n• Scientific Fertilizer & Fertigation Schedules\n• Live Weather Forecasts & Mandi Market Intelligence\n• Government Schemes & Subsidies Guidance",
+                "color": "blue",
+                "icon": "🌱",
+            },
+            {
+                "title": "🧠 Model Architecture & Ecosystem",
+                "content": "• **SLM:** KrushiVerseAI Mini v3 (18.12M Pro Fine-tuned Model)\n• **Engine:** Hybrid RAG Grounded on ICAR & State Agricultural Universities\n• **Languages:** Native Marathi, Hindi, and English",
+                "color": "amber",
+                "icon": "⚡",
+            },
+        ]
+
     return {
-        "answer": answer,
-        "answer_clean": answer,
+        "answer": direct_answer,
+        "answer_clean": raw_clean,
         "premium": {
-            "title": "🏢 AI Krushi Mitra — Corporate Identity",
-            "direct_answer": answer,
+            "title": title,
+            "direct_answer": direct_answer,
             "type": "identity",
-            "sections": [
-                {
-                    "title": "Founder",
-                    "content": "Dipak Harane — Founder & CEO, DipTech AI Pune",
-                    "color": "green",
-                    "icon": "👤",
-                },
-                {
-                    "title": "Company",
-                    "content": "DipTech AI · Pimpri-Chinchwad, Pune 411003",
-                    "color": "blue",
-                    "icon": "🏢",
-                },
-                {
-                    "title": "Product",
-                    "content": "AI Krushi Mitra · Marathi-first agri chat · chat.aikrushimitra.in",
-                    "color": "green",
-                    "icon": "🌿",
-                },
-            ],
-            "reference": "DipTech AI Corporate Records · Pune 411003",
-            "raw_clean": answer,
+            "profile": profile,
+            "sections": sections,
+            "reference": ref,
+            "raw_clean": raw_clean,
             "meta": {
                 "intent": "identity",
                 "confidence": 0.99,
@@ -141,37 +270,66 @@ def _identity_payload() -> dict:
                 "mode": "identity_cache",
                 "neural": False,
                 "model_name": "node-fast-path",
+                "extra": {"language": lang, "founder": "Dipak Harane", "company": "DipTech AI Pune"},
             },
         },
         "latency_ms": 5,
         "mode": "identity_cache",
         "gen_tokens": 60,
-        "think": "Edge identity cache: Dipak Harane / DipTech AI Pune",
+        "think": f"Edge identity cache ({lang}): Dipak Harane / DipTech AI Pune",
     }
 
 
-def _greeting_payload() -> dict:
-    answer = (
-        "नमस्कार शेतकरी बंधूंनो! मी AI Krushi Mitra आहे. "
-        "पिकांवरील रोग, खत, हवामान आणि योजना यासाठी विचारा."
-    )
+def _greeting_payload(query: str = "", language: Optional[str] = None) -> dict:
+    lang = _detect_lang(query, language)
+
+    if lang == "mr":
+        title = "💬 नमस्कार! AI Krushi Mitra मध्ये आपले स्वागत आहे"
+        direct_answer = "नमस्कार शेतकरी बंधूंनो! मी AI Krushi Mitra आहे. पिकांवरील रोग, खत व्यवस्थापन, हवामान आणि शेतीविषयक माहितीसाठी विचारा."
+        raw_clean = "नमस्कार! मी AI Krushi Mitra आहे. शेतीविषयक प्रश्नांसाठी विचारू शकता."
+        sections = [
+            {
+                "title": "🌾 मदत कशासाठी?",
+                "content": "1. कीड/रोग व फवारणी डोस\n2. खत व सिंचन नियोजन\n3. साप्ताहिक हवामान अंदाज\n4. शासकीय योजना व बाजारभाव",
+                "color": "green",
+                "icon": "💡",
+            }
+        ]
+    elif lang == "hi":
+        title = "💬 नमस्ते! AI Krushi Mitra में आपका स्वागत है"
+        direct_answer = "नमस्ते किसान भाइयों! मैं AI Krushi Mitra हूँ। फसलों के रोग, खाद, मौसम और कृषि संबंधी किसी भी जानकारी के लिए पूछें।"
+        raw_clean = "नमस्ते! मैं AI Krushi Mitra हूँ। कृषि संबंधी प्रश्नों के लिए पूछ सकते हैं।"
+        sections = [
+            {
+                "title": "🌾 सहायता के प्रमुख विषय",
+                "content": "1. फसलों के कीट, रोग व छिड़काव खुराक\n2. उर्वरक व सिंचाई प्रबंधन\n3. मौसम पूर्वानुमान\n4. मंडी भाव व सरकारी योजनाएं",
+                "color": "green",
+                "icon": "💡",
+            }
+        ]
+    else:
+        title = "💬 Welcome to AI Krushi Mitra"
+        direct_answer = "Hello! I am AI Krushi Mitra, your intelligent agricultural assistant. How can I assist with your crops, weather, fertilizer, or farming queries today?"
+        raw_clean = "Hello! I am AI Krushi Mitra. Ask me any farming or crop question."
+        sections = [
+            {
+                "title": "🌾 Suggested Inquiries",
+                "content": "1. Crop Pest & Disease Control Doses\n2. Fertilizer & Irrigation Schedules\n3. 7-Day Live Weather Forecast\n4. Mandi Market Prices & Schemes",
+                "color": "green",
+                "icon": "💡",
+            }
+        ]
+
     return {
-        "answer": answer,
-        "answer_clean": answer,
+        "answer": direct_answer,
+        "answer_clean": raw_clean,
         "premium": {
-            "title": "💬 नमस्कार! AI Krushi Mitra",
-            "direct_answer": answer,
+            "title": title,
+            "direct_answer": direct_answer,
             "type": "greeting",
-            "sections": [
-                {
-                    "title": "🌾 मदत कशासाठी?",
-                    "content": "1. कीड/रोग व फवारणी\n2. खत व सिंचन\n3. हवामान अंदाज\n4. शासकीय योजना",
-                    "color": "green",
-                    "icon": "💡",
-                }
-            ],
+            "sections": sections,
             "reference": "AI Krushi Mitra Help Desk",
-            "raw_clean": answer,
+            "raw_clean": raw_clean,
             "meta": {
                 "intent": "greeting",
                 "confidence": 0.95,
@@ -182,25 +340,27 @@ def _greeting_payload() -> dict:
                 "mode": "greeting_cache",
                 "neural": False,
                 "model_name": "node-fast-path",
+                "extra": {"language": lang},
             },
         },
         "latency_ms": 8,
         "mode": "greeting_cache",
         "gen_tokens": 40,
-        "think": "Edge greeting cache",
+        "think": f"Edge greeting cache ({lang})",
     }
 
 
 def _try_identity_greeting(req: https_fn.Request):
     """Serve identity/greeting without loading factory.server (avoids 500 on edge)."""
-    _raw, query = _parse_chat_body(req)
+    raw, query = _parse_chat_body(req)
     if not query:
         return None
     intent = _edge_intent(query)
+    lang = raw.get("language") if isinstance(raw, dict) else None
     if intent == "identity":
-        return _json_ok(_identity_payload(), "identity-edge-cache", req)
+        return _json_ok(_identity_payload(query, lang), "identity-edge-cache", req)
     if intent == "greeting":
-        return _json_ok(_greeting_payload(), "greeting-edge-cache", req)
+        return _json_ok(_greeting_payload(query, lang), "greeting-edge-cache", req)
     return None
 
 
