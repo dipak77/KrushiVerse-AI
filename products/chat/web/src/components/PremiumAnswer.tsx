@@ -51,7 +51,10 @@ export function PremiumAnswer({
   if (!p) {
     return (
       <div className="space-y-5">
-        <div className="answer-body prose-kv whitespace-pre-wrap text-[15px] leading-[1.78] text-zinc-100 sm:text-[15.5px]">{data?.answer || ""}</div>
+        <div
+          className="answer-body prose-kv whitespace-pre-wrap text-[15px] leading-[1.78] text-zinc-100 sm:text-[15.5px]"
+          dangerouslySetInnerHTML={{ __html: renderSafeInline(data?.answer || "") }}
+        />
         {showRecs && <FollowUpRow items={follow} onSend={onSend} />}
       </div>
     );
@@ -103,7 +106,10 @@ export function PremiumAnswer({
                 {sec.icon && <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.06] text-[12px]">{sec.icon}</span>}
                 <span>{sec.title}</span>
               </div>
-              <div className="relative whitespace-pre-line text-[13.5px] leading-relaxed text-zinc-300 sm:text-[14px]">{sec.content}</div>
+              <div
+                className="relative whitespace-pre-line text-[13.5px] leading-relaxed text-zinc-300 sm:text-[14px]"
+                dangerouslySetInnerHTML={{ __html: renderSafeInline(sec.content) }}
+              />
             </div>
           ))}
         </div>
