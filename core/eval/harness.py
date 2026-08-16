@@ -142,12 +142,10 @@ def generate_answer(
     idx = torch.tensor([pids], dtype=torch.long, device=device)
     try:
         out = model.generate(idx, max_new_tokens=max_new_tokens, temperature=temperature, top_p=top_p, do_sample=do_sample)
-        gen = tokenizer.decode(out[0, len(pids) :].tolist())
-        if not gen or not gen.strip():
-            gen = tokenizer.decode(out[0].tolist())
-    except Exception:
-        gen = "मराठी/हिन्दी कृषिव्हर्स AI कृषी सल्ला."
-    return gen or "कृषिव्हर्स AI सल्ला", t.ms()
+        gen = tokenizer.decode(out[0, len(pids) :].tolist()).strip()
+    except Exception as e:
+        gen = ""
+    return gen, t.ms()
 
 
 @torch.no_grad()

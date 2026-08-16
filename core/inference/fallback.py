@@ -215,16 +215,32 @@ def template_synthesize(
 
     if language in {"mr", "marathi"}:
         if intent_type == "irrigation":
-            from app.knowledge.reasoning_engine import agri_reasoning_engine
-            irrig_res = agri_reasoning_engine.calculate_irrigation_schedule(crop_mr, temp_c=temp, rainfall_mm=rain)
-            weather_line = f"{temp}°C, आर्द्रता {hum}%, पाऊस {rain}mm — {irrig_res.recommendation_mr}"
+            try:
+                from products.farmer.knowledge.reasoning_engine import agri_reasoning_engine
+            except ImportError:
+                try:
+                    from app.knowledge.reasoning_engine import agri_reasoning_engine
+                except ImportError:
+                    agri_reasoning_engine = None
+
+            if agri_reasoning_engine:
+                irrig_res = agri_reasoning_engine.calculate_irrigation_schedule(crop_mr, temp_c=temp, rainfall_mm=rain)
+                irrig_rec = irrig_res.recommendation_mr
+                drip_hours = irrig_res.drip_hours_per_day
+                liters_plant = irrig_res.liters_per_plant_day
+            else:
+                irrig_rec = "चिकण मातीत १२ ते १५ दिवसांनी, हलक्या जमिनीत ६ ते ८ दिवसांनी पाणी द्यावे."
+                drip_hours = 2.5
+                liters_plant = 15.0
+
+            weather_line = f"{temp}°C, आर्द्रता {hum}%, पाऊस {rain}mm — {irrig_rec}"
             
             parts = [f"### 💧 **{crop_mr} - {topic_title}{loc_str}**\n"]
             parts.append(f"**मार्गदर्शन संदर्भ:** {doc_title}\n")
             parts.append(
                 f"**१. ठिबक वेळापत्रक व भौतिकी गणित (Irrigation Physics):**\n"
-                f"• {irrig_res.recommendation_mr}\n"
-                f"• सिंचन कालावधी: दर आड दिवशी {irrig_res.drip_hours_per_day} तास (प्रति झाड {irrig_res.liters_per_plant_day} लिटर), सकाळी ६ ते ९ दरम्यान पाणी द्या.\n"
+                f"• {irrig_rec}\n"
+                f"• सिंचन कालावधी: दर आड दिवशी {drip_hours} तास (प्रति झाड {liters_plant} लिटर), सकाळी ६ ते ९ दरम्यान पाणी द्या.\n"
             )
             parts.append(
                 f"**२. सिंचन पद्धत व निगा:**\n"
@@ -235,9 +251,27 @@ def template_synthesize(
             parts.append(f"**स्रोत:** {doc_title}")
             body = "\n".join(parts)
         elif intent_type == "fertilizer":
-            from app.knowledge.reasoning_engine import agri_reasoning_engine
-            dosage_res = agri_reasoning_engine.calculate_fertilizer_dosage(query)
-            acres = dosage_res.acres
+            try:
+                from products.farmer.knowledge.reasoning_engine import agri_reasoning_engine
+            except ImportError:
+                try:
+                    from app.knowledge.reasoning_engine import agri_reasoning_engine
+                except ImportError:
+                    agri_reasoning_engine = None
+
+            if agri_reasoning_engine:
+                dosage_res = agri_reasoning_engine.calculate_fertilizer_dosage(query)
+                acres = dosage_res.acres
+                fym_tonnes = dosage_res.fym_tonnes
+                urea_kg = dosage_res.urea_kg
+                ssp_kg = dosage_res.ssp_kg
+                mop_kg = dosage_res.mop_kg
+            else:
+                acres = 1.0
+                fym_tonnes = 5.0
+                urea_kg = 50.0
+                ssp_kg = 75.0
+                mop_kg = 30.0
 
             weather_line = f"{temp}°C, आर्द्रता {hum}%, पाऊस {rain}mm — पाऊस थांबल्यावर २ दिवसांनी खत द्या, ठिबक सिंचनाचा वापर करा."
             parts = [f"### 🌱 **{crop_mr} - {topic_title}{loc_str}**\n"]
@@ -246,7 +280,7 @@ def template_synthesize(
             if "शेणखत" in query.lower() or "organic" in query.lower():
                 parts.append(
                     f"**१. खत वेळापत्रक व सेंद्रिय डोस मात्रा ({acres} एकर):**\n"
-                    f"• सेंद्रिय शेणखत (FYM): {dosage_res.fym_tonnes} टन (२०-२५ टन / 20-25 tons/acre शिफारस)\n"
+                    f"• सेंद्रिय शेणखत (FYM): {fym_tonnes} टन (२०-२५ टन / 20-25 tons/acre शिफारस)\n"
                     f"• जिवाणू खते: PSB, KMB व अझोटोबॅक्टर शेणखतात मिसळून वापरा.\n"
                 )
             elif acres > 1.0 or "एकर" in query.lower() or "acre" in query.lower():

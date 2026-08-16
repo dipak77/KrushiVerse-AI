@@ -371,7 +371,7 @@ def _detect_lang(query: str, preferred_lang: Optional[str] = None) -> str:
     return "en"
 
 
-def _is_degenerate_neural_answer(text: str) -> bool:
+def _is_degenerate_neural_answer(text: str, lang: str = "mr") -> bool:
     if not text or len(text.strip()) < 12:
         return True
 
@@ -386,11 +386,11 @@ def _is_degenerate_neural_answer(text: str) -> bool:
     if bad_hits >= 2 or low.count("suitable") >= 3:
         return True
 
-    dev_count = len(DEVANAGARI_RE.findall(t))
-    eng_words = len(ENG_WORD_RE.findall(t))
-
-    if eng_words >= 8 and dev_count < 20:
-        return True
+    if lang != "en":
+        dev_count = len(DEVANAGARI_RE.findall(t))
+        eng_words = len(ENG_WORD_RE.findall(t))
+        if eng_words >= 8 and dev_count < 20:
+            return True
 
     tokens = TOKEN_RE.findall(t)
     if len(tokens) >= 12:
@@ -522,6 +522,7 @@ def _try_live_weather(req: https_fn.Request, ctx: RequestContext) -> Optional[ht
             lon=ctx.raw.get("lon"),
             city=ctx.raw.get("city"),
             profile_city=ctx.raw.get("profile_city") or ctx.raw.get("city"),
+            language=ctx.lang,
         )
         return _json_ok(payload, "open-meteo-live", req)
     except Exception as e:
@@ -821,7 +822,7 @@ def _try_python_neural_infer(req: https_fn.Request, ctx: RequestContext) -> Opti
             body = json.loads(resp.read().decode("utf-8"))
             ans = _answer_text_from_payload(body)
 
-            if _is_degenerate_neural_answer(ans):
+            if _is_degenerate_neural_answer(ans, lang=ctx.lang):
                 logger.warning(f"neural degenerate rejected (len={len(ans)}): {ans[:80]!r}")
                 return None
 

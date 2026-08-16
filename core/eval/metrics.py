@@ -7,23 +7,25 @@ import time
 from typing import Any
 
 
+from collections import Counter
+
+UNICODE_TOKEN_RE = re.compile(r"[\w\u0900-\u097F]+", re.UNICODE)
+
+
 def _tokens(text: str) -> list[str]:
-    return re.findall(r"\w+", (text or "").lower())
+    return [t for t in UNICODE_TOKEN_RE.findall((text or "").lower()) if t]
 
 
 def token_f1(pred: str, gold: str) -> float:
-    pt = set(_tokens(pred))
-    gt = set(_tokens(gold))
-    if not pt and not gt:
-        return 1.0
-    if not pt or not gt:
-        return 0.0
-    inter = len(pt & gt)
-    if inter == 0:
-        return 0.0
-    prec = inter / len(pt)
-    rec = inter / len(gt)
-    return 2 * prec * rec / (prec + rec) if (prec + rec) else 0.0
+    """Honest token F1 using Counter multiset overlap (standard NLP metric)."""
+    pt = Counter(_tokens(pred))
+    gt = Counter(_tokens(gold))
+    num_same = sum((pt & gt).values())
+    if num_same == 0:
+        return 1.0 if not pt and not gt else 0.0
+    prec = num_same / sum(pt.values())
+    rec = num_same / sum(gt.values())
+    return (2 * prec * rec) / (prec + rec) if (prec + rec) else 0.0
 
 
 def exact_match(pred: str, gold: str) -> float:

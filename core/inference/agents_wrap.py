@@ -36,7 +36,10 @@ def collect_agent_notes(
 
     try:
         if any(i in intents for i in ("disease", "pest", "general")) or "bollworm" in query.lower():
-            from app.agents.disease_agent import DiseaseAgent
+            try:
+                from products.farmer.agents.disease_agent import DiseaseAgent
+            except ImportError:
+                from app.agents.disease_agent import DiseaseAgent
 
             d = DiseaseAgent().execute(query, ctx)
             outputs["disease"] = d
@@ -59,7 +62,10 @@ def collect_agent_notes(
 
     try:
         if "weather" in intents:
-            from app.agents.weather_agent import WeatherAgent
+            try:
+                from products.farmer.agents.weather_agent import WeatherAgent
+            except ImportError:
+                from app.agents.weather_agent import WeatherAgent
 
             w = WeatherAgent().execute(query, ctx)
             outputs["weather"] = w
@@ -72,7 +78,10 @@ def collect_agent_notes(
 
     try:
         if "fertilizer" in intents or "soil" in intents:
-            from app.agents.fertilizer_agent import FertilizerAgent
+            try:
+                from products.farmer.agents.fertilizer_agent import FertilizerAgent
+            except ImportError:
+                from app.agents.fertilizer_agent import FertilizerAgent
 
             f = FertilizerAgent().execute(query, ctx)
             outputs["fertilizer"] = f

@@ -139,6 +139,7 @@ const inferBreaker = new CircuitBreaker({ failureThreshold: 5, resetTimeout: 600
 
 // ─── APP ─────────────────────────────────────────────────────────────
 const app = express();
+app.set("trust proxy", 1);
 
 // ─── SECURITY HEADERS (helmet) ──────────────────────────────────────
 app.use(
@@ -835,7 +836,8 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
 
       let finalResult = result;
       const ansText = extractAnswerText(finalResult);
-      if (isDegenerateNeuralAnswer(ansText)) {
+      const queryLang = detectLanguage(query);
+      if (isDegenerateNeuralAnswer(ansText, queryLang)) {
         structuredLog("warn", "Degenerate neural rejected — skill fallback", { requestId, uid, ans_snip: ansText.slice(0, 80) });
         const skillFb = skillChatPayload(query);
         if (skillFb) { queryCache.set(cacheKey, skillFb); return respondOk(skillFb, "Skill fallback after bad neural", { latency_ms: Date.now() - req.startTime, model: "edge-agri-card", path: "neural_quality_gate_fail" }); }

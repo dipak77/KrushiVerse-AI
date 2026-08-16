@@ -323,14 +323,21 @@ def classify_intent(query: str) -> tuple[Intent, float]:
     if any(k in q for k in ["who developed", "who built", "founder", "dipak harane", "diptech",
                              "about company", "who created", "कोणी बनवले", "संस्थापक"]):
         return Intent.IDENTITY, 0.99
-    if any(k in q for k in ["weather", "rain", "temperature", "हवामान", "पाऊस", "तापमान"]):
+
+    weather_pattern = re.compile(r"\b(weather|rain|rainfall|temperature|forecast|climate)\b|हवामान|पाऊस|तापमान|अंदाज|आठवड्याचा|पावसाची|पाऊस किती", re.IGNORECASE)
+    if weather_pattern.search(q):
         if any(c in q for c in ["डोस", "फवारणी", "खत", "रोग", "कीड", "dose", "spray"]):
             return Intent.AGRI_ADVISORY, 0.85
         return Intent.WEATHER_WEEKLY, 0.95
-    if any(k in q for k in ["hello", "hi", "namaste", "नमस्कार", "हॅलो", "हाय"]):
+
+    greeting_pattern = re.compile(r"\b(hello|hi|hey|namaste|greetings)\b|नमस्कार|हॅलो|हाय|सुप्रभात|नमस्ते", re.IGNORECASE)
+    if greeting_pattern.search(q):
         return Intent.GREETING, 0.90
-    if any(k in q for k in ["scheme", "subsidy", "yojana", "योजना", "अनुदान"]):
+
+    scheme_pattern = re.compile(r"\b(scheme|subsidy|yojana|mandi|bhav|apmc)\b|योजना|अनुदान|नमो|महाडीबीटी|बाजार|भाव", re.IGNORECASE)
+    if scheme_pattern.search(q):
         return Intent.SCHEME, 0.88
+
     if any(k in q for k in AGRI_KEYWORDS):
         return Intent.AGRI_ADVISORY, 0.85
     return Intent.GENERAL, 0.75

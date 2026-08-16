@@ -391,9 +391,12 @@ def calc_kw_hits(expected_kws: List[str], text: str) -> List[str]:
         k = kw.lower().strip()
         if not k:
             continue
-        tokens = [t for t in re.split(r"\s+", k) if len(t) > 1]
-        if k in text_low or (tokens and any(t in text_low for t in tokens)):
+        if k in text_low:
             hits.append(kw)
+        else:
+            tokens = [t for t in re.split(r"\s+", k) if len(t) > 2]
+            if tokens and all(t in text_low for t in tokens):
+                hits.append(kw)
     return hits
 
 

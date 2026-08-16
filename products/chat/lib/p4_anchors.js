@@ -595,7 +595,7 @@ function matchSkillAnswer(query, answer = "") {
   return fullText.trim();
 }
 
-function isDegenerateNeuralAnswer(text) {
+function isDegenerateNeuralAnswer(text, lang = "mr") {
   const t = String(text || "").trim();
   if (t.length < 12) return true;
   const low = t.toLowerCase();
@@ -606,9 +606,11 @@ function isDegenerateNeuralAnswer(text) {
   }
   if (hits >= 2) return true;
   if ((low.match(/suitable/g) || []).length >= 3) return true;
-  const dev = (t.match(/[\u0900-\u097F]/g) || []).length;
-  const eng = (t.match(/\b[a-zA-Z]{4,}\b/g) || []).length;
-  if (eng >= 8 && dev < 20) return true;
+  if (lang !== "en") {
+    const dev = (t.match(/[\u0900-\u097F]/g) || []).length;
+    const eng = (t.match(/\b[a-zA-Z]{4,}\b/g) || []).length;
+    if (eng >= 8 && dev < 20) return true;
+  }
   return false;
 }
 
