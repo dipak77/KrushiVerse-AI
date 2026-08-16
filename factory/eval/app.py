@@ -728,6 +728,120 @@ class BulkEvaluateRequest(BaseModel):
     max_tokens: Optional[int] = 350
 
 
+class SingleChatRequest(BaseModel):
+    query: str
+    engine_mode: Optional[str] = "raw_neural"
+    max_tokens: Optional[int] = 350
+    temperature: Optional[float] = 0.25
+    expected_keywords: Optional[List[str]] = None
+    expected_crop: Optional[str] = None
+
+
+@app.post("/api/eval/chat")
+@app.post("/api/chat")
+def single_query_chat(payload: SingleChatRequest):
+    """Interactive Single Query Live Chat & Neural Model Tester endpoint."""
+    q = (payload.query or "").strip()
+    if not q:
+        raise HTTPException(status_code=400, detail="Query cannot be empty")
+
+    engine_mode = (payload.engine_mode or "raw_neural").strip().lower()
+    if engine_mode == "auto":
+        engine_mode = "hybrid"
+
+    is_neural = engine_mode in ("raw_neural", "neural")
+    use_scripted = engine_mode in ("hybrid", "scripted_demo")
+    use_rag = engine_mode in ("hybrid", "edge_rag")
+
+    t0 = time.time()
+    ans_text = ""
+    think_text = ""
+    route_used = "unset"
+    ckpt_loaded = ""
+    neural_used = False
+    gen_tokens = 0
+    device = "cpu"
+
+    neural_engine = get_neural_engine()
+    if neural_engine is not None:
+        ckpt_loaded = str(getattr(neural_engine, "ckpt_loaded", "") or "")
+        device = str(getattr(neural_engine, "device", "cpu"))
+
+    # 1. Neural Model Path (Raw local PyTorch SFT checkpoint)
+    if is_neural and neural_engine is not None:
+        try:
+            res = neural_engine.generate_chat_response(
+                q,
+                max_tokens=int(payload.max_tokens or 350),
+                temperature=float(payload.temperature or 0.25),
+                force_neural=True,
+            )
+            ans_text = res.get("answer") or ""
+            think_text = res.get("think") or ""
+            ckpt_name = Path(res.get("checkpoint_loaded") or ckpt_loaded or "checkpoint_sft_final.pt").name
+            route_used = f"raw-neural-pt ({ckpt_name})"
+            neural_used = bool(res.get("neural_used", True))
+            gen_tokens = int(res.get("gen_tokens") or 0)
+        except Exception as e:
+            ans_text = f"Neural Engine Error: {e}"
+            route_used = f"neural-error: {e}"
+
+    # 2. Optional Hybrid / Scripted / RAG Paths
+    if not ans_text and use_scripted:
+        hit = _agri_knowledge_engine(q)
+        if hit:
+            ans_text = hit.get("answer") or hit.get("direct_answer") or ""
+            think_text = "Scripted agricultural rule-based response."
+            route_used = "scripted-knowledge-engine (NOT model)"
+
+    if not ans_text and use_rag and is_weather_query(q):
+        try:
+            wx_res = build_weather_chat_response(q) or {}
+            ans_text = wx_res.get("answer") or wx_res.get("direct_answer") or ""
+            think_text = "Live Open-Meteo weather report."
+            route_used = "open-meteo-live"
+        except Exception:
+            pass
+
+    if not ans_text and use_rag:
+        try:
+            rag_res = rag_chat_response(q, route="auto", min_score=0.8) or {}
+            ans_text = rag_res.get("answer") or rag_res.get("direct_answer") or ""
+            think_text = f"Flagship RAG knowledge retrieval: {rag_res.get('title', '')}"
+            route_used = f"flagship-rag-{rag_res.get('mode', 'hit')}"
+        except Exception:
+            pass
+
+    if not ans_text:
+        ans_text = "मी AI Krushi Mitra आहे. कृपया आपला शेतीविषयक प्रश्न विचारा."
+        route_used = "fallback-default"
+
+    latency_ms = max(1, int((time.time() - t0) * 1000))
+
+    # Calculate Keyword & Crop match if provided
+    exp_kws = payload.expected_keywords or []
+    kw_hits = calc_kw_hits(exp_kws, ans_text) if exp_kws else []
+    kw_ratio = round((len(kw_hits) / len(exp_kws) * 100), 1) if exp_kws else None
+    crop_hit = check_crop_hit(payload.expected_crop or "", ans_text) if payload.expected_crop else None
+
+    return {
+        "query": q,
+        "answer": ans_text,
+        "think": think_text,
+        "latency_ms": latency_ms,
+        "engine_mode": engine_mode,
+        "route_used": route_used,
+        "checkpoint": ckpt_loaded or "checkpoint_sft_final.pt",
+        "device": device,
+        "gen_tokens": gen_tokens,
+        "neural_used": neural_used,
+        "kw_hits": kw_hits,
+        "kw_ratio": kw_ratio,
+        "crop_hit": crop_hit,
+        "timestamp": utc_now(),
+    }
+
+
 @app.post("/api/eval/evaluate-bulk")
 def evaluate_bulk_queries(payload: BulkEvaluateRequest):
     """Single bulk-eval endpoint (qa_eval_app/app.py only).
@@ -1065,13 +1179,63 @@ def get_eval_dashboard():
 
         <!-- Navigation Tabs -->
         <div class="flex gap-2 border-b border-white/10 pb-3">
-            <button onclick="switchTab('bulk')" id="tab-bulk" class="glass-btn rounded-xl px-4 py-2 text-xs font-bold text-[#D6FF3A]">⚡ Bulk JSON Evaluation</button>
+            <button onclick="switchTab('chat')" id="tab-chat" class="glass-btn rounded-xl px-4 py-2 text-xs font-bold text-[#D6FF3A]">💬 Single Query Live Chat</button>
+            <button onclick="switchTab('bulk')" id="tab-bulk" class="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-zinc-400 hover:text-white">⚡ Bulk JSON Evaluation</button>
             <button onclick="switchTab('matrix')" id="tab-matrix" class="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-zinc-400 hover:text-white">📊 Version Matrix</button>
             <button onclick="switchTab('gaps')" id="tab-gaps" class="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-zinc-400 hover:text-white">🔍 Gap Analysis & Probes</button>
         </div>
 
+        <!-- Tab 0: Single Query Live Chat -->
+        <div id="section-chat" class="space-y-6">
+            <div class="glass-panel p-6 space-y-4">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-4">
+                    <div>
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-[#D6FF3A]">🌿 Interactive Single Query Neural Model Tester</h2>
+                        <p class="text-[11px] text-zinc-400">Ask any agricultural, weather, or identity query to test live model outputs with CoT reasoning and latency</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-zinc-400">Max Tokens:</span>
+                        <select id="chat-max-tokens" class="rounded-lg border border-white/10 bg-black/60 px-2 py-1 font-mono text-xs text-zinc-300">
+                            <option value="200">200</option>
+                            <option value="350" selected>350</option>
+                            <option value="500">500</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Preset Suggestions -->
+                <div class="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                    <span class="font-semibold text-zinc-300">Quick Test Prompts:</span>
+                    <button onclick="setPrompt('टोमॅटो रोपे लागवड अंतर किती ठेवावे?')" class="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 hover:border-[#D6FF3A]/40 hover:text-white transition">🍅 टोमॅटो अंतर</button>
+                    <button onclick="setPrompt('कापूस बोंड अळी नियंत्रण सविस्तर उपाय सांगा')" class="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 hover:border-[#D6FF3A]/40 hover:text-white transition">🐛 कापूस बोंड अळी</button>
+                    <button onclick="setPrompt('आंबा हापूस आंबा निर्यातीसाठी APEDA नोंदणी कशी करावी?')" class="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 hover:border-[#D6FF3A]/40 hover:text-white transition">🥭 आंबा APEDA निर्यात</button>
+                    <button onclick="setPrompt('पुणे परिसरात पुढील ७ दिवसांचा हवामान अंदाज काय आहे?')" class="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 hover:border-[#D6FF3A]/40 hover:text-white transition">🌦️ पुणे हवामान</button>
+                    <button onclick="setPrompt('तुला कोणी बनवले आणि तुझे व्हर्जन काय आहे?')" class="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 hover:border-[#D6FF3A]/40 hover:text-white transition">🏢 ओळख (Identity)</button>
+                </div>
+
+                <!-- Chat History / Messages Stream -->
+                <div id="chat-stream" class="min-h-[280px] max-h-[500px] overflow-y-auto space-y-4 rounded-xl border border-white/10 bg-black/40 p-4 scrollbar-thin">
+                    <div class="flex gap-3 text-xs leading-relaxed text-zinc-300">
+                        <div class="h-8 w-8 flex-shrink-0 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-base">🌿</div>
+                        <div class="space-y-1">
+                            <div class="font-bold text-white">AI Krushi Mitra <span class="font-mono text-[10px] text-zinc-400 font-normal">· PyTorch Neural Checkpoint</span></div>
+                            <p class="text-zinc-300">नमस्कार! मी AI Krushi Mitra आहे. आपण येथे एका प्रश्नाची थेट चाचणी (Single Query Live Chat) करू शकता. कोणताही शेती प्रश्न विचारा.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Input Box -->
+                <div class="flex gap-3">
+                    <input type="text" id="chat-input" placeholder="तुमचा प्रश्न येथे टाइप करा (उदा: टोमॅटो लागवड अंतर किती ठेवावे?)..." onkeydown="if(event.key==='Enter') sendChatMessage()" class="flex-1 rounded-xl border border-white/10 bg-black/60 px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-[#D6FF3A]/50 focus:outline-none">
+                    <button onclick="sendChatMessage()" id="chat-send-btn" class="glass-btn rounded-xl px-6 py-3 text-sm font-bold text-[#D6FF3A] hover:opacity-90 transition flex items-center gap-2">
+                        <span>Send</span> <span>🚀</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- Tab 1: Bulk JSON Evaluation -->
-        <div id="section-bulk" class="space-y-6">
+        <div id="section-bulk" class="hidden space-y-6">
             <!-- Controls Grid -->
             <div class="grid gap-6 md:grid-cols-2">
                 <!-- Upload Box -->
@@ -1199,15 +1363,127 @@ def get_eval_dashboard():
         let currentQueries = [];
 
         function switchTab(tab) {
-            ['bulk', 'matrix', 'gaps'].forEach(t => {
-                document.getElementById('section-' + t).classList.add('hidden');
-                document.getElementById('tab-' + t).className = 'rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-zinc-400 hover:text-white';
+            ['chat', 'bulk', 'matrix', 'gaps'].forEach(t => {
+                const el = document.getElementById('section-' + t);
+                const btn = document.getElementById('tab-' + t);
+                if (el) el.classList.add('hidden');
+                if (btn) btn.className = 'rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-zinc-400 hover:text-white';
             });
-            document.getElementById('section-' + tab).classList.remove('hidden');
-            document.getElementById('tab-' + tab).className = 'glass-btn rounded-xl px-4 py-2 text-xs font-bold text-[#D6FF3A]';
+            const activeEl = document.getElementById('section-' + tab);
+            const activeBtn = document.getElementById('tab-' + tab);
+            if (activeEl) activeEl.classList.remove('hidden');
+            if (activeBtn) activeBtn.className = 'glass-btn rounded-xl px-4 py-2 text-xs font-bold text-[#D6FF3A]';
 
             if (tab === 'matrix') loadMatrix();
             if (tab === 'gaps') loadGaps();
+        }
+
+        function setPrompt(text) {
+            document.getElementById('chat-input').value = text;
+            sendChatMessage();
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const q = input.value.trim();
+            if (!q) return;
+
+            const stream = document.getElementById('chat-stream');
+            const btn = document.getElementById('chat-send-btn');
+            const engineMode = document.getElementById('engine-select').value;
+            const maxTokens = parseInt(document.getElementById('chat-max-tokens').value) || 350;
+
+            // Append User Message
+            const userBubble = document.createElement('div');
+            userBubble.className = 'flex gap-3 text-xs leading-relaxed text-zinc-200 justify-end';
+            userBubble.innerHTML = `
+                <div class="max-w-xl rounded-2xl rounded-tr-sm bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 border border-[#D6FF3A]/30 p-3 text-white">
+                    <div class="font-bold text-[#D6FF3A] text-[10px] uppercase mb-1">User Query</div>
+                    <div>${q.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+                </div>
+                <div class="h-8 w-8 flex-shrink-0 rounded-lg bg-[#D6FF3A]/20 border border-[#D6FF3A]/40 flex items-center justify-center text-sm">👨‍🌾</div>
+            `;
+            stream.appendChild(userBubble);
+            input.value = '';
+            stream.scrollTop = stream.scrollHeight;
+
+            // Loading Assistant Placeholder
+            btn.disabled = true;
+            btn.innerHTML = `<span>Thinking...</span> <span class="animate-spin">⏳</span>`;
+
+            const loadingBubble = document.createElement('div');
+            loadingBubble.className = 'flex gap-3 text-xs leading-relaxed text-zinc-300';
+            loadingBubble.id = 'loading-temp-bubble';
+            loadingBubble.innerHTML = `
+                <div class="h-8 w-8 flex-shrink-0 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-base">🌿</div>
+                <div class="space-y-1">
+                    <div class="font-bold text-white">AI Krushi Mitra <span class="font-mono text-[10px] text-zinc-400 font-normal">· Processing on ${engineMode}...</span></div>
+                    <div class="text-zinc-400 italic animate-pulse">मॉडेल विचार करत आहे (Reasoning & Generating response)...</div>
+                </div>
+            `;
+            stream.appendChild(loadingBubble);
+            stream.scrollTop = stream.scrollHeight;
+
+            try {
+                const res = await fetch('/api/eval/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: q, engine_mode: engineMode, max_tokens: maxTokens })
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({ detail: res.statusText }));
+                    throw new Error(err.detail || 'HTTP ' + res.status);
+                }
+                const data = await res.json();
+                
+                // Remove loading
+                const temp = document.getElementById('loading-temp-bubble');
+                if (temp) temp.remove();
+
+                const aiBubble = document.createElement('div');
+                aiBubble.className = 'flex gap-3 text-xs leading-relaxed text-zinc-300';
+                
+                const routeBadge = data.route_used.includes('raw-neural') ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border-amber-500/30';
+                
+                const thinkHtml = data.think ? `
+                    <details class="rounded-lg border border-white/10 bg-black/50 p-2.5 my-2">
+                        <summary class="cursor-pointer font-bold text-[#D6FF3A] text-[11px]">💡 CoT Reasoning Steps (${data.think.split('\n').length} steps)</summary>
+                        <div class="mt-2 text-zinc-300 text-[11px] whitespace-pre-wrap pl-2 border-l-2 border-[#D6FF3A]/40">${data.think.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+                    </details>
+                ` : '';
+
+                aiBubble.innerHTML = `
+                    <div class="h-8 w-8 flex-shrink-0 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-base">🌿</div>
+                    <div class="flex-1 space-y-2 rounded-2xl rounded-tl-sm border border-white/10 bg-black/60 p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-2">
+                            <span class="font-bold text-white">AI Krushi Mitra</span>
+                            <div class="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+                                <span class="rounded px-2 py-0.5 border ${routeBadge}">${data.route_used}</span>
+                                <span class="rounded bg-white/5 px-2 py-0.5 border border-white/10 text-sky-300">⚡ ${data.latency_ms}ms</span>
+                                <span class="rounded bg-white/5 px-2 py-0.5 border border-white/10 text-zinc-400">🔢 ${data.gen_tokens} tok</span>
+                            </div>
+                        </div>
+                        ${thinkHtml}
+                        <div class="text-zinc-200 whitespace-pre-wrap leading-relaxed">${data.answer.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+                    </div>
+                `;
+                stream.appendChild(aiBubble);
+            } catch (err) {
+                const temp = document.getElementById('loading-temp-bubble');
+                if (temp) temp.remove();
+
+                const errBubble = document.createElement('div');
+                errBubble.className = 'flex gap-3 text-xs leading-relaxed text-red-400';
+                errBubble.innerHTML = `
+                    <div class="h-8 w-8 flex-shrink-0 rounded-lg bg-red-500/20 border border-red-500/30 flex items-center justify-center text-base">⚠️</div>
+                    <div class="rounded-xl border border-red-500/30 bg-red-500/10 p-3">Error: ${err.message}</div>
+                `;
+                stream.appendChild(errBubble);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>Send</span> <span>🚀</span>`;
+                stream.scrollTop = stream.scrollHeight;
+            }
         }
 
         async function loadSuite(name) {
