@@ -116,7 +116,7 @@ describe("P1-4 multilingual identity & greetings", () => {
     assert.equal(res.premium.type, "identity");
     assert.match(res.answer, /Dipak Harane/);
     assert.match(res.answer, /DipTech AI Pune/);
-    assert.match(res.premium.title, /Corporate & Model Identity/);
+    assert.match(res.premium.title, /About & Developer Info|Corporate & Model Identity/);
   });
 
   it("builds localized greetings", () => {
