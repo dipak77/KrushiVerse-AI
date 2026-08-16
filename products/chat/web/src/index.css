@@ -301,24 +301,63 @@ body {
   backdrop-filter: blur(28px);
   border-right: 1px solid rgba(0,201,80,0.12);
 }
-.laser-track { height: 2px; background: rgba(0,201,80,0.08); overflow:hidden; border-radius:999px; }
-.laser-beam { width:40%; height:100%; background: linear-gradient(90deg, transparent, #00c950, #a7f3d0, transparent); animation: laser-sweep 1.6s ease infinite; box-shadow: 0 0 18px #00c950; }
-@keyframes laser-sweep { 0%{ transform: translateX(-100%); opacity:0 } 20%{opacity:1} 80%{opacity:1} 100%{transform: translateX(250%); opacity:0} }
+.laser-track {
+  height: 3px;
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  border-radius: 999px;
+  position: relative;
+}
+
+.laser-beam {
+  width: 35%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, #00c950, #D6FF3A, #ffffff, #D6FF3A, transparent);
+  animation: laser-sweep-smooth 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  box-shadow: 0 0 16px rgba(214, 255, 58, 0.8), 0 0 32px rgba(0, 201, 80, 0.4);
+}
+
+@keyframes laser-sweep-smooth {
+  0% { transform: translateX(-120%); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateX(320%); opacity: 0; }
+}
+
+/* Equalizer Bars for in-stream reasoning indicator */
+.equalizer-bar {
+  display: inline-block;
+  width: 2.5px;
+  background: linear-gradient(to top, #00c950, #D6FF3A);
+  border-radius: 999px;
+  animation: eq-pulse 1.2s ease-in-out infinite alternate;
+}
+.equalizer-bar:nth-child(1) { height: 6px; animation-delay: 0.1s; }
+.equalizer-bar:nth-child(2) { height: 14px; animation-delay: 0.3s; }
+.equalizer-bar:nth-child(3) { height: 10px; animation-delay: 0.2s; }
+.equalizer-bar:nth-child(4) { height: 16px; animation-delay: 0.4s; }
+.equalizer-bar:nth-child(5) { height: 8px; animation-delay: 0.15s; }
+
+@keyframes eq-pulse {
+  0% { transform: scaleY(0.4); opacity: 0.6; }
+  100% { transform: scaleY(1.2); opacity: 1; filter: drop-shadow(0 0 6px rgba(214,255,58,0.7)); }
+}
 
 /* ===========================
-   CROP PEST (अळी) WAVING & LIGHT ANIMATION
+   CROP PEST (अळी) WAVING & REALISTIC BIOLUMINESCENT ANIMATION
    =========================== */
 .pest-wave-container {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.4rem 0.9rem;
+  padding: 0.35rem 0.85rem;
   border-radius: 9999px;
-  background: linear-gradient(135deg, rgba(214,255,58,0.12), rgba(0,201,80,0.08));
-  border: 1px solid rgba(214,255,58,0.3);
-  box-shadow: 0 0 24px rgba(214,255,58,0.2), inset 0 1px 0 rgba(255,255,255,0.1);
-  backdrop-filter: blur(16px);
+  background: linear-gradient(135deg, rgba(214,255,58,0.14), rgba(0,201,80,0.09));
+  border: 1px solid rgba(214,255,58,0.35);
+  box-shadow: 0 0 24px rgba(214,255,58,0.18), inset 0 1px 0 rgba(255,255,255,0.12);
+  backdrop-filter: blur(20px);
+  transition: all 0.3s ease;
 }
 
 .pest-avatar {
@@ -326,32 +365,56 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.1rem;
+  height: 2.1rem;
   border-radius: 9999px;
-  background: rgba(12,24,16,0.9);
-  border: 1px solid rgba(214,255,58,0.4);
-  animation: pest-pulse-glow 1.8s ease-in-out infinite alternate;
+  background: radial-gradient(circle at center, rgba(20,36,24,0.95), rgba(8,16,10,0.98));
+  border: 1.5px solid rgba(214,255,58,0.5);
+  animation: pest-pulse-glow 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite alternate;
 }
 
 @keyframes pest-pulse-glow {
-  0% { box-shadow: 0 0 12px rgba(214,255,58,0.3), 0 0 0 1px rgba(214,255,58,0.2); }
-  100% { box-shadow: 0 0 28px rgba(214,255,58,0.7), 0 0 0 4px rgba(0,201,80,0.2); }
+  0% {
+    box-shadow: 0 0 10px rgba(214,255,58,0.3), inset 0 0 6px rgba(214,255,58,0.2);
+    transform: scale(0.96);
+  }
+  100% {
+    box-shadow: 0 0 24px rgba(214,255,58,0.75), 0 0 8px rgba(0,201,80,0.4), inset 0 0 10px rgba(214,255,58,0.4);
+    transform: scale(1.04);
+  }
 }
 
 .pest-caterpillar {
   display: inline-block;
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   line-height: 1;
-  animation: caterpillar-crawl-wave 1.6s ease-in-out infinite;
+  animation: caterpillar-crawl-wave 2s ease-in-out infinite;
   transform-origin: bottom center;
-  filter: drop-shadow(0 0 8px rgba(214,255,58,0.8));
+  filter: drop-shadow(0 0 6px rgba(214,255,58,0.9));
 }
 
 @keyframes caterpillar-crawl-wave {
-  0% { transform: translateY(0) rotate(0deg) scaleX(1); }
-  25% { transform: translateY(-4px) rotate(-8deg) scaleX(1.08); }
-  50% { transform: translateY(0) rotate(0deg) scaleX(0.92); }
-  75% { transform: translateY(-3px) rotate(8deg) scaleX(1.05); }
-  100% { transform: translateY(0) rotate(0deg) scaleX(1); }
+  0% { transform: translateY(0) rotate(0deg) scale(1, 1); }
+  20% { transform: translateY(-3px) rotate(-6deg) scale(1.08, 0.94); }
+  40% { transform: translateY(-1px) rotate(3deg) scale(0.96, 1.05); }
+  60% { transform: translateY(-3.5px) rotate(-4deg) scale(1.06, 0.95); }
+  80% { transform: translateY(-1px) rotate(4deg) scale(0.98, 1.03); }
+  100% { transform: translateY(0) rotate(0deg) scale(1, 1); }
+}
+
+/* Shimmer Flow on Thinker Pill */
+.thinker-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(214, 255, 58, 0.12) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  background-size: 200% 100%;
+  animation: thinker-shimmer-pass 2.4s ease-in-out infinite;
+}
+
+@keyframes thinker-shimmer-pass {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }

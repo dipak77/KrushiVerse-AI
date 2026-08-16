@@ -67,29 +67,37 @@ export function MessageList({
       })}
       {loading && (
         <div className="msg-enter flex items-start gap-3 sm:gap-4">
-          <div className="mt-1 hidden h-9 w-9 items-center justify-center rounded-[12px] border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 text-[16px] shadow-[0_0_16px_-4px_rgba(214,255,58,0.3)] backdrop-blur-xl sm:flex">
+          <div className="mt-1 hidden h-9 w-9 items-center justify-center rounded-[14px] border border-[#D6FF3A]/30 bg-gradient-to-br from-[#D6FF3A]/20 via-emerald-500/15 to-[#040805] text-[16px] shadow-[0_0_20px_-4px_rgba(214,255,58,0.4),inset_0_1px_0_rgba(255,255,255,0.15)] backdrop-blur-xl sm:flex">
             {cropPestAnimation ? <span className="pest-caterpillar text-[18px]">🐛</span> : "🌿"}
           </div>
-          <div className="flex items-center gap-3 rounded-[20px] border border-white/[0.06] bg-[rgba(12,18,14,0.7)] px-5 py-4 backdrop-blur-xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.3)]">
-            {cropPestAnimation && (
+          <div className="flex items-center gap-3.5 rounded-[22px] border border-[#D6FF3A]/25 bg-gradient-to-r from-[rgba(10,22,14,0.92)] to-[rgba(6,16,10,0.85)] px-5 py-3.5 shadow-[0_8px_32px_-8px_rgba(0,0,0,0.6),0_0_24px_-6px_rgba(214,255,58,0.18),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-[24px]">
+            {cropPestAnimation ? (
               <div className="pest-avatar !h-7 !w-7">
                 <span className="pest-caterpillar !text-[15px]">🐛</span>
               </div>
+            ) : (
+              <div className="flex items-center gap-1">
+                <span className="equalizer-bar" />
+                <span className="equalizer-bar" />
+                <span className="equalizer-bar" />
+                <span className="equalizer-bar" />
+                <span className="equalizer-bar" />
+              </div>
             )}
-            <div className="flex items-center gap-1.5">
-              <span className="typing-dot h-1.5 w-1.5 rounded-full bg-[#D6FF3A] shadow-[0_0_8px_rgba(214,255,58,0.5)]" />
-              <span className="typing-dot h-1.5 w-1.5 rounded-full bg-[#D6FF3A] shadow-[0_0_8px_rgba(214,255,58,0.5)]" />
-              <span className="typing-dot h-1.5 w-1.5 rounded-full bg-[#D6FF3A] shadow-[0_0_8px_rgba(214,255,58,0.5)]" />
-            </div>
-            <span className="text-[12px] font-medium tracking-wide text-zinc-300">
-              {cropPestAnimation
-                ? language === "hi"
-                  ? "फसल कीट (Crop Pests) एवं सलाह विश्लेषण…"
+            <div className="flex items-center gap-2">
+              <span className="text-[13px] font-semibold tracking-tight text-zinc-100">
+                {language === "hi"
+                  ? "कृषि AI विचार कर रहा है…"
                   : language === "en"
-                  ? "Analyzing Crop Pests & Advisory…"
-                  : "पिकावरील अळी (Crop Pests / Ali) व कीड विश्लेषण…"
-                : "विचार करत आहे… reasoning"}
-            </span>
+                  ? "Krushi AI Reasoning…"
+                  : "कृषी AI विचार करत आहे…"}
+              </span>
+              <div className="flex items-center gap-1 pl-1">
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#D6FF3A] [animation-delay:-0.3s]" />
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#D6FF3A] [animation-delay:-0.15s]" />
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#D6FF3A]" />
+              </div>
+            </div>
           </div>
         </div>
       )}
