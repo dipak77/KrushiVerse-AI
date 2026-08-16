@@ -71,21 +71,21 @@
         {
           "source": "/api/**",
           "run": {
-            "serviceId": "krushi-api-node",
+            "serviceId": "api",
             "region": "asia-south1"
           }
         },
         {
           "source": "/health",
           "run": {
-            "serviceId": "krushi-api-node",
+            "serviceId": "api",
             "region": "asia-south1"
           }
         },
         {
           "source": "/ready",
           "run": {
-            "serviceId": "krushi-api-node",
+            "serviceId": "api",
             "region": "asia-south1"
           }
         },
