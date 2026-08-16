@@ -1445,9 +1445,10 @@ def get_eval_dashboard():
                 
                 const routeBadge = data.route_used.includes('raw-neural') ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border-amber-500/30';
                 
+                const thinkLines = (data.think || '').split(/\\r?\\n/).filter(l => l.trim().length > 0);
                 const thinkHtml = data.think ? `
                     <details class="rounded-lg border border-white/10 bg-black/50 p-2.5 my-2">
-                        <summary class="cursor-pointer font-bold text-[#D6FF3A] text-[11px]">💡 CoT Reasoning Steps (${data.think.split('\n').length} steps)</summary>
+                        <summary class="cursor-pointer font-bold text-[#D6FF3A] text-[11px]">💡 CoT Reasoning Steps (` + thinkLines.length + ` steps)</summary>
                         <div class="mt-2 text-zinc-300 text-[11px] whitespace-pre-wrap pl-2 border-l-2 border-[#D6FF3A]/40">${data.think.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
                     </details>
                 ` : '';
