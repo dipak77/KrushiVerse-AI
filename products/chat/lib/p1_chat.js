@@ -234,11 +234,11 @@ function buildIdentityResponse({ query = "", language = "mr", fastPathMeta = nul
     ];
   } else {
     // English
-    title = "🏢 AI Krushi Mitra — Corporate & Model Identity";
+    title = "🏢 AI Krushi Mitra — About & Developer Info";
     directAnswer =
-      "I am **AI Krushi Mitra** — an advanced agricultural AI assistant developed by **DipTech AI Pune** to empower Indian farmers with intelligent crop management, pest & disease diagnosis, and smart farming advisories.\n\nI was developed by **Dipak Harane**, Founder & CEO of DipTech AI Pune.";
+      "Hello! I am **AI Krushi Mitra**, an intelligent agricultural AI assistant developed by **DipTech AI Pune**.\n\nI was created and developed by **Dipak Harane**, Founder & CEO of DipTech AI Pune. My mission is to empower Indian farmers with real-time, scientific crop advisories, integrated pest management (IPM), live weather forecasts, and smart farming guidance in regional languages.";
     rawClean =
-      "AI Krushi Mitra developed by DipTech AI Pune, Founder & CEO Dipak Harane.";
+      "Hello! I am AI Krushi Mitra, developed by DipTech AI Pune (Founder & CEO Dipak Harane).";
     ref = "DipTech AI Corporate Records • Pune 411003";
     profile = {
       name: "Dipak Harane",

@@ -407,24 +407,52 @@ async function proxyFarmerQuery({ query, history, requestId, language = "mr" }) 
 
 // ─── FAST-PATH CACHED RESPONSES ─────────────────────────────────────
 const IDENTITY_RESPONSE = {
-  answer: "AI Krushi Mitra developed by DipTech AI Pune, Founder & CEO Dipak Harane.",
-  answer_clean: "AI Krushi Mitra developed by DipTech AI Pune, Founder & CEO Dipak Harane.",
+  answer:
+    "Hello! I am AI Krushi Mitra, an intelligent agricultural AI assistant developed by DipTech AI Pune. I was created and developed by Dipak Harane, Founder & CEO of DipTech AI Pune.",
+  answer_clean:
+    "AI Krushi Mitra developed by DipTech AI Pune, Founder & CEO Dipak Harane.",
   premium: {
-    title: "🏢 AI Krushi Mitra — Corporate Identity",
-    direct_answer: "AI Krushi Mitra is an advanced agricultural AI developed by DipTech AI Pune, founded by Dipak Harane (Founder & CEO).",
+    title: "🏢 AI Krushi Mitra — About & Developer Info",
+    direct_answer:
+      "Hello! I am **AI Krushi Mitra**, an intelligent agricultural AI assistant developed by **DipTech AI Pune**.\n\nI was created and developed by **Dipak Harane**, Founder & CEO of DipTech AI Pune. My mission is to empower Indian farmers with real-time, scientific crop advisories, integrated pest management (IPM), live weather forecasts, and smart farming guidance in regional languages.",
     type: "identity",
     profile: {
-      name: "Dipak Harane", role: "Founder & CEO, DipTech AI Pune", company: "DipTech AI (Pimpri-Chinchwad, Pune - 411003)",
-      version: "AI Krushi Mitra (public chat) + KrushiVerseAI Mini v3 when neural path runs",
-      ecosystem: ["AI Krushi Mitra (Agri)", "MagicTunes Kids AI"],
+      name: "Dipak Harane",
+      role: "Founder & CEO, DipTech AI Pune",
+      company: "DipTech AI (Pimpri-Chinchwad, Pune - 411003, Maharashtra)",
+      version: "AI Krushi Mitra (KrushiVerseAI Mini v3 18.12M Pro / Hybrid RAG Engine)",
+      ecosystem: ["AI Krushi Mitra (Agri Chat)", "MagicTunes Kids AI"],
       vision: "Empower Indian farmers with fast, reliable, privacy-first AI in regional languages.",
     },
-    sections: [], reference: "DipTech AI Corporate Records • Pune 411003",
+    sections: [
+      {
+        title: "👤 Founder & Leadership",
+        content: "• **Founder & CEO:** Dipak Harane\n• **Company:** DipTech AI Pune\n• **Headquarters:** Pimpri-Chinchwad, Pune - 411003, Maharashtra",
+        color: "green",
+        icon: "👤",
+      },
+      {
+        title: "🌿 Agricultural Mission",
+        content: "• Integrated Pest & Disease Diagnosis (IPM)\n• Scientific Fertilizer & Fertigation Schedules\n• Live 7-Day Weather & Mandi Intelligence\n• Government Schemes & Subsidies Assistance",
+        color: "blue",
+        icon: "🌱",
+      },
+      {
+        title: "🧠 AI Architecture",
+        content: "• **Model:** KrushiVerseAI Mini v3 (18.12M Pro SLM)\n• **Engine:** Hybrid RAG Grounded on ICAR & Agricultural Universities\n• **Languages:** Marathi, Hindi, and English",
+        color: "amber",
+        icon: "⚡",
+      },
+    ],
+    reference: "DipTech AI Corporate Records • Pune 411003",
     raw_clean: "AI Krushi Mitra developed by DipTech AI Pune, Founder & CEO Dipak Harane.",
     meta: fastPathMeta({ intent: "identity", confidence: 0.99, latency_ms: 5, mode: "identity_cache", tokens: 60 }),
   },
-  latency_ms: 5, device: "node-cache", mode: "identity_cache", gen_tokens: 60,
-  think: "Fast-path (no neural): corporate identity cache — DipTech AI Pune / Dipak Harane",
+  latency_ms: 5,
+  device: "node-cache",
+  mode: "identity_cache",
+  gen_tokens: 60,
+  think: "Fast-path: corporate identity cache — DipTech AI Pune / Dipak Harane",
 };
 
 const GREETING_RESPONSE = {
