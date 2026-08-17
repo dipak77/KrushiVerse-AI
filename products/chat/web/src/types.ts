@@ -80,6 +80,15 @@ export interface PremiumMeta {
   forecast?: WeatherForecast;
 }
 
+export interface PlantVisualImage {
+  url: string;
+  title: string;
+  caption?: string;
+  symptoms?: string;
+  credit?: string;
+  tag?: string;
+}
+
 export interface GroundedQuestionItem {
   text: string;
   query: string;
@@ -92,6 +101,7 @@ export interface PremiumBlock {
   direct_answer?: string;
   type?: string;
   sections?: PremiumSection[];
+  images?: PlantVisualImage[];
   reference?: string;
   raw_clean?: string;
   grounded_questions?: GroundedQuestionItem[];
@@ -109,6 +119,7 @@ export interface FreeTierInfo {
 export interface ChatResponse {
   answer?: string;
   answer_clean?: string;
+  images?: PlantVisualImage[];
   premium?: PremiumBlock;
   think?: string;
   mode?: string;

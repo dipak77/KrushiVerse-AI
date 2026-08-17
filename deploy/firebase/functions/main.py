@@ -290,14 +290,18 @@ def _try_knowledge_graph_grounding(req: https_fn.Request, ctx: RequestContext) -
             reference = grounded.get("reference", "ICAR / SAU Research Protocol")
             follow_ups = grounded.get("grounded_questions", [])
             
+            images = grounded.get("images", [])
+            
             payload = {
                 "answer": full_answer,
                 "answer_clean": direct_answer,
+                "images": images,
                 "premium": {
                     "title": title,
                     "direct_answer": direct_answer,
                     "type": "agri_grounded",
                     "sections": sections,
+                    "images": images,
                     "reference": reference,
                     "raw_clean": full_answer,
                     "grounded_questions": follow_ups,

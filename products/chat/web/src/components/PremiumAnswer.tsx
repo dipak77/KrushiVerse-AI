@@ -2,6 +2,7 @@ import type { ChatResponse } from "../types";
 import { formatSourceLabel, renderSafeInline } from "../lib/format";
 import { cn } from "../lib/cn";
 import { WeatherCard } from "./WeatherCard";
+import { PlantVisualGallery } from "./PlantVisualGallery";
 
 import { getContextRecommendations } from "../lib/recommendations";
 
@@ -97,6 +98,11 @@ export function PremiumAnswer({
 
       {answerText && (
         <div className="answer-body prose-kv relative overflow-hidden rounded-[16px] border border-white/[0.06] bg-[rgba(0,0,0,0.2)] px-4 py-4 text-[15px] font-[450] leading-[1.75] text-zinc-100 backdrop-blur-xl sm:px-5 sm:py-5 sm:text-[15.5px] sm:leading-[1.8]" dangerouslySetInnerHTML={{ __html: renderSafeInline(answerText) }} />
+      )}
+
+      {/* Visual Disease & Pest Gallery with Lightbox */}
+      {((p.images && p.images.length > 0) || (data?.images && data.images.length > 0)) && (
+        <PlantVisualGallery images={(p.images && p.images.length > 0) ? p.images : (data?.images || [])} />
       )}
 
       {p.sections && p.sections.length > 0 && (
