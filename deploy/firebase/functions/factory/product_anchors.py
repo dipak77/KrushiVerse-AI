@@ -212,9 +212,19 @@ def skill_chat_payload(query: str, language: str = "mr") -> Optional[dict]:
         "en": "🌿 AI Krushi Mitra — Expert Agricultural Advisory"
     }
     
+    images = []
+    try:
+        from factory.knowledge_graph import get_grounded_response
+        grounded = get_grounded_response(query, language=language)
+        if grounded and grounded.get("images"):
+            images = grounded.get("images", [])
+    except Exception:
+        pass
+    
     return {
         "answer": full_answer,
         "answer_clean": full_answer,
+        "images": images,
         "premium": {
             "title": titles.get(language, titles["mr"]),
             "direct_answer": card.direct_answer,
@@ -223,6 +233,7 @@ def skill_chat_payload(query: str, language: str = "mr") -> Optional[dict]:
                 {"title": s.title, "icon": s.icon, "color": s.color, "content": s.content} 
                 for s in card.sections
             ],
+            "images": images,
             "reference": card.reference,
             "raw_clean": full_answer,
             "meta": {

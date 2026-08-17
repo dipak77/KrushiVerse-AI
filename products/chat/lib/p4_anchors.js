@@ -649,6 +649,81 @@ function isDegenerateNeuralAnswer(text, lang = "mr") {
   return false;
 }
 
+const CROP_DISEASE_IMAGES = {
+  cotton: [
+    {
+      url: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Pectinophora_gossypiella_larva.jpg/640px-Pectinophora_gossypiella_larva.jpg",
+      title: "गुलाबी बोंड अळी (Pink Bollworm Larva)",
+      caption: "कापसाच्या बोंडात शिरून रुई व बिया खाणारी गुलाबी रंगाची अळी.",
+      symptoms: "फुले रोझेटा (कमळासारखी) होणे, बोंडांवर बारीक छिद्रे व आतील रुई खराब होणे.",
+      credit: "ICAR-CICR / Wikimedia Commons Agricultural Archive"
+    },
+    {
+      url: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Pheromone_trap_in_agricultural_field.jpg/640px-Pheromone_trap_in_agricultural_field.jpg",
+      title: "कामगंध सापळा (Pheromone Trap Setup)",
+      caption: "नर पतंगांना आकर्षित करून अंडी घालणे रोखण्यासाठी एकरी ५ सापळे लावावेत.",
+      symptoms: "शेतात पतंगांची संख्या मोजून फवारणीची वेळ ठरवणे.",
+      credit: "NCIPM IPM Protocols"
+    }
+  ],
+  soybean: [
+    {
+      url: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Mungbean_yellow_mosaic_virus_symptoms.jpg/640px-Mungbean_yellow_mosaic_virus_symptoms.jpg",
+      title: "पिवळा मोझॅक रोग लक्षणे (Yellow Mosaic Virus)",
+      caption: "सोयाबीनच्या पानांवर पिवळे व हिरवे चट्टे पडून पानांचा आकार बदलतो.",
+      symptoms: "पाने पिवळी पडणे, झाडांची वाढ खुंटणे व शेंगांमध्ये दाणे न भरणे.",
+      credit: "ICAR-IISR Indore"
+    },
+    {
+      url: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Bemisia_tabaci_whitefly.jpg/640px-Bemisia_tabaci_whitefly.jpg",
+      title: "पांढरी माशी (Whitefly Vector)",
+      caption: "पानांच्या खालच्या बाजूने रस शोषून पिवळा मोझॅक पसरवणारी मुख्य कीड.",
+      symptoms: "पानांच्या खाली पांढऱ्या रंगाचे लहान कीटक व चिकट द्रव दिसणे.",
+      credit: "Agricultural Research Service (ARS)"
+    }
+  ],
+  tomato: [
+    {
+      url: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Tomato_early_blight_Alternaria_solani.jpg/640px-Tomato_early_blight_Alternaria_solani.jpg",
+      title: "टोमॅटो करपा रोग (Tomato Early Blight)",
+      caption: "पानांवर गोल, तपकिरी-काळे वलयाकार (Target board) ठिपके पडतात.",
+      symptoms: "खालची पाने पिवळी पडून सुकणे, देठावर व फळांवर काळे डाग पडणे.",
+      credit: "ICAR-IIHR Bangalore"
+    }
+  ],
+  chilli: [
+    {
+      url: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Chilli_leaf_curl_virus.jpg/640px-Chilli_leaf_curl_virus.jpg",
+      title: "मिरची चुरडा-मुरडा / बोकड्या रोग (Chilli Leaf Curl)",
+      caption: "थ्रिप्स व माइट्सच्या रस शोषण्यामुळे मिरचीची पाने वरच्या किंवा खालच्या दिशेने आकसतात.",
+      symptoms: "पाने होडीसारखी आकसणे, झाडांची वाढ थांबणे व फुले गळणे.",
+      credit: "BSKKV Dapoli Vegetable Pathology"
+    }
+  ],
+  onion: [
+    {
+      url: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Alternaria_porri_purple_blotch_onion.jpg/640px-Alternaria_porri_purple_blotch_onion.jpg",
+      title: "कांदा जांभळा करपा (Purple Blotch)",
+      caption: "कांद्याच्या पानांवर लांबट जांभळट-तपकिरी रंगाचे डाग पडून पात वाळते.",
+      symptoms: "पानांवर मध्यभागी जांभळे चट्टे, टोकाकडून पात सुकणे व कांदा लहान राहणे.",
+      credit: "ICAR-DOGR Rajgurunagar"
+    }
+  ]
+};
+
+function getImagesForQuery(query, card) {
+  if (card && Array.isArray(card.images) && card.images.length > 0) {
+    return card.images;
+  }
+  const q = String(query || "").toLowerCase();
+  if (q.includes("कापूस") || q.includes("बोंड") || q.includes("cotton") || q.includes("bollworm")) return CROP_DISEASE_IMAGES.cotton;
+  if (q.includes("सोयाबीन") || q.includes("मोझॅक") || q.includes("soybean") || q.includes("mosaic")) return CROP_DISEASE_IMAGES.soybean;
+  if (q.includes("टोमॅटो") || q.includes("tomato") || q.includes("blight")) return CROP_DISEASE_IMAGES.tomato;
+  if (q.includes("मिरची") || q.includes("chilli") || q.includes("चुरडा") || q.includes("बोकड्या")) return CROP_DISEASE_IMAGES.chilli;
+  if (q.includes("कांदा") || q.includes("onion") || q.includes("करपा")) return CROP_DISEASE_IMAGES.onion;
+  return [];
+}
+
 function skillChatPayload(query) {
   const card = getSkillCard(query);
   if (!card) return null;
@@ -656,14 +731,18 @@ function skillChatPayload(query) {
   const fullAnswer = matchSkillAnswer(query, "");
   if (!fullAnswer) return null;
 
+  const images = getImagesForQuery(query, card);
+
   return {
     answer: fullAnswer,
     answer_clean: card.direct_answer,
+    images: images,
     premium: {
       title: "🌿 AI Krushi Mitra — कृषी तज्ञ सल्ला",
       direct_answer: card.direct_answer,
       type: "agri",
       sections: card.sections,
+      images: images,
       reference: card.reference,
       raw_clean: fullAnswer,
       meta: {
