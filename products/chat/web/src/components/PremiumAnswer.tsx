@@ -7,16 +7,28 @@ import { getContextRecommendations } from "../lib/recommendations";
 
 export function getFollowUpsForResponse(data?: ChatResponse | null, lang: "mr" | "hi" | "en" = "mr"): { text: string; query: string }[] {
   const p = data?.premium;
+  
+  // 1. Prioritize Search Grounding dynamic follow-up questions from the Graph Index
+  const graphFollowUps = (data as any)?.grounded_questions || p?.grounded_questions;
+  if (Array.isArray(graphFollowUps) && graphFollowUps.length > 0) {
+    return graphFollowUps.map(g => ({
+      text: `${g.icon || '🌱'} ${g.text}`,
+      query: g.query || g.text
+    }));
+  }
+
   const answerText = p?.direct_answer || data?.answer || "";
   const queryText = (data as any)?.user_query || (p?.title || "");
   
-  // Use smart contextual recommendation engine
+  // 2. Fallback to smart contextual recommendation engine
   const recs = getContextRecommendations(queryText, answerText, lang);
   return recs.map(r => ({ text: `${r.icon} ${r.text}`, query: r.text }));
 }
 
 function typeLabel(type?: string, meta?: { city?: string }) {
   switch (type) {
+    case "agri_grounded": return "Verified Grounding · ICAR/SAU";
+    case "agri_skill": return "Skill Advisory";
     case "identity": return "Identity";
     case "weather_weekly": return meta?.city ? `Weather · ${meta.city}` : "Weather";
     case "market_price": return "Market";

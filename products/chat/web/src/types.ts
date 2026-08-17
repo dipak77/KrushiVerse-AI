@@ -80,6 +80,13 @@ export interface PremiumMeta {
   forecast?: WeatherForecast;
 }
 
+export interface GroundedQuestionItem {
+  text: string;
+  query: string;
+  icon?: string;
+  category?: string;
+}
+
 export interface PremiumBlock {
   title?: string;
   direct_answer?: string;
@@ -87,6 +94,7 @@ export interface PremiumBlock {
   sections?: PremiumSection[];
   reference?: string;
   raw_clean?: string;
+  grounded_questions?: GroundedQuestionItem[];
   meta?: PremiumMeta;
 }
 
