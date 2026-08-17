@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg_on" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#190e1a"/>
+      <stop offset="50%" stop-color="#2d152e"/>
+      <stop offset="100%" stop-color="#140914"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="400" fill="url(#bg_on)"/>
+
+  <!-- Title Badge -->
+  <rect x="24" y="24" width="280" height="32" rx="16" fill="#a855f7" fill-opacity="0.15" stroke="#a855f7" stroke-opacity="0.3"/>
+  <circle cx="40" cy="40" r="5" fill="#a855f7"/>
+  <text x="54" y="45" fill="#d8b4fe" font-family="system-ui, sans-serif" font-size="13" font-weight="bold">कांदा जांभळा करपा (Purple Blotch)</text>
+
+  <rect x="470" y="24" width="146" height="28" rx="14" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.1"/>
+  <text x="484" y="42" fill="#a1a1aa" font-family="monospace" font-size="11">ICAR-DOGR Pune</text>
+
+  <!-- Left: Onion Stalk with Purple Blotch & Thrips Specks -->
+  <g transform="translate(140, 200)">
+    <!-- Onion Tubular Leaves -->
+    <path d="M-40,-130 Q-20,0 -30,120 Q-10,120 0,-130 Z" fill="#65a30d" stroke="#3f6212" stroke-width="1.5"/>
+    <path d="M10,-110 Q20,10 10,120 Q30,120 40,-110 Z" fill="#84cc16" stroke="#4d7c0f" stroke-width="1.5"/>
+    
+    <!-- Purple Blotch Lesions (Elliptical purple spots) -->
+    <g transform="translate(-25, -30)">
+      <ellipse cx="0" cy="0" rx="12" ry="28" fill="#581c87" stroke="#7e22ce" stroke-width="1.5"/>
+      <ellipse cx="0" cy="0" rx="6" ry="16" fill="#3b0764"/>
+      <!-- Yellow boundary -->
+      <ellipse cx="0" cy="0" rx="14" ry="32" fill="none" stroke="#facc15" stroke-width="1.5"/>
+    </g>
+
+    <g transform="translate(25, 20)">
+      <ellipse cx="0" cy="0" rx="10" ry="22" fill="#581c87" stroke="#7e22ce" stroke-width="1.5"/>
+      <ellipse cx="0" cy="0" rx="5" ry="12" fill="#3b0764"/>
+    </g>
+
+    <!-- Silvery Thrips Damage Flecks -->
+    <circle cx="-15" cy="40" r="2" fill="#e2e8f0" opacity="0.9"/>
+    <circle cx="-18" cy="48" r="2.5" fill="#e2e8f0" opacity="0.9"/>
+    <circle cx="-10" cy="55" r="2" fill="#e2e8f0" opacity="0.9"/>
+    <circle cx="22" cy="-40" r="2.5" fill="#e2e8f0" opacity="0.9"/>
+    <circle cx="28" cy="-32" r="2" fill="#e2e8f0" opacity="0.9"/>
+  </g>
+
+  <!-- Right: Diagnostic Criteria -->
+  <g transform="translate(330, 95)">
+    <rect x="0" y="0" width="280" height="75" rx="12" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+    <text x="20" y="32" fill="#ffffff" font-family="system-ui, sans-serif" font-size="13" font-weight="bold">🟣 १. लांबट जांभळे चट्टे (Purple Spots)</text>
+    <text x="20" y="52" fill="#a1a1aa" font-family="system-ui, sans-serif" font-size="11.5">पानांवर मध्यभागी खोल जांभळे व कडेने पिवळे डाग.</text>
+
+    <rect x="0" y="88" width="280" height="75" rx="12" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+    <text x="20" y="120" fill="#ffffff" font-family="system-ui, sans-serif" font-size="13" font-weight="bold">✨ २. चंदेरी ठिपके (Thrips Flecks)</text>
+    <text x="20" y="140" fill="#a1a1aa" font-family="system-ui, sans-serif" font-size="11.5">थ्रिप्समुळे पानावरील मेणाचा थर जाऊन चंदेरी डाग दिसतात.</text>
+
+    <rect x="0" y="176" width="280" height="75" rx="12" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+    <text x="20" y="208" fill="#ffffff" font-family="system-ui, sans-serif" font-size="13" font-weight="bold">🧪 ३. शिफारसीत बुरशीनाशक</text>
+    <text x="20" y="228" fill="#a1a1aa" font-family="system-ui, sans-serif" font-size="11.5">टेब्युकोनॅझोल २५.९% EC (१५ मिली/१५ ली) + स्टीकर ५ मिली.</text>
+  </g>
+
+  <text x="24" y="375" fill="#71717a" font-family="system-ui, sans-serif" font-size="11">📸 AI Krushi Mitra Verified Visual Agriculture Diagnosis System · ICAR-DOGR</text>
+</svg>

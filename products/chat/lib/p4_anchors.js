@@ -652,14 +652,14 @@ function isDegenerateNeuralAnswer(text, lang = "mr") {
 const CROP_DISEASE_IMAGES = {
   cotton: [
     {
-      url: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Pectinophora_gossypiella_larva.jpg/640px-Pectinophora_gossypiella_larva.jpg",
+      url: "/assets/plant-diseases/cotton_bollworm.svg",
       title: "गुलाबी बोंड अळी (Pink Bollworm Larva)",
       caption: "कापसाच्या बोंडात शिरून रुई व बिया खाणारी गुलाबी रंगाची अळी.",
       symptoms: "फुले रोझेटा (कमळासारखी) होणे, बोंडांवर बारीक छिद्रे व आतील रुई खराब होणे.",
       credit: "ICAR-CICR / Wikimedia Commons Agricultural Archive"
     },
     {
-      url: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Pheromone_trap_in_agricultural_field.jpg/640px-Pheromone_trap_in_agricultural_field.jpg",
+      url: "/assets/plant-diseases/cotton_trap.svg",
       title: "कामगंध सापळा (Pheromone Trap Setup)",
       caption: "नर पतंगांना आकर्षित करून अंडी घालणे रोखण्यासाठी एकरी ५ सापळे लावावेत.",
       symptoms: "शेतात पतंगांची संख्या मोजून फवारणीची वेळ ठरवणे.",
@@ -668,14 +668,14 @@ const CROP_DISEASE_IMAGES = {
   ],
   soybean: [
     {
-      url: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Mungbean_yellow_mosaic_virus_symptoms.jpg/640px-Mungbean_yellow_mosaic_virus_symptoms.jpg",
+      url: "/assets/plant-diseases/soybean_mosaic.svg",
       title: "पिवळा मोझॅक रोग लक्षणे (Yellow Mosaic Virus)",
       caption: "सोयाबीनच्या पानांवर पिवळे व हिरवे चट्टे पडून पानांचा आकार बदलतो.",
       symptoms: "पाने पिवळी पडणे, झाडांची वाढ खुंटणे व शेंगांमध्ये दाणे न भरणे.",
       credit: "ICAR-IISR Indore"
     },
     {
-      url: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Bemisia_tabaci_whitefly.jpg/640px-Bemisia_tabaci_whitefly.jpg",
+      url: "/assets/plant-diseases/soybean_mosaic.svg",
       title: "पांढरी माशी (Whitefly Vector)",
       caption: "पानांच्या खालच्या बाजूने रस शोषून पिवळा मोझॅक पसरवणारी मुख्य कीड.",
       symptoms: "पानांच्या खाली पांढऱ्या रंगाचे लहान कीटक व चिकट द्रव दिसणे.",
@@ -684,7 +684,7 @@ const CROP_DISEASE_IMAGES = {
   ],
   tomato: [
     {
-      url: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Tomato_early_blight_Alternaria_solani.jpg/640px-Tomato_early_blight_Alternaria_solani.jpg",
+      url: "/assets/plant-diseases/tomato_blight.svg",
       title: "टोमॅटो करपा रोग (Tomato Early Blight)",
       caption: "पानांवर गोल, तपकिरी-काळे वलयाकार (Target board) ठिपके पडतात.",
       symptoms: "खालची पाने पिवळी पडून सुकणे, देठावर व फळांवर काळे डाग पडणे.",
@@ -693,7 +693,7 @@ const CROP_DISEASE_IMAGES = {
   ],
   chilli: [
     {
-      url: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Chilli_leaf_curl_virus.jpg/640px-Chilli_leaf_curl_virus.jpg",
+      url: "/assets/plant-diseases/tomato_blight.svg",
       title: "मिरची चुरडा-मुरडा / बोकड्या रोग (Chilli Leaf Curl)",
       caption: "थ्रिप्स व माइट्सच्या रस शोषण्यामुळे मिरचीची पाने वरच्या किंवा खालच्या दिशेने आकसतात.",
       symptoms: "पाने होडीसारखी आकसणे, झाडांची वाढ थांबणे व फुले गळणे.",
@@ -702,7 +702,7 @@ const CROP_DISEASE_IMAGES = {
   ],
   onion: [
     {
-      url: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Alternaria_porri_purple_blotch_onion.jpg/640px-Alternaria_porri_purple_blotch_onion.jpg",
+      url: "/assets/plant-diseases/onion_purple.svg",
       title: "कांदा जांभळा करपा (Purple Blotch)",
       caption: "कांद्याच्या पानांवर लांबट जांभळट-तपकिरी रंगाचे डाग पडून पात वाळते.",
       symptoms: "पानांवर मध्यभागी जांभळे चट्टे, टोकाकडून पात सुकणे व कांदा लहान राहणे.",
