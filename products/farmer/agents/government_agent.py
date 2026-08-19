@@ -1,5 +1,5 @@
-from apps.farmer_client_app.agents.base import BaseAgriAgent
-from apps.farmer_client_app.knowledge.dataset_loader import kb_loader
+from products.farmer.agents.base import BaseAgriAgent
+from products.farmer.knowledge.dataset_loader import kb_loader
 
 class GovernmentAgent(BaseAgriAgent):
     def __init__(self):

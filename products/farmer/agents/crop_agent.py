@@ -1,5 +1,5 @@
-from apps.farmer_client_app.agents.base import BaseAgriAgent
-from apps.farmer_client_app.knowledge.hybrid_search import hybrid_retriever
+from products.farmer.agents.base import BaseAgriAgent
+from products.farmer.knowledge.hybrid_search import hybrid_retriever
 
 class CropAgent(BaseAgriAgent):
     def __init__(self):

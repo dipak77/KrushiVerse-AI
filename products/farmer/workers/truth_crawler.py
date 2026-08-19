@@ -21,8 +21,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from apps.farmer_client_app.agents.data_quality_gate import DataQualityGate
-from factory.state import atomic_write_json, utc_now
+from products.farmer.agents.data_quality_gate import DataQualityGate
+from core.state import atomic_write_json, utc_now
 
 RAW_LAKE_DIR = REPO_ROOT / "data" / "lake" / "raw"
 WHITELIST_V3_PATH = REPO_ROOT / "data" / "truth_sources_whitelist_v3.json"

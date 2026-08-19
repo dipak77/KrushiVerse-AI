@@ -1,11 +1,11 @@
 import re
 from rank_bm25 import BM25Okapi
 
-from apps.farmer_client_app.config import settings
-from apps.farmer_client_app.knowledge.vector_store import SimpleVectorStore
-from apps.farmer_client_app.knowledge.dataset_loader import kb_loader
-from apps.farmer_client_app.knowledge.qdrant_store import create_dense_store
-from apps.farmer_client_app.knowledge.embeddings import embedding_provider
+from products.farmer.config import settings
+from products.farmer.knowledge.vector_store import SimpleVectorStore
+from products.farmer.knowledge.dataset_loader import kb_loader
+from products.farmer.knowledge.qdrant_store import create_dense_store
+from products.farmer.knowledge.embeddings import embedding_provider
 
 
 class HybridRAGSearch:

@@ -1,5 +1,5 @@
 import networkx as nx
-from apps.farmer_client_app.knowledge.dataset_loader import kb_loader
+from products.farmer.knowledge.dataset_loader import kb_loader
 
 class GraphRAGStore:
     """Knowledge Graph RAG engine using NetworkX for multi-entity agricultural reasoning."""

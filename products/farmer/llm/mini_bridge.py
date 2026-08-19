@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from apps.farmer_client_app.config import settings
+from products.farmer.config import settings
 
 
 def agent_outputs_to_notes(agent_outputs: dict[str, Any] | None, *, max_notes: int = 8) -> list[str]:

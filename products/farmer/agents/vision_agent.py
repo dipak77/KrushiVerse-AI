@@ -1,5 +1,5 @@
-from apps.farmer_client_app.agents.base import BaseAgriAgent
-from apps.farmer_client_app.vision.disease_classifier import vision_classifier
+from products.farmer.agents.base import BaseAgriAgent
+from products.farmer.vision.disease_classifier import vision_classifier
 
 class VisionAgent(BaseAgriAgent):
     def __init__(self):

@@ -27,7 +27,7 @@ if str(REPO_ROOT) not in sys.path:
 from core.taxonomy.aliases import resolve_crops_smart
 from core.taxonomy.domains import list_categories, list_crops
 from core.taxonomy.units import parse_and_convert_unit
-from factory.state import atomic_write_json, utc_now
+from core.state import atomic_write_json, utc_now
 
 WHITELIST_PATH_V3 = REPO_ROOT / "data" / "truth_sources_whitelist_v3.json"
 WHITELIST_PATH_V2 = REPO_ROOT / "data" / "truth_sources_whitelist.json"

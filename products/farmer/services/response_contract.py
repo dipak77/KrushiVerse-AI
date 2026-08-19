@@ -7,7 +7,17 @@ contract: answer + model version + citations + safety + latency.
 from __future__ import annotations
 
 import time
+import uuid
 from typing import Any
+
+
+RESPONSE_SCHEMA_VERSION = "2.0"
+
+_DISEASE_TERMS = ("disease", "pest", "blight", "mosaic", "रोग", "कीड", "अळी", "करपा", "मोझॅक")
+_FERTILIZER_TERMS = ("fertilizer", "fertigation", "nutrient", "npk", "खत", "अन्नद्रव्य", "युरिया")
+_WEATHER_TERMS = ("weather", "rain", "forecast", "हवामान", "पाऊस")
+_MARKET_TERMS = ("market", "mandi", "price", "भाव", "बाजार")
+_SCHEME_TERMS = ("scheme", "subsidy", "yojana", "योजना", "अनुदान")
 
 
 SAFETY_FOOTER_MR = (
@@ -78,6 +88,107 @@ def normalize_citations(citations: list | None, *, limit: int = 6) -> list[dict[
     return out
 
 
+def infer_response_kind(query: str, active_agents: list[str] | None = None) -> str:
+    """Infer the presentation kind, independent of model wording."""
+    low = (query or "").lower()
+    agents = " ".join(active_agents or []).lower()
+    if "disease" in agents or "vision" in agents or any(term in low for term in _DISEASE_TERMS):
+        return "crop_disease"
+    if "fertilizer" in agents or any(term in low for term in _FERTILIZER_TERMS):
+        return "fertilizer"
+    if "weather" in agents or any(term in low for term in _WEATHER_TERMS):
+        return "weather"
+    if "market" in agents or any(term in low for term in _MARKET_TERMS):
+        return "market"
+    if "government" in agents or any(term in low for term in _SCHEME_TERMS):
+        return "scheme"
+    return "crop_advisory" if active_agents else "general"
+
+
+def _response_modules(kind: str, agent_outputs: dict[str, Any] | None = None, language: str = "en") -> list[dict[str, Any]]:
+    outputs = agent_outputs or {}
+    is_english = (language or "").lower() == "en"
+    if kind == "crop_disease":
+        return [
+            {
+                "id": "next_actions",
+                "type": "action_plan",
+                "title": "What to do next" if is_english else "पुढे काय करावे",
+                "items": [
+                    {"id": "action_1", "timing": "Now" if is_english else "आत्ता", "detail": "Compare affected and healthy plants; record crop age, spread, recent weather and products already applied." if is_english else "बाधित आणि निरोगी झाडांची तुलना करा; पीक वय, प्रसार, अलीकडील हवामान व वापरलेली उत्पादने नोंदवा."},
+                    {"id": "action_2", "timing": "Within 24 hours" if is_english else "२४ तासांत", "detail": "Confirm the suspected problem with a local crop expert before using a pesticide." if is_english else "कीटकनाशक वापरण्यापूर्वी स्थानिक पीक तज्ञाकडून संशयित समस्येची खात्री करा."},
+                    {"id": "action_3", "timing": "After 48-72 hours" if is_english else "४८-७२ तासांनी", "detail": "Recheck marked plants and escalate when new growth is affected or spread continues." if is_english else "खूण केलेली झाडे पुन्हा तपासा; नवीन वाढ बाधित होत असल्यास किंवा प्रसार सुरू असल्यास तज्ञांकडे जा."},
+                ],
+            },
+            {
+                "id": "disease_progression",
+                "type": "stage_gallery",
+                "title": "Crop health progression" if is_english else "पीक आरोग्याचा टप्प्यानुसार मागोवा",
+                "summary": "No stage image is attached unless the service has a verified visual asset." if is_english else "सेवेकडे सत्यापित दृश्य पुरावा असल्याशिवाय त्या टप्प्याला चित्र जोडले जात नाही.",
+                "stages": [
+                    {"id": "healthy", "label": "Healthy baseline" if is_english else "निरोगी संदर्भ", "sequence": 1, "state": "healthy_reference", "evidence": "guidance_only", "signs": ["Compare with unaffected plants from the same field." if is_english else "त्याच शेतातील निरोगी झाडांशी तुलना करा."]},
+                    {"id": "early", "label": "Early warning" if is_english else "सुरुवातीची चिन्हे", "sequence": 2, "state": "early_symptom", "evidence": "guidance_only", "signs": ["Mark the first affected plants and photograph new growth." if is_english else "सुरुवातीची बाधित झाडे खूण करा आणि नवीन वाढीचे फोटो घ्या."]},
+                    {"id": "established", "label": "Visible symptoms" if is_english else "स्पष्ट लक्षणे", "sequence": 3, "state": "established_symptom", "evidence": "guidance_only", "signs": ["Record symptom pattern and the percentage of affected plants." if is_english else "लक्षणांचा नमुना आणि बाधित झाडांची टक्केवारी नोंदवा."]},
+                    {"id": "severe", "label": "Severe or spreading" if is_english else "तीव्र किंवा पसरत असलेली लक्षणे", "sequence": 4, "state": "severe_symptom", "evidence": "guidance_only", "signs": ["Escalate when incidence rises quickly or symptoms reach new growth." if is_english else "प्रादुर्भाव वेगाने वाढल्यास किंवा नवीन वाढीवर लक्षणे आल्यास तज्ञांकडे जा."]},
+                ],
+            },
+            {
+                "id": "nutrition_support",
+                "type": "nutrition_plan",
+                "title": "Nutrition during crop stress" if is_english else "पीक ताणातील अन्नद्रव्य व्यवस्थापन",
+                "summary": "Fertilizer does not cure an infection or pest attack." if is_english else "खतामुळे रोग किंवा कीड बरी होत नाही.",
+                "items": [
+                    {"id": "nutrition_1", "timing": "Now" if is_english else "आत्ता", "detail": "Avoid an unplanned high-nitrogen dose." if is_english else "नियोजन नसलेला जास्त नत्राचा डोस टाळा."},
+                    {"id": "nutrition_2", "timing": "After confirmation" if is_english else "खात्रीनंतर", "detail": "Continue only the crop-stage plan supported by soil-test or local university guidance." if is_english else "माती परीक्षण किंवा स्थानिक विद्यापीठ शिफारशीवर आधारित पीक-अवस्थेची योजनाच सुरू ठेवा."},
+                    {"id": "nutrition_3", "timing": "Monitoring" if is_english else "निरीक्षण", "detail": "Judge recovery from healthy new growth and reduced spread." if is_english else "निरोगी नवीन वाढ आणि कमी झालेला प्रसार यावर सुधारणा मोजा."},
+                ],
+            },
+        ]
+    if kind == "fertilizer":
+        items: list[dict[str, Any]] = []
+        fertilizer = outputs.get("fertilizer")
+        if isinstance(fertilizer, dict):
+            bags = fertilizer.get("recommended_fertilizer_bags")
+            if isinstance(bags, dict):
+                items = [
+                    {"id": f"fertilizer_{idx}", "label": str(name).replace("_", " "), "value": str(value), "detail": "Calculated from the current farm profile inputs."}
+                    for idx, (name, value) in enumerate(bags.items(), 1)
+                ]
+        modules: list[dict[str, Any]] = [
+            {
+                "id": "fertilizer_inputs",
+                "type": "input_requirements",
+                "title": "Inputs needed for an exact dose" if is_english else "अचूक मात्रेसाठी आवश्यक माहिती",
+                "items": [
+                    {"id": f"input_{idx}", "detail": detail}
+                    for idx, detail in enumerate(("Crop and variety", "Growth stage", "Area and unit", "Soil-test N-P-K and pH", "Irrigation method") if is_english else ("पीक आणि वाण", "वाढीची अवस्था", "क्षेत्र आणि एकक", "माती परीक्षणातील N-P-K आणि pH", "सिंचन पद्धत"), 1)
+                ],
+            }
+        ]
+        if items:
+            modules.append({"id": "fertilizer_plan", "type": "nutrition_plan", "title": "Calculated fertilizer plan" if is_english else "गणना केलेली खत योजना", "items": items})
+        return modules
+    return []
+
+
+def _suggestions(kind: str, language: str) -> list[dict[str, str]]:
+    is_english = (language or "").lower() == "en"
+    options = {
+        "crop_disease": (
+            ["What photos are needed to confirm this?", "Build a 7-day monitoring plan", "Which treatments need label verification?"]
+            if is_english else
+            ["निदान निश्चित करण्यासाठी कोणते फोटो हवेत?", "७ दिवसांचे निरीक्षण नियोजन द्या", "कोणते उपचार लेबलवर तपासायचे?"]
+        ),
+        "fertilizer": (
+            ["Calculate this for my acreage", "Use my soil-test values", "Create a stage-wise fertigation schedule"]
+            if is_english else
+            ["माझ्या क्षेत्रासाठी मात्रा मोजा", "माती परीक्षणानुसार योजना बदला", "टप्प्यानुसार फर्टिगेशन वेळापत्रक द्या"]
+        ),
+    }
+    labels = options.get(kind) or (["Give me a step-by-step plan", "What information is missing?", "Show supporting sources"] if is_english else ["टप्प्याटप्प्याने योजना द्या", "कोणती माहिती अपुरी आहे?", "आधार स्रोत दाखवा"])
+    return [{"id": f"suggestion_{idx}", "label": label, "query": label, "kind": "follow_up"} for idx, label in enumerate(labels, 1)]
+
+
 def build_chat_response(
     *,
     query: str,
@@ -101,7 +212,15 @@ def build_chat_response(
     if grounded is None:
         grounded = bool(cites) or bool(active_agents)
 
+    kind = infer_response_kind(query, active_agents)
+    agent_outputs = (extra or {}).get("agent_outputs") if isinstance(extra, dict) else None
+    response_id = f"resp_{uuid.uuid4().hex}"
+
     payload: dict[str, Any] = {
+        "schema_version": RESPONSE_SCHEMA_VERSION,
+        "response_id": response_id,
+        "status": "complete" if final and final.strip() else "needs_context",
+        "kind": kind,
         "ok": bool(final and final.strip()),
         "query": query,
         "answer": final,
@@ -119,6 +238,31 @@ def build_chat_response(
         "n_sources": len(cites),
         "grounded": grounded,
         "active_agents": active_agents or [],
+        "context": {"crop": crop, "location": location},
+        "summary": {
+            "title": (f"{crop} guidance" if crop else "AI Krushi Mitra response") if (language or "").lower() == "en" else (f"{crop} मार्गदर्शन" if crop else "AI Krushi Mitra उत्तर"),
+            "answer": answer.strip(),
+            "confidence": {
+                "level": "supported" if cites else "guidance",
+                "score": None,
+                "basis": "source_grounding" if cites else "response_route",
+                "note": "Response grounding is not a confirmed laboratory or field diagnosis." if kind == "crop_disease" else None,
+            },
+            "urgency": "inspect_promptly" if kind == "crop_disease" else "routine",
+        },
+        "modules": _response_modules(kind, agent_outputs if isinstance(agent_outputs, dict) else None, language),
+        "sources": [
+            {
+                "id": f"source_{idx}",
+                "title": cite.get("title") or "source",
+                "publisher": cite.get("origin") or cite.get("source") or "",
+                "url": cite.get("url") or "",
+                "score": cite.get("score"),
+                "evidence_level": "reference",
+            }
+            for idx, cite in enumerate(cites, 1)
+        ],
+        "suggestions": _suggestions(kind, language),
         "latency_ms": round(float(latency_ms), 1) if latency_ms is not None else None,
         "latency_budget_ms": {
             "target_p95": 2500,
@@ -127,6 +271,22 @@ def build_chat_response(
         "safety": {
             "footer_applied": True,
             "disclaimer": "general_guidance_not_prescription",
+            "level": "caution" if kind in ("crop_disease", "fertilizer") else "standard",
+            "notices": ([
+                "Verify the crop, target, formulation, dose and pre-harvest interval on the registered product label.",
+                "Use PPE and protect people, livestock and water sources during mixing and application.",
+            ] if (language or "").lower() == "en" else [
+                "नोंदणीकृत उत्पादन लेबलवर पीक, लक्ष्य, फॉर्म्युलेशन, मात्रा आणि काढणीपूर्व अंतर तपासा.",
+                "मिश्रण व वापर करताना PPE वापरा आणि माणसे, पशुधन व जलस्रोत सुरक्षित ठेवा.",
+            ]) if kind in ("crop_disease", "fertilizer") else [],
+            "escalation": ("Use a local agriculture officer or plant clinic when symptoms spread rapidly or diagnosis is uncertain." if (language or "").lower() == "en" else "लक्षणे वेगाने पसरल्यास किंवा निदान अनिश्चित असल्यास स्थानिक कृषी अधिकारी किंवा वनस्पती चिकित्सालयाशी संपर्क करा.") if kind == "crop_disease" else None,
+        },
+        "trace": {
+            "mode": chat_path,
+            "model": model["model_variant"],
+            "neural": (engine or "").lower() not in ("template", "cache", "fast_path"),
+            "cached": False,
+            "latency_ms": round(float(latency_ms), 1) if latency_ms is not None else None,
         },
     }
     if extra:

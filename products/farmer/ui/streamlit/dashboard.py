@@ -6,25 +6,25 @@ import os
 # Ensure project root is in python path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from app.agents.planner import planner_agent
-from app.live_feeds.weather_feed import weather_feed
-from app.live_feeds.market_feed import market_feed
-from app.live_feeds.iot_feed import iot_feed
-from app.live_feeds.satellite_feed import satellite_feed
-from app.live_feeds.opendata_client import opendata_client
-from app.vision.disease_classifier import vision_classifier
-from app.vision.ocr_processor import ocr_processor
-from app.predictive.yield_model import yield_model
-from app.predictive.irrigation_model import irrigation_model
-from app.predictive.fertilizer_planner import fertilizer_planner
-from app.knowledge.graph_rag import graph_rag
-from app.knowledge.advanced_rag import advanced_rag
-from app.knowledge.dataset_loader import kb_loader
-from app.knowledge.hybrid_search import hybrid_retriever
-from app.knowledge.embeddings import embedding_provider
-from app.memory.farm_memory import farm_memory_store
-from app.workflows.automation import workflow_engine
-from app.knowledge.tools.registry import tool_registry
+from products.farmer.agents.planner import planner_agent
+from products.farmer.live_feeds.weather_feed import weather_feed
+from products.farmer.live_feeds.market_feed import market_feed
+from products.farmer.live_feeds.iot_feed import iot_feed
+from products.farmer.live_feeds.satellite_feed import satellite_feed
+from products.farmer.live_feeds.opendata_client import opendata_client
+from products.farmer.vision.disease_classifier import vision_classifier
+from products.farmer.vision.ocr_processor import ocr_processor
+from products.farmer.predictive.yield_model import yield_model
+from products.farmer.predictive.irrigation_model import irrigation_model
+from products.farmer.predictive.fertilizer_planner import fertilizer_planner
+from products.farmer.knowledge.graph_rag import graph_rag
+from products.farmer.knowledge.advanced_rag import advanced_rag
+from products.farmer.knowledge.dataset_loader import kb_loader
+from products.farmer.knowledge.hybrid_search import hybrid_retriever
+from products.farmer.knowledge.embeddings import embedding_provider
+from products.farmer.memory.farm_memory import farm_memory_store
+from products.farmer.workflows.automation import workflow_engine
+from products.farmer.knowledge.tools.registry import tool_registry
 from core.taxonomy.service import taxonomy_service
 
 st.set_page_config(
@@ -459,7 +459,7 @@ lang_option = st.sidebar.radio("Response Language / भाषा", ["Marathi (�
 lang_code = "mr" if "Marathi" in lang_option else "en"
 
 enable_web = st.sidebar.checkbox("Enable Web RAG", value=True)
-from app.config import settings as _app_settings
+from products.farmer.config import settings as _app_settings
 
 st.sidebar.markdown("---")
 st.sidebar.subheader("🧠 KrushiVerse-AI LLM (v2-12M-fixed)")
@@ -667,7 +667,7 @@ with tabs[1]:
     if st.button("🚀 Ask Mini", type="primary", key="mini_ask_btn"):
         if mini_q.strip():
             with st.spinner("Mini inference: intent → RAG → generate → validate..."):
-                from app.llm.mini_bridge import run_mini_chat
+                from products.farmer.llm.mini_bridge import run_mini_chat
 
                 mini_res = run_mini_chat(
                     mini_q.strip(),

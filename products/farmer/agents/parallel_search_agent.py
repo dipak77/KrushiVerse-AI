@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from apps.farmer_client_app.knowledge.web_search import WebSearchProvider
+from products.farmer.knowledge.web_search import WebSearchProvider
 
 logger = logging.getLogger("ParallelSearchAgent")
 

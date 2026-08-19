@@ -1,4 +1,4 @@
-from apps.farmer_client_app.agents.base import BaseAgriAgent
+from products.farmer.agents.base import BaseAgriAgent
 
 class FinanceAgent(BaseAgriAgent):
     def __init__(self):

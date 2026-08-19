@@ -1,5 +1,5 @@
-from apps.farmer_client_app.agents.base import BaseAgriAgent
-from apps.farmer_client_app.vision.ocr_processor import ocr_processor
+from products.farmer.agents.base import BaseAgriAgent
+from products.farmer.vision.ocr_processor import ocr_processor
 
 class SoilAgent(BaseAgriAgent):
     def __init__(self):

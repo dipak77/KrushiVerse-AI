@@ -18,8 +18,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from apps.farmer_client_app.services.hybrid_retriever import HybridRetriever
-from factory.state import utc_now
+from products.farmer.services.hybrid_retriever import HybridRetriever
+from core.state import utc_now
 from core.inference.standalone_generator import StandaloneModelGenerator
 from core.inference.product_router import apply_product_route, decide_route
 
@@ -65,6 +65,9 @@ class AgriChatService:
                 grounding_reason = str(rag_res.get("grounding_reason") or "")
                 kg_nodes = int(rag_res.get("kg_nodes_count") or 0)
                 retrieved = rag_res.get("retrieved_documents") or []
+                if not grounding_passed:
+                    # Never attach a source badge to evidence that failed the gate.
+                    citations = []
             except Exception as exc:
                 logger.warning("RAG retrieve failed: %s", exc)
                 grounding_reason = f"rag_error:{exc}"
@@ -82,7 +85,7 @@ class AgriChatService:
         else:
             answer_with_cite = answer_text
 
-        think_block = (
+        analysis_summary = (
             f"AI Krushi Mitra Phase A router "
             f"(route={decision.route} intent={decision.intent} "
             f"neural={neural.get('neural_used')} latency={neural.get('latency_ms', 0)}ms)"
@@ -90,7 +93,7 @@ class AgriChatService:
 
         return {
             "query": user_prompt,
-            "think": think_block,
+            "analysis_summary": analysis_summary,
             "answer": answer_with_cite,
             "neural_answer": answer_text,
             "citations": citations,
@@ -106,8 +109,8 @@ class AgriChatService:
             "kg_nodes": kg_nodes,
             "retrieved_count": len(retrieved),
             "timestamp": utc_now(),
-            "formatted_response": neural.get("formatted_response")
-            or f"<answer>\n{answer_with_cite}\n</answer>",
+            # Product APIs expose the answer, not private chain-of-thought tokens.
+            "formatted_response": f"<answer>\n{answer_with_cite}\n</answer>",
         }
 
 

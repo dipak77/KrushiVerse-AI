@@ -1,5 +1,5 @@
-from apps.farmer_client_app.agents.base import BaseAgriAgent
-from apps.farmer_client_app.live_feeds.market_feed import market_feed
+from products.farmer.agents.base import BaseAgriAgent
+from products.farmer.live_feeds.market_feed import market_feed
 
 class MarketAgent(BaseAgriAgent):
     def __init__(self):

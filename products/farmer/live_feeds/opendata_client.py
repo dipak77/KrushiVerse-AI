@@ -11,7 +11,7 @@ from typing import Any
 
 import httpx
 
-from apps.farmer_client_app.config import settings
+from products.farmer.config import settings
 
 
 
@@ -180,7 +180,7 @@ class DataGovInClient:
         commodity: str | None,
         reason: str,
     ) -> dict:
-        from apps.farmer_client_app.knowledge.dataset_loader import kb_loader
+        from products.farmer.knowledge.dataset_loader import kb_loader
         markets = kb_loader.market_prices.get("markets", [])
         rows = []
         for m in markets:

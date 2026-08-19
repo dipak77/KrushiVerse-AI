@@ -10,8 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from apps.farmer_client_app.knowledge.reasoning_engine import agri_reasoning_engine
-from apps.farmer_client_app.live_feeds.opendata_client import opendata_client
+from products.farmer.knowledge.reasoning_engine import agri_reasoning_engine
+from products.farmer.live_feeds.opendata_client import opendata_client
 
 
 @dataclass

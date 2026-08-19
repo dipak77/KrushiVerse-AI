@@ -1,4 +1,4 @@
-from apps.farmer_client_app.knowledge.dataset_loader import kb_loader
+from products.farmer.knowledge.dataset_loader import kb_loader
 
 
 class CropVisionClassifier:

@@ -1,6 +1,6 @@
 import os
 import json
-from apps.farmer_client_app.config import settings
+from products.farmer.config import settings
 
 
 class KnowledgeBaseLoader:

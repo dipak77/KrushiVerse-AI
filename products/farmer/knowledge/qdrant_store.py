@@ -8,8 +8,8 @@ from typing import Any
 
 import numpy as np
 
-from apps.farmer_client_app.config import settings
-from apps.farmer_client_app.knowledge.embeddings import embedding_provider
+from products.farmer.config import settings
+from products.farmer.knowledge.embeddings import embedding_provider
 
 
 class LocalDenseVectorStore:

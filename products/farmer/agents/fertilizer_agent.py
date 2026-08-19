@@ -1,5 +1,5 @@
-from apps.farmer_client_app.agents.base import BaseAgriAgent
-from apps.farmer_client_app.predictive.fertilizer_planner import fertilizer_planner
+from products.farmer.agents.base import BaseAgriAgent
+from products.farmer.predictive.fertilizer_planner import fertilizer_planner
 
 class FertilizerAgent(BaseAgriAgent):
     def __init__(self):

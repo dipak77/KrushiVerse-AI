@@ -6,8 +6,8 @@ and rebuilds hybrid vector/BM25 search indexes.
 
 import os
 import json
-from apps.farmer_client_app.knowledge.dataset_loader import kb_loader
-from apps.farmer_client_app.knowledge.hybrid_search import hybrid_retriever
+from products.farmer.knowledge.dataset_loader import kb_loader
+from products.farmer.knowledge.hybrid_search import hybrid_retriever
 from core.eval.knowledge_audit import run_audit
 
 
@@ -19,7 +19,7 @@ class KnowledgeWorker:
         coverage = report.get("summary", {}).get("overall_disease_coverage_pct", 0)
 
         if coverage < 100.0:
-            from apps.farmer_client_app.agents.knowledge_adder_agent import populate_knowledge
+            from products.farmer.agents.knowledge_adder_agent import populate_knowledge
             populate_knowledge()
             report = run_audit()
 

@@ -14,14 +14,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from apps.farmer_client_app.knowledge.hybrid_search import hybrid_retriever
-from apps.farmer_client_app.knowledge.graph_rag import graph_rag
-from apps.farmer_client_app.knowledge.query_understanding import query_understanding, QueryPlan
-from apps.farmer_client_app.knowledge.tools.registry import tool_registry
-from apps.farmer_client_app.knowledge.web_search import web_search_provider
-from apps.farmer_client_app.knowledge.dataset_loader import kb_loader
-from apps.farmer_client_app.knowledge.embeddings import embedding_provider
-from apps.farmer_client_app.live_feeds.opendata_client import opendata_client
+from products.farmer.knowledge.hybrid_search import hybrid_retriever
+from products.farmer.knowledge.graph_rag import graph_rag
+from products.farmer.knowledge.query_understanding import query_understanding, QueryPlan
+from products.farmer.knowledge.tools.registry import tool_registry
+from products.farmer.knowledge.web_search import web_search_provider
+from products.farmer.knowledge.dataset_loader import kb_loader
+from products.farmer.knowledge.embeddings import embedding_provider
+from products.farmer.live_feeds.opendata_client import opendata_client
 
 
 class AdvancedRAG:

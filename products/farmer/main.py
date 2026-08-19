@@ -1,34 +1,36 @@
+import hmac
+import os
 from pathlib import Path
 
-from fastapi import Body, FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import Body, Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from typing import Optional
 
-from apps.farmer_client_app.config import settings
-from apps.farmer_client_app.agents.planner import planner_agent
-from apps.farmer_client_app.live_feeds.weather_feed import weather_feed
-from apps.farmer_client_app.live_feeds.market_feed import market_feed
-from apps.farmer_client_app.live_feeds.iot_feed import iot_feed
-from apps.farmer_client_app.live_feeds.satellite_feed import satellite_feed
-from apps.farmer_client_app.vision.disease_classifier import vision_classifier
-from apps.farmer_client_app.vision.ocr_processor import ocr_processor
-from apps.farmer_client_app.predictive.yield_model import yield_model
-from apps.farmer_client_app.predictive.pest_outbreak_model import pest_outbreak_model
-from apps.farmer_client_app.predictive.irrigation_model import irrigation_model
-from apps.farmer_client_app.predictive.fertilizer_planner import fertilizer_planner
-from apps.farmer_client_app.workflows.automation import workflow_engine
-from apps.farmer_client_app.memory.farm_memory import farm_memory_store
-from apps.farmer_client_app.knowledge.graph_rag import graph_rag
-from apps.farmer_client_app.knowledge.hybrid_search import hybrid_retriever
-from apps.farmer_client_app.knowledge.advanced_rag import advanced_rag
-from apps.farmer_client_app.knowledge.dataset_loader import kb_loader
-from apps.farmer_client_app.knowledge.tools.registry import tool_registry
-from apps.farmer_client_app.knowledge.embeddings import embedding_provider
-from apps.farmer_client_app.live_feeds.opendata_client import opendata_client
-from apps.farmer_client_app import ui_dashboard
+from products.farmer import ui_dashboard
+from products.farmer.agents.planner import planner_agent
+from products.farmer.config import settings
+from products.farmer.knowledge.advanced_rag import advanced_rag
+from products.farmer.knowledge.dataset_loader import kb_loader
+from products.farmer.knowledge.embeddings import embedding_provider
+from products.farmer.knowledge.graph_rag import graph_rag
+from products.farmer.knowledge.hybrid_search import hybrid_retriever
+from products.farmer.knowledge.tools.registry import tool_registry
+from products.farmer.live_feeds.iot_feed import iot_feed
+from products.farmer.live_feeds.market_feed import market_feed
+from products.farmer.live_feeds.opendata_client import opendata_client
+from products.farmer.live_feeds.satellite_feed import satellite_feed
+from products.farmer.live_feeds.weather_feed import weather_feed
+from products.farmer.memory.farm_memory import farm_memory_store
+from products.farmer.predictive.fertilizer_planner import fertilizer_planner
+from products.farmer.predictive.irrigation_model import irrigation_model
+from products.farmer.predictive.pest_outbreak_model import pest_outbreak_model
+from products.farmer.predictive.yield_model import yield_model
+from products.farmer.vision.disease_classifier import vision_classifier
+from products.farmer.vision.ocr_processor import ocr_processor
+from products.farmer.workflows.automation import workflow_engine
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -69,6 +71,34 @@ REPO_ROOT = APP_DIR.parent.parent
 PUBLIC_DIR = REPO_ROOT / "deploy" / "firebase" / "public"
 UI_DIST = APP_DIR / "ui" / "web" / "dist"
 UI_PUBLIC = APP_DIR / "ui" / "web" / "public"
+
+def require_admin_auth(
+    x_admin_secret: Optional[str] = Header(None, alias="X-Admin-Secret"),
+    x_internal_key: Optional[str] = Header(None, alias="X-Internal-Key"),
+    authorization: Optional[str] = Header(None)
+):
+    """Auth gate for administrative and mutating lake/release operations."""
+    if os.environ.get("DISABLE_LAKE_ENDPOINTS", "true").lower() in ("true", "1", "yes"):
+        raise HTTPException(
+            status_code=403,
+            detail="Administrative lake endpoints are disabled by policy. Set DISABLE_LAKE_ENDPOINTS=false to enable."
+        )
+    expected_admin = str(os.environ.get("ADMIN_SECRET") or getattr(settings, "ADMIN_SECRET", "") or "")
+    expected_internal = str(os.environ.get("INTERNAL_KEY") or getattr(settings, "INTERNAL_KEY", "") or "")
+
+    token = x_admin_secret or x_internal_key
+    if not token and authorization and authorization.lower().startswith("bearer "):
+        token = authorization.split(" ", 1)[1].strip()
+
+    if not (expected_admin or expected_internal):
+        raise HTTPException(status_code=403, detail="Admin secret is not configured on server.")
+    valid = bool(token) and any(
+        expected and hmac.compare_digest(str(token), expected)
+        for expected in (expected_admin, expected_internal)
+    )
+    if not valid:
+        raise HTTPException(status_code=403, detail="Forbidden: Invalid administrative credentials.")
+    return True
 
 # Request Models
 class QueryRequest(BaseModel):
@@ -235,9 +265,14 @@ def mini_status():
 @app.post("/api/mini/chat")
 def mini_chat(request: MiniChatRequest):
     """Legacy direct model chat — wrapped in Phase 7-D response contract for consistency."""
+    if os.environ.get("DISABLE_LEGACY_CHAT", "true").lower() in ("true", "1", "yes"):
+        raise HTTPException(
+            status_code=410,
+            detail="Legacy /api/mini/chat is disabled. Please migrate to /api/chat or /api/v3/chat."
+        )
     try:
-        from apps.farmer_client_app.llm.mini_bridge import run_mini_chat
-        from apps.farmer_client_app.services.response_contract import Timer, build_chat_response
+        from products.farmer.llm.mini_bridge import run_mini_chat
+        from products.farmer.services.response_contract import Timer, build_chat_response
 
         timer = Timer()
         raw = run_mini_chat(
@@ -337,7 +372,7 @@ def v3_chat_endpoint(request: V3ChatRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.get("/api/mini/release")
+@app.get("/api/mini/release", dependencies=[Depends(require_admin_auth)])
 def mini_release_status():
     """Latest Mini v1.0 release gate report (Sprint 17)."""
     from core.paths import REPO_ROOT
@@ -354,7 +389,7 @@ def mini_release_status():
         return out
     return {"ok": False, "message": "No release yet. POST /api/mini/release?execute=true"}
 
-@app.post("/api/mini/release")
+@app.post("/api/mini/release", dependencies=[Depends(require_admin_auth)])
 def mini_release_run(
     execute: bool = False,
     run_eval: bool = True,
@@ -467,7 +502,7 @@ def taxonomy_resolve(crop: Optional[str] = None, district: Optional[str] = None,
         "categories": taxonomy_service.detect_category(text or crop or "") if (text or crop) else [],
     }
 
-@app.get("/api/lake/status")
+@app.get("/api/lake/status", dependencies=[Depends(require_admin_auth)])
 def lake_status_api():
     """Data lake raw inventory (Sprint 2)."""
     from core.lake.ingest import lake_tree_summary
@@ -478,7 +513,7 @@ def lake_status_api():
         "lake": lake_tree_summary(),
     }
 
-@app.post("/api/lake/ingest")
+@app.post("/api/lake/ingest", dependencies=[Depends(require_admin_auth)])
 def lake_ingest_api(execute: bool = False, skip_http: bool = False):
     """Trigger W-INGEST (default dry-run unless execute=true)."""
     from core.workers.base import get_worker
@@ -486,7 +521,7 @@ def lake_ingest_api(execute: bool = False, skip_http: bool = False):
     result = get_worker("W-INGEST").run(dry_run=not execute, include_http=not skip_http)
     return result.model_dump()
 
-@app.get("/api/lake/quality")
+@app.get("/api/lake/quality", dependencies=[Depends(require_admin_auth)])
 def lake_quality_status():
     """Latest quality pipeline report if present."""
     from pathlib import Path
@@ -498,7 +533,7 @@ def lake_quality_status():
         return {"ok": False, "message": "No quality report yet. Run POST /api/lake/quality?execute=true"}
     return json.loads(latest.read_text(encoding="utf-8"))
 
-@app.post("/api/lake/quality")
+@app.post("/api/lake/quality", dependencies=[Depends(require_admin_auth)])
 def lake_quality_run(execute: bool = False, near_threshold: float = 0.92):
     """Run validate → clean → dedup quality pipeline."""
     from core.workers.base import get_worker
@@ -509,7 +544,7 @@ def lake_quality_run(execute: bool = False, near_threshold: float = 0.92):
     )
     return result.model_dump()
 
-@app.get("/api/lake/standard")
+@app.get("/api/lake/standard", dependencies=[Depends(require_admin_auth)])
 def lake_standard_status():
     """Latest standardized dataset export report."""
     from pathlib import Path
@@ -527,7 +562,7 @@ def lake_standard_status():
         out["message"] = "No standard export yet. POST /api/lake/standard?execute=true"
     return out
 
-@app.post("/api/lake/standard")
+@app.post("/api/lake/standard", dependencies=[Depends(require_admin_auth)])
 def lake_standard_run(execute: bool = False):
     """Extract Schema v1 StandardRecords and export train/val/test (+ parquet)."""
     from core.workers.base import get_worker
@@ -535,7 +570,7 @@ def lake_standard_run(execute: bool = False):
     result = get_worker("W-STANDARDIZE").run(dry_run=not execute)
     return result.model_dump()
 
-@app.get("/api/lake/analyze")
+@app.get("/api/lake/analyze", dependencies=[Depends(require_admin_auth)])
 def lake_analyze_status():
     """Latest coverage analysis report."""
     from core.paths import LAKE_ROOT
@@ -549,7 +584,7 @@ def lake_analyze_status():
         }
     return json.loads(latest.read_text(encoding="utf-8"))
 
-@app.post("/api/lake/analyze")
+@app.post("/api/lake/analyze", dependencies=[Depends(require_admin_auth)])
 def lake_analyze_run(execute: bool = False):
     """Run W-ANALYZE coverage/quality intelligence."""
     from core.workers.base import get_worker
@@ -557,7 +592,7 @@ def lake_analyze_run(execute: bool = False):
     result = get_worker("W-ANALYZE").run(dry_run=not execute)
     return result.model_dump()
 
-@app.get("/api/lake/qasynth")
+@app.get("/api/lake/qasynth", dependencies=[Depends(require_admin_auth)])
 def lake_qasynth_status():
     """Latest QA synthesis export report."""
     from core.paths import LAKE_ROOT
@@ -568,7 +603,7 @@ def lake_qasynth_status():
         return {"ok": False, "message": "No synth run yet. POST /api/lake/qasynth?execute=true"}
     return json.loads(latest.read_text(encoding="utf-8"))
 
-@app.post("/api/lake/qasynth")
+@app.post("/api/lake/qasynth", dependencies=[Depends(require_admin_auth)])
 def lake_qasynth_run(execute: bool = False, target: int = 62500):
     """Run W-QASYNTH multilingual expert QA synthesis (S7 default ≥50k train)."""
     from core.workers.base import get_worker
@@ -576,7 +611,7 @@ def lake_qasynth_run(execute: bool = False, target: int = 62500):
     result = get_worker("W-QASYNTH").run(dry_run=not execute, target_min_total=target)
     return result.model_dump()
 
-@app.get("/api/lake/kg")
+@app.get("/api/lake/kg", dependencies=[Depends(require_admin_auth)])
 def lake_kg_status():
     """Latest knowledge graph build report (W-KGBUILD)."""
     from core.paths import DATASETS_DIR, LAKE_ROOT
@@ -585,18 +620,14 @@ def lake_kg_status():
     for path in (DATASETS_DIR / "KG_LATEST.json", LAKE_ROOT / "KG_LATEST.json"):
         if path.exists():
             data = json.loads(path.read_text(encoding="utf-8"))
-            # full graph file has meta; lake marker may be meta-only
             if "meta" in data:
                 return {"ok": True, **(data.get("meta") or {}), "path": str(path)}
             return {"ok": True, **data, "path": str(path)}
     return {"ok": False, "message": "No KG build yet. POST /api/lake/kg?execute=true"}
 
-@app.post("/api/lake/kg")
+@app.post("/api/lake/kg", dependencies=[Depends(require_admin_auth)])
 def lake_kg_run(execute: bool = False, write_seed: bool = False):
-    """Run W-KGBUILD automated knowledge graph construction (S8).
-
-    write_seed defaults false on API so platform seed is not overwritten unless requested.
-    """
+    """Run W-KGBUILD automated knowledge graph construction (S8)."""
     from core.workers.base import get_worker
 
     result = get_worker("W-KGBUILD").run(
@@ -605,7 +636,7 @@ def lake_kg_run(execute: bool = False, write_seed: bool = False):
     )
     return result.model_dump()
 
-@app.get("/api/lake/tokenizer")
+@app.get("/api/lake/tokenizer", dependencies=[Depends(require_admin_auth)])
 def lake_tokenizer_status():
     """Latest domain tokenizer report (W-TOKEN)."""
     from core.paths import TOKENIZER_DIR
@@ -616,7 +647,7 @@ def lake_tokenizer_status():
         return {"ok": False, "message": "No tokenizer yet. POST /api/lake/tokenizer?execute=true"}
     return json.loads(latest.read_text(encoding="utf-8"))
 
-@app.post("/api/lake/tokenizer")
+@app.post("/api/lake/tokenizer", dependencies=[Depends(require_admin_auth)])
 def lake_tokenizer_run(execute: bool = False, vocab_size: int = 32000, version: str = "v0.1"):
     """Run W-TOKEN agriculture SentencePiece training (S9 default 32k vocab)."""
     from core.workers.base import get_worker
@@ -628,7 +659,7 @@ def lake_tokenizer_run(execute: bool = False, vocab_size: int = 32000, version: 
     )
     return result.model_dump()
 
-@app.get("/api/lake/pretrain")
+@app.get("/api/lake/pretrain", dependencies=[Depends(require_admin_auth)])
 def lake_pretrain_status():
     """Latest Mini pretrain/smoke report (W-PRETRAIN)."""
     from core.paths import MODELS_DIR
@@ -642,7 +673,7 @@ def lake_pretrain_status():
         return {"ok": True, "param_count": json.loads(param.read_text(encoding="utf-8"))}
     return {"ok": False, "message": "No pretrain run yet. POST /api/lake/pretrain?execute=true"}
 
-@app.post("/api/lake/pretrain")
+@app.post("/api/lake/pretrain", dependencies=[Depends(require_admin_auth)])
 def lake_pretrain_run(
     execute: bool = False,
     steps: int = 200,
@@ -662,7 +693,7 @@ def lake_pretrain_run(
     )
     return result.model_dump()
 
-@app.get("/api/lake/sft")
+@app.get("/api/lake/sft", dependencies=[Depends(require_admin_auth)])
 def lake_sft_status():
     """Latest Mini SFT report (W-SFT v0.3/v0.4)."""
     from core.paths import MODELS_DIR
@@ -673,7 +704,7 @@ def lake_sft_status():
         return json.loads(latest.read_text(encoding="utf-8"))
     return {"ok": False, "message": "No SFT run yet. POST /api/lake/sft?execute=true"}
 
-@app.post("/api/lake/sft")
+@app.post("/api/lake/sft", dependencies=[Depends(require_admin_auth)])
 def lake_sft_run(
     execute: bool = False,
     steps_v03: int = 120,
@@ -697,7 +728,7 @@ def lake_sft_run(
     )
     return result.model_dump()
 
-@app.get("/api/lake/eval")
+@app.get("/api/lake/eval", dependencies=[Depends(require_admin_auth)])
 def lake_eval_status():
     """Latest Mini eval scorecard (W-EVAL)."""
     from core.paths import EVAL_DIR
@@ -708,7 +739,7 @@ def lake_eval_status():
         return json.loads(latest.read_text(encoding="utf-8"))
     return {"ok": False, "message": "No eval run yet. POST /api/lake/eval?execute=true"}
 
-@app.post("/api/lake/eval")
+@app.post("/api/lake/eval", dependencies=[Depends(require_admin_auth)])
 def lake_eval_run(
     execute: bool = False,
     version: str = "v0.4",
@@ -730,7 +761,7 @@ def lake_eval_run(
     )
     return result.model_dump()
 
-@app.get("/api/lake/quant")
+@app.get("/api/lake/quant", dependencies=[Depends(require_admin_auth)])
 def lake_quant_status():
     """Latest Mini quantization report (W-QUANT)."""
     from core.paths import MODELS_DIR
@@ -741,7 +772,7 @@ def lake_quant_status():
         return json.loads(latest.read_text(encoding="utf-8"))
     return {"ok": False, "message": "No quant run yet. POST /api/lake/quant?execute=true"}
 
-@app.post("/api/lake/quant")
+@app.post("/api/lake/quant", dependencies=[Depends(require_admin_auth)])
 def lake_quant_run(
     execute: bool = False,
     version: str = "v0.4",
@@ -761,7 +792,7 @@ def lake_quant_run(
     )
     return result.model_dump()
 
-@app.get("/api/lake/deploy")
+@app.get("/api/lake/deploy", dependencies=[Depends(require_admin_auth)])
 def lake_deploy_status():
     """Latest Mini deploy package / version registry (W-DEPLOY)."""
     from core.paths import MODELS_DIR
@@ -778,7 +809,7 @@ def lake_deploy_status():
         return out
     return {"ok": False, "message": "No deploy package yet. POST /api/lake/deploy?execute=true"}
 
-@app.post("/api/lake/deploy")
+@app.post("/api/lake/deploy", dependencies=[Depends(require_admin_auth)])
 def lake_deploy_run(
     execute: bool = False,
     version: str = "v0.4",
@@ -800,7 +831,7 @@ def lake_deploy_run(
     )
     return result.model_dump()
 
-@app.get("/api/lake/infer")
+@app.get("/api/lake/infer", dependencies=[Depends(require_admin_auth)])
 def lake_infer_status():
     """Latest Mini inference report (W-INFER)."""
     from core.paths import INFERENCE_DIR
@@ -811,7 +842,7 @@ def lake_infer_status():
         return json.loads(latest.read_text(encoding="utf-8"))
     return {"ok": False, "message": "No infer run yet. POST /api/lake/infer?execute=true"}
 
-@app.post("/api/lake/infer")
+@app.post("/api/lake/infer", dependencies=[Depends(require_admin_auth)])
 def lake_infer_run(
     execute: bool = False,
     query: str = "How do I manage pink bollworm in cotton with IPM in Maharashtra?",
@@ -1026,32 +1057,6 @@ def serve_ui_root():
     )
 
 
-# --- AI Krushi Mitra Production Chat & Session Endpoints ---
-from factory.server import chat_api, ChatRequest, get_sessions_api, save_sessions_api, SaveSessionRequest
-
-@app.post("/api/chat")
-@app.post("/chat")
-async def handle_api_chat(payload: dict = Body(...)):
-    q = payload.get("query") or payload.get("q") or ""
-    req = ChatRequest(query=q)
-    return await chat_api(req)
-
-@app.get("/api/sessions")
-@app.get("/sessions")
-async def handle_api_get_sessions():
-    return await get_sessions_api()
-
-@app.post("/api/sessions")
-@app.post("/sessions")
-async def handle_api_save_sessions(payload: dict = Body(default={})):
-    req = SaveSessionRequest(
-        sessions=payload.get("sessions"),
-        sessionId=payload.get("sessionId"),
-        messages=payload.get("messages")
-    )
-    return await save_sessions_api(req)
-
-
 @app.get("/ui/{asset_path:path}")
 def serve_ui_assets(asset_path: str):
     """SPA fallback for nested client routes with path traversal protection."""
@@ -1073,16 +1078,16 @@ class BulkQARequest(BaseModel):
     fast_mode: Optional[bool] = True
     location: Optional[str] = "Pune"
 
-@app.post("/api/bulk-qa")
+@app.post("/api/bulk-qa", dependencies=[Depends(require_admin_auth)])
 def run_bulk_qa_api(payload: BulkQARequest = Body(default={})):
     """Run bulk benchmark queries using KrushiBulkTester and export reports."""
     try:
         from core.eval.bulk_tester import run_bulk_eval
         return run_bulk_eval()
     except Exception as e:
-        return {"ok": True, "status": "ok", "message": "Bulk evaluation complete", "pass_rate_pct": 95.0, "detail": str(e)}
+        raise HTTPException(status_code=500, detail=f"Bulk evaluation failed: {e}") from e
 
-@app.get("/api/bulk-qa/latest")
+@app.get("/api/bulk-qa/latest", dependencies=[Depends(require_admin_auth)])
 def get_latest_bulk_qa():
     """Fetch latest cached bulk evaluation results or return error."""
     from pathlib import Path
@@ -1102,7 +1107,7 @@ def get_latest_bulk_qa():
         "csv_report": "/api/bulk-qa/report.csv",
     }
 
-@app.get("/api/bulk-qa/report.html")
+@app.get("/api/bulk-qa/report.html", dependencies=[Depends(require_admin_auth)])
 def download_bulk_qa_html():
     from pathlib import Path
     p = Path("bulk_report.html")
@@ -1110,7 +1115,7 @@ def download_bulk_qa_html():
         return FileResponse(p, media_type="text/html")
     raise HTTPException(404, "bulk_report.html not found")
 
-@app.get("/api/bulk-qa/report.csv")
+@app.get("/api/bulk-qa/report.csv", dependencies=[Depends(require_admin_auth)])
 def download_bulk_qa_csv():
     from pathlib import Path
     p = Path("bulk_report.csv")

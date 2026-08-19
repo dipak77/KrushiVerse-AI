@@ -1,18 +1,18 @@
-from apps.farmer_client_app.agents.weather_agent import WeatherAgent
-from apps.farmer_client_app.agents.crop_agent import CropAgent
-from apps.farmer_client_app.agents.disease_agent import DiseaseAgent
-from apps.farmer_client_app.agents.market_agent import MarketAgent
-from apps.farmer_client_app.agents.soil_agent import SoilAgent
-from apps.farmer_client_app.agents.fertilizer_agent import FertilizerAgent
-from apps.farmer_client_app.agents.government_agent import GovernmentAgent
-from apps.farmer_client_app.agents.vision_agent import VisionAgent
-from apps.farmer_client_app.agents.finance_agent import FinanceAgent
+from products.farmer.agents.weather_agent import WeatherAgent
+from products.farmer.agents.crop_agent import CropAgent
+from products.farmer.agents.disease_agent import DiseaseAgent
+from products.farmer.agents.market_agent import MarketAgent
+from products.farmer.agents.soil_agent import SoilAgent
+from products.farmer.agents.fertilizer_agent import FertilizerAgent
+from products.farmer.agents.government_agent import GovernmentAgent
+from products.farmer.agents.vision_agent import VisionAgent
+from products.farmer.agents.finance_agent import FinanceAgent
 
-from apps.farmer_client_app.config import settings
-from apps.farmer_client_app.knowledge.advanced_rag import advanced_rag
-from apps.farmer_client_app.knowledge.query_understanding import query_understanding
-from apps.farmer_client_app.memory.farm_memory import farm_memory_store
-from apps.farmer_client_app.llm.generator import response_synthesizer
+from products.farmer.config import settings
+from products.farmer.knowledge.advanced_rag import advanced_rag
+from products.farmer.knowledge.query_understanding import query_understanding
+from products.farmer.memory.farm_memory import farm_memory_store
+from products.farmer.llm.generator import response_synthesizer
 from core.taxonomy.aliases import resolve_crops_smart
 
 
@@ -171,7 +171,7 @@ class PlannerAgent:
             "knowledge_stats": rag.get("knowledge_stats"),
         }
 
-        from apps.farmer_client_app.services.response_contract import Timer, build_chat_response
+        from products.farmer.services.response_contract import Timer, build_chat_response
 
         timer = Timer()
         plan_summary = f"{crop_name} कृषी सल्ला व व्यवस्थापन मार्गदर्शन ({district})"

@@ -17,9 +17,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from apps.farmer_client_app.agents.data_quality_gate import DataQualityGate
+from products.farmer.agents.data_quality_gate import DataQualityGate
 from core.taxonomy.aliases import stem_mr_token
-from factory.state import atomic_write_json, utc_now
+from core.state import atomic_write_json, utc_now
 
 PROCESSED_DIR = REPO_ROOT / "data" / "lake" / "processed"
 CORRECTIONS_LOG = PROCESSED_DIR / "corrections_log.json"

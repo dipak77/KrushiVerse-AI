@@ -1,4 +1,4 @@
-from apps.farmer_client_app.live_feeds.opendata_client import opendata_client
+from products.farmer.live_feeds.opendata_client import opendata_client
 
 
 class MarketFeedProvider:
@@ -10,7 +10,7 @@ class MarketFeedProvider:
     @property
     def prices_db(self) -> list[dict]:
         if self._prices_db is None:
-            from apps.farmer_client_app.knowledge.dataset_loader import kb_loader
+            from products.farmer.knowledge.dataset_loader import kb_loader
             self._prices_db = kb_loader.market_prices.get("markets", [])
         return self._prices_db
 

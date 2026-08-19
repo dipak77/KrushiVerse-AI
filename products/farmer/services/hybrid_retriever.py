@@ -17,7 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from apps.farmer_client_app.agents.data_quality_gate import DataQualityGate
+from products.farmer.agents.data_quality_gate import DataQualityGate
 from core.kg.builder import KnowledgeGraphV3Builder
 from core.taxonomy.aliases import resolve_crops_smart
 
@@ -106,8 +106,8 @@ class HybridRetriever:
             })
 
         # 4. Factual Grounding Check
-        grounding_passed = True
-        grounding_reason = "Passed factual grounding."
+        grounding_passed = bool(top_docs)
+        grounding_reason = "Passed factual grounding." if top_docs else "no_retrievable_documents"
 
         for doc in top_docs:
             text = doc.get("content_mr") or doc.get("answer") or ""

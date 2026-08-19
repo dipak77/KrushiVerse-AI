@@ -20,7 +20,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from core.taxonomy.aliases import resolve_crops_smart
-from factory.state import atomic_write_json, utc_now
+from core.state import atomic_write_json, utc_now
 
 RAW_LAKE_DIR = REPO_ROOT / "data" / "lake" / "raw"
 PARSED_LAKE_DIR = REPO_ROOT / "data" / "lake" / "parsed"

@@ -13,21 +13,21 @@ import random
 from datetime import datetime
 from typing import Any
 
-from apps.farmer_client_app.knowledge.dataset_loader import kb_loader
-from apps.farmer_client_app.knowledge.embeddings import embedding_provider
-from apps.farmer_client_app.knowledge.graph_rag import graph_rag
-from apps.farmer_client_app.knowledge.hybrid_search import hybrid_retriever
-from apps.farmer_client_app.live_feeds.iot_feed import iot_feed
-from apps.farmer_client_app.live_feeds.market_feed import market_feed
-from apps.farmer_client_app.live_feeds.opendata_client import opendata_client
-from apps.farmer_client_app.live_feeds.satellite_feed import satellite_feed
-from apps.farmer_client_app.live_feeds.weather_feed import weather_feed
-from apps.farmer_client_app.memory.farm_memory import farm_memory_store
-from apps.farmer_client_app.predictive.fertilizer_planner import fertilizer_planner
-from apps.farmer_client_app.predictive.irrigation_model import irrigation_model
-from apps.farmer_client_app.predictive.yield_model import yield_model
-from apps.farmer_client_app.vision.disease_classifier import vision_classifier
-from apps.farmer_client_app.workflows.automation import workflow_engine
+from products.farmer.knowledge.dataset_loader import kb_loader
+from products.farmer.knowledge.embeddings import embedding_provider
+from products.farmer.knowledge.graph_rag import graph_rag
+from products.farmer.knowledge.hybrid_search import hybrid_retriever
+from products.farmer.live_feeds.iot_feed import iot_feed
+from products.farmer.live_feeds.market_feed import market_feed
+from products.farmer.live_feeds.opendata_client import opendata_client
+from products.farmer.live_feeds.satellite_feed import satellite_feed
+from products.farmer.live_feeds.weather_feed import weather_feed
+from products.farmer.memory.farm_memory import farm_memory_store
+from products.farmer.predictive.fertilizer_planner import fertilizer_planner
+from products.farmer.predictive.irrigation_model import irrigation_model
+from products.farmer.predictive.yield_model import yield_model
+from products.farmer.vision.disease_classifier import vision_classifier
+from products.farmer.workflows.automation import workflow_engine
 
 
 def _now() -> str:
@@ -589,7 +589,7 @@ def factory_status() -> dict[str, Any]:
 
 
 def rag_explorer(query: str, crop: str | None = None, top_k: int = 8, enable_web: bool = True, enable_tools: bool = True) -> dict[str, Any]:
-    from apps.farmer_client_app.knowledge.advanced_rag import advanced_rag
+    from products.farmer.knowledge.advanced_rag import advanced_rag
 
     r = advanced_rag.retrieve(
         query,

@@ -1,6 +1,6 @@
-from apps.farmer_client_app.agents.base import BaseAgriAgent
-from apps.farmer_client_app.vision.disease_classifier import vision_classifier
-from apps.farmer_client_app.predictive.pest_outbreak_model import pest_outbreak_model
+from products.farmer.agents.base import BaseAgriAgent
+from products.farmer.vision.disease_classifier import vision_classifier
+from products.farmer.predictive.pest_outbreak_model import pest_outbreak_model
 
 class DiseaseAgent(BaseAgriAgent):
     def __init__(self):

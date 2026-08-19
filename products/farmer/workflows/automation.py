@@ -1,6 +1,6 @@
-from apps.farmer_client_app.live_feeds.weather_feed import weather_feed
-from apps.farmer_client_app.live_feeds.iot_feed import iot_feed
-from apps.farmer_client_app.memory.farm_memory import farm_memory_store
+from products.farmer.live_feeds.weather_feed import weather_feed
+from products.farmer.live_feeds.iot_feed import iot_feed
+from products.farmer.memory.farm_memory import farm_memory_store
 
 class WorkflowAutomationEngine:
     """Automated workflow trigger, alerts, and seasonal calendar execution engine."""
@@ -19,7 +19,8 @@ class WorkflowAutomationEngine:
         automated_actions = []
 
         # Weather humidity check
-        if weather["relative_humidity_pct"] > 80:
+        humidity = weather.get("relative_humidity_pct")
+        if weather.get("is_live_api") and humidity is not None and humidity > 80:
             automated_actions.append({
                 "action": "AUTOMATED_ALERT_DISPATCH",
                 "priority": "HIGH",
@@ -43,7 +44,9 @@ class WorkflowAutomationEngine:
         farm_memory_store.log_action(
             farm_id,
             "Automated Telemetry Audit",
-            f"Evaluated weather ({weather['temperature_c']}°C, {weather['relative_humidity_pct']}%) and IoT soil moisture ({moisture}%). Triggered {len(automated_actions)} automation actions."
+            f"Evaluated live weather={weather.get('is_live_api')} "
+            f"(temperature={weather.get('temperature_c')}, humidity={humidity}) and "
+            f"IoT soil moisture ({moisture}%). Triggered {len(automated_actions)} automation actions."
         )
 
         return {

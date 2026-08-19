@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from apps.farmer_client_app.config import settings
+from products.farmer.config import settings
 
 
 class MarathiResponseSynthesizer:
@@ -55,7 +55,7 @@ class MarathiResponseSynthesizer:
         # Attempt synthesis with local KrushiVerse-AI model if selected or as failover
         if (use_local or settings.USE_MINI_LLM) and (query or plan_summary):
             try:
-                from apps.farmer_client_app.llm.mini_bridge import synthesize_with_mini
+                from products.farmer.llm.mini_bridge import synthesize_with_mini
 
                 answer, meta = synthesize_with_mini(
                     query or plan_summary,
@@ -87,7 +87,7 @@ class MarathiResponseSynthesizer:
             text = self._synthesize_english(plan_summary, agent_outputs, citations=citations)
         # Phase 7-D02: ensure safety footer even on template path
         try:
-            from apps.farmer_client_app.services.response_contract import ensure_safety_footer
+            from products.farmer.services.response_contract import ensure_safety_footer
 
             text = ensure_safety_footer(text, language=language)
         except Exception:
