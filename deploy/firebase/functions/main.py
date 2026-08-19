@@ -396,8 +396,7 @@ def api(req: https_fn.Request) -> https_fn.Response:
         if not is_admin: raw["force_infer"] = False; raw["_force_infer_denied"] = True
         
     ctx = RequestContext(raw=raw or {}, query=query or "", intent=intent, lang=lang, is_admin=is_admin)
-    
-    handlers = [_try_live_weather, _try_identity_greeting, _try_product_skill_anchors, _try_knowledge_graph_grounding, _try_agri_scripted, _try_flagship_rag, _try_python_neural_infer]
+    handlers = [_try_live_weather, _try_identity_greeting, _try_knowledge_graph_grounding, _try_product_skill_anchors, _try_agri_scripted, _try_flagship_rag, _try_python_neural_infer]
     for handler in handlers:
         try:
             if response := handler(req, ctx):

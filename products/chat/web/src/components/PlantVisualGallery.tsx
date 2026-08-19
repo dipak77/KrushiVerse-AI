@@ -7,7 +7,7 @@ interface PlantVisualGalleryProps {
   title?: string;
 }
 
-export function PlantVisualGallery({ images, title = "📸 रोग व कीड दृश्य ओळख (Visual Diagnosis Reference)" }: PlantVisualGalleryProps) {
+export function PlantVisualGallery({ images, title = "📸 रोग ओळख व उपचारानंतरचे निरोगी पीक (Before & After Visuals)" }: PlantVisualGalleryProps) {
   const [selectedImage, setSelectedImage] = useState<PlantVisualImage | null>(null);
   const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
 
@@ -37,6 +37,8 @@ export function PlantVisualGallery({ images, title = "📸 रोग व की�
       )}>
         {images.map((img, idx) => {
           const isFailed = failedUrls[img.url];
+          const isAfter = (img.tag && (img.tag.includes("After") || img.tag.includes("निरोगी") || img.tag.includes("उपचार"))) ||
+                          (img.title && (img.title.includes("निरोगी") || img.title.includes("Healthy") || img.title.includes("उपचारानंतर")));
 
           return (
             <div
@@ -62,7 +64,7 @@ export function PlantVisualGallery({ images, title = "📸 रोग व की�
                   /* Fallback Interactive Diagnostic Card if external image blocked */
                   <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center">
                     <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#D6FF3A]/15 text-2xl text-[#D6FF3A] mb-2 shadow-inner">
-                      🐛
+                      {isAfter ? "✨" : "🐛"}
                     </div>
                     <span className="font-display text-[13px] font-bold text-white">
                       {img.title}
@@ -80,9 +82,14 @@ export function PlantVisualGallery({ images, title = "📸 रोग व की�
                   🔍
                 </span>
 
-                {/* Top Tag */}
-                <span className="absolute left-2.5 top-2.5 rounded-md bg-black/80 px-2 py-0.5 text-[10px] font-bold text-[#D6FF3A] backdrop-blur-md border border-[#D6FF3A]/20">
-                  दृश्य संदर्भ
+                {/* Dynamic Top Tag (Before vs After Badge) */}
+                <span className={cn(
+                  "absolute left-2.5 top-2.5 rounded-md px-2 py-0.5 text-[10px] font-bold backdrop-blur-md border",
+                  isAfter 
+                    ? "bg-emerald-950/80 text-emerald-300 border-emerald-400/40" 
+                    : "bg-amber-950/80 text-amber-300 border-amber-400/40"
+                )}>
+                  {isAfter ? "✨ उपचारानंतर निरोगी पीक (After)" : "⚠️ रोग लक्षणे (Before Dose)"}
                 </span>
               </div>
 
@@ -97,8 +104,15 @@ export function PlantVisualGallery({ images, title = "📸 रोग व की�
                   </p>
                 )}
                 {img.symptoms && (
-                  <div className="mt-2.5 rounded-lg bg-white/[0.04] p-2 text-[11.5px] leading-normal text-zinc-300 border border-white/[0.06]">
-                    <span className="font-semibold text-amber-300">लक्षणे:</span> {img.symptoms}
+                  <div className={cn(
+                    "mt-2.5 rounded-lg p-2 text-[11.5px] leading-normal border",
+                    isAfter 
+                      ? "bg-emerald-500/[0.06] text-emerald-200 border-emerald-500/20"
+                      : "bg-white/[0.04] text-zinc-300 border-white/[0.06]"
+                  )}>
+                    <span className="font-semibold text-amber-300">
+                      {isAfter ? "✨ सुधारणा व उत्पादन:" : "⚠️ दृश्य लक्षणे:"}
+                    </span> {img.symptoms}
                   </div>
                 )}
                 {img.credit && (
@@ -149,8 +163,8 @@ export function PlantVisualGallery({ images, title = "📸 रोग व की�
                 </p>
               )}
               {selectedImage.symptoms && (
-                <div className="rounded-xl bg-amber-500/10 p-3 text-[12.5px] text-amber-200 border border-amber-500/20 leading-relaxed">
-                  <span className="font-bold">लक्षणे व प्रादुर्भाव:</span> {selectedImage.symptoms}
+                <div className="rounded-xl bg-emerald-500/10 p-3 text-[12.5px] text-emerald-200 border border-emerald-500/20 leading-relaxed">
+                  <span className="font-bold">तपशील व खात्रीशीर उपाय परिणाम:</span> {selectedImage.symptoms}
                 </div>
               )}
               {selectedImage.credit && (

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg_gen_h" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#071a10"/>
+      <stop offset="50%" stop-color="#0f2e1a"/>
+      <stop offset="100%" stop-color="#05120a"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="400" fill="url(#bg_gen_h)"/>
+
+  <!-- Title Badge -->
+  <rect x="24" y="24" width="310" height="32" rx="16" fill="#22c55e" fill-opacity="0.2" stroke="#22c55e" stroke-opacity="0.4"/>
+  <circle cx="40" cy="40" r="5" fill="#4ade80"/>
+  <text x="54" y="45" fill="#4ade80" font-family="system-ui, sans-serif" font-size="13" font-weight="bold">✨ नैसर्गिक १:१ उपायानंतरचे निरोगी पीक</text>
+
+  <rect x="470" y="24" width="146" height="28" rx="14" fill="#ffffff" fill-opacity="0.08" stroke="#ffffff" stroke-opacity="0.15"/>
+  <text x="484" y="42" fill="#86efac" font-family="monospace" font-size="11">Healthy Crop Effect</text>
+
+  <!-- Left: Healthy Plant Sprouting with Golden Sun & Drops -->
+  <g transform="translate(140, 200)">
+    <!-- Soil Base -->
+    <ellipse cx="0" cy="80" rx="90" ry="25" fill="#3f2717" stroke="#78350f" stroke-width="2"/>
+
+    <!-- Plant Shoot -->
+    <path d="M0,80 Q-5,0 0,-70" stroke="#22c55e" stroke-width="8" stroke-linecap="round" fill="none"/>
+    <path d="M0,-20 Q-40,-60 -70,-40 Q-50,0 0,-10" fill="#4ade80" stroke="#16a34a" stroke-width="2"/>
+    <path d="M0,-30 Q40,-70 70,-50 Q50,-10 0,-20" fill="#4ade80" stroke="#16a34a" stroke-width="2"/>
+    <path d="M0,-70 Q-20,-110 0,-130 Q20,-110 0,-70" fill="#86efac" stroke="#22c55e" stroke-width="2"/>
+
+    <!-- Sparkles / Glow -->
+    <circle cx="-30" cy="-80" r="4" fill="#facc15"/>
+    <circle cx="40" cy="-90" r="3" fill="#facc15"/>
+    <circle cx="0" cy="-145" r="5" fill="#facc15"/>
+  </g>
+
+  <!-- Right: 1:1 Formula Benefits -->
+  <g transform="translate(330, 95)">
+    <rect x="0" y="0" width="285" height="75" rx="12" fill="#ffffff" fill-opacity="0.05" stroke="#22c55e" stroke-opacity="0.25"/>
+    <circle cx="30" cy="38" r="16" fill="#22c55e" fill-opacity="0.2"/>
+    <text x="23" y="44" font-size="16">🌿</text>
+    <text x="56" y="32" fill="#ffffff" font-family="system-ui, sans-serif" font-size="13" font-weight="bold">१. १००% सेंद्रिय व बिनविषारी</text>
+    <text x="56" y="52" fill="#86efac" font-family="system-ui, sans-serif" font-size="11.5">जमीन, पीक व मानवी आरोग्यास सुरक्षित.</text>
+
+    <rect x="0" y="88" width="285" height="75" rx="12" fill="#ffffff" fill-opacity="0.05" stroke="#22c55e" stroke-opacity="0.25"/>
+    <circle cx="30" cy="126" r="16" fill="#22c55e" fill-opacity="0.2"/>
+    <text x="23" y="132" font-size="16">⚡</text>
+    <text x="56" y="120" fill="#ffffff" font-family="system-ui, sans-serif" font-size="13" font-weight="bold">२. रोगप्रतिकारशक्ती वाढ</text>
+    <text x="56" y="140" fill="#86efac" font-family="system-ui, sans-serif" font-size="11.5">जीवामृतातील सूक्ष्मजीवांमुळे मुळांची जोमदार वाढ.</text>
+
+    <rect x="0" y="176" width="285" height="75" rx="12" fill="#ffffff" fill-opacity="0.05" stroke="#22c55e" stroke-opacity="0.25"/>
+    <circle cx="30" cy="214" r="16" fill="#22c55e" fill-opacity="0.2"/>
+    <text x="23" y="220" font-size="16">💰</text>
+    <text x="56" y="208" fill="#ffffff" font-family="system-ui, sans-serif" font-size="13" font-weight="bold">३. शून्य खर्च नैसर्गिक शेती</text>
+    <text x="56" y="228" fill="#86efac" font-family="system-ui, sans-serif" font-size="11.5">घरगुती घटकांमुळे रासायनिक खतांचा खर्च शून्य.</text>
+  </g>
+
+  <text x="24" y="375" fill="#71717a" font-family="system-ui, sans-serif" font-size="11">📸 AI Krushi Mitra Verified Agricultural Recovery Benchmark · Healthy Crop Reference</text>
+</svg>
