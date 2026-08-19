@@ -232,11 +232,6 @@ def skill_chat_payload(query: str, language: str = "mr") -> Optional[dict]:
                 {"url": "/assets/plant-diseases/soybean_mosaic.jpg", "title": "सोयाबीन पिवळा मोझॅक (दृश्य लक्षण संदर्भ)", "caption": "पांढऱ्या माशीमुळे पसरणाऱ्या मोझॅक विषाणूमुळे पानांवर पिवळे चट्टे.", "symptoms": "पानांवर अनियमित पिवळे डाग, पाने आकसणे.", "credit": "ICAR-IISR Indore Pathology", "stage": "symptom", "tag": "दृश्य लक्षणांचे संदर्भचित्र"},
                 {"url": "/assets/plant-diseases/soybean_healthy.svg", "title": "निरोगी सोयाबीन शेंगा व पाने (संदर्भचित्र)", "caption": "निरोगी सोयाबीन पिकातील डागमुक्त पाने व भरलेल्या शेंगा.", "symptoms": "कमी पानडाग, समसमान शेंगधारणा.", "credit": "KrushiVerse illustrative reference", "stage": "healthy_reference", "tag": "✨ निरोगी पिकाचे संदर्भचित्र"},
             ]
-        elif any(k in q_low for k in ("टोमॅटो", "tomato", "blight", "करपा")):
-            images = [
-                {"url": "/assets/plant-diseases/tomato_blight.jpg", "title": "टोमॅटो करपा व पानडाग (दृश्य लक्षण संदर्भ)", "caption": "बुरशीजन्य करपा रोगामुळे पानांवर गोलाकार तपकिरी-काळे डाग.", "symptoms": "पानांवर गोलाकार वलय असलेले डाग, फळकुज.", "credit": "IIHR Bangalore Pathology Division", "stage": "symptom", "tag": "दृश्य लक्षणांचे संदर्भचित्र"},
-                {"url": "/assets/plant-diseases/tomato_healthy.svg", "title": "निरोगी टोमॅटो फळधारणा (संदर्भचित्र)", "caption": "निरोगी टोमॅटो पिकातील डागमुक्त पाने व फळे.", "symptoms": "कमी पानडाग, समसमान फळधारणा.", "credit": "KrushiVerse illustrative reference", "stage": "healthy_reference", "tag": "✨ निरोगी पिकाचे संदर्भचित्र"},
-            ]
         elif any(k in q_low for k in ("मिरची", "chilli", "चुरडा", "बोकड्या", "thrips")):
             images = [
                 {"url": "/assets/plant-diseases/chilli_curl.jpg", "title": "मिरची चुरडा-मुरडा व फळकुज (दृश्य लक्षण संदर्भ)", "caption": "थ्रिप्स व माइट्सच्या रस शोषण्यामुळे मिरचीची पाने वरच्या दिशेने आकसतात.", "symptoms": "पाने होडीसारखी आकसणे, झाडांची वाढ थांबणे.", "credit": "BSKKV Dapoli Vegetable Pathology", "stage": "symptom", "tag": "दृश्य लक्षणांचे संदर्भचित्र"},
@@ -246,6 +241,11 @@ def skill_chat_payload(query: str, language: str = "mr") -> Optional[dict]:
             images = [
                 {"url": "/assets/plant-diseases/onion_purple.jpg", "title": "कांदा जांभळा करपा व ठिपका (दृश्य लक्षण संदर्भ)", "caption": "कांद्याच्या पानांवर लांबट जांभळट-तपकिरी रंगाचे डाग व थ्रिप्स ठिपके.", "symptoms": "पानांवर मध्यभागी जांभळे चट्टे, पात सुकणे.", "credit": "ICAR-DOGR Rajgurunagar", "stage": "symptom", "tag": "दृश्य लक्षणांचे संदर्भचित्र"},
                 {"url": "/assets/plant-diseases/general_healthy_recovery.svg", "title": "निरोगी कांदा पात व कंद (संदर्भचित्र)", "caption": "निरोगी कांदा पिकातील ताठ पात आणि सामान्य कंदवाढ.", "symptoms": "कमी पानडाग, सामान्य हिरवटपणा.", "credit": "KrushiVerse illustrative reference", "stage": "healthy_reference", "tag": "✨ निरोगी पिकाचे संदर्भचित्र"},
+            ]
+        elif any(k in q_low for k in ("टोमॅटो", "tomato")):
+            images = [
+                {"url": "/assets/plant-diseases/tomato_blight.jpg", "title": "टोमॅटो करपा व पानडाग (दृश्य लक्षण संदर्भ)", "caption": "बुरशीजन्य करपा रोगामुळे पानांवर गोलाकार तपकिरी-काळे डाग.", "symptoms": "पानांवर गोलाकार वलय असलेले डाग, फळकुज.", "credit": "IIHR Bangalore Pathology Division", "stage": "symptom", "tag": "दृश्य लक्षणांचे संदर्भचित्र"},
+                {"url": "/assets/plant-diseases/tomato_healthy.svg", "title": "निरोगी टोमॅटो फळधारणा (संदर्भचित्र)", "caption": "निरोगी टोमॅटो पिकातील डागमुक्त पाने व फळे.", "symptoms": "कमी पानडाग, समसमान फळधारणा.", "credit": "KrushiVerse illustrative reference", "stage": "healthy_reference", "tag": "✨ निरोगी पिकाचे संदर्भचित्र"},
             ]
         elif any(k in q_low for k in ("ऊस", "sugarcane")):
             images = [

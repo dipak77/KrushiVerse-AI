@@ -594,12 +594,6 @@ def _get_images_for_query(query: str) -> list:
         return CROP_DISEASE_IMAGES["cotton"]
     if any(k in q for k in ("सोयाबीन", "मोझॅक", "soybean", "mosaic", "खोडमाशी", "पांढरी माशी")):
         return CROP_DISEASE_IMAGES["soybean"]
-    if any(k in q for k in ("टोमॅटो", "tomato", "blight", "करपा")):
-        return CROP_DISEASE_IMAGES["tomato"]
-    if any(k in q for k in ("मिरची", "chilli", "चुरडा", "बोकड्या", "thrips")):
-        return CROP_DISEASE_IMAGES["chilli"]
-    if any(k in q for k in ("कांदा", "onion", "पात")):
-        return CROP_DISEASE_IMAGES["onion"]
     if any(k in q for k in ("ऊस", "sugarcane")):
         return CROP_DISEASE_IMAGES["sugarcane"]
     if any(k in q for k in ("भात", "धान", "rice", "paddy")):
@@ -616,10 +610,16 @@ def _get_images_for_query(query: str) -> list:
         return CROP_DISEASE_IMAGES["grape"]
     if any(k in q for k in ("केळी", "banana", "सिगाटोका")):
         return CROP_DISEASE_IMAGES["banana"]
+    if any(k in q for k in ("कांदा", "onion", "पात")):
+        return CROP_DISEASE_IMAGES["onion"]
+    if any(k in q for k in ("मिरची", "chilli", "चुरडा", "बोकड्या", "thrips")):
+        return CROP_DISEASE_IMAGES["chilli"]
     if any(k in q for k in ("हरभरा", "तूर", "चना", "gram", "tur", "कडधान्य")):
         return CROP_DISEASE_IMAGES["pulses"]
     if any(k in q for k in ("संत्रा", "मोसंबी", "citrus", "orange", "कॅन्कर")):
         return CROP_DISEASE_IMAGES["citrus"]
+    if any(k in q for k in ("टोमॅटो", "tomato", "टोमॅटो करपा")):
+        return CROP_DISEASE_IMAGES["tomato"]
     if any(k in q for k in ("भाजी", "कोबी", "फ्लॉवर", "भेंडी", "काकडी", "vegetable")):
         return CROP_DISEASE_IMAGES["vegetable"]
     if any(k in q for k in ("रोग", "कीड", "अळी", "माशी", "करपा", "कुज", "डाग", "ठिपका", "फवारणी", "पीक", "लागवड", "disease", "pest", "spray", "crop", "अन्नद्रव्य", "खत")):
@@ -709,7 +709,7 @@ def _try_knowledge_graph_grounding(req: https_fn.Request, ctx: RequestContext) -
             reference = grounded.get("reference", "ICAR / SAU Research Protocol")
             follow_ups = grounded.get("grounded_questions", [])
             
-            images = grounded.get("images", [])
+            images = _get_images_for_query(ctx.query) or grounded.get("images", [])
             
             payload = {
                 "answer": full_answer,
@@ -766,11 +766,25 @@ def _try_flagship_rag(req: https_fn.Request, ctx: RequestContext) -> Optional[ht
     elif ctx.intent == "general": route, min_score = "general", 1.8
     try:
         hit = rag_chat_response(ctx.query, route=route, min_score=min_score)
-        if hit: return _json_ok(hit, f"flagship-rag-{hit.get('mode', route)}", req)
+        if hit:
+            if not hit.get("images"):
+                crop_imgs = _get_images_for_query(ctx.query)
+                if crop_imgs:
+                    hit["images"] = crop_imgs
+                    if "premium" in hit and isinstance(hit["premium"], dict):
+                        hit["premium"]["images"] = crop_imgs
+            return _json_ok(hit, f"flagship-rag-{hit.get('mode', route)}", req)
     except Exception as e: logger.error(f"rag path error: {e}", exc_info=True)
     try:
         hit = rag_chat_response(ctx.query, route="auto", min_score=0.8)
-        if hit: return _json_ok(hit, "flagship-rag-soft", req)
+        if hit:
+            if not hit.get("images"):
+                crop_imgs = _get_images_for_query(ctx.query)
+                if crop_imgs:
+                    hit["images"] = crop_imgs
+                    if "premium" in hit and isinstance(hit["premium"], dict):
+                        hit["premium"]["images"] = crop_imgs
+            return _json_ok(hit, "flagship-rag-soft", req)
     except Exception as e: logger.error(f"rag soft path error: {e}", exc_info=True)
     return None
 

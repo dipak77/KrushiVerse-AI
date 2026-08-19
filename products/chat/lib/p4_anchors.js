@@ -1012,9 +1012,6 @@ function getImagesForQuery(query, card) {
 
   if (q.includes("कापूस") || q.includes("कापस") || q.includes("cotton") || q.includes("बोंड") || q.includes("bollworm")) return CROP_DISEASE_IMAGES.cotton;
   if (q.includes("सोयाबीन") || q.includes("soybean") || q.includes("मोझॅक") || q.includes("mosaic") || q.includes("खोडमाशी") || q.includes("पांढरी माशी")) return CROP_DISEASE_IMAGES.soybean;
-  if (q.includes("टोमॅटो") || q.includes("tomato") || q.includes("blight") || q.includes("करपा")) return CROP_DISEASE_IMAGES.tomato;
-  if (q.includes("मिरची") || q.includes("chilli") || q.includes("चुरडा") || q.includes("बोकड्या") || q.includes("thrips")) return CROP_DISEASE_IMAGES.chilli;
-  if (q.includes("कांदा") || q.includes("onion") || q.includes("करपा") || q.includes("पात")) return CROP_DISEASE_IMAGES.onion;
   if (q.includes("ऊस") || q.includes("sugarcane")) return CROP_DISEASE_IMAGES.sugarcane;
   if (q.includes("भात") || q.includes("धान") || q.includes("rice") || q.includes("paddy")) return CROP_DISEASE_IMAGES.rice;
   if (q.includes("गहू") || q.includes("wheat") || q.includes("तांबेरा")) return CROP_DISEASE_IMAGES.wheat;
@@ -1023,7 +1020,11 @@ function getImagesForQuery(query, card) {
   if (q.includes("डाळिंब") || q.includes("pomegranate") || q.includes("तेल्या")) return CROP_DISEASE_IMAGES.pomegranate;
   if (q.includes("द्राक्ष") || q.includes("grape") || q.includes("द्राक्षे") || q.includes("भुरी")) return CROP_DISEASE_IMAGES.grape;
   if (q.includes("केळी") || q.includes("banana") || q.includes("सिगाटोका")) return CROP_DISEASE_IMAGES.banana;
+  if (q.includes("कांदा") || q.includes("onion") || q.includes("पात")) return CROP_DISEASE_IMAGES.onion;
+  if (q.includes("मिरची") || q.includes("chilli") || q.includes("चुरडा") || q.includes("बोकड्या") || q.includes("thrips")) return CROP_DISEASE_IMAGES.chilli;
   if (q.includes("हरभरा") || q.includes("तूर") || q.includes("चना") || q.includes("gram") || q.includes("tur") || q.includes("कडधान्य")) return CROP_DISEASE_IMAGES.pulses;
+  if (q.includes("संत्रा") || q.includes("मोसंबी") || q.includes("citrus") || q.includes("orange") || q.includes("कॅन्कर")) return CROP_DISEASE_IMAGES.citrus;
+  if (q.includes("टोमॅटो") || q.includes("tomato")) return CROP_DISEASE_IMAGES.tomato;
   if (q.includes("भाजी") || q.includes("कोबी") || q.includes("फ्लॉवर") || q.includes("भेंडी") || q.includes("काकडी") || q.includes("vegetable")) return CROP_DISEASE_IMAGES.vegetable;
 
   if (hasDiseasePestOrCropTopic) return CROP_DISEASE_IMAGES.general;
