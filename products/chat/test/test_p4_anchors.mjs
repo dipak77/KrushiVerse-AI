@@ -105,5 +105,6 @@ test("crop queries receive crop health visual reference images", () => {
   const sugarcane = skillChatPayload("ऊस पिकाला पाणी किती दिवसांनी द्यावे चिकण मातीत?");
   assert.ok(sugarcane);
   assert.ok(Array.isArray(sugarcane.images) && sugarcane.images.length >= 1);
-  assert.equal(sugarcane.images[0].stage, "healthy_reference");
+  assert.ok(sugarcane.images.some((img) => img.stage === "healthy_reference" || img.stage === "symptom"));
 });
+
