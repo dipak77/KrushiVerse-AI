@@ -42,7 +42,7 @@
             },
             {
               "key": "Permissions-Policy",
-              "value": "camera=(), microphone=(), geolocation=()"
+              "value": "camera=(self), microphone=(self), geolocation=(self)"
             },
             {
               "key": "Content-Security-Policy",
@@ -160,7 +160,7 @@
           ]
         },
         {
-          "source": "/index.html",
+          "source": "**",
           "headers": [
             {
               "key": "Cache-Control",
