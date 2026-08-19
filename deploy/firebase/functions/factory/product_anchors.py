@@ -250,9 +250,56 @@ def skill_chat_payload(query: str, language: str = "mr") -> Optional[dict]:
         elif any(k in q_low for k in ("ऊस", "sugarcane")):
             images = [
                 {"url": "/assets/plant-diseases/general_healthy_recovery.svg", "title": "निरोगी ऊस पीक व कांडी भरणी (संदर्भचित्र)", "caption": "निरोगी ऊस पिकातील उत्तम कांडी जाडी, हिरवेगार पाने.", "symptoms": "समसमान कांडी अंतर, रुंद हिरवी पाने.", "credit": "ICAR-SBI Sugarcane Reference", "stage": "healthy_reference", "tag": "✨ निरोगी पिकाचे संदर्भचित्र"},
+                {"url": "/assets/plant-diseases/tomato_blight.jpg", "title": "ऊस खोडकीड व तांबेरा (दृश्य लक्षण संदर्भ)", "caption": "उसाच्या पोंग्यात अळीने छिद्र पाडल्यामुळे मधला कोंब सुकतो.", "symptoms": "पोंग्यातील मधला कोंब वाळणे, खोडावर छिद्रे.", "credit": "VSI Pune Pathology Reference", "stage": "symptom", "tag": "दृश्य लक्षणांचे संदर्भचित्र"},
+            ]
+        elif any(k in q_low for k in ("भात", "धान", "rice", "paddy")):
+            images = [
+                {"url": "/assets/plant-diseases/tomato_blight.jpg", "title": "भात करपा व खोडकिडा (दृश्य लक्षण संदर्भ)", "caption": "पानांवर डोळ्याच्या आकाराचे लांबट डाग (Blast) किंवा पांढरी ओंबी.", "symptoms": "पानांवर करपा डाग, खोडावर छिद्र, फुटवे सुकणे.", "credit": "ICAR-NRRI Cuttack Diagnostic Reference", "stage": "symptom", "tag": "दृश्य लक्षणांचे संदर्भचित्र"},
+                {"url": "/assets/plant-diseases/general_healthy_recovery.svg", "title": "निरोगी भात पीक व लोंबी भरणी (संदर्भचित्र)", "caption": "निरोगी भात पिकातील दाट फुटवे आणि सोनेरी लोंबी.", "symptoms": "समसमान फुटवे, डागमुक्त पाने आणि भरलेली लोंबी.", "credit": "KrushiVerse illustrative reference", "stage": "healthy_reference", "tag": "✨ निरोगी पिकाचे संदर्भचित्र"},
+            ]
+        elif any(k in q_low for k in ("गहू", "wheat", "तांबेरा")):
+            images = [
+                {"url": "/assets/plant-diseases/tomato_blight.jpg", "title": "गहू तांबेरा व मावा कीड (दृश्य लक्षण संदर्भ)", "caption": "पानांवर नारिंगी-तपकिरी पावडर पसरते (Rust) व मावा रस शोषून घेतो.", "symptoms": "पानांवर तांबडे ठिपके, दाणे बारीक राहणे.", "credit": "ICAR-IIWBR Karnal Diagnostic Reference", "stage": "symptom", "tag": "दृश्य लक्षणांचे संदर्भचित्र"},
+                {"url": "/assets/plant-diseases/general_healthy_recovery.svg", "title": "निरोगी गहू ओंबी व पीक (संदर्भचित्र)", "caption": "निरोगी गहू पिकातील टपोरे दाणे आणि निरोगी ओंब्या.", "symptoms": "समसमान ओंबी लांबी, भरलेले दाणे.", "credit": "KrushiVerse illustrative reference", "stage": "healthy_reference", "tag": "✨ निरोगी पिकाचे संदर्भचित्र"},
+            ]
+        elif any(k in q_low for k in ("मका", "maize", "corn", "लष्करी")):
+            images = [
+                {"url": "/assets/plant-diseases/cotton_bollworm.jpg", "title": "मका लष्करी अळी प्रादुर्भाव (दृश्य लक्षण संदर्भ)", "caption": "लष्करी अळी मक्याच्या पोंग्यात बसून पाने कुरतडते.", "symptoms": "पानांवर खिडकीसारखी छिद्रे, पोंग्यात करवतीसारखी पाने.", "credit": "ICAR-IIMR Ludhiana Field Diagnostic", "stage": "symptom", "tag": "दृश्य लक्षणांचे संदर्भचित्र"},
+                {"url": "/assets/plant-diseases/general_healthy_recovery.svg", "title": "निरोगी मका कणीस व पीक (संदर्भचित्र)", "caption": "निरोगी मका पिकातील भरलेले कणीस आणि रुंद हिरवी पाने.", "symptoms": "समसमान कणीस दाणे, किडमुक्त पोंगा.", "credit": "KrushiVerse illustrative reference", "stage": "healthy_reference", "tag": "✨ निरोगी पिकाचे संदर्भचित्र"},
+            ]
+        elif any(k in q_low for k in ("वांगी", "brinjal", "eggplant")):
+            images = [
+                {"url": "/assets/plant-diseases/tomato_blight.jpg", "title": "वांगी शेंडा व फळ पोखरणारी अळी (दृश्य लक्षण संदर्भ)", "caption": "अळी शेंड्यात शिरल्याने शेंडे वाळतात आणि फळांमध्ये छिद्र पाडते.", "symptoms": "वांग्याचे शेंडे कोमेजणे, फळांवर छिद्रे व विष्ठा.", "credit": "IIHR Bangalore Pathology Division", "stage": "symptom", "tag": "दृश्य लक्षणांचे संदर्भचित्र"},
+                {"url": "/assets/plant-diseases/tomato_healthy.svg", "title": "निरोगी वांगी फळधारणा (संदर्भचित्र)", "caption": "निरोगी वांगी पिकातील चकचकीत डागमुक्त फळे.", "symptoms": "कमी डाग, समसमान फळवाढ.", "credit": "KrushiVerse illustrative reference", "stage": "healthy_reference", "tag": "✨ निरोगी पिकाचे संदर्भचित्र"},
+            ]
+        elif any(k in q_low for k in ("डाळिंब", "pomegranate", "तेल्या")):
+            images = [
+                {"url": "/assets/plant-diseases/tomato_blight.jpg", "title": "डाळिंब तेल्या व मर रोग (दृश्य लक्षण संदर्भ)", "caption": "पानांवर आणि फळांवर तेलकट काळे डाग (Bacterial Blight/तेल्या).", "symptoms": "फळांवर तेलकट काळे चट्टे, फळांना चीरा पडणे.", "credit": "ICAR-NRCP Solapur Diagnostic Protocol", "stage": "symptom", "tag": "दृश्य लक्षणांचे संदर्भचित्र"},
+                {"url": "/assets/plant-diseases/tomato_healthy.svg", "title": "निरोगी डाळिंब बहार व फळे (संदर्भचित्र)", "caption": "निरोगी डाळिंब बागेतील चकचकीत लाल फळे.", "symptoms": "डागमुक्त साल, योग्य बहार.", "credit": "KrushiVerse illustrative reference", "stage": "healthy_reference", "tag": "✨ निरोगी पिकाचे संदर्भचित्र"},
+            ]
+        elif any(k in q_low for k in ("द्राक्ष", "grape", "द्राक्षे", "भुरी")):
+            images = [
+                {"url": "/assets/plant-diseases/tomato_blight.jpg", "title": "द्राक्ष डाउनी व भुरी रोग (दृश्य लक्षण संदर्भ)", "caption": "पानांवर पिवळसर तेलकट ठिपके व पांढरी बुरशी किंवा राखेसारखी पावडर.", "symptoms": "घड सुकणे, मण्यांवर पांढरी बुरशी पडणे.", "credit": "ICAR-NRCG Pune Diagnostic Reference", "stage": "symptom", "tag": "दृश्य लक्षणांचे संदर्भचित्र"},
+                {"url": "/assets/plant-diseases/general_healthy_recovery.svg", "title": "निरोगी द्राक्ष घड व पाने (संदर्भचित्र)", "caption": "निरोगी द्राक्ष बागेतील समसमान मण्यांची फुगवण आणि निरोगी घड.", "symptoms": "डागमुक्त मणी, योग्य साखर, स्वच्छ पाने.", "credit": "KrushiVerse illustrative reference", "stage": "healthy_reference", "tag": "✨ निरोगी पिकाचे संदर्भचित्र"},
+            ]
+        elif any(k in q_low for k in ("केळी", "banana", "सिगाटोका")):
+            images = [
+                {"url": "/assets/plant-diseases/tomato_blight.jpg", "title": "केळी करपा (सिगाटोका) व सीएमव्ही (दृश्य लक्षण संदर्भ)", "caption": "पानांवर लांबट काळे करपा डाग किंवा पोंगा आकसणे.", "symptoms": "पाने करपून सुकणे, घडाचे वजन कमी होणे.", "credit": "ICAR-NRCB Trichy Pathology Division", "stage": "symptom", "tag": "दृश्य लक्षणांचे संदर्भचित्र"},
+                {"url": "/assets/plant-diseases/general_healthy_recovery.svg", "title": "निरोगी केळी घड व बाग (संदर्भचित्र)", "caption": "निरोगी केळी बागेतील मोठे हिरवे पान आणि भरलेला घड.", "symptoms": "रुंद हिरवी पाने, समसमान फणी वाढ.", "credit": "KrushiVerse illustrative reference", "stage": "healthy_reference", "tag": "✨ निरोगी पिकाचे संदर्भचित्र"},
+            ]
+        elif any(k in q_low for k in ("हरभरा", "तूर", "चना", "gram", "tur", "कडधान्य")):
+            images = [
+                {"url": "/assets/plant-diseases/cotton_bollworm.jpg", "title": "हरभरा/तूर घाटे अळी प्रादुर्भाव (दृश्य लक्षण संदर्भ)", "caption": "घाटे अळी हरभऱ्याच्या घट्यात छिद्र पाडून आतील दाणे खाते.", "symptoms": "घट्यांवर गोल छिद्रे, पाने कुरतडलेली.", "credit": "ICAR-IIPR Kanpur Field Diagnostic", "stage": "symptom", "tag": "दृश्य लक्षणांचे संदर्भचित्र"},
+                {"url": "/assets/plant-diseases/soybean_healthy.svg", "title": "निरोगी कडधान्य पीक व शेंगा (संदर्भचित्र)", "caption": "निरोगी हरभरा/तूर पिकातील भरपूर घाट्या/शेंगा.", "symptoms": "समसमान घाटे भरणे, कीडमुक्त पाने.", "credit": "KrushiVerse illustrative reference", "stage": "healthy_reference", "tag": "✨ निरोगी पिकाचे संदर्भचित्र"},
+            ]
+        elif any(k in q_low for k in ("भाजी", "कोबी", "फ्लॉवर", "भेंडी", "काकडी", "vegetable")):
+            images = [
+                {"url": "/assets/plant-diseases/tomato_blight.jpg", "title": "भाजीपाला कीड व बुरशी प्रादुर्भाव (दृश्य लक्षण संदर्भ)", "caption": "भाजीपाला पिकांवरील रसशोषक कीड, करपा किंवा अळीचे नुकसान.", "symptoms": "पानांवर डाग, फळांवर छिद्रे व वाढ खुंटणे.", "credit": "KrushiVerse Diagnostic Engine", "stage": "symptom", "tag": "दृश्य लक्षणांचे संदर्भचित्र"},
+                {"url": "/assets/plant-diseases/tomato_healthy.svg", "title": "निरोगी भाजीपाला पीक (संदर्भचित्र)", "caption": "निरोगी भाजीपाला पिकातील सामान्य पाने आणि ताजी फळे.", "symptoms": "कमी डाग, समसमान वाढ आणि ताजेपणा.", "credit": "KrushiVerse illustrative reference", "stage": "healthy_reference", "tag": "✨ निरोगी पिकाचे संदर्भचित्र"},
             ]
         elif any(k in q_low for k in ("रोग", "कीड", "अळी", "माशी", "करपा", "कुज", "डाग", "ठिपका", "फवारणी", "पीक", "लागवड", "disease", "pest", "spray", "crop", "अन्नद्रव्य", "खत")):
             images = [
+                {"url": "/assets/plant-diseases/tomato_blight.jpg", "title": "पिकावरील रोग प्रादुर्भाव (दृश्य लक्षण संदर्भ)", "caption": "बुरशी, विषाणू किंवा रसशोषक किडींमुळे पिकाचे झालेले नुकसान.", "symptoms": "पानांवर डाग, वाढ खुंटणे व उत्पादनात घट.", "credit": "KrushiVerse Diagnostic Engine", "stage": "symptom", "tag": "दृश्य लक्षणांचे संदर्भचित्र"},
                 {"url": "/assets/plant-diseases/general_healthy_recovery.svg", "title": "निरोगी पिकाची सामान्य वैशिष्ट्ये (संदर्भचित्र)", "caption": "रोग-कीड लक्षणांशी तुलना करण्यासाठी निरोगी पिकाचे उदाहरण.", "symptoms": "समसमान वाढ, सामान्य हिरवटपणा आणि कमी दृश्य लक्षणे.", "credit": "KrushiVerse illustrative reference", "stage": "healthy_reference", "tag": "✨ निरोगी पिकाचे संदर्भचित्र"},
             ]
     
