@@ -17,7 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from app.services.agri_chat_service import AgriChatService
+from products.farmer.services.agri_chat_service import AgriChatService
 from factory.state import atomic_write_json, utc_now
 
 PROOF_MD_PATH = REPO_ROOT / "docs" / "models" / "v3_18M_pro" / "CHAT_PROOF_RESULTS_v3.md"

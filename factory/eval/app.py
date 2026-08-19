@@ -34,10 +34,10 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 # Import QA modules (dashboard side panels only — bulk eval is self-contained below)
-from apps.qa_eval_app.benchmark_matrix import benchmark_matrix
-from apps.qa_eval_app.gap_analyzer import gap_analyzer
-from apps.qa_eval_app.gold_evaluator import gold_evaluator
-from apps.qa_eval_app.qa_expert_tester import qa_expert_tester
+from factory.eval.benchmark_matrix import benchmark_matrix
+from factory.eval.gap_analyzer import gap_analyzer
+from factory.eval.gold_evaluator import gold_evaluator
+from factory.eval.qa_expert_tester import qa_expert_tester
 
 from core.inference.standalone_generator import StandaloneModelGenerator
 
@@ -58,7 +58,7 @@ except Exception:  # pragma: no cover
         return None
 
 try:
-    from apps.farmer_client_app.agents.data_quality_gate import DataQualityGate
+    from products.farmer.agents.data_quality_gate import DataQualityGate
     gate_evaluator = DataQualityGate()
 except Exception:
     gate_evaluator = None
@@ -80,17 +80,25 @@ SUITE_FILES = {
 }
 
 _GLOBAL_NEURAL_ENGINE: Optional[StandaloneModelGenerator] = None
+_GLOBAL_NEURAL_ERROR: Optional[str] = None
 
 
-def get_neural_engine() -> Optional[StandaloneModelGenerator]:
-    global _GLOBAL_NEURAL_ENGINE
+def get_neural_engine(*, strict: bool = False) -> Optional[StandaloneModelGenerator]:
+    global _GLOBAL_NEURAL_ENGINE, _GLOBAL_NEURAL_ERROR
     if _GLOBAL_NEURAL_ENGINE is None:
         try:
             print("[QA Eval App] Initializing StandaloneModelGenerator PyTorch neural model checkpoint...")
             _GLOBAL_NEURAL_ENGINE = StandaloneModelGenerator()
+            _GLOBAL_NEURAL_ERROR = None
             print(f"[QA Eval App] PyTorch Neural Engine ready. Checkpoint: {_GLOBAL_NEURAL_ENGINE.ckpt_loaded}")
         except Exception as e:
+            _GLOBAL_NEURAL_ERROR = str(e)
             print(f"[QA Eval App] Warning: Could not initialize StandaloneModelGenerator: {e}")
+    if strict and _GLOBAL_NEURAL_ENGINE is None:
+        raise RuntimeError(
+            "Raw-neural evaluation requires a loaded checkpoint: "
+            + (_GLOBAL_NEURAL_ERROR or "model initialization failed")
+        )
     return _GLOBAL_NEURAL_ENGINE
 
 
@@ -455,8 +463,10 @@ def evaluate_query_list(
     # Normalize all items once
     norm_items = [normalize_eval_item(it if isinstance(it, dict) else {}, i) for i, it in enumerate(items)]
     norm_items = [it for it in norm_items if it["query"]]
+    if is_model_eval and not norm_items:
+        raise ValueError("Raw-neural evaluation requires at least one valid query")
 
-    neural_engine = get_neural_engine() if use_neural else None
+    neural_engine = get_neural_engine(strict=use_neural) if use_neural else None
     ckpt_loaded = ""
     if neural_engine is not None:
         ckpt_loaded = str(getattr(neural_engine, "ckpt_loaded", "") or "")
@@ -656,6 +666,15 @@ def evaluate_query_list(
     avg_kw_pct = round((total_kw_score / n) * 100, 1)
     scripted_n = sum(c for r, c in route_counts.items() if "scripted" in r or "knowledge-engine" in r)
     neural_n = sum(c for r, c in route_counts.items() if "raw-neural" in r)
+    neural_used_n = sum(1 for row in results if row.get("neural_used"))
+    is_honest_model_eval = bool(
+        is_model_eval
+        and norm_items
+        and ckpt_loaded
+        and neural_n == len(norm_items)
+        and neural_used_n == len(norm_items)
+        and scripted_n == 0
+    )
 
     by_category = _agg_group(results, "category")
     by_skill = _agg_group(results, "skill")
@@ -664,7 +683,7 @@ def evaluate_query_list(
 
     honesty_note = (
         "HONEST_MODEL_EVAL: answers from local checkpoint only (qa_eval_app/app.py single path)"
-        if is_model_eval and scripted_n == 0
+        if is_honest_model_eval
         else "WARNING: NOT pure model eval — scripted/RAG routes may inflate accuracy"
     )
     if scripted_n:
@@ -687,9 +706,10 @@ def evaluate_query_list(
                 sum(r["latency_ms"] for r in results) / max(1, len(results)), 1
             ),
             "engine_mode": mode,
-            "is_honest_model_eval": is_model_eval and scripted_n == 0,
+            "is_honest_model_eval": is_honest_model_eval,
             "checkpoint": ckpt_loaded or ("not_loaded" if not use_neural else "load_failed"),
             "neural_routes": neural_n,
+            "neural_used_routes": neural_used_n,
             "scripted_routes": scripted_n,
             "route_counts": route_counts,
             "honesty_note": honesty_note,
@@ -762,7 +782,7 @@ def single_query_chat(payload: SingleChatRequest):
     gen_tokens = 0
     device = "cpu"
 
-    neural_engine = get_neural_engine()
+    neural_engine = get_neural_engine(strict=is_neural)
     if neural_engine is not None:
         ckpt_loaded = str(getattr(neural_engine, "ckpt_loaded", "") or "")
         device = str(getattr(neural_engine, "device", "cpu"))
@@ -1253,7 +1273,7 @@ def get_eval_dashboard():
                         <button onclick="loadSuite('all')" class="glass-btn flex-1 min-w-[120px] rounded-xl py-2.5 text-xs font-bold text-white">Load All (30+gap)</button>
                         <button onclick="runEvaluation()" id="run-btn" class="flex-1 min-w-[140px] rounded-xl bg-gradient-to-r from-[#D6FF3A] to-emerald-400 py-2.5 text-xs font-bold text-black shadow-lg shadow-[#D6FF3A]/20 transition hover:opacity-90">▶ Run Bulk Eval</button>
                     </div>
-                    <p class="text-[11px] text-zinc-500">Single eval code: <code class="text-[#D6FF3A]">apps/qa_eval_app/app.py</code> · default engine = raw_neural (checkpoint_sft_final.pt)</p>
+                    <p class="text-[11px] text-zinc-500">Single eval code: <code class="text-[#D6FF3A]">factory/eval/app.py</code> · default engine = raw_neural (checkpoint_sft_final.pt)</p>
                 </div>
 
                 <!-- Input JSON Preview -->
@@ -1360,6 +1380,12 @@ def get_eval_dashboard():
     </div>
 
     <script>
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[ch]);
+        }
+
         let currentQueries = [];
 
         function switchTab(tab) {
@@ -1399,7 +1425,7 @@ def get_eval_dashboard():
             userBubble.innerHTML = `
                 <div class="max-w-xl rounded-2xl rounded-tr-sm bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 border border-[#D6FF3A]/30 p-3 text-white">
                     <div class="font-bold text-[#D6FF3A] text-[10px] uppercase mb-1">User Query</div>
-                    <div>${q.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+                    <div>${escapeHtml(q)}</div>
                 </div>
                 <div class="h-8 w-8 flex-shrink-0 rounded-lg bg-[#D6FF3A]/20 border border-[#D6FF3A]/40 flex items-center justify-center text-sm">👨‍🌾</div>
             `;
@@ -1417,7 +1443,7 @@ def get_eval_dashboard():
             loadingBubble.innerHTML = `
                 <div class="h-8 w-8 flex-shrink-0 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-base">🌿</div>
                 <div class="space-y-1">
-                    <div class="font-bold text-white">AI Krushi Mitra <span class="font-mono text-[10px] text-zinc-400 font-normal">· Processing on ${engineMode}...</span></div>
+                    <div class="font-bold text-white">AI Krushi Mitra <span class="font-mono text-[10px] text-zinc-400 font-normal">· Processing on ${escapeHtml(engineMode)}...</span></div>
                     <div class="text-zinc-400 italic animate-pulse">मॉडेल विचार करत आहे (Reasoning & Generating response)...</div>
                 </div>
             `;
@@ -1449,7 +1475,7 @@ def get_eval_dashboard():
                 const thinkHtml = data.think ? `
                     <details class="rounded-lg border border-white/10 bg-black/50 p-2.5 my-2">
                         <summary class="cursor-pointer font-bold text-[#D6FF3A] text-[11px]">💡 CoT Reasoning Steps (` + thinkLines.length + ` steps)</summary>
-                        <div class="mt-2 text-zinc-300 text-[11px] whitespace-pre-wrap pl-2 border-l-2 border-[#D6FF3A]/40">${data.think.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+                        <div class="mt-2 text-zinc-300 text-[11px] whitespace-pre-wrap pl-2 border-l-2 border-[#D6FF3A]/40">${escapeHtml(data.think)}</div>
                     </details>
                 ` : '';
 
@@ -1459,13 +1485,13 @@ def get_eval_dashboard():
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-2">
                             <span class="font-bold text-white">AI Krushi Mitra</span>
                             <div class="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-                                <span class="rounded px-2 py-0.5 border ${routeBadge}">${data.route_used}</span>
-                                <span class="rounded bg-white/5 px-2 py-0.5 border border-white/10 text-sky-300">⚡ ${data.latency_ms}ms</span>
-                                <span class="rounded bg-white/5 px-2 py-0.5 border border-white/10 text-zinc-400">🔢 ${data.gen_tokens} tok</span>
+                                <span class="rounded px-2 py-0.5 border ${routeBadge}">${escapeHtml(data.route_used)}</span>
+                                <span class="rounded bg-white/5 px-2 py-0.5 border border-white/10 text-sky-300">⚡ ${escapeHtml(data.latency_ms)}ms</span>
+                                <span class="rounded bg-white/5 px-2 py-0.5 border border-white/10 text-zinc-400">🔢 ${escapeHtml(data.gen_tokens)} tok</span>
                             </div>
                         </div>
                         ${thinkHtml}
-                        <div class="text-zinc-200 whitespace-pre-wrap leading-relaxed">${data.answer.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+                        <div class="text-zinc-200 whitespace-pre-wrap leading-relaxed">${escapeHtml(data.answer)}</div>
                     </div>
                 `;
                 stream.appendChild(aiBubble);
@@ -1477,7 +1503,7 @@ def get_eval_dashboard():
                 errBubble.className = 'flex gap-3 text-xs leading-relaxed text-red-400';
                 errBubble.innerHTML = `
                     <div class="h-8 w-8 flex-shrink-0 rounded-lg bg-red-500/20 border border-red-500/30 flex items-center justify-center text-base">⚠️</div>
-                    <div class="rounded-xl border border-red-500/30 bg-red-500/10 p-3">Error: ${err.message}</div>
+                    <div class="rounded-xl border border-red-500/30 bg-red-500/10 p-3">Error: ${escapeHtml(err.message)}</div>
                 `;
                 stream.appendChild(errBubble);
             } finally {
@@ -1593,11 +1619,11 @@ def get_eval_dashboard():
             banner.innerHTML = (honest
                 ? '<span class="text-emerald-400 font-bold">✓ Honest model eval</span>'
                 : '<span class="text-red-400 font-bold">⚠ Not pure model metrics</span>')
-                + ' · mode=<code class="text-[#D6FF3A]">' + (summary.engine_mode || '') + '</code>'
-                + ' · ckpt=<code class="text-sky-300">' + ckpt + '</code>'
-                + ' · neural_routes=' + (summary.neural_routes || 0)
-                + ' · scripted_routes=' + (summary.scripted_routes || 0)
-                + '<br><span class="text-zinc-400">' + note + '</span>';
+                + ' · mode=<code class="text-[#D6FF3A]">' + escapeHtml(summary.engine_mode || '') + '</code>'
+                + ' · ckpt=<code class="text-sky-300">' + escapeHtml(ckpt) + '</code>'
+                + ' · neural_routes=' + escapeHtml(summary.neural_routes || 0)
+                + ' · scripted_routes=' + escapeHtml(summary.scripted_routes || 0)
+                + '<br><span class="text-zinc-400">' + escapeHtml(note) + '</span>';
 
             const tbody = document.getElementById('results-tbody');
             tbody.innerHTML = '';
@@ -1609,14 +1635,14 @@ def get_eval_dashboard():
                 const routeColor = (r.route_used || '').includes('raw-neural') ? 'text-emerald-400' : ((r.route_used || '').includes('scripted') || (r.route_used || '').includes('knowledge') ? 'text-red-400' : 'text-amber-300');
                 tr.innerHTML = `
                     <td class="p-3">${passBadge}</td>
-                    <td class="p-3 font-mono text-zinc-400">${r.id}</td>
-                    <td class="p-3 font-mono text-[10px] text-zinc-400">${r.category || '-'} / ${r.skill || '-'}</td>
-                    <td class="p-3 font-semibold text-white">${r.query}</td>
-                    <td class="p-3 text-zinc-400">${r.expected_crop}</td>
-                    <td class="p-3 font-mono text-[10px] ${routeColor}">${r.route_used}</td>
-                    <td class="p-3 font-mono">${r.kw_ratio}%</td>
-                    <td class="p-3 font-mono text-sky-300">${r.latency_ms}ms</td>
-                    <td class="p-3 text-zinc-300 max-w-xs truncate" title="${(r.full_answer || '').replace(/"/g, '&quot;')}">${r.answer_snippet}</td>
+                    <td class="p-3 font-mono text-zinc-400">${escapeHtml(r.id)}</td>
+                    <td class="p-3 font-mono text-[10px] text-zinc-400">${escapeHtml(r.category || '-')} / ${escapeHtml(r.skill || '-')}</td>
+                    <td class="p-3 font-semibold text-white">${escapeHtml(r.query)}</td>
+                    <td class="p-3 text-zinc-400">${escapeHtml(r.expected_crop)}</td>
+                    <td class="p-3 font-mono text-[10px] ${routeColor}">${escapeHtml(r.route_used)}</td>
+                    <td class="p-3 font-mono">${escapeHtml(r.kw_ratio)}%</td>
+                    <td class="p-3 font-mono text-sky-300">${escapeHtml(r.latency_ms)}ms</td>
+                    <td class="p-3 text-zinc-300 max-w-xs truncate" title="${escapeHtml(r.full_answer || '')}">${escapeHtml(r.answer_snippet)}</td>
                 `;
                 tbody.appendChild(tr);
             });
@@ -1628,10 +1654,10 @@ def get_eval_dashboard():
             if (gaps && (gaps.by_category || gaps.gap_fill_targets)) {
                 gapPanel.classList.remove('hidden');
                 const cats = (gaps.by_category || []).slice(0, 8).map(c =>
-                    `<div class="flex justify-between border-b border-white/5 py-1"><span>${c.category}</span><span class="font-mono text-amber-300">${c.pass_rate} · kw ${c.avg_kw_pct}%</span></div>`
+                    `<div class="flex justify-between border-b border-white/5 py-1"><span>${escapeHtml(c.category)}</span><span class="font-mono text-amber-300">${escapeHtml(c.pass_rate)} · kw ${escapeHtml(c.avg_kw_pct)}%</span></div>`
                 ).join('');
                 const skills = (gaps.missing_skills || []).slice(0, 8).map(s =>
-                    `<div class="flex justify-between border-b border-white/5 py-1"><span>${s.skill}</span><span class="font-mono text-red-300">${s.pass_rate} · n=${s.n}</span></div>`
+                    `<div class="flex justify-between border-b border-white/5 py-1"><span>${escapeHtml(s.skill)}</span><span class="font-mono text-red-300">${escapeHtml(s.pass_rate)} · n=${escapeHtml(s.n)}</span></div>`
                 ).join('');
                 gapBody.innerHTML = `
                     <div><div class="mb-1 font-semibold text-zinc-300">Weak categories</div>${cats || '<span class="text-zinc-500">n/a</span>'}
@@ -1657,7 +1683,7 @@ def get_eval_dashboard():
             const matrix = data.matrix || [];
             let html = '<table class="w-full text-left text-xs"><thead class="border-b border-white/10 bg-white/5 font-mono text-zinc-400"><tr><th class="p-3">Model Version</th><th class="p-3">Params</th><th class="p-3">Crop Accuracy</th><th class="p-3">Intent Acc</th><th class="p-3">Grounding</th><th class="p-3">Latency</th></tr></thead><tbody class="divide-y divide-white/5 text-zinc-300">';
             matrix.forEach(m => {
-                html += `<tr><td class="p-3 font-bold text-white">${m.version || m.model_name}</td><td class="p-3 font-mono">${m.params || '-'}</td><td class="p-3 text-[#D6FF3A] font-bold">${m.crop_accuracy || m.accuracy || '-'}%</td><td class="p-3 text-emerald-400">${m.intent_accuracy || '-'}%</td><td class="p-3 text-sky-400">${m.grounding_score || '-'}%</td><td class="p-3 font-mono">${m.latency_ms || '-'}ms</td></tr>`;
+                html += `<tr><td class="p-3 font-bold text-white">${escapeHtml(m.version || m.model_name)}</td><td class="p-3 font-mono">${escapeHtml(m.params || '-')}</td><td class="p-3 text-[#D6FF3A] font-bold">${escapeHtml(m.crop_accuracy || m.accuracy || '-')}%</td><td class="p-3 text-emerald-400">${escapeHtml(m.intent_accuracy || '-')}%</td><td class="p-3 text-sky-400">${escapeHtml(m.grounding_score || '-')}%</td><td class="p-3 font-mono">${escapeHtml(m.latency_ms || '-')}ms</td></tr>`;
             });
             html += '</tbody></table>';
             document.getElementById('matrix-container').innerHTML = html;
@@ -1666,11 +1692,11 @@ def get_eval_dashboard():
         async function loadGaps() {
             const res = await fetch('/api/eval/gaps');
             const gaps = await res.json();
-            document.getElementById('gaps-container').innerHTML = `<pre class="font-mono text-xs text-zinc-300 bg-black/50 p-4 rounded-xl border border-white/10 overflow-x-auto">${JSON.stringify(gaps, null, 2)}</pre>`;
+            document.getElementById('gaps-container').innerHTML = `<pre class="font-mono text-xs text-zinc-300 bg-black/50 p-4 rounded-xl border border-white/10 overflow-x-auto">${escapeHtml(JSON.stringify(gaps, null, 2))}</pre>`;
             
             const pRes = await fetch('/api/eval/probes');
             const probes = await pRes.json();
-            document.getElementById('probes-container').innerHTML = `<pre class="font-mono text-xs text-zinc-300 bg-black/50 p-4 rounded-xl border border-white/10 overflow-x-auto">${JSON.stringify(probes, null, 2)}</pre>`;
+            document.getElementById('probes-container').innerHTML = `<pre class="font-mono text-xs text-zinc-300 bg-black/50 p-4 rounded-xl border border-white/10 overflow-x-auto">${escapeHtml(JSON.stringify(probes, null, 2))}</pre>`;
         }
 
         // ── Result Export Functions ──────────────────────────────
@@ -1711,7 +1737,7 @@ if __name__ == "__main__":
     if args.serve:
         import uvicorn
 
-        uvicorn.run("apps.qa_eval_app.app:app", host="0.0.0.0", port=8002, reload=False)
+        uvicorn.run("factory.eval.app:app", host="0.0.0.0", port=8002, reload=False)
     else:
         qs = load_suite_queries(args.suite)
         if args.limit:

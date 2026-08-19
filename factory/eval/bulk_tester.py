@@ -31,7 +31,7 @@ except ImportError:
     from core.taxonomy.aliases import CROP_ALIASES as BASE_LOOKUP, resolve_crops_in_text as resolve_crops_smart
     PHRASES_SORTED = []
 
-from app.agents.planner import planner_agent
+from products.farmer.agents.planner import planner_agent
 
 
 class KrushiBulkTester:

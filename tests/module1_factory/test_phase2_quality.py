@@ -4,10 +4,10 @@ import json
 from pathlib import Path
 import pytest
 
-from app.agents.data_quality_gate import DataQualityGate
-from app.workers.super_quality_worker import SuperQualityWorker
+from products.farmer.agents.data_quality_gate import DataQualityGate
+from products.farmer.workers.super_quality_worker import SuperQualityWorker
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_quality_gate1_whitelist():

@@ -120,6 +120,7 @@ def _atomic_torch_save(path: Path, obj: dict[str, Any]) -> None:
             tmp.unlink()
     except Exception:
         pass
+    raise OSError(f"Could not atomically replace checkpoint after retries: {path}")
 
 
 class Pretrainer18MPro:
@@ -302,13 +303,24 @@ class Pretrainer18MPro:
         # Prefer highest step checkpoint if latest missing
         step_ckpts = sorted(CHECKPOINT_DIR.glob("checkpoint_step_*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
         candidates.extend(step_ckpts)
+        resume_errors: list[str] = []
         for ckpt in candidates:
             if not ckpt.exists():
                 continue
             try:
                 state = torch.load(ckpt, map_location=self.device, weights_only=False)
                 sd = state.get("model_state_dict") or state.get("state_dict") or state
-                self.model.load_state_dict(sd, strict=False)
+                checkpoint_arch = state.get("arch_hash")
+                if checkpoint_arch and checkpoint_arch != self.arch_hash:
+                    raise RuntimeError(
+                        f"arch_hash mismatch {checkpoint_arch} != {self.arch_hash}"
+                    )
+                missing, unexpected = self.model.load_state_dict(sd, strict=False)
+                if missing or unexpected:
+                    raise RuntimeError(
+                        f"checkpoint has {len(missing)} missing and "
+                        f"{len(unexpected)} unexpected tensors"
+                    )
                 if state.get("optimizer_state_dict"):
                     try:
                         self.optimizer.load_state_dict(state["optimizer_state_dict"])
@@ -321,8 +333,8 @@ class Pretrainer18MPro:
                         pass
                 start = int(state.get("step") or 0)
                 if start >= total_steps:
-                    logger.info("Checkpoint already at/above target steps (%s); starting fresh metrics.", start)
-                    return 0, []
+                    logger.info("Checkpoint already at/above target steps (%s).", start)
+                    return start, []
                 hist_path = CHECKPOINT_DIR / "loss_history.json"
                 history: list[dict[str, Any]] = []
                 if hist_path.exists():
@@ -334,6 +346,12 @@ class Pretrainer18MPro:
                 return start, history
             except Exception as exc:
                 logger.warning("Failed to resume %s: %s", ckpt, exc)
+                resume_errors.append(f"{ckpt.name}: {exc}")
+        if resume_errors:
+            raise RuntimeError(
+                "Refusing to train from incompatible/corrupt resume checkpoints: "
+                + "; ".join(resume_errors)
+            )
         return 0, []
 
     def run_pretraining(

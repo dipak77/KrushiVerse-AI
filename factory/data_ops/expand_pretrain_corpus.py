@@ -125,7 +125,7 @@ def collect_expanded_lines() -> dict[str, Any]:
         (LAKE_VALIDATION, "val_as_extra_text", 40_000),
     ):
         added = 0
-        for name in ("synth_records.jsonl", "standard_records.jsonl", "synth_pro_30k.jsonl"):
+        for name in ("synth_records.jsonl", "standard_records.jsonl"):
             if added >= cap:
                 break
             added += _ingest_qa_jsonl(base / name, lines, seen, cap=cap - added)

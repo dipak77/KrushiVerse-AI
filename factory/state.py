@@ -6,31 +6,10 @@ import json
 import os
 import time
 from contextlib import contextmanager
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-
-def utc_now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def atomic_write_json(path: Path, payload: Any) -> None:
-    """Atomically replace a JSON file so monitor reads never see partial JSON."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    temporary.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    for _ in range(5):
-        try:
-            os.replace(temporary, path)
-            return
-        except (PermissionError, OSError):
-            time.sleep(0.05)
-    try:
-        os.replace(temporary, path)
-    except Exception:
-        pass
-
+from core.state import atomic_write_json, utc_now
 
 @contextmanager
 def file_lock(path: Path, *, timeout_seconds: float = 10.0) -> Iterator[None]:

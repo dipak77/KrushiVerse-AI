@@ -200,7 +200,7 @@ def get_search_agent():
     """Lazy-load the parallel search agent."""
     global _search_agent
     if _search_agent is None:
-        from app.agents.parallel_search_agent import ParallelSearchAgent
+        from products.farmer.agents.parallel_search_agent import ParallelSearchAgent
         _search_agent = ParallelSearchAgent()
     return _search_agent
 

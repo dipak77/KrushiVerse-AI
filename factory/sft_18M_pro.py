@@ -31,7 +31,6 @@ from core.models.v3_18M_pro import _arch_fingerprint, build_18M_pro_model
 PRETRAIN_CKPT_DIR = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro"
 SFT_CKPT_DIR = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro_sft"
 GOLD_SFT = REPO_ROOT / "data" / "lake" / "gold" / "sft_instruct.jsonl"
-SYNTH_PRO = REPO_ROOT / "data" / "lake" / "training" / "synth_pro_30k.jsonl"
 SYNTH_FULL = REPO_ROOT / "data" / "lake" / "training" / "synth_records.jsonl"
 STANDARD = REPO_ROOT / "data" / "lake" / "training" / "standard_records.jsonl"
 LOG_DIR = REPO_ROOT / "factory" / "logs"
@@ -55,12 +54,24 @@ if not logger.handlers:
 _WORD = re.compile(r"[\w\u0900-\u097F]+|[^\s\w]", re.UNICODE)
 
 
+def _atomic_torch_save(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.parent / f".{path.name}.{os.getpid()}.tmp"
+    try:
+        torch.save(payload, temporary)
+        os.replace(temporary, path)
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
+
+
 def _resolve_sft_jsonl(prefer: str | Path | None = None) -> Path:
     """Prefer explicit path, then Phase B gold, then gapmix, then gold SFT, then raw lake."""
     if prefer is not None:
         p = Path(prefer)
-        if p.exists():
-            return p
+        if not p.exists() or not p.is_file():
+            raise FileNotFoundError(f"Explicit SFT dataset does not exist: {p}")
+        return p
     # Phase C super-quality (flagship) preferred over Phase B
     phase_c = REPO_ROOT / "data" / "lake" / "gold" / "phase_c" / "sft_instruct_phase_c_super.jsonl"
     if phase_c.exists() and phase_c.stat().st_size > 1000:
@@ -74,7 +85,7 @@ def _resolve_sft_jsonl(prefer: str | Path | None = None) -> Path:
         return gapmix
     if GOLD_SFT.exists() and GOLD_SFT.stat().st_size > 1000:
         return GOLD_SFT
-    for p in (SYNTH_FULL, SYNTH_PRO, STANDARD):
+    for p in (SYNTH_FULL, STANDARD):
         if p.exists():
             return p
     return GOLD_SFT
@@ -137,11 +148,17 @@ class SFTDataset(Dataset):
                         rec = json.loads(line)
                     except Exception:
                         continue
-                    if rec.get("question") or rec.get("instruction") or rec.get("prompt"):
+                    question = rec.get("question") or rec.get("instruction") or rec.get("prompt")
+                    answer = rec.get("answer") or rec.get("response") or rec.get("content_mr")
+                    if str(question or "").strip() and str(answer or "").strip():
                         self.records.append(rec)
                     if len(self.records) >= max_records:
                         break
 
+        if not self.records:
+            raise ValueError(
+                f"SFT dataset has no valid question/answer records: {jsonl_path}"
+            )
         if len(self.records) < 200:
             logger.warning(
                 "SFT corpus small (%s records from %s). Quality will be limited; expand synth before prod claim.",
@@ -152,39 +169,42 @@ class SFTDataset(Dataset):
             logger.info("SFT loaded %s records from %s", len(self.records), jsonl_path)
 
     def __len__(self) -> int:
-        return max(1, len(self.records))
+        return len(self.records)
 
-    def _encode(self, text: str) -> list[int]:
+    def _encode(self, text: str, *, add_bos: bool = True) -> list[int]:
         if self.sp is not None:
             ids = list(self.sp.encode(text or "", out_type=int))
             # Clamp to model vocab 8192 if SP is smaller
             ids = [min(i, 8191) for i in ids]
-            return [self.bos_id] + ids
+            return ([self.bos_id] if add_bos else []) + ids
         words = _WORD.findall(text)
         ids = [self.vocab.get(w.lower(), self.vocab.get(w, self.unk_id)) for w in words]
-        return [self.bos_id] + ids
+        return ([self.bos_id] if add_bos else []) + ids
 
     def __getitem__(self, idx: int) -> tuple[torch.Tensor, torch.Tensor]:
-        if not self.records:
-            return torch.randint(0, 8192, (self.block_size - 1,)), torch.randint(0, 8192, (self.block_size - 1,))
-
         rec = self.records[idx % len(self.records)]
         q = rec.get("question") or rec.get("instruction") or rec.get("prompt") or ""
-        think = rec.get("think") or rec.get("reasoning") or ""
         ans = rec.get("answer") or rec.get("response") or rec.get("content_mr") or ""
-        text = (
-            f"<|user|>\n{q}\n"
-            f"<|assistant|>\n"
-            f"<think>\n{think}\n</think>\n"
-            f"<answer>\n{ans}\n</answer>"
-        )
-        token_ids = self._encode(text)
+        prompt = f"<|user|>\n{q}\n<|assistant|>\n"
+        completion = f"<answer>\n{ans}\n</answer>"
+        prompt_ids = self._encode(prompt)
+        completion_ids = self._encode(completion, add_bos=False)
+
+        # Keep enough prompt context while ensuring the supervised answer is
+        # never truncated away. Hidden chain-of-thought fields are not trained.
+        completion_ids = completion_ids[: max(8, (self.block_size * 2) // 3)]
+        prompt_budget = max(2, self.block_size - len(completion_ids))
+        if len(prompt_ids) > prompt_budget:
+            prompt_ids = [self.bos_id] + prompt_ids[-(prompt_budget - 1) :]
+        token_ids = prompt_ids + completion_ids
         if len(token_ids) < self.block_size:
             token_ids = token_ids + [self.pad_id] * (self.block_size - len(token_ids))
         x = torch.tensor(token_ids[: self.block_size - 1], dtype=torch.long)
         y = torch.tensor(token_ids[1 : self.block_size], dtype=torch.long)
-        # Mask pad targets so pad does not dominate loss
         y = y.clone()
+        # A label predicts token_ids[i + 1]. The first completion token is at
+        # len(prompt_ids), so every earlier target belongs to the user prompt.
+        y[: max(0, len(prompt_ids) - 1)] = -100
         y[y == self.pad_id] = -100
         return x, y
 
@@ -213,7 +233,7 @@ class SFTTrainer18MPro:
         base_ckpt = _pick_base_ckpt(prefer_sft=prefer_sft_base)
         if base_ckpt is not None:
             try:
-                state = torch.load(base_ckpt, map_location=self.device, weights_only=False)
+                state = torch.load(base_ckpt, map_location=self.device, weights_only=True)
                 sd = state.get("model_state_dict", state)
                 base_arch = state.get("arch_hash")
                 if base_arch and base_arch != self.arch_hash:
@@ -262,6 +282,10 @@ class SFTTrainer18MPro:
         data_path: str | Path | None = None,
     ) -> dict[str, Any]:
         """Runs SFT instruction tuning loop with VRAM budget monitoring."""
+        if total_steps <= 0:
+            raise ValueError("total_steps must be greater than zero")
+        if batch_size <= 0:
+            raise ValueError("batch_size must be greater than zero")
         jsonl = _resolve_sft_jsonl(prefer=data_path)
         logger.info("Starting SFT 18M Pro | steps=%s batch=%s data=%s", total_steps, batch_size, jsonl)
 
@@ -338,17 +362,13 @@ class SFTTrainer18MPro:
                     "arch_hash": self.arch_hash,
                     "timestamp": utc_now(),
                 }
-                torch.save(payload, sft_ckpt_path)
-                # Always refresh main/final so chat uses latest good weights
-                if step == total_steps or step % save_every == 0:
-                    torch.save(payload, SFT_CKPT_DIR / "checkpoint_sft_final.pt")
-                    torch.save(payload, SFT_CKPT_DIR / "checkpoint_sft_main.pt")
+                _atomic_torch_save(sft_ckpt_path, payload)
                 logger.info("SFT checkpoint: %s", sft_ckpt_path)
                 try:
                     from factory.manifest import write_checkpoint_manifest
 
                     write_checkpoint_manifest(
-                        SFT_CKPT_DIR / "checkpoint_sft_final.pt",
+                        sft_ckpt_path,
                         stage="sft",
                         config_path=DEFAULT_CONFIG,
                         metrics={"step": step, "loss": loss_val, "total_steps": total_steps},

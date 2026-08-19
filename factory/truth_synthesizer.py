@@ -19,7 +19,7 @@ if str(REPO_ROOT) not in sys.path:
 
 # Simulating importing the 8-gate filter from existing codebase
 try:
-    from app.agents.data_quality_gate import QualityGateEvaluator
+    from products.farmer.agents.data_quality_gate import QualityGateEvaluator
 except ImportError:
     QualityGateEvaluator = None
 

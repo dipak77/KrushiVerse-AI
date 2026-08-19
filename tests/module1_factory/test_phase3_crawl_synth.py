@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 import pytest
 
-from app.workers.truth_crawler import TruthCrawler
-from app.workers.research_paper_parser import ResearchPaperParser
-from mini.workers.synthetic_pro import SyntheticProGenerator
+from core.workers.synthetic_pro import SyntheticProGenerator
+from products.farmer.workers.research_paper_parser import ResearchPaperParser
+from products.farmer.workers.truth_crawler import TruthCrawler
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -69,7 +69,9 @@ def test_synthetic_pro_generator():
         assert "</think>" in item["content_mr"]
         assert "<answer>" in item["content_mr"]
         assert "</answer>" in item["content_mr"]
-        assert item["passed_gate"] is True
+        assert item["passed_gate"] is False
+        assert item["training_eligible"] is False
+        assert item["evidence_status"] == "unverified_template"
 
     path_full, path_sample = generator.save_synthetic_dataset(batch)
     assert path_full.exists()

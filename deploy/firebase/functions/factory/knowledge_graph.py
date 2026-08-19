@@ -1,10 +1,11 @@
 """
 AI Krushi Mitra — Super Solid Agricultural Knowledge Graph & Search Grounding Engine with Visual Reference.
-Complete 40 Crop-Disease Mapping with Natural 1:1 Recipes, Market Alternatives,
-and Before & After Visual Diagnostics.
+Experimental 40 crop-disease corpus. Disabled by default because its recipes and
+market alternatives do not yet have per-claim evidence review.
 """
 from __future__ import annotations
 
+import os
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -68,49 +69,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['टोमॅटो करपा', 'tomato early blight', 'लवकर करपा', 'tomato blight', 'alternaria solani'],
         title="🌿 टोमॅटो — लवकर येणारा करपा (Early Blight) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="टोमॅटोवरील लवकर करपा रोगामध्ये पानांवर गोल वलयाकार (Target board) तपकिरी डाग पडतात. यावर घरगुती १:१ निंबोळी पेंड + शेणखत अर्क आणि ताक फवारणी सर्वोत्तम नैसर्गिक उपाय आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_blight.jpg",
-                title="टोमॅटो लवकर येणारा करपा (Early Blight) (रोग लक्षणे — Before Dose)",
+                title="टोमॅटो लवकर येणारा करपा (Early Blight) (रोग लक्षण संदर्भ)",
                 caption="पानांवर मध्यभागी काळे-तपकिरी गोल वलय, पाने पिवळी पडून गळणे.",
                 symptoms="पानांवर मध्यभागी काळे-तपकिरी गोल वलय, पाने पिवळी पडून गळणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_healthy.svg",
-                title="टोमॅटो निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="ताक-हिंग व निंबोळी उपायानंतर पाने चकचकीत गर्द हिरवी व फळे डागमुक्त टपोरी होतात.",
-                symptoms="ताक-हिंग व निंबोळी उपायानंतर पाने चकचकीत गर्द हिरवी व फळे डागमुक्त टपोरी होतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="टोमॅटो निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ किलो निंबोळी पेंड : १ किलो शेणखत + १० लिटर पाण्यात ४८ तास आंबवून गाळणे + फवारणीसाठी १ लिटर आंबट ताक : १ लिटर पाणी (१:१ प्रमाण) १५ लिटर पंपात मिसळून फवारावे.\n• **मूळ लॅब फॉर्म्युला:** Buttermilk Astra + Neem Compost Tea (ताक अस्त्र + निंबोळी अर्क)\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ किलो निंबोळी पेंड : १ किलो शेणखत + १० लिटर पाण्यात ४८ तास आंबवून गाळणे + फवारणीसाठी १ लिटर आंबट ताक : १ लिटर पाणी (१:१ प्रमाण) १५ लिटर पंपात मिसळून फवारावे.\n• **नोंदवलेले सूत्र:** Buttermilk Astra + Neem Compost Tea (ताक अस्त्र + निंबोळी अर्क)\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** मॅनकोझेब ७५% WP — २.५ ते ३ ग्रॅम प्रति लिटर पाणी (३०-४० ग्रॅम/१५ ली पंप).\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** मॅनकोझेब ७५% WP — २.५ ते ३ ग्रॅम प्रति लिटर पाणी (३०-४० ग्रॅम/१५ ली पंप).\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -147,49 +148,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['टोमॅटो उशिरा करपा', 'tomato late blight', 'उशिरा करपा', 'phytophthora infestans'],
         title="🌿 टोमॅटो — उशिरा येणारा करपा (Late Blight) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="टोमॅटोच्या उशिरा करप्यात पानांवर पाण्यासारखे काळसर डाग पडून फळे सडतात. गोमूत्र, कडुनिंब तेल व लाकडी राख यांचे नैसर्गिक १:१ मिश्रण यावर प्रभावी ठरते.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_blight.jpg",
-                title="टोमॅटो उशिरा येणारा करपा (Late Blight) (रोग लक्षणे — Before Dose)",
+                title="टोमॅटो उशिरा येणारा करपा (Late Blight) (रोग लक्षण संदर्भ)",
                 caption="पानांच्या टोकावर ओलसर काळसर डाग, फळांवर कठीण तपकिरी चट्टे.",
                 symptoms="पानांच्या टोकावर ओलसर काळसर डाग, फळांवर कठीण तपकिरी चट्टे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_healthy.svg",
-                title="टोमॅटो निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="राख व गोमूत्र फवारणीनंतर बुरशीचा प्रादुर्भाव पूर्ण थांबून नवीन निरोगी फूट येते.",
-                symptoms="राख व गोमूत्र फवारणीनंतर बुरशीचा प्रादुर्भाव पूर्ण थांबून नवीन निरोगी फूट येते.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="टोमॅटो निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ लिटर गोमूत्र : १ लिटर कडुनिंब तेल (Neem oil emulsion) १० लिटर पाण्यात + १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) पानांवर भुरभुरणे.\n• **मूळ लॅब फॉर्म्युला:** Ash Mix + Neem Cow Urine Emulsion\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ लिटर गोमूत्र : १ लिटर कडुनिंब तेल (Neem oil emulsion) १० लिटर पाण्यात + १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) पानांवर भुरभुरणे.\n• **नोंदवलेले सूत्र:** Ash Mix + Neem Cow Urine Emulsion\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** मेटालॅक्सिल ८% + मॅनकोझेब ६४% WP — २ ते २.५ ग्रॅम प्रति लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** मेटालॅक्सिल ८% + मॅनकोझेब ६४% WP — २ ते २.५ ग्रॅम प्रति लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -226,49 +227,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['टोमॅटो कुरडे', 'tomato leaf curl', 'पान कुरडे', 'yellow leaf curl virus', 'चुरडा मुरडा'],
         title="🌿 टोमॅटो — पान कुरडे / चुरडा-मुरडा (Yellow Leaf Curl Virus) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="पांढऱ्या माशीमुळे टोमॅटोची पाने आकसतात व पिवळी पडतात. १:१ लसूण-मिरची ब्रह्मास्त्र व पिवळे चिकट सापळे हा यावरील रामबाण नैसर्गिक उपाय आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/chilli_curl.jpg",
-                title="टोमॅटो पान कुरडे / चुरडा-मुरडा (Yellow Leaf Curl Virus) (रोग लक्षणे — Before Dose)",
+                title="टोमॅटो पान कुरडे / चुरडा-मुरडा (Yellow Leaf Curl Virus) (रोग लक्षण संदर्भ)",
                 caption="पाने वरच्या बाजूला आकसणे, झाडांची वाढ खुंटणे व फुले गळणे.",
                 symptoms="पाने वरच्या बाजूला आकसणे, झाडांची वाढ खुंटणे व फुले गळणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_healthy.svg",
-                title="टोमॅटो निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="ब्रह्मास्त्र फवारणीने पांढरी माशी नष्ट होऊन झाडांना भरपूर फुलोरा व फळधारणा होते.",
-                symptoms="ब्रह्मास्त्र फवारणीने पांढरी माशी नष्ट होऊन झाडांना भरपूर फुलोरा व फळधारणा होते.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="टोमॅटो निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ किलो लसूण : १ किलो हिरवी तिखट मिरची (ब्रह्मास्त्र १:१) १० लिटर पाण्यात उकळून तयार केलेला अर्क (५०० मिली/१५ ली पंप) + एकरी १५ पिवळे चिकट सापळे.\n• **मूळ लॅब फॉर्म्युला:** Brahmastra 1:1 (लसूण-मिरची ब्रह्मास्त्र)\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ किलो लसूण : १ किलो हिरवी तिखट मिरची (ब्रह्मास्त्र १:१) १० लिटर पाण्यात उकळून तयार केलेला अर्क (५०० मिली/१५ ली पंप) + एकरी १५ पिवळे चिकट सापळे.\n• **नोंदवलेले सूत्र:** Brahmastra 1:1 (लसूण-मिरची ब्रह्मास्त्र)\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** इमिडाक्लोप्रिड १७.८% SL — ५ मिली किंवा थायामेथॉक्सम २५% WG — ८ ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** इमिडाक्लोप्रिड १७.८% SL — ५ मिली किंवा थायामेथॉक्सम २५% WG — ८ ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -305,49 +306,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['बटाटा करपा', 'potato blight', 'potato late blight', 'बटाटा रोग'],
         title="🌿 बटाटा — बटाटा करपा (Late Blight) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="बटाटा पिकात ढगाळ हवामानात करपा वेगाने पसरतो. १:१ कडुलिंब व करंज पानांचा अर्क बुरशी प्रतिबंधासाठी अत्यंत प्रभावी आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_blight.jpg",
-                title="बटाटा बटाटा करपा (Late Blight) (रोग लक्षणे — Before Dose)",
+                title="बटाटा बटाटा करपा (Late Blight) (रोग लक्षण संदर्भ)",
                 caption="पानांच्या कडा काळ्या पडून वाळणे, खोडावर काळे डाग.",
                 symptoms="पानांच्या कडा काळ्या पडून वाळणे, खोडावर काळे डाग.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="बटाटा निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="करंज-निंबोळी अर्कामुळे बटाट्याची पाने निरोगी राहून कंदांची साईज मोठी होते.",
-                symptoms="करंज-निंबोळी अर्कामुळे बटाट्याची पाने निरोगी राहून कंदांची साईज मोठी होते.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="बटाटा निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ किलो कडुलिंब पाने : १ किलो करंज पाने (१:१ पेस्ट) १० लिटर पाण्यात उकळून तयार अर्क — ५०० मिली प्रति १५ लिटर पंप फवारणी.\n• **मूळ लॅब फॉर्म्युला:** Neem-Karanj Herbal Decoction (कडुलिंब-करंज अर्क)\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ किलो कडुलिंब पाने : १ किलो करंज पाने (१:१ पेस्ट) १० लिटर पाण्यात उकळून तयार अर्क — ५०० मिली प्रति १५ लिटर पंप फवारणी.\n• **नोंदवलेले सूत्र:** Neem-Karanj Herbal Decoction (कडुलिंब-करंज अर्क)\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** मॅनकोझेब + सायमोक्सॅनिल (Curzate) — २ ग्रॅम प्रति लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** मॅनकोझेब + सायमोक्सॅनिल (Curzate) — २ ग्रॅम प्रति लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -384,49 +385,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['मिरची कुरडे', 'chilli leaf curl', 'मिरची चुरडा मुरडा', 'बोकड्या रोग', 'chilli thrips'],
         title="🌿 मिरची — मिरची कुरडे / चुरडा-मुरडा (Leaf Curl Virus) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="मिरचीच्या पानांतील रस शोषल्यामुळे पाने होडीसारखी आकसतात. दशपर्णी अर्क (कडुलिंब, पपई, सीताफळ पाने १:१:१) आणि निळे चिकट सापळे हा सर्वोत्तम नैसर्गिक उपाय आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/chilli_curl.jpg",
-                title="मिरची मिरची कुरडे / चुरडा-मुरडा (Leaf Curl Virus) (रोग लक्षणे — Before Dose)",
+                title="मिरची मिरची कुरडे / चुरडा-मुरडा (Leaf Curl Virus) (रोग लक्षण संदर्भ)",
                 caption="पाने वरच्या किंवा खालच्या बाजूला होडीसारखी आकसणे, शेंडे वाळणे.",
                 symptoms="पाने वरच्या किंवा खालच्या बाजूला होडीसारखी आकसणे, शेंडे वाळणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="मिरची निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="दशपर्णी अर्कामुळे थ्रिप्सचा नायनाट होऊन मिरचीचे लांब, तजेलदार हिरवे घड लागतात.",
-                symptoms="दशपर्णी अर्कामुळे थ्रिप्सचा नायनाट होऊन मिरचीचे लांब, तजेलदार हिरवे घड लागतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="मिरची निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** दशपर्णी अर्क: १ किलो कडुलिंब : १ किलो पपई पाने : १ किलो सीताफळ पाने (१:१:१) गोमूत्रात आंबवून ५०० मिली प्रति १५ लिटर पंप फवारणी + एकरी १० निळे सापळे.\n• **मूळ लॅब फॉर्म्युला:** Dashparni Ark 1:1:1 (दशपर्णी अर्क)\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** दशपर्णी अर्क: १ किलो कडुलिंब : १ किलो पपई पाने : १ किलो सीताफळ पाने (१:१:१) गोमूत्रात आंबवून ५०० मिली प्रति १५ लिटर पंप फवारणी + एकरी १० निळे सापळे.\n• **नोंदवलेले सूत्र:** Dashparni Ark 1:1:1 (दशपर्णी अर्क)\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** थायामेथॉक्सम २५% WG — ८ ग्रॅम किंवा फिप्रोनिल ५% SC — २० मिली प्रति १५ लिटर पंप.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** थायामेथॉक्सम २५% WG — ८ ग्रॅम किंवा फिप्रोनिल ५% SC — २० मिली प्रति १५ लिटर पंप.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -462,50 +463,50 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         primary_topic="मिरची मिरची फळ कुज व मर (Anthracnose Fruit Rot / Dieback) नैसर्गिक १:१ उपाय व नियंत्रण",
         aliases=['मिरची फळ कुज', 'chilli fruit rot', 'anthracnose', 'डायबॅक', 'मिरची मर'],
         title="🌿 मिरची — मिरची फळ कुज व मर (Anthracnose Fruit Rot / Dieback) (१:१ नैसर्गिक उपाय व निदान)",
-        direct_summary="पक्व मिरचीवर गोलाकार काळे चट्टे पडून फळे कुजतात व झाडांचे शेंडे वाळतात. १:१ आंबट ताक + गोमूत्र व हळद-राख मिश्रण १००% नैसर्गिक संरक्षण देते.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        direct_summary="पक्व मिरचीवर गोलाकार काळे चट्टे पडून फळे कुजतात व झाडांचे शेंडे वाळतात. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; हमी दिलेली नाही.",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_blight.jpg",
-                title="मिरची मिरची फळ कुज व मर (Anthracnose Fruit Rot / Dieback) (रोग लक्षणे — Before Dose)",
+                title="मिरची मिरची फळ कुज व मर (Anthracnose Fruit Rot / Dieback) (रोग लक्षण संदर्भ)",
                 caption="मिरचीवर गोलाकार काळे खोलगट डाग, शेंड्याकडून फांद्या सुकणे.",
                 symptoms="मिरचीवर गोलाकार काळे खोलगट डाग, शेंड्याकडून फांद्या सुकणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="मिरची निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="हळद-ताक मिश्रणाने फळकुज पूर्ण थांबून मिरची लाल चकचकीत व वजनदार बनते.",
-                symptoms="हळद-ताक मिश्रणाने फळकुज पूर्ण थांबून मिरची लाल चकचकीत व वजनदार बनते.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="मिरची निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ लिटर आंबट ताक : १ लिटर गोमूत्र १० लिटर पाण्यात मिसळून + ५० ग्रॅम हळद पावडर व लाकडी राख मिसळून ५०० मिली/पंप फवारावे.\n• **मूळ लॅब फॉर्म्युला:** Buttermilk Cow Urine Astra + Turmeric\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ लिटर आंबट ताक : १ लिटर गोमूत्र १० लिटर पाण्यात मिसळून + ५० ग्रॅम हळद पावडर व लाकडी राख मिसळून ५०० मिली/पंप फवारावे.\n• **नोंदवलेले सूत्र:** Buttermilk Cow Urine Astra + Turmeric\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** कार्बेन्डाझिम ५०% WP — १ ग्रॅम/लिटर किंवा कॉपर ऑक्सिक्लोराईड — २.५ ग्रॅम/लिटर.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** कार्बेन्डाझिम ५०% WP — १ ग्रॅम/लिटर किंवा कॉपर ऑक्सिक्लोराईड — २.५ ग्रॅम/लिटर.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -541,50 +542,50 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         primary_topic="वांगी वांगी फळ कुज व पानांवरील करपा (Phomopsis Blight) नैसर्गिक १:१ उपाय व नियंत्रण",
         aliases=['वांगी कुज', 'brinjal phomopsis', 'वांगी करपा', 'brinjal fruit rot'],
         title="🌿 वांगी — वांगी फळ कुज व पानांवरील करपा (Phomopsis Blight) (१:१ नैसर्गिक उपाय व निदान)",
-        direct_summary="वांग्याच्या पानांवर व फळांवर तपकिरी चट्टे पडून वांगी सडतात. १:१ कडुलिंब व धोत्रा पाला अर्क बुरशीचा समूळ नायनाट करतो.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        direct_summary="वांग्याच्या पानांवर व फळांवर तपकिरी चट्टे पडून वांगी सडतात. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; नियंत्रणाची हमी नाही.",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_blight.jpg",
-                title="वांगी वांगी फळ कुज व पानांवरील करपा (Phomopsis Blight) (रोग लक्षणे — Before Dose)",
+                title="वांगी वांगी फळ कुज व पानांवरील करपा (Phomopsis Blight) (रोग लक्षण संदर्भ)",
                 caption="फळांवर मऊ काळसर चट्टे, पाने पिवळी पडून फळांची नासाडी.",
                 symptoms="फळांवर मऊ काळसर चट्टे, पाने पिवळी पडून फळांची नासाडी.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="वांगी निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="धोत्रा-निंबोळी अर्कामुळे काटेरी व चकचकीत डागमुक्त वांग्यांचे भरघोस उत्पादन मिळते.",
-                symptoms="धोत्रा-निंबोळी अर्कामुळे काटेरी व चकचकीत डागमुक्त वांग्यांचे भरघोस उत्पादन मिळते.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="वांगी निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ किलो कडुलिंब पाने : १ किलो धोत्रा पाने (१:१ अर्क) गोमूत्रात आंबवून ५०० मिली प्रति १५ लिटर पंप फवारणी.\n• **मूळ लॅब फॉर्म्युला:** Neem-Datura Herbal Ferment (कडुलिंब-धोत्रा अर्क)\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ किलो कडुलिंब पाने : १ किलो धोत्रा पाने (१:१ अर्क) गोमूत्रात आंबवून ५०० मिली प्रति १५ लिटर पंप फवारणी.\n• **नोंदवलेले सूत्र:** Neem-Datura Herbal Ferment (कडुलिंब-धोत्रा अर्क)\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** मॅनकोझेब ७५% WP — ३० ग्रॅम किंवा झायनेब — २५ ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** मॅनकोझेब ७५% WP — ३० ग्रॅम किंवा झायनेब — २५ ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -621,49 +622,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['भेंडी मोझेक', 'okra yellow vein mosaic', 'पिवळी शिरा मोझेक', 'bhendi mosaic'],
         title="🌿 भेंडी — भेंडी पिवळी शिरा मोझेक (Yellow Vein Mosaic Virus) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="भेंडीच्या पानावरील शिरा पिवळ्या पडून फळे पांढरट-कठीण होतात. १:१ लसूण-मिरची ब्रह्मास्त्र व १:१ गोमूत्र-निंबोळी अर्क पांढरी माशी रोखतो.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/soybean_mosaic.jpg",
-                title="भेंडी भेंडी पिवळी शिरा मोझेक (Yellow Vein Mosaic Virus) (रोग लक्षणे — Before Dose)",
+                title="भेंडी भेंडी पिवळी शिरा मोझेक (Yellow Vein Mosaic Virus) (रोग लक्षण संदर्भ)",
                 caption="पानांच्या शिरा पिवळ्या पडून जाळे तयार होणे, भेंडी लहान व पिवळसर राहणे.",
                 symptoms="पानांच्या शिरा पिवळ्या पडून जाळे तयार होणे, भेंडी लहान व पिवळसर राहणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="भेंडी निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="पांढऱ्या माशीचे नियंत्रण झाल्याने कोवळी, लांब व गर्द हिरवी भेंडी दररोज तोडणीस येते.",
-                symptoms="पांढऱ्या माशीचे नियंत्रण झाल्याने कोवळी, लांब व गर्द हिरवी भेंडी दररोज तोडणीस येते.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="भेंडी निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ किलो लसूण : १ किलो हिरवी मिरची ब्रह्मास्त्र (१:१) + १ लिटर गोमूत्र : १ लिटर निंबोळी अर्क (१:१) — ५०० मिली प्रति १५ लिटर पंप.\n• **मूळ लॅब फॉर्म्युला:** Brahmastra + Neem Cow Urine (ब्रह्मास्त्र + निंबोळी गोमूत्र)\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ किलो लसूण : १ किलो हिरवी मिरची ब्रह्मास्त्र (१:१) + १ लिटर गोमूत्र : १ लिटर निंबोळी अर्क (१:१) — ५०० मिली प्रति १५ लिटर पंप.\n• **नोंदवलेले सूत्र:** Brahmastra + Neem Cow Urine (ब्रह्मास्त्र + निंबोळी गोमूत्र)\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** इमिडाक्लोप्रिड १७.८% SL — ५ मिली प्रति १५ लिटर पाणी किंवा ॲसिटामिप्रिड — ६ ग्रॅम.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** इमिडाक्लोप्रिड १७.८% SL — ५ मिली प्रति १५ लिटर पाणी किंवा ॲसिटामिप्रिड — ६ ग्रॅम.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -700,49 +701,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['कांदा जांभळा ठिपका', 'onion purple blotch', 'कांदा करपा', 'कांदा जांभळा करपा'],
         title="🌿 कांदा — कांदा जांभळा ठिपका व करपा (Purple Blotch) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="कांद्याच्या पातीवर लांबट जांभळे डाग पडून पात सुकते. १:१ आंबट ताक : गोमूत्र आणि लसूण अर्क फवारणी हा यावर सिद्ध नैसर्गिक उपाय आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/onion_purple.jpg",
-                title="कांदा कांदा जांभळा ठिपका व करपा (Purple Blotch) (रोग लक्षणे — Before Dose)",
+                title="कांदा कांदा जांभळा ठिपका व करपा (Purple Blotch) (रोग लक्षण संदर्भ)",
                 caption="पातीवर मध्यभागी खोल जांभळे व कडेने पिवळे डाग, पात वाळणे.",
                 symptoms="पातीवर मध्यभागी खोल जांभळे व कडेने पिवळे डाग, पात वाळणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="कांदा निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="उपचारानंतर कांद्याची पात हिरवीगार ताठ राहते व कांदा मोठा, घट्ट व टिकणारा बनतो.",
-                symptoms="उपचारानंतर कांद्याची पात हिरवीगार ताठ राहते व कांदा मोठा, घट्ट व टिकणारा बनतो.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="कांदा निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ लिटर आंबट ताक : १ लिटर गोमूत्र (१:१) + १०० ग्रॅम लसूण पेस्ट १० लिटर पाण्यात मिसळून ५०० मिली प्रति १५ लिटर पंप फवारावे + लाकडी राख भुरभुरणे.\n• **मूळ लॅब फॉर्म्युला:** Buttermilk-Garlic Astra (ताक-लसूण अस्त्र)\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ लिटर आंबट ताक : १ लिटर गोमूत्र (१:१) + १०० ग्रॅम लसूण पेस्ट १० लिटर पाण्यात मिसळून ५०० मिली प्रति १५ लिटर पंप फवारावे + लाकडी राख भुरभुरणे.\n• **नोंदवलेले सूत्र:** Buttermilk-Garlic Astra (ताक-लसूण अस्त्र)\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** टेब्युकोनॅझोल २५.९% EC — १५ मिली किंवा मॅनकोझेब + कार्बेन्डाझिम — ३० ग्रॅम/पंप.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** टेब्युकोनॅझोल २५.९% EC — १५ मिली किंवा मॅनकोझेब + कार्बेन्डाझिम — ३० ग्रॅम/पंप.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -779,49 +780,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['काकडी केवडा', 'cucumber downy mildew', 'काकडी डाऊनी', 'डाऊनी मिल्ड्यू'],
         title="🌿 काकडी — काकडी केवडा / डाऊनी मिल्ड्यू (Downy Mildew) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="काकडीच्या पानांवर पिवळे चौकोनी डाग पडून खालच्या बाजूने जांभळट बुरशी येते. १:१ कच्चे दूध व पाणी फवारणी आणि कडुलिंब-करंज अर्क नैसर्गिक संरक्षण देतो.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/soybean_mosaic.jpg",
-                title="काकडी काकडी केवडा / डाऊनी मिल्ड्यू (Downy Mildew) (रोग लक्षणे — Before Dose)",
+                title="काकडी काकडी केवडा / डाऊनी मिल्ड्यू (Downy Mildew) (रोग लक्षण संदर्भ)",
                 caption="पानांच्या वरच्या बाजूला कोनीय पिवळे चट्टे, पानांखाली पांढरी-करडी बुरशी.",
                 symptoms="पानांच्या वरच्या बाजूला कोनीय पिवळे चट्टे, पानांखाली पांढरी-करडी बुरशी.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="काकडी निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="दुधातील लॅक्टोफेरिनमुळे बुरशी नष्ट होऊन काकडीचे वेल जोमदार वाढतात.",
-                symptoms="दुधातील लॅक्टोफेरिनमुळे बुरशी नष्ट होऊन काकडीचे वेल जोमदार वाढतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="काकडी निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ लिटर कच्चे दूध : १ लिटर पाणी (१:१) फवारणी + १ किलो कडुलिंब : १ किलो करंज पाने अर्क ५०० मिली प्रति १५ लिटर पंप.\n• **मूळ लॅब फॉर्म्युला:** Raw Milk Spray 1:1 (कच्चे दूध फवारणी)\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ लिटर कच्चे दूध : १ लिटर पाणी (१:१) फवारणी + १ किलो कडुलिंब : १ किलो करंज पाने अर्क ५०० मिली प्रति १५ लिटर पंप.\n• **नोंदवलेले सूत्र:** Raw Milk Spray 1:1 (कच्चे दूध फवारणी)\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** फॉसेटिल-अल (Aliette) — २ ग्रॅम/लिटर किंवा सायमोक्सॅनिल + मॅनकोझेब — ३० ग्रॅम/पंप.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** फॉसेटिल-अल (Aliette) — २ ग्रॅम/लिटर किंवा सायमोक्सॅनिल + मॅनकोझेब — ३० ग्रॅम/पंप.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -858,49 +859,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['कलिंगड करपा', 'watermelon anthracnose', 'कलिंगड रोग', 'टरबूज करपा'],
         title="🌿 कलिंगड — कलिंगड करपा व फळ चट्टे (Anthracnose) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="कलिंगडाच्या पानांवर व फळांवर काळे गोलाकार खोलगट डाग पडतात. १:१ आंबट ताक व पाणी आणि ५ मिली निंबोळी तेल फवारणी अत्यंत गुणकारी आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_blight.jpg",
-                title="कलिंगड कलिंगड करपा व फळ चट्टे (Anthracnose) (रोग लक्षणे — Before Dose)",
+                title="कलिंगड कलिंगड करपा व फळ चट्टे (Anthracnose) (रोग लक्षण संदर्भ)",
                 caption="पानांवर काळे ठिपके, फळांवर खोलगट काळे चट्टे पडून फळ तडकणे.",
                 symptoms="पानांवर काळे ठिपके, फळांवर खोलगट काळे चट्टे पडून फळ तडकणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="कलिंगड निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="ताक व निंबोळी फवारणीने फळाची साल चमकदार बनते व गोडवा वाढतो.",
-                symptoms="ताक व निंबोळी फवारणीने फळाची साल चमकदार बनते व गोडवा वाढतो.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="कलिंगड निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ लिटर आंबट ताक : १ लिटर पाणी (१:१) + ५ मिली निंबोळी तेल प्रति १५ लिटर पंप फवारणी.\n• **मूळ लॅब फॉर्म्युला:** Buttermilk-Neem Emulsion 1:1\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ लिटर आंबट ताक : १ लिटर पाणी (१:१) + ५ मिली निंबोळी तेल प्रति १५ लिटर पंप फवारणी.\n• **नोंदवलेले सूत्र:** Buttermilk-Neem Emulsion 1:1\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** मॅनकोझेब ७५% WP — ३० ग्रॅम किंवा ॲझोक्सीस्ट्रॉबीन — १५ मिली प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** मॅनकोझेब ७५% WP — ३० ग्रॅम किंवा ॲझोक्सीस्ट्रॉबीन — १५ मिली प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -936,50 +937,50 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         primary_topic="गहू गहू तांबेरा (Brown / Leaf Rust) नैसर्गिक १:१ उपाय व नियंत्रण",
         aliases=['गहू तांबेरा', 'wheat brown rust', 'wheat rust', 'तांबेरा रोग'],
         title="🌿 गहू — गहू तांबेरा (Brown / Leaf Rust) (१:१ नैसर्गिक उपाय व निदान)",
-        direct_summary="गव्हाच्या पानांवर तांबूस-तपकिरी रंगाचे लहान पुरळ येतात. १:१ गोमूत्र : लसूण अर्क आणि १:१ लाकडी राख धुरळणी तांबेरा पूर्णपणे रोखते.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        direct_summary="गव्हाच्या पानांवर तांबूस-तपकिरी रंगाचे लहान पुरळ येतात. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; परिणाम परिस्थितीनुसार बदलू शकतो.",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/onion_purple.jpg",
-                title="गहू गहू तांबेरा (Brown / Leaf Rust) (रोग लक्षणे — Before Dose)",
+                title="गहू गहू तांबेरा (Brown / Leaf Rust) (रोग लक्षण संदर्भ)",
                 caption="पानांवर तांबूस-केशरी रंगाचे डाग, हाताला तांबडी पावडर लागणे.",
                 symptoms="पानांवर तांबूस-केशरी रंगाचे डाग, हाताला तांबडी पावडर लागणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="गहू निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="राख व गोमूत्रामुळे गव्हाची ओंबी भरगच्च भरते व दाणे वजनदार होतात.",
-                symptoms="राख व गोमूत्रामुळे गव्हाची ओंबी भरगच्च भरते व दाणे वजनदार होतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="गहू निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ लिटर गोमूत्र : १ लिटर लसूण अर्क १० लिटर पाण्यात + १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.\n• **मूळ लॅब फॉर्म्युला:** Cow Urine-Garlic Astra + Ash Mix\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ लिटर गोमूत्र : १ लिटर लसूण अर्क १० लिटर पाण्यात + १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.\n• **नोंदवलेले सूत्र:** Cow Urine-Garlic Astra + Ash Mix\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** प्रोपिकोनेझोल २५% EC (Tilt) — १५ मिली प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** प्रोपिकोनेझोल २५% EC (Tilt) — १५ मिली प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -1016,49 +1017,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['भात करपा', 'rice blast', 'धान करपा', 'ब्लास्ट रोग', 'pyricularia oryzae'],
         title="🌿 भात (धान) — भात करपा / ब्लास्ट (Rice Blast) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="भाताच्या पानांवर डोळ्याच्या आकाराचे लांबट चट्टे पडतात व मानेभोवती करपा येतो. १:१ करंज पेंड : निंबोळी पेंड व ट्रायकोडर्मा द्रावण प्रभावी नैसर्गिक उपचार आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_blight.jpg",
-                title="भात (धान) भात करपा / ब्लास्ट (Rice Blast) (रोग लक्षणे — Before Dose)",
+                title="भात (धान) भात करपा / ब्लास्ट (Rice Blast) (रोग लक्षण संदर्भ)",
                 caption="पानांवर दोन्ही टोकांना टोकदार मध्यभागी राखाडी डोळ्यासारखे डाग, मानमोडी.",
                 symptoms="पानांवर दोन्ही टोकांना टोकदार मध्यभागी राखाडी डोळ्यासारखे डाग, मानमोडी.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="भात (धान) निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="ट्रायकोडर्मा उपायाने लोंब्या निरोगी बाहेर पडून भाताचे दाणे पिवळेधमक भरतात.",
-                symptoms="ट्रायकोडर्मा उपायाने लोंब्या निरोगी बाहेर पडून भाताचे दाणे पिवळेधमक भरतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="भात (धान) निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ किलो करंज पेंड : १ किलो निंबोळी पेंड (१:१) + ५० ग्रॅम ट्रायकोडर्मा विरिडी पाण्यात भिजवून तयार केलेला अर्क फवारणे.\n• **मूळ लॅब फॉर्म्युला:** Karanj-Neem Cake Tea + Trichoderma\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ किलो करंज पेंड : १ किलो निंबोळी पेंड (१:१) + ५० ग्रॅम ट्रायकोडर्मा विरिडी पाण्यात भिजवून तयार केलेला अर्क फवारणे.\n• **नोंदवलेले सूत्र:** Karanj-Neem Cake Tea + Trichoderma\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** ट्रायसायक्लॅझोल ७५% WP (Baan) — १० ग्रॅम प्रति १५ लिटर पाणी (०.६ ग्रॅम/ली).\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** ट्रायसायक्लॅझोल ७५% WP (Baan) — १० ग्रॅम प्रति १५ लिटर पाणी (०.६ ग्रॅम/ली).\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -1094,50 +1095,50 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         primary_topic="भात (धान) भात जिवाणू करपा (Bacterial Leaf Blight - BLB) नैसर्गिक १:१ उपाय व नियंत्रण",
         aliases=['भात जिवाणू करपा', 'rice bacterial leaf blight', 'rice blb', 'जिवाणू करपा'],
         title="🌿 भात (धान) — भात जिवाणू करपा (Bacterial Leaf Blight - BLB) (१:१ नैसर्गिक उपाय व निदान)",
-        direct_summary="पानांच्या कडा पिवळ्या पडून जळाल्यासारख्या दिसतात. १:१ गोमूत्र : आंबट ताक आणि हळद पावडर जिवाणूंचा समूळ नाश करते.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        direct_summary="पानांच्या कडा पिवळ्या पडून जळाल्यासारख्या दिसतात. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; नियंत्रणाची हमी नाही.",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/soybean_mosaic.jpg",
-                title="भात (धान) भात जिवाणू करपा (Bacterial Leaf Blight - BLB) (रोग लक्षणे — Before Dose)",
+                title="भात (धान) भात जिवाणू करपा (Bacterial Leaf Blight - BLB) (रोग लक्षण संदर्भ)",
                 caption="पानांच्या टोकाकडून आणि कडेने पिवळट-पांढऱ्या नागमोडी पट्ट्या येऊन पान वाळणे.",
                 symptoms="पानांच्या टोकाकडून आणि कडेने पिवळट-पांढऱ्या नागमोडी पट्ट्या येऊन पान वाळणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="भात (धान) निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="हळद-ताक द्रावणाने जिवाणूंची वाढ थांबून पानांचा हिरवेगारपणा परत येतो.",
-                symptoms="हळद-ताक द्रावणाने जिवाणूंची वाढ थांबून पानांचा हिरवेगारपणा परत येतो.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="भात (धान) निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ लिटर गोमूत्र : १ लिटर आंबट ताक (१:१) + ५० ग्रॅम हळद पावडर १० लिटर पाण्यात मिसळून ५०० मिली प्रति १५ लिटर पंप फवारणी.\n• **मूळ लॅब फॉर्म्युला:** Turmeric Cow Urine Buttermilk Mix (हळद-ताक-गोमूत्र अस्त्र)\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ लिटर गोमूत्र : १ लिटर आंबट ताक (१:१) + ५० ग्रॅम हळद पावडर १० लिटर पाण्यात मिसळून ५०० मिली प्रति १५ लिटर पंप फवारणी.\n• **नोंदवलेले सूत्र:** Turmeric Cow Urine Buttermilk Mix (हळद-ताक-गोमूत्र अस्त्र)\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** स्ट्रेप्टोसायक्लिन (२ ग्रॅम) + कॉपर ऑक्सिक्लोराईड ५०% WP (३० ग्रॅम) प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** स्ट्रेप्टोसायक्लिन (२ ग्रॅम) + कॉपर ऑक्सिक्लोराईड ५०% WP (३० ग्रॅम) प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -1174,49 +1175,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['मका करपा', 'maize leaf blight', 'turcicum leaf blight', 'मका रोग'],
         title="🌿 मका — मका पान करपा (Turcicum Leaf Blight) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="मक्याच्या पानांवर लांबट राखाडी-तपकिरी चट्टे पडतात. १:१ निंबोळी पेंड व एरंडी पेंड जमिनीत देणे व ताक फवारणी सर्वोत्तम नैसर्गिक उपाय आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/onion_purple.jpg",
-                title="मका मका पान करपा (Turcicum Leaf Blight) (रोग लक्षणे — Before Dose)",
+                title="मका मका पान करपा (Turcicum Leaf Blight) (रोग लक्षण संदर्भ)",
                 caption="पानांवर सिगारच्या आकाराचे लांबट राखाडी डाग, पाने जळणे.",
                 symptoms="पानांवर सिगारच्या आकाराचे लांबट राखाडी डाग, पाने जळणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="मका निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="पेंडीच्या खतामुळे मक्याचे कणीस लांब, दाण्यांनी गच्च भरलेले तयार होते.",
-                symptoms="पेंडीच्या खतामुळे मक्याचे कणीस लांब, दाण्यांनी गच्च भरलेले तयार होते.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="मका निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ किलो निंबोळी पेंड : १ किलो एरंडी पेंड (१:१) मातीत मिसळणे + १ लिटर आंबट ताक ५०० मिली/पंप फवारणे.\n• **मूळ लॅब फॉर्म्युला:** Neem-Castor Soil Cake + Buttermilk Spray\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ किलो निंबोळी पेंड : १ किलो एरंडी पेंड (१:१) मातीत मिसळणे + १ लिटर आंबट ताक ५०० मिली/पंप फवारणे.\n• **नोंदवलेले सूत्र:** Neem-Castor Soil Cake + Buttermilk Spray\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** मॅनकोझेब ७५% WP — ३० ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** मॅनकोझेब ७५% WP — ३० ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -1252,50 +1253,50 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         primary_topic="ऊस ऊस लाल कुज (Red Rot) नैसर्गिक १:१ उपाय व नियंत्रण",
         aliases=['ऊस लाल कुज', 'sugarcane red rot', 'ऊस तांबडा रोग', 'red rot sugarcane'],
         title="🌿 ऊस — ऊस लाल कुज (Red Rot) (१:१ नैसर्गिक उपाय व निदान)",
-        direct_summary="उसाचे कांड आतून लाल होऊन दारूसारखा वास येतो व पाने वाळतात. बेणे प्रक्रिया १:१ गोमूत्र : ताक आणि १:१ ट्रायकोडर्मा शेणखत देणे हा १००% खात्रीशीर उपाय आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        direct_summary="उसाचे कांड आतून लाल होऊन दारूसारखा वास येतो व पाने वाळतात. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; नियंत्रणाची हमी नाही.",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_blight.jpg",
-                title="ऊस ऊस लाल कुज (Red Rot) (रोग लक्षणे — Before Dose)",
+                title="ऊस ऊस लाल कुज (Red Rot) (रोग लक्षण संदर्भ)",
                 caption="उसाचा आतील भाग लाल होऊन पांढरे आडवे पट्टे दिसणे, तिसरे-चौथे पान सुकणे.",
                 symptoms="उसाचा आतील भाग लाल होऊन पांढरे आडवे पट्टे दिसणे, तिसरे-चौथे पान सुकणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="ऊस निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="बेणे प्रक्रियेमुळे ऊस निरोगी वाढतो, कांड्यांची जाडी व रसातील साखर वाढते.",
-                symptoms="बेणे प्रक्रियेमुळे ऊस निरोगी वाढतो, कांड्यांची जाडी व रसातील साखर वाढते.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="ऊस निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** बेणे प्रक्रिया: १ लिटर गोमूत्र : १ लिटर आंबट ताक (१:१) पाण्यात बेणे ३० मिनिटे भिजवणे + १ किलो ट्रायकोडर्मा : १ किलो निंबोळी पेंड शेणखतात मिसळून सरीमध्ये टाकणे.\n• **मूळ लॅब फॉर्म्युला:** Sett Dip Urine-Buttermilk + Trichoderma FYM\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** बेणे प्रक्रिया: १ लिटर गोमूत्र : १ लिटर आंबट ताक (१:१) पाण्यात बेणे ३० मिनिटे भिजवणे + १ किलो ट्रायकोडर्मा : १ किलो निंबोळी पेंड शेणखतात मिसळून सरीमध्ये टाकणे.\n• **नोंदवलेले सूत्र:** Sett Dip Urine-Buttermilk + Trichoderma FYM\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** कार्बेन्डाझिम ५०% WP — २ ग्रॅम प्रति लिटर पाण्यात बेणे प्रक्रिया.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** कार्बेन्डाझिम ५०% WP — २ ग्रॅम प्रति लिटर पाण्यात बेणे प्रक्रिया.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -1332,49 +1333,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['तूर मर रोग', 'tur wilt', 'fusarium wilt tur', 'तूर वाळणे'],
         title="🌿 तूर — तूर मर रोग (Fusarium Wilt) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="फुलोऱ्यात असताना तूर अचानक सुकून वाळते. १:१ ट्रायकोडर्मा शेणखत व निंबोळी पेंड आळवणी आणि जीवामृत जमिनीतून देणे सर्वोत्तम सेंद्रिय उपाय आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/cotton_bollworm.jpg",
-                title="तूर तूर मर रोग (Fusarium Wilt) (रोग लक्षणे — Before Dose)",
+                title="तूर तूर मर रोग (Fusarium Wilt) (रोग लक्षण संदर्भ)",
                 caption="फांद्या एका बाजूने पिवळ्या पडून पूर्ण झाड वाळणे, खोड कापल्यास आत काळी रेघ दिसणे.",
                 symptoms="फांद्या एका बाजूने पिवळ्या पडून पूर्ण झाड वाळणे, खोड कापल्यास आत काळी रेघ दिसणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="तूर निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="ट्रायकोडर्मामुळे मुळांचे बुरशीपासून संरक्षण होऊन तुरीला भरघोस शेंगा लागतात.",
-                symptoms="ट्रायकोडर्मामुळे मुळांचे बुरशीपासून संरक्षण होऊन तुरीला भरघोस शेंगा लागतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="तूर निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ किलो ट्रायकोडर्मा विरिडी : १ किलो निंबोळी पेंड शेणखतात मिसळून मुळांशी आळवणी (Drenching) + एकरी २०० लिटर जीवामृत देणे.\n• **मूळ लॅब फॉर्म्युला:** Trichoderma-FYM Drench + Jeevamrut\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ किलो ट्रायकोडर्मा विरिडी : १ किलो निंबोळी पेंड शेणखतात मिसळून मुळांशी आळवणी (Drenching) + एकरी २०० लिटर जीवामृत देणे.\n• **नोंदवलेले सूत्र:** Trichoderma-FYM Drench + Jeevamrut\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** कार्बेन्डाझिम ५०% WP — २ ग्रॅम प्रति लिटर पाण्याने मुळाशी आळवणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** कार्बेन्डाझिम ५०% WP — २ ग्रॅम प्रति लिटर पाण्याने मुळाशी आळवणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -1411,49 +1412,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['हरभरा मर', 'chana wilt', 'चना मर रोग', 'हरभरा मूळकुज'],
         title="🌿 हरभरा (चना) — हरभरा मर व मूळकुज (Wilt / Root Rot) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="हरभऱ्याची मुळे सडून झाडे वाळतात. बीजप्रक्रिया १:१ ताक : गोमूत्र आणि १:१ ट्रायकोडर्मा शेणखत मुळांशी देणे हा नैसर्गिक उपाय आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/cotton_bollworm.jpg",
-                title="हरभरा (चना) हरभरा मर व मूळकुज (Wilt / Root Rot) (रोग लक्षणे — Before Dose)",
+                title="हरभरा (चना) हरभरा मर व मूळकुज (Wilt / Root Rot) (रोग लक्षण संदर्भ)",
                 caption="झाडांची पाने पिवळी पडून कोमेजणे, मुळे काळी पडून सडणे.",
                 symptoms="झाडांची पाने पिवळी पडून कोमेजणे, मुळे काळी पडून सडणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="हरभरा (चना) निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="बीजप्रक्रियेमुळे हरभऱ्याची उगवण १००% होऊन फुटवे व घाटे भरपूर लागतात.",
-                symptoms="बीजप्रक्रियेमुळे हरभऱ्याची उगवण १००% होऊन फुटवे व घाटे भरपूर लागतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="हरभरा (चना) निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** बीजप्रक्रिया: १ लिटर आंबट ताक : १ लिटर गोमूत्र (१:१) मध्ये बियाणे भिजवणे + १ किलो ट्रायकोडर्मा : १ किलो निंबोळी पेंड एकरी शेणखतातून देणे.\n• **मूळ लॅब फॉर्म्युला:** Seed Soak Buttermilk-Urine + Trichoderma\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** बीजप्रक्रिया: १ लिटर आंबट ताक : १ लिटर गोमूत्र (१:१) मध्ये बियाणे भिजवणे + १ किलो ट्रायकोडर्मा : १ किलो निंबोळी पेंड एकरी शेणखतातून देणे.\n• **नोंदवलेले सूत्र:** Seed Soak Buttermilk-Urine + Trichoderma\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** मॅनकोझेब ७५% WP (३ ग्रॅम/किलो) किंवा थायरम बीजप्रक्रिया.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** मॅनकोझेब ७५% WP (३ ग्रॅम/किलो) किंवा थायरम बीजप्रक्रिया.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -1489,50 +1490,50 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         primary_topic="मूग व उडीद मूग पिवळा मोझेक (Yellow Mosaic Virus) नैसर्गिक १:१ उपाय व नियंत्रण",
         aliases=['मूग मोझेक', 'moong yellow mosaic', 'उडीद मोझेक', 'yellow mosaic moong'],
         title="🌿 मूग व उडीद — मूग पिवळा मोझेक (Yellow Mosaic Virus) (१:१ नैसर्गिक उपाय व निदान)",
-        direct_summary="पानांवर पिवळे चट्टे पडून दाणे भरत नाहीत. १:१ लसूण-मिरची ब्रह्मास्त्र व पिवळे चिकट सापळे पांढरी माशी पूर्णपणे रोखतात.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        direct_summary="पानांवर पिवळे चट्टे पडून दाणे भरत नाहीत. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; नियंत्रणाची हमी नाही.",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/soybean_mosaic.jpg",
-                title="मूग व उडीद मूग पिवळा मोझेक (Yellow Mosaic Virus) (रोग लक्षणे — Before Dose)",
+                title="मूग व उडीद मूग पिवळा मोझेक (Yellow Mosaic Virus) (रोग लक्षण संदर्भ)",
                 caption="पानांवर पिवळे-हिरवे डाग, शेंगा बारीक राहणे.",
                 symptoms="पानांवर पिवळे-हिरवे डाग, शेंगा बारीक राहणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/soybean_healthy.svg",
-                title="मूग व उडीद निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="पांढरी माशी थांबल्याने मुगाच्या शेंगा एकाच वेळी पक्व होऊन भरघोस उत्पादन मिळते.",
-                symptoms="पांढरी माशी थांबल्याने मुगाच्या शेंगा एकाच वेळी पक्व होऊन भरघोस उत्पादन मिळते.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="मूग व उडीद निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** ब्रह्मास्त्र: १ किलो लसूण : १ किलो हिरवी तिखट मिरची (१:१) उकळून तयार अर्क — ५०० मिली प्रति १५ लिटर पंप + एकरी १० पिवळे सापळे.\n• **मूळ लॅब फॉर्म्युला:** Brahmastra 1:1 + Yellow Sticky Traps\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** ब्रह्मास्त्र: १ किलो लसूण : १ किलो हिरवी तिखट मिरची (१:१) उकळून तयार अर्क — ५०० मिली प्रति १५ लिटर पंप + एकरी १० पिवळे सापळे.\n• **नोंदवलेले सूत्र:** Brahmastra 1:1 + Yellow Sticky Traps\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** इमिडाक्लोप्रिड १७.८% SL — ५ मिली किंवा डायमेथोएट ३०% EC — २० मिली प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** इमिडाक्लोप्रिड १७.८% SL — ५ मिली किंवा डायमेथोएट ३०% EC — २० मिली प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -1569,49 +1570,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['सोयाबीन गंज', 'soybean rust', 'सोयाबीन तांबेरा', 'phakopsora pachyrhizi'],
         title="🌿 सोयाबीन — सोयाबीन गंज रोग (Soybean Rust) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="सोयाबीनच्या पानांखाली तांबूस-तपकिरी पुरळ येऊन पाने गळतात. १:१ निंबोळी पेंड : गांडूळ खत आणि १:१ आंबट ताक फवारणी गंज रोग रोखते.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/soybean_mosaic.jpg",
-                title="सोयाबीन सोयाबीन गंज रोग (Soybean Rust) (रोग लक्षणे — Before Dose)",
+                title="सोयाबीन सोयाबीन गंज रोग (Soybean Rust) (रोग लक्षण संदर्भ)",
                 caption="पानांच्या खालच्या बाजूला तांबूस-तपकिरी पुरळ, पाने वेळेआधीच वाळून गळणे.",
                 symptoms="पानांच्या खालच्या बाजूला तांबूस-तपकिरी पुरळ, पाने वेळेआधीच वाळून गळणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/soybean_healthy.svg",
-                title="सोयाबीन निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="ताक फवारणीने गंज थांबून सोयाबीनच्या शेंगांमध्ये ३-४ टपोरे दाणे भरतात.",
-                symptoms="ताक फवारणीने गंज थांबून सोयाबीनच्या शेंगांमध्ये ३-४ टपोरे दाणे भरतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="सोयाबीन निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ किलो निंबोळी पेंड : १ किलो गांडूळ खत (१:१) जमिनीत देणे + १ लिटर आंबट ताक : १ लिटर पाणी (१:१) ५०० मिली प्रति १५ लिटर पंप फवारणी.\n• **मूळ लॅब फॉर्म्युला:** Neem Vermicompost + Buttermilk 1:1\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ किलो निंबोळी पेंड : १ किलो गांडूळ खत (१:१) जमिनीत देणे + १ लिटर आंबट ताक : १ लिटर पाणी (१:१) ५०० मिली प्रति १५ लिटर पंप फवारणी.\n• **नोंदवलेले सूत्र:** Neem Vermicompost + Buttermilk 1:1\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** हेक्सॅकोनॅझोल ५% EC (Contaf) — १५ मिली किंवा प्रोपिकोनेझोल — १५ मिली प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** हेक्सॅकोनॅझोल ५% EC (Contaf) — १५ मिली किंवा प्रोपिकोनेझोल — १५ मिली प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -1648,49 +1649,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['भुईमूग टिक्का', 'groundnut tikka', 'टिक्का रोग', 'cercospora groundnut'],
         title="🌿 भुईमूग — भुईमूग टिक्का रोग (Tikka Leaf Spot) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="भुईमुगाच्या पानांवर काळे गोलाकार डाग पडून पाने गळतात. १:१ निंबोळी पेंड : जिप्सम मातीत देणे व १:१ आंबट ताक फवारणी गुणकारी आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/onion_purple.jpg",
-                title="भुईमूग भुईमूग टिक्का रोग (Tikka Leaf Spot) (रोग लक्षणे — Before Dose)",
+                title="भुईमूग भुईमूग टिक्का रोग (Tikka Leaf Spot) (रोग लक्षण संदर्भ)",
                 caption="पानांवर काळे-तपकिरी गोल ठिपके, पिवळा कडा, पाने गळणे.",
                 symptoms="पानांवर काळे-तपकिरी गोल ठिपके, पिवळा कडा, पाने गळणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="भुईमूग निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="जिप्सम व ताकामुळे भुईमुगाच्या शेंगा भरदार भरतात व तेलाचे प्रमाण वाढते.",
-                symptoms="जिप्सम व ताकामुळे भुईमुगाच्या शेंगा भरदार भरतात व तेलाचे प्रमाण वाढते.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="भुईमूग निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ किलो निंबोळी पेंड : १ किलो जिप्सम (१:१) पेरणीवेळी मातीत देणे + १ लिटर आंबट ताक : १ लिटर पाणी (१:१) फवारणी.\n• **मूळ लॅब फॉर्म्युला:** Neem Gypsum Mix 1:1 + Buttermilk Astra\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ किलो निंबोळी पेंड : १ किलो जिप्सम (१:१) पेरणीवेळी मातीत देणे + १ लिटर आंबट ताक : १ लिटर पाणी (१:१) फवारणी.\n• **नोंदवलेले सूत्र:** Neem Gypsum Mix 1:1 + Buttermilk Astra\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** क्लोरोथॅलोनिल ७५% WP (Kavach) — २५ ग्रॅम किंवा कार्बेन्डाझिम — १५ ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** क्लोरोथॅलोनिल ७५% WP (Kavach) — २५ ग्रॅम किंवा कार्बेन्डाझिम — १५ ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -1727,49 +1728,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['कापूस बोंड सड', 'cotton boll rot', 'बोंड सड', 'कापूस बोंड कुज'],
         title="🌿 कापूस — कापूस बोंड सड (Boll Rot) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="सततच्या पावसात कापसाची बोंडे काळी पडून सडतात. १:१ ट्रायकोडर्मा शेणखत : निंबोळी पेंड आणि ताक + कडुनिंब तेल फवारणी बोंडसड थांबवते.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/cotton_bollworm.jpg",
-                title="कापूस कापूस बोंड सड (Boll Rot) (रोग लक्षणे — Before Dose)",
+                title="कापूस कापूस बोंड सड (Boll Rot) (रोग लक्षण संदर्भ)",
                 caption="बोंडांवर काळे डाग, बोंडे आतून कुजून सडणे, रुई काळी पडणे.",
                 symptoms="बोंडांवर काळे डाग, बोंडे आतून कुजून सडणे, रुई काळी पडणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/cotton_healthy.svg",
-                title="कापूस निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="उपचारानंतर बोंडे सडणे थांबून पांढरीशुभ्र उच्च दर्जाची रुई मिळते.",
-                symptoms="उपचारानंतर बोंडे सडणे थांबून पांढरीशुभ्र उच्च दर्जाची रुई मिळते.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="कापूस निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ किलो ट्रायकोडर्मा शेणखत : १ किलो निंबोळी पेंड (१:१) + फवारणीसाठी १ लिटर आंबट ताक : ५ मिली निंबोळी तेल प्रति १५ लिटर पंप.\n• **मूळ लॅब फॉर्म्युला:** Trichoderma Dung-Neem + Buttermilk Neem Oil\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ किलो ट्रायकोडर्मा शेणखत : १ किलो निंबोळी पेंड (१:१) + फवारणीसाठी १ लिटर आंबट ताक : ५ मिली निंबोळी तेल प्रति १५ लिटर पंप.\n• **नोंदवलेले सूत्र:** Trichoderma Dung-Neem + Buttermilk Neem Oil\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** कॉपर ऑक्सिक्लोराईड ५०% WP — ३० ग्रॅम प्रति १५ लिटर पाणी + स्ट्रेप्टोसायक्लिन २ ग्रॅम.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** कॉपर ऑक्सिक्लोराईड ५०% WP — ३० ग्रॅम प्रति १५ लिटर पाणी + स्ट्रेप्टोसायक्लिन २ ग्रॅम.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -1806,49 +1807,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['कापूस ठिपका', 'cotton alternaria spot', 'गुलाबी बोंड अळी', 'कापूस रोग'],
         title="🌿 कापूस — कापूस अल्टरनेरिया ठिपका व बोंड अळी (Alternaria Spot / Pink Bollworm) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="कापसाच्या पानांवर तपकिरी गोल डाग पडतात व बोंडात अळी शिरते. १:१ शेण : गोमूत्र जीवामृत आणि कामगंध सापळे हा सर्वोत्तम नैसर्गिक उपाय आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/cotton_bollworm.jpg",
-                title="कापूस कापूस अल्टरनेरिया ठिपका व बोंड अळी (Alternaria Spot / Pink Bollworm) (रोग लक्षणे — Before Dose)",
+                title="कापूस कापूस अल्टरनेरिया ठिपका व बोंड अळी (Alternaria Spot / Pink Bollworm) (रोग लक्षण संदर्भ)",
                 caption="पानांवर तपकिरी गोल डाग, बोंडांवर बारीक छिद्रे व अळीचा प्रादुर्भाव.",
                 symptoms="पानांवर तपकिरी गोल डाग, बोंडांवर बारीक छिद्रे व अळीचा प्रादुर्भाव.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/cotton_healthy.svg",
-                title="कापूस निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="जीवामृत व सापळ्यांमुळे कापसाची बोंडे मोठी फुटतात व एकरी भरघोस उत्पादन होते.",
-                symptoms="जीवामृत व सापळ्यांमुळे कापसाची बोंडे मोठी फुटतात व एकरी भरघोस उत्पादन होते.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="कापूस निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** जीवामृत: १ किलो ताजे शेण : १ लिटर गोमूत्र (१:१) + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात आंबवून फवारणे + एकरी ५ कामगंध सापळे.\n• **मूळ लॅब फॉर्म्युला:** Jeevamrut 1:1 + Pheromone Traps\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** जीवामृत: १ किलो ताजे शेण : १ लिटर गोमूत्र (१:१) + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात आंबवून फवारणे + एकरी ५ कामगंध सापळे.\n• **नोंदवलेले सूत्र:** Jeevamrut 1:1 + Pheromone Traps\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** प्रोपिकोनेझोल २५% EC — १५ मिली किंवा एमामेक्टिन बेन्झोएट — ८ ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** प्रोपिकोनेझोल २५% EC — १५ मिली किंवा एमामेक्टिन बेन्झोएट — ८ ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -1885,49 +1886,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['मोहरी गेरवा', 'mustard white rust', 'पांढरा गेरवा', 'albugo candida'],
         title="🌿 मोहरी — मोहरी पांढरा गेरवा / तांबेरा (White Rust) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="मोहरीच्या पानांखाली पांढरे फोड येतात व फुले वेडीवाकडी होतात. १:१ कच्चे दूध व पाणी फवारणी आणि १:१ लाकडी राख धुरळणी पांढरा गेरवा नष्ट करते.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/onion_purple.jpg",
-                title="मोहरी मोहरी पांढरा गेरवा / तांबेरा (White Rust) (रोग लक्षणे — Before Dose)",
+                title="मोहरी मोहरी पांढरा गेरवा / तांबेरा (White Rust) (रोग लक्षण संदर्भ)",
                 caption="पानांच्या खालच्या बाजूला पांढरे चमकणारे फोड, शेंगा वेड्यावाकड्या होणे.",
                 symptoms="पानांच्या खालच्या बाजूला पांढरे चमकणारे फोड, शेंगा वेड्यावाकड्या होणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="मोहरी निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="दूध व राखेमुळे बुरशी नष्ट होऊन मोहरीच्या शेंगांमध्ये बारीक काळे दाणे पूर्ण भरतात.",
-                symptoms="दूध व राखेमुळे बुरशी नष्ट होऊन मोहरीच्या शेंगांमध्ये बारीक काळे दाणे पूर्ण भरतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="मोहरी निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ लिटर कच्चे दूध : १ लिटर पाणी (१:१) फवारणी + १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी पानांवर भुरभुरणे.\n• **मूळ लॅब फॉर्म्युला:** Raw Milk Spray 1:1 + Ash Mix\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ लिटर कच्चे दूध : १ लिटर पाणी (१:१) फवारणी + १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी पानांवर भुरभुरणे.\n• **नोंदवलेले सूत्र:** Raw Milk Spray 1:1 + Ash Mix\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** मेटालॅक्सिल ३५% WS (२ ग्रॅम/ली) किंवा मॅनकोझेब — ३० ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** मेटालॅक्सिल ३५% WS (२ ग्रॅम/ली) किंवा मॅनकोझेब — ३० ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -1964,49 +1965,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['सूर्यफूल करपा', 'sunflower alternaria', 'सूर्यफूल ठिपका', 'sunflower blight'],
         title="🌿 सूर्यफूल — सूर्यफूल करपा / ठिपका (Alternaria Leaf Spot) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="सूर्यफुलाच्या पानांवर काळे-तपकिरी ठिपके पडून पाने वाळतात. १:१ निंबोळी पेंड : गांडूळ खत आणि १:१ आंबट ताक फवारणी गुणकारी आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_blight.jpg",
-                title="सूर्यफूल सूर्यफूल करपा / ठिपका (Alternaria Leaf Spot) (रोग लक्षणे — Before Dose)",
+                title="सूर्यफूल सूर्यफूल करपा / ठिपका (Alternaria Leaf Spot) (रोग लक्षण संदर्भ)",
                 caption="पानांवर अनियमित काळे-तपकिरी डाग, पाने जळून खाली लोंबकळणे.",
                 symptoms="पानांवर अनियमित काळे-तपकिरी डाग, पाने जळून खाली लोंबकळणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="सूर्यफूल निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="ताक व गांडूळ खतामुळे सूर्यफुलाची तबकडी मोठी होऊन दाणे गच्च भरतात.",
-                symptoms="ताक व गांडूळ खतामुळे सूर्यफुलाची तबकडी मोठी होऊन दाणे गच्च भरतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="सूर्यफूल निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ किलो निंबोळी पेंड : १ किलो गांडूळ खत (१:१) मातीत देणे + १ लिटर आंबट ताक : १ लिटर पाणी (१:१) ५०० मिली प्रति १५ लिटर पंप फवारणी.\n• **मूळ लॅब फॉर्म्युला:** Neem Vermicompost 1:1 + Buttermilk Spray\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ किलो निंबोळी पेंड : १ किलो गांडूळ खत (१:१) मातीत देणे + १ लिटर आंबट ताक : १ लिटर पाणी (१:१) ५०० मिली प्रति १५ लिटर पंप फवारणी.\n• **नोंदवलेले सूत्र:** Neem Vermicompost 1:1 + Buttermilk Spray\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** मॅनकोझेब ७५% WP — ३० ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** मॅनकोझेब ७५% WP — ३० ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -2042,50 +2043,50 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         primary_topic="आंबा आंबा करपा व मोहोर जळ (Anthracnose) नैसर्गिक १:१ उपाय व नियंत्रण",
         aliases=['आंबा करपा', 'mango anthracnose', 'मोहोर जळ', 'आंबा काळे डाग'],
         title="🌿 आंबा — आंबा करपा व मोहोर जळ (Anthracnose) (१:१ नैसर्गिक उपाय व निदान)",
-        direct_summary="आंब्याच्या मोहोरावर व फळांवर काळे डाग पडून मोहोर जळतो. १:१ गोमूत्र : कडुलिंब काढा फवारणी व काढणीनंतर आंबट ताक फळ प्रक्रिया १००% सेंद्रिय संरक्षण देते.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        direct_summary="आंब्याच्या मोहोरावर व फळांवर काळे डाग पडून मोहोर जळतो. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; संरक्षणाची हमी नाही.",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_blight.jpg",
-                title="आंबा आंबा करपा व मोहोर जळ (Anthracnose) (रोग लक्षणे — Before Dose)",
+                title="आंबा आंबा करपा व मोहोर जळ (Anthracnose) (रोग लक्षण संदर्भ)",
                 caption="मोहोरावर काळे डाग पडून मोहोर गळणे, फळांवर अश्रूच्या आकाराचे काळे चट्टे.",
                 symptoms="मोहोरावर काळे डाग पडून मोहोर गळणे, फळांवर अश्रूच्या आकाराचे काळे चट्टे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="आंबा निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="कडुलिंब-गोमूत्र उपायाने मोहोर टिकून आंब्याची डागमुक्त निर्यातक्षम फळे मिळतात.",
-                symptoms="कडुलिंब-गोमूत्र उपायाने मोहोर टिकून आंब्याची डागमुक्त निर्यातक्षम फळे मिळतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="आंबा निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ लिटर गोमूत्र : १ लिटर कडुलिंब काढा (१:१) मोहोर येण्यापूर्वी फवारणे + काढणीनंतर फळे १ लिटर आंबट ताक : १० लिटर पाण्यात ५ मिनिटे बुडवून ठेवणे.\n• **मूळ लॅब फॉर्म्युला:** Neem Cow Urine Decoction + Buttermilk Dip\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ लिटर गोमूत्र : १ लिटर कडुलिंब काढा (१:१) मोहोर येण्यापूर्वी फवारणे + काढणीनंतर फळे १ लिटर आंबट ताक : १० लिटर पाण्यात ५ मिनिटे बुडवून ठेवणे.\n• **नोंदवलेले सूत्र:** Neem Cow Urine Decoction + Buttermilk Dip\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** कार्बेन्डाझिम १२% + मॅनकोझेब ६३% WP (Saaf) — ३० ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** कार्बेन्डाझिम १२% + मॅनकोझेब ६३% WP (Saaf) — ३० ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -2122,49 +2123,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['केळी सिगाटोका', 'banana sigatoka', 'केळी करपा', 'केळी ठिपका'],
         title="🌿 केळी — केळी सिगाटोका ठिपका (Sigatoka Leaf Spot) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="केळीच्या पानांवर लांबट पिवळे-तपकिरी डाग पडून पाने अकाली वाळतात. १:१ आंबट ताक : शहाळ्याचे पाणी आणि निंबोळी तेल फवारणी अत्यंत प्रभावी ठरते.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/onion_purple.jpg",
-                title="केळी केळी सिगाटोका ठिपका (Sigatoka Leaf Spot) (रोग लक्षणे — Before Dose)",
+                title="केळी केळी सिगाटोका ठिपका (Sigatoka Leaf Spot) (रोग लक्षण संदर्भ)",
                 caption="पानांवर लांबट तपकिरी रेघा, मध्यभागी राखाडी डाग, पाने लवकर वाळणे.",
                 symptoms="पानांवर लांबट तपकिरी रेघा, मध्यभागी राखाडी डाग, पाने लवकर वाळणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="केळी निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="ताक व नारळ पाण्यामुळे केळीची पाने शेवटपर्यंत हिरवी राहून घड वजनदार भरतो.",
-                symptoms="ताक व नारळ पाण्यामुळे केळीची पाने शेवटपर्यंत हिरवी राहून घड वजनदार भरतो.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="केळी निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ लिटर आंबट ताक : १ लिटर शहाळ्याचे पाणी / नारळ पाणी (१:१) + ५ मिली निंबोळी तेल प्रति १५ लिटर पंप फवारणी.\n• **मूळ लॅब फॉर्म्युला:** Buttermilk-Coconut Water 1:1 + Neem Oil\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ लिटर आंबट ताक : १ लिटर शहाळ्याचे पाणी / नारळ पाणी (१:१) + ५ मिली निंबोळी तेल प्रति १५ लिटर पंप फवारणी.\n• **नोंदवलेले सूत्र:** Buttermilk-Coconut Water 1:1 + Neem Oil\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** प्रोपिकोनेझोल २५% EC — १५ मिली + मिनरल ऑइल १५ मिली प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** प्रोपिकोनेझोल २५% EC — १५ मिली + मिनरल ऑइल १५ मिली प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -2200,50 +2201,50 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         primary_topic="द्राक्ष द्राक्ष भुरी रोग (Powdery Mildew) नैसर्गिक १:१ उपाय व नियंत्रण",
         aliases=['द्राक्ष भुरी', 'grapes powdery mildew', 'भुरी रोग', 'uncinula necator'],
         title="🌿 द्राक्ष — द्राक्ष भुरी रोग (Powdery Mildew) (१:१ नैसर्गिक उपाय व निदान)",
-        direct_summary="द्राक्षाच्या पानांवर व मण्यांवर पांढरी पिठासारखी बुरशी येते. १:१ कच्चे दूध व पाणी किंवा १:१ आंबट ताक आणि निंबोळी अर्क भुरी रोगाचा समूळ नाश करतो.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        direct_summary="द्राक्षाच्या पानांवर व मण्यांवर पांढरी पिठासारखी बुरशी येते. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; नियंत्रणाची हमी नाही.",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/onion_purple.jpg",
-                title="द्राक्ष द्राक्ष भुरी रोग (Powdery Mildew) (रोग लक्षणे — Before Dose)",
+                title="द्राक्ष द्राक्ष भुरी रोग (Powdery Mildew) (रोग लक्षण संदर्भ)",
                 caption="पानांवर, घडावर व मण्यांवर पांढरी भुकटी, मणी तडकणे.",
                 symptoms="पानांवर, घडावर व मण्यांवर पांढरी भुकटी, मणी तडकणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="द्राक्ष निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="कच्च्या दुधातील प्रथिनांमुळे भुरी नष्ट होऊन द्राक्षाचे मणी चमकदार व गोड बनतात.",
-                symptoms="कच्च्या दुधातील प्रथिनांमुळे भुरी नष्ट होऊन द्राक्षाचे मणी चमकदार व गोड बनतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="द्राक्ष निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ लिटर कच्चे दूध : १ लिटर पाणी (१:१) किंवा १ लिटर आंबट ताक : १ लिटर पाणी + ५ मिली निंबोळी तेल प्रति १५ लिटर पंप फवारणी.\n• **मूळ लॅब फॉर्म्युला:** Raw Milk 1:1 OR Buttermilk Neem Spray\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ लिटर कच्चे दूध : १ लिटर पाणी (१:१) किंवा १ लिटर आंबट ताक : १ लिटर पाणी + ५ मिली निंबोळी तेल प्रति १५ लिटर पंप फवारणी.\n• **नोंदवलेले सूत्र:** Raw Milk 1:1 OR Buttermilk Neem Spray\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** विद्राव्य गंधक ८०% WDG (Sulphur) — २ ग्रॅम प्रति लिटर किंवा पेनकोनाझोल — ५ मिली/पंप.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** विद्राव्य गंधक ८०% WDG (Sulphur) — २ ग्रॅम प्रति लिटर किंवा पेनकोनाझोल — ५ मिली/पंप.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -2279,50 +2280,50 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         primary_topic="द्राक्ष द्राक्ष केवडा / डाऊनी मिल्ड्यू (Downy Mildew) नैसर्गिक १:१ उपाय व नियंत्रण",
         aliases=['द्राक्ष केवडा', 'grapes downy mildew', 'द्राक्ष डाऊनी', 'plasmopara viticola'],
         title="🌿 द्राक्ष — द्राक्ष केवडा / डाऊनी मिल्ड्यू (Downy Mildew) (१:१ नैसर्गिक उपाय व निदान)",
-        direct_summary="पानांवर तेलकट पिवळे डाग व पाठीमागे पांढरी बुरशी येते, घड करपतात. नैसर्गिक १:१ चुना : शेणखत राख बोर्डो मिश्रण आणि ताक पाणी १००% सेंद्रिय पर्याय आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        direct_summary="पानांवर तेलकट पिवळे डाग व पाठीमागे पांढरी बुरशी येते, घड करपतात. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; शिफारस म्हणून वापरू नये.",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_blight.jpg",
-                title="द्राक्ष द्राक्ष केवडा / डाऊनी मिल्ड्यू (Downy Mildew) (रोग लक्षणे — Before Dose)",
+                title="द्राक्ष द्राक्ष केवडा / डाऊनी मिल्ड्यू (Downy Mildew) (रोग लक्षण संदर्भ)",
                 caption="पानांवर तेलकट पिवळे डाग, घडावर करडी बुरशी येऊन घड वाळणे.",
                 symptoms="पानांवर तेलकट पिवळे डाग, घडावर करडी बुरशी येऊन घड वाळणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="द्राक्ष निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="नैसर्गिक बोर्डोमुळे द्राक्षाचे घड निरोगी राहून उत्कृष्ट आकार व रंग येतो.",
-                symptoms="नैसर्गिक बोर्डोमुळे द्राक्षाचे घड निरोगी राहून उत्कृष्ट आकार व रंग येतो.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="द्राक्ष निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** नैसर्गिक बोर्डो: १ किलो चुना : १ किलो शेणखत राख (१:१) पाण्यात मिसळून + १ लिटर आंबट ताक प्रति १५ लिटर पंप फवारणी.\n• **मूळ लॅब फॉर्म्युला:** Natural Bordeaux 1:1 (Lime-Ash + Buttermilk)\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** नैसर्गिक बोर्डो: १ किलो चुना : १ किलो शेणखत राख (१:१) पाण्यात मिसळून + १ लिटर आंबट ताक प्रति १५ लिटर पंप फवारणी.\n• **नोंदवलेले सूत्र:** Natural Bordeaux 1:1 (Lime-Ash + Buttermilk)\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** मेटालॅक्सिल + मॅनकोझेब (Ridomil Gold) — २.५ ग्रॅम/लिटर किंवा १% बोर्डो मिश्रण.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** मेटालॅक्सिल + मॅनकोझेब (Ridomil Gold) — २.५ ग्रॅम/लिटर किंवा १% बोर्डो मिश्रण.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -2359,49 +2360,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['पेरू करपा', 'guava anthracnose', 'पेरू रोग', 'पेरू फळ डाग'],
         title="🌿 पेरू — पेरू करपा व फळ डाग (Anthracnose) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="पेरूच्या फळांवर गोलाकार काळे खोलगट डाग पडून फळे कडक होतात. १:१ गोमूत्र : कडुलिंब अर्क फवारणी व वाळलेल्या फांद्यांची छाटणी प्रभावी उपाय आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_blight.jpg",
-                title="पेरू पेरू करपा व फळ डाग (Anthracnose) (रोग लक्षणे — Before Dose)",
+                title="पेरू पेरू करपा व फळ डाग (Anthracnose) (रोग लक्षण संदर्भ)",
                 caption="फळांवर खोलगट काळे डाग, फळांचा आकार वेडावाकडा होणे.",
                 symptoms="फळांवर खोलगट काळे डाग, फळांचा आकार वेडावाकडा होणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="पेरू निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="गोमूत्र-निंबोळी उपायाने पेरूची फळे डागमुक्त, मऊ, गोड व आकर्षक बनतात.",
-                symptoms="गोमूत्र-निंबोळी उपायाने पेरूची फळे डागमुक्त, मऊ, गोड व आकर्षक बनतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="पेरू निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ लिटर गोमूत्र : १ लिटर कडुलिंब अर्क (१:१) १० लिटर पाण्यात मिसळून ५०० मिली प्रति १५ लिटर पंप + वाळलेल्या फांद्या छाटणे.\n• **मूळ लॅब फॉर्म्युला:** Cow Urine-Neem 1:1 + Sanitary Pruning\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ लिटर गोमूत्र : १ लिटर कडुलिंब अर्क (१:१) १० लिटर पाण्यात मिसळून ५०० मिली प्रति १५ लिटर पंप + वाळलेल्या फांद्या छाटणे.\n• **नोंदवलेले सूत्र:** Cow Urine-Neem 1:1 + Sanitary Pruning\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** कार्बेन्डाझिम ५०% WP — १५ ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** कार्बेन्डाझिम ५०% WP — १५ ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -2438,49 +2439,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['पपई कुरडे', 'papaya leaf curl', 'पपई मोझेक', 'ringspot virus papaya'],
         title="🌿 पपई — पपई कुरडे व मोझेक (Leaf Curl / Ringspot Mosaic Virus) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="पपईची पाने गोळा होऊन आकसतात व फळांवर गोल वलये पडतात. १:१ पपई पान : कडुलिंब पान अर्क आणि १:१ लसूण-मिरची ब्रह्मास्त्र विषाणूवाहक किडी रोखतो.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/chilli_curl.jpg",
-                title="पपई पपई कुरडे व मोझेक (Leaf Curl / Ringspot Mosaic Virus) (रोग लक्षणे — Before Dose)",
+                title="पपई पपई कुरडे व मोझेक (Leaf Curl / Ringspot Mosaic Virus) (रोग लक्षण संदर्भ)",
                 caption="पाने आकसून लहान होणे, पानांच्या देठावर आणि फळांवर हिरवी गोल वलये.",
                 symptoms="पाने आकसून लहान होणे, पानांच्या देठावर आणि फळांवर हिरवी गोल वलये.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="पपई निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="ब्रह्मास्त्रामुळे मावा-पांढरी माशी नष्ट होऊन पपईची फळे एकसमान मोठी पोसतात.",
-                symptoms="ब्रह्मास्त्रामुळे मावा-पांढरी माशी नष्ट होऊन पपईची फळे एकसमान मोठी पोसतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="पपई निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ किलो पपई पाने : १ किलो कडुलिंब पाने (१:१ अर्क) + १:१ लसूण-मिरची ब्रह्मास्त्र ५०० मिली प्रति १५ लिटर पंप फवारणी.\n• **मूळ लॅब फॉर्म्युला:** Papaya-Neem Extract 1:1 + Garlic-Chili Brahmastra\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ किलो पपई पाने : १ किलो कडुलिंब पाने (१:१ अर्क) + १:१ लसूण-मिरची ब्रह्मास्त्र ५०० मिली प्रति १५ लिटर पंप फवारणी.\n• **नोंदवलेले सूत्र:** Papaya-Neem Extract 1:1 + Garlic-Chili Brahmastra\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** डायमेथोएट ३०% EC — २० मिली किंवा इमिडाक्लोप्रिड — ५ मिली प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** डायमेथोएट ३०% EC — २० मिली किंवा इमिडाक्लोप्रिड — ५ मिली प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -2517,49 +2518,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['डाळिंब तेल्या', 'pomegranate bacterial blight', 'तेलकट डाग', 'डाळिंब रोग', 'xanthomonas punicae'],
         title="🌿 डाळिंब — डाळिंब तेलकट डाग / तेल्या रोग (Bacterial Blight / Telya) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="डाळिंबाच्या पानांवर व फळांवर तेलकट काळे डाग पडून फळांना 'L' किंवा 'Y' आकाराचे तडे जातात. १:१ गोमूत्र : आंबट ताक + हिंग द्रावण आणि रोगट फांद्या छाटणे सर्वोत्तम नैसर्गिक उपाय आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_blight.jpg",
-                title="डाळिंब डाळिंब तेलकट डाग / तेल्या रोग (Bacterial Blight / Telya) (रोग लक्षणे — Before Dose)",
+                title="डाळिंब डाळिंब तेलकट डाग / तेल्या रोग (Bacterial Blight / Telya) (रोग लक्षण संदर्भ)",
                 caption="पानांवर त्रिकोणी काळे तेलकट डाग, फळांवर काळे डाग व खोलगट भेगा पडणे.",
                 symptoms="पानांवर त्रिकोणी काळे तेलकट डाग, फळांवर काळे डाग व खोलगट भेगा पडणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="डाळिंब निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="ताक-हिंग उपायाने तेल्या थांबून डाळिंबाची फळे लालचुटूक, चमकदार व तडेमुक्त होतात.",
-                symptoms="ताक-हिंग उपायाने तेल्या थांबून डाळिंबाची फळे लालचुटूक, चमकदार व तडेमुक्त होतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="डाळिंब निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ लिटर गोमूत्र : १ लिटर आंबट ताक (१:१) + ५० ग्रॅम हिंग पावडर १० लिटर पाण्यात मिसळून ५०० मिली प्रति १५ लिटर पंप फवारणी + छाटणीनंतर हळद लेप.\n• **मूळ लॅब फॉर्म्युला:** Cow Urine-Buttermilk 1:1 + Hing Astra\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ लिटर गोमूत्र : १ लिटर आंबट ताक (१:१) + ५० ग्रॅम हिंग पावडर १० लिटर पाण्यात मिसळून ५०० मिली प्रति १५ लिटर पंप फवारणी + छाटणीनंतर हळद लेप.\n• **नोंदवलेले सूत्र:** Cow Urine-Buttermilk 1:1 + Hing Astra\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** स्ट्रेप्टोसायक्लिन (२.५ ग्रॅम) + कॉपर ऑक्सिक्लोराईड (३० ग्रॅम) किंवा ॲझोक्सीस्ट्रॉबीन प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** स्ट्रेप्टोसायक्लिन (२.५ ग्रॅम) + कॉपर ऑक्सिक्लोराईड (३० ग्रॅम) किंवा ॲझोक्सीस्ट्रॉबीन प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -2595,50 +2596,50 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         primary_topic="संत्रा व मोसंबी संत्रा/मोसंबी खैऱ्या रोग (Citrus Canker) नैसर्गिक १:१ उपाय व नियंत्रण",
         aliases=['संत्रा खैऱ्या', 'citrus canker', 'मोसंबी खैऱ्या', 'citrus disease', 'xanthomonas axonopodis'],
         title="🌿 संत्रा व मोसंबी — संत्रा/मोसंबी खैऱ्या रोग (Citrus Canker) (१:१ नैसर्गिक उपाय व निदान)",
-        direct_summary="पानांवर व फळांवर खडबडीत तपकिरी फोड येतात. १:१ चुना : लाकडी राख पेस्ट खोडाला लावणे आणि १:१ गोमूत्र : आंबट ताक फवारणी खैऱ्या समूळ नष्ट करते.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        direct_summary="पानांवर व फळांवर खडबडीत तपकिरी फोड येतात. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; नियंत्रणाची हमी नाही.",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_blight.jpg",
-                title="संत्रा व मोसंबी संत्रा/मोसंबी खैऱ्या रोग (Citrus Canker) (रोग लक्षणे — Before Dose)",
+                title="संत्रा व मोसंबी संत्रा/मोसंबी खैऱ्या रोग (Citrus Canker) (रोग लक्षण संदर्भ)",
                 caption="पानांवर व फळांवर कोरडे खरखरीत तपकिरी फोड, कडेने पिवळा वलय.",
                 symptoms="पानांवर व फळांवर कोरडे खरखरीत तपकिरी फोड, कडेने पिवळा वलय.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="संत्रा व मोसंबी निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="चुना-राख लेप व ताक फवारणीने फळांची साल गुळगुळीत होऊन उत्तम बाजारभाव मिळतो.",
-                symptoms="चुना-राख लेप व ताक फवारणीने फळांची साल गुळगुळीत होऊन उत्तम बाजारभाव मिळतो.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="संत्रा व मोसंबी निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ किलो चुना : १ किलो लाकडी राख (१:१ पेस्ट) झाडाच्या खोडाला लावणे + १ लिटर गोमूत्र : १ लिटर आंबट ताक (१:१) ५०० मिली/पंप फवारणी.\n• **मूळ लॅब फॉर्म्युला:** Lime-Ash Trunk Paste 1:1 + Urine-Buttermilk Spray\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ किलो चुना : १ किलो लाकडी राख (१:१ पेस्ट) झाडाच्या खोडाला लावणे + १ लिटर गोमूत्र : १ लिटर आंबट ताक (१:१) ५०० मिली/पंप फवारणी.\n• **नोंदवलेले सूत्र:** Lime-Ash Trunk Paste 1:1 + Urine-Buttermilk Spray\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** स्ट्रेप्टोसायक्लिन २ ग्रॅम + कॉपर ऑक्सिक्लोराईड ३० ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** स्ट्रेप्टोसायक्लिन २ ग्रॅम + कॉपर ऑक्सिक्लोराईड ३० ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -2675,49 +2676,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['सफरचंद खरपुडी', 'apple scab', 'सफरचंद खपली', 'venturia inaequalis'],
         title="🌿 सफरचंद — सफरचंद खरपुडी / खपली रोग (Apple Scab) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="सफरचंदाच्या पानांवर व फळांवर ऑलिव्ह-हिरवे ते काळे चट्टे पडून फळे कडक होतात. १:१ कच्चे दूध : पाणी + कडुनिंब तेल फवारणी आणि १:१ लाकडी राख धुरळणी प्रभावी ठरते.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_blight.jpg",
-                title="सफरचंद सफरचंद खरपुडी / खपली रोग (Apple Scab) (रोग लक्षणे — Before Dose)",
+                title="सफरचंद सफरचंद खरपुडी / खपली रोग (Apple Scab) (रोग लक्षण संदर्भ)",
                 caption="फळांवर मखमली ऑलिव्ह-काळे डाग, फळांची साल तडकणे व कडक होणे.",
                 symptoms="फळांवर मखमली ऑलिव्ह-काळे डाग, फळांची साल तडकणे व कडक होणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="सफरचंद निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="दुधाच्या नैसर्गिक बुरशीनाशक प्रभावाने सफरचंद डागमुक्त, रसाळ व लाल तयार होते.",
-                symptoms="दुधाच्या नैसर्गिक बुरशीनाशक प्रभावाने सफरचंद डागमुक्त, रसाळ व लाल तयार होते.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="सफरचंद निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ लिटर कच्चे दूध : १ लिटर पाणी (१:१) + ५ मिली निंबोळी तेल प्रति १५ लिटर पंप फवारणी + १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) धुरळणे.\n• **मूळ लॅब फॉर्म्युला:** Milk Spray 1:1 + Neem Oil + Ash Mix\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ लिटर कच्चे दूध : १ लिटर पाणी (१:१) + ५ मिली निंबोळी तेल प्रति १५ लिटर पंप फवारणी + १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) धुरळणे.\n• **नोंदवलेले सूत्र:** Milk Spray 1:1 + Neem Oil + Ash Mix\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** मॅनकोझेब ७५% WP — ३० ग्रॅम किंवा डॉडिन ६५% WP — १५ ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** मॅनकोझेब ७५% WP — ३० ग्रॅम किंवा डॉडिन ६५% WP — १५ ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -2753,50 +2754,50 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         primary_topic="नारळ नारळ कळी कुज / शेंडा कुज (Bud Rot) नैसर्गिक १:१ उपाय व नियंत्रण",
         aliases=['नारळ कळी कुज', 'coconut bud rot', 'नारळ शेंडा कुज', 'phytophthora palmivora'],
         title="🌿 नारळ — नारळ कळी कुज / शेंडा कुज (Bud Rot) (१:१ नैसर्गिक उपाय व निदान)",
-        direct_summary="नारळाचा मुख्य शेंडा (गाभा) सडून पाने पिवळी पडतात व झाड मरते. १:१ चुना : लाकडी राख पेस्ट गाभ्यात भरणे आणि नैसर्गिक बोर्डो १:१ चुना : ताक ओतणे १००% खात्रीशीर उपाय आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        direct_summary="नारळाचा मुख्य शेंडा (गाभा) सडून पाने पिवळी पडतात व झाड मरते. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; तातडीने स्थानिक तज्ज्ञांचा सल्ला घ्यावा.",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_blight.jpg",
-                title="नारळ नारळ कळी कुज / शेंडा कुज (Bud Rot) (रोग लक्षणे — Before Dose)",
+                title="नारळ नारळ कळी कुज / शेंडा कुज (Bud Rot) (रोग लक्षण संदर्भ)",
                 caption="मध्यवर्ती कोवळी पाने पिवळी पडून कोमेजणे, गाभ्यातून दुर्गंधी येणे.",
                 symptoms="मध्यवर्ती कोवळी पाने पिवळी पडून कोमेजणे, गाभ्यातून दुर्गंधी येणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="नारळ निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="चुना-राख उपायाने गाभा सडणे थांबून नारळाला नवीन निरोगी झावळ्या व भरपूर फळे येतात.",
-                symptoms="चुना-राख उपायाने गाभा सडणे थांबून नारळाला नवीन निरोगी झावळ्या व भरपूर फळे येतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="नारळ निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ किलो चुना : १ किलो लाकडी राख (१:१ पेस्ट) नारळाच्या शेंड्यात भरणे + नैसर्गिक बोर्डो १ लिटर चुना पाणी : १ लिटर आंबट ताक गाभ्यात ओतणे.\n• **मूळ लॅब फॉर्म्युला:** Lime-Ash Bud Paste 1:1 + Natural Bordeaux 1:1\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ किलो चुना : १ किलो लाकडी राख (१:१ पेस्ट) नारळाच्या शेंड्यात भरणे + नैसर्गिक बोर्डो १ लिटर चुना पाणी : १ लिटर आंबट ताक गाभ्यात ओतणे.\n• **नोंदवलेले सूत्र:** Lime-Ash Bud Paste 1:1 + Natural Bordeaux 1:1\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** १% बोर्डो मिश्रण किंवा कॉपर ऑक्सिक्लोराईड ५०% WP (५० ग्रॅम) गाभ्यात ओतणे.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** १% बोर्डो मिश्रण किंवा कॉपर ऑक्सिक्लोराईड ५०% WP (५० ग्रॅम) गाभ्यात ओतणे.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -2833,49 +2834,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['हळद ठिपका', 'turmeric leaf blotch', 'हळद करपा', 'हळद कंदकूज'],
         title="🌿 हळद — हळद ठिपका व करपा (Leaf Blotch / Colletotrichum Spot) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="हळदीच्या पानांवर दोन्ही बाजूंना तांबूस-तपकिरी डाग पडतात. १:१ निंबोळी पेंड : शेणखत + ट्रायकोडर्मा मातीत देणे आणि १:१ आंबट ताक : गोमूत्र फवारणी करपा रोखते.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/onion_purple.jpg",
-                title="हळद हळद ठिपका व करपा (Leaf Blotch / Colletotrichum Spot) (रोग लक्षणे — Before Dose)",
+                title="हळद हळद ठिपका व करपा (Leaf Blotch / Colletotrichum Spot) (रोग लक्षण संदर्भ)",
                 caption="पानांवर मध्यभागी राखाडी कडेने पिवळे-तपकिरी डाग, पाने वाळणे.",
                 symptoms="पानांवर मध्यभागी राखाडी कडेने पिवळे-तपकिरी डाग, पाने वाळणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="हळद निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="ट्रायकोडर्मा व ताक फवारणीने हळदीची पाने शेवटपर्यंत हिरवी राहून कंद भरदार पोसतात.",
-                symptoms="ट्रायकोडर्मा व ताक फवारणीने हळदीची पाने शेवटपर्यंत हिरवी राहून कंद भरदार पोसतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="हळद निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ किलो निंबोळी पेंड : १ किलो शेणखत (१:१) + ५० ग्रॅम ट्रायकोडर्मा मातीत टाकणे + फवारणीसाठी १ लिटर आंबट ताक : १ लिटर गोमूत्र (१:१) ५०० मिली/पंप.\n• **मूळ लॅब फॉर्म्युला:** Trichoderma Dung-Neem 1:1 + Buttermilk-Urine Spray\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ किलो निंबोळी पेंड : १ किलो शेणखत (१:१) + ५० ग्रॅम ट्रायकोडर्मा मातीत टाकणे + फवारणीसाठी १ लिटर आंबट ताक : १ लिटर गोमूत्र (१:१) ५०० मिली/पंप.\n• **नोंदवलेले सूत्र:** Trichoderma Dung-Neem 1:1 + Buttermilk-Urine Spray\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** मॅनकोझेब ७५% WP — ३० ग्रॅम किंवा ॲझोक्सीस्ट्रॉबीन — १५ मिली प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** मॅनकोझेब ७५% WP — ३० ग्रॅम किंवा ॲझोक्सीस्ट्रॉबीन — १५ मिली प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -2912,49 +2913,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['आले कुज', 'ginger rhizome rot', 'आले कंदकुज', 'आले मऊकुज', 'pythium aphanidermatum'],
         title="🌿 आले (अद्रक) — आले कंदकुज / मऊकुज (Rhizome Rot / Soft Rot) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="आल्याचे फुटवे पिवळे पडून कंद मऊ होऊन सडतात व दुर्गंधी येते. बेणे प्रक्रिया १:१ गोमूत्र : ताक आणि १:१ ट्रायकोडर्मा शेणखत खतासोबत देणे हा सर्वोत्तम सेंद्रिय उपाय आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/tomato_blight.jpg",
-                title="आले (अद्रक) आले कंदकुज / मऊकुज (Rhizome Rot / Soft Rot) (रोग लक्षणे — Before Dose)",
+                title="आले (अद्रक) आले कंदकुज / मऊकुज (Rhizome Rot / Soft Rot) (रोग लक्षण संदर्भ)",
                 caption="पानांची टोके पिवळी पडून बुडातून फुटवा सहजासहजी उपटून येणे, कंदातून घाण वास.",
                 symptoms="पानांची टोके पिवळी पडून बुडातून फुटवा सहजासहजी उपटून येणे, कंदातून घाण वास.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="आले (अद्रक) निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="बेणे प्रक्रिया व ट्रायकोडर्मामुळे आल्याचे गड्डे निरोगी, टपोरे व वजनदार तयार होतात.",
-                symptoms="बेणे प्रक्रिया व ट्रायकोडर्मामुळे आल्याचे गड्डे निरोगी, टपोरे व वजनदार तयार होतात.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="आले (अद्रक) निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** बेणे प्रक्रिया: १ लिटर गोमूत्र : १ लिटर आंबट ताक (१:१) मध्ये आल्याचे बेणे ३० मिनिटे भिजवणे + १ किलो ट्रायकोडर्मा : १ किलो निंबोळी पेंड शेणखतात मिसळून मुळांशी देणे.\n• **मूळ लॅब फॉर्म्युला:** Seed Soak Urine-Buttermilk + Trichoderma FYM\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** बेणे प्रक्रिया: १ लिटर गोमूत्र : १ लिटर आंबट ताक (१:१) मध्ये आल्याचे बेणे ३० मिनिटे भिजवणे + १ किलो ट्रायकोडर्मा : १ किलो निंबोळी पेंड शेणखतात मिसळून मुळांशी देणे.\n• **नोंदवलेले सूत्र:** Seed Soak Urine-Buttermilk + Trichoderma FYM\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** कॉपर ऑक्सिक्लोराईड ५०% WP (३० ग्रॅम) + स्ट्रेप्टोसायक्लिन (२ ग्रॅम) प्रति १५ लिटर पाण्याने आळवणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** कॉपर ऑक्सिक्लोराईड ५०% WP (३० ग्रॅम) + स्ट्रेप्टोसायक्लिन (२ ग्रॅम) प्रति १५ लिटर पाण्याने आळवणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -2991,49 +2992,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['लसूण जांभळा ठिपका', 'garlic purple blotch', 'लसूण करपा', 'लसूण रोग'],
         title="🌿 लसूण — लसूण जांभळा ठिपका व करपा (Purple Blotch) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="लसणाच्या पानांवर जांभळे डाग पडून पात वाळते. १:१ आंबट ताक : गोमूत्र आणि लसूण अर्क फवारणी बुरशी रोखते.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/onion_purple.jpg",
-                title="लसूण लसूण जांभळा ठिपका व करपा (Purple Blotch) (रोग लक्षणे — Before Dose)",
+                title="लसूण लसूण जांभळा ठिपका व करपा (Purple Blotch) (रोग लक्षण संदर्भ)",
                 caption="पानांवर लांबट जांभळे चट्टे, टोकाकडून पात सुकणे व कांडी लहान राहणे.",
                 symptoms="पानांवर लांबट जांभळे चट्टे, टोकाकडून पात सुकणे व कांडी लहान राहणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="लसूण निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="ताक-गोमूत्र उपायाने लसणाची पात हिरवीगार राहून गड्ड्यांचा आकार मोठा होतो.",
-                symptoms="ताक-गोमूत्र उपायाने लसणाची पात हिरवीगार राहून गड्ड्यांचा आकार मोठा होतो.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="लसूण निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ लिटर आंबट ताक : १ लिटर गोमूत्र (१:१) + ५० ग्रॅम लसूण पेस्ट १० लिटर पाण्यात मिसळून ५०० मिली प्रति १५ लिटर पंप फवारणी + लाकडी राख भुरभुरणे.\n• **मूळ लॅब फॉर्म्युला:** Buttermilk Cow Urine 1:1 + Garlic Extract\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ लिटर आंबट ताक : १ लिटर गोमूत्र (१:१) + ५० ग्रॅम लसूण पेस्ट १० लिटर पाण्यात मिसळून ५०० मिली प्रति १५ लिटर पंप फवारणी + लाकडी राख भुरभुरणे.\n• **नोंदवलेले सूत्र:** Buttermilk Cow Urine 1:1 + Garlic Extract\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** मॅनकोझेब ७५% WP — ३० ग्रॅम किंवा हेक्सॅकोनॅझोल — १५ मिली प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** मॅनकोझेब ७५% WP — ३० ग्रॅम किंवा हेक्सॅकोनॅझोल — १५ मिली प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -3070,49 +3071,49 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         aliases=['चहा फोड रोग', 'tea blister blight', 'चहा करपा', 'exobasidium vexans'],
         title="🌿 चहा — चहा फोड रोग / ब्लिस्टर ब्लाइट (Blister Blight) (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="चहाच्या कोवळ्या पानांवर पांढरे-पारदर्शक फोड येऊन पाने वाकडी होतात. १:१ गोमूत्र : कडुलिंब अर्क आणि नैसर्गिक तांबे-ताक द्रावण बुरशी नष्ट करते.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/onion_purple.jpg",
-                title="चहा चहा फोड रोग / ब्लिस्टर ब्लाइट (Blister Blight) (रोग लक्षणे — Before Dose)",
+                title="चहा चहा फोड रोग / ब्लिस्टर ब्लाइट (Blister Blight) (रोग लक्षण संदर्भ)",
                 caption="कोवळ्या पानांवर गोलाकार पांढरे-फुगीर फोड, पाने वाकडी होऊन तोडणी थांबणे.",
                 symptoms="कोवळ्या पानांवर गोलाकार पांढरे-फुगीर फोड, पाने वाकडी होऊन तोडणी थांबणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="चहा निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="गोमूत्र व ताक उपायाने कोवळ्या निरोगी पानांची (दोन पाने एक कळी) जोमदार फूट येते.",
-                symptoms="गोमूत्र व ताक उपायाने कोवळ्या निरोगी पानांची (दोन पाने एक कळी) जोमदार फूट येते.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="चहा निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ लिटर गोमूत्र : १ लिटर कडुलिंब काढा (१:१) + तांब्याच्या भांड्यात ७ दिवस ठेवलेले आंबट ताक ५०० मिली प्रति १५ लिटर पंप फवारणी.\n• **मूळ लॅब फॉर्म्युला:** Cow Urine-Neem 1:1 + Copper-Infused Buttermilk\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ लिटर गोमूत्र : १ लिटर कडुलिंब काढा (१:१) + तांब्याच्या भांड्यात ७ दिवस ठेवलेले आंबट ताक ५०० मिली प्रति १५ लिटर पंप फवारणी.\n• **नोंदवलेले सूत्र:** Cow Urine-Neem 1:1 + Copper-Infused Buttermilk\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** कॉपर ऑक्सिक्लोराईड ५०% WP — ३० ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** कॉपर ऑक्सिक्लोराईड ५०% WP — ३० ग्रॅम प्रति १५ लिटर पाणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -3148,50 +3149,50 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         primary_topic="कॉफी कॉफी तांबेरा / गेरवा रोग (Coffee Leaf Rust) नैसर्गिक १:१ उपाय व नियंत्रण",
         aliases=['कॉफी गेरवा', 'coffee leaf rust', 'कॉफी तांबेरा', 'hemileia vastatrix'],
         title="🌿 कॉफी — कॉफी तांबेरा / गेरवा रोग (Coffee Leaf Rust) (१:१ नैसर्गिक उपाय व निदान)",
-        direct_summary="कॉफीच्या पानांखाली पिवळसर-केशरी रंगाची पावडर तयार होते व पाने गळतात. १:१ निंबोळी पेंड : गांडूळ खत आणि नैसर्गिक १:१ बोर्डो मिश्रण १००% सेंद्रिय पर्याय आहे.",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        direct_summary="कॉफीच्या पानांखाली पिवळसर-केशरी रंगाची पावडर तयार होते व पाने गळतात. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; शिफारस म्हणून वापरू नये.",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="/assets/plant-diseases/onion_purple.jpg",
-                title="कॉफी कॉफी तांबेरा / गेरवा रोग (Coffee Leaf Rust) (रोग लक्षणे — Before Dose)",
+                title="कॉफी कॉफी तांबेरा / गेरवा रोग (Coffee Leaf Rust) (रोग लक्षण संदर्भ)",
                 caption="पानांच्या खालच्या बाजूला केशरी-पिवळे पावडरसारखे डाग, झाड निष्पर्ण होणे.",
                 symptoms="पानांच्या खालच्या बाजूला केशरी-पिवळे पावडरसारखे डाग, झाड निष्पर्ण होणे.",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="/assets/plant-diseases/general_healthy_recovery.svg",
-                title="कॉफी निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="नैसर्गिक बोर्डोमुळे कॉफीची पाने टिकतात व चेरीचे (कॉफी बी) वजन व प्रत वाढते.",
-                symptoms="नैसर्गिक बोर्डोमुळे कॉफीची पाने टिकतात व चेरीचे (कॉफी बी) वजन व प्रत वाढते.",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="कॉफी निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** १ किलो निंबोळी पेंड : १ किलो गांडूळ खत (१:१) मुळांशी देणे + नैसर्गिक बोर्डो (१ किलो चुना : १ लिटर आंबट ताक) ५०० मिली/पंप फवारणी.\n• **मूळ लॅब फॉर्म्युला:** Neem Vermicompost 1:1 + Natural Bordeaux 1:1\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** १ किलो निंबोळी पेंड : १ किलो गांडूळ खत (१:१) मुळांशी देणे + नैसर्गिक बोर्डो (१ किलो चुना : १ लिटर आंबट ताक) ५०० मिली/पंप फवारणी.\n• **नोंदवलेले सूत्र:** Neem Vermicompost 1:1 + Natural Bordeaux 1:1\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** प्रोपिकोनेझोल २५% EC — १५ मिली किंवा १% बोर्डो मिश्रण फवारणी.\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** प्रोपिकोनेझोल २५% EC — १५ मिली किंवा १% बोर्डो मिश्रण फवारणी.\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -3289,6 +3290,9 @@ def match_knowledge_node(query: str) -> Optional[GroundedEntityNode]:
     return None
 
 def get_grounded_response(query: str, language: str = "mr") -> Optional[Dict[str, Any]]:
+    if os.getenv("ENABLE_UNVERIFIED_AGRONOMY_KG", "false").strip().lower() != "true":
+        return None
+
     node = match_knowledge_node(query)
     if not node:
         return None
@@ -3325,7 +3329,8 @@ def get_grounded_response(query: str, language: str = "mr") -> Optional[Dict[str
             "category": q.category
         })
         
-    full_markdown = f"# {node.title}\n\n{node.direct_summary}\n\n"
+    full_markdown = "⚠️ **प्रायोगिक व स्रोत-पडताळणी बाकी असलेली माहिती; उपचाराची शिफारस नाही.**\n\n"
+    full_markdown += f"# {node.title}\n\n{node.direct_summary}\n\n"
     for cat in node.categories:
         full_markdown += f"### {cat.icon} {cat.title}\n{cat.content}\n\n"
     full_markdown += f"📌 **प्रमाणित संदर्भ:** {node.citation}"
@@ -3339,6 +3344,7 @@ def get_grounded_response(query: str, language: str = "mr") -> Optional[Dict[str
         "sections": formatted_sections,
         "images": formatted_images,
         "reference": node.citation,
+        "evidence_status": "unverified_experimental",
         "raw_clean": full_markdown,
         "grounded_questions": formatted_questions,
         "total_nodes": len(_GRAPH_NODES)

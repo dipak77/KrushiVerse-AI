@@ -41,7 +41,7 @@ CROPS_40 = [
         "img_before": "/assets/plant-diseases/tomato_blight.jpg",
         "img_after": "/assets/plant-diseases/tomato_healthy.svg",
         "symptoms": "पानांच्या टोकावर ओलसर काळसर डाग, फळांवर कठीण तपकिरी चट्टे.",
-        "healthy_desc": "राख व गोमूत्र फवारणीनंतर बुरशीचा प्रादुर्भाव पूर्ण थांबून नवीन निरोगी फूट येते."
+        "healthy_desc": "निरोगी टोमॅटो पिकाचे संदर्भ चित्र; उपचाराचा परिणाम म्हणून याचा वापर करू नये."
     },
     {
         "id": "tomato_leaf_curl",
@@ -102,14 +102,14 @@ CROPS_40 = [
         "disease_en": "anthracnose",
         "type": "Fungal (बुरशीजन्य)",
         "aliases": ["मिरची फळ कुज", "chilli fruit rot", "anthracnose", "डायबॅक", "मिरची मर"],
-        "summary": "पक्व मिरचीवर गोलाकार काळे चट्टे पडून फळे कुजतात व झाडांचे शेंडे वाळतात. १:१ आंबट ताक + गोमूत्र व हळद-राख मिश्रण १००% नैसर्गिक संरक्षण देते.",
+        "summary": "पक्व मिरचीवर गोलाकार काळे चट्टे पडून फळे कुजतात व झाडांचे शेंडे वाळतात. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; हमी दिलेली नाही.",
         "natural_recipe": "१ लिटर आंबट ताक : १ लिटर गोमूत्र १० लिटर पाण्यात मिसळून + ५० ग्रॅम हळद पावडर व लाकडी राख मिसळून ५०० मिली/पंप फवारावे.",
         "market_alt": "कार्बेन्डाझिम ५०% WP — १ ग्रॅम/लिटर किंवा कॉपर ऑक्सिक्लोराईड — २.५ ग्रॅम/लिटर.",
         "formula": "Buttermilk Cow Urine Astra + Turmeric",
         "img_before": "/assets/plant-diseases/tomato_blight.jpg",
         "img_after": "/assets/plant-diseases/general_healthy_recovery.svg",
         "symptoms": "मिरचीवर गोलाकार काळे खोलगट डाग, शेंड्याकडून फांद्या सुकणे.",
-        "healthy_desc": "हळद-ताक मिश्रणाने फळकुज पूर्ण थांबून मिरची लाल चकचकीत व वजनदार बनते."
+        "healthy_desc": "निरोगी मिरची पिकाचे संदर्भ चित्र; उपचाराचा परिणाम म्हणून याचा वापर करू नये."
     },
     {
         "id": "brinjal_phomopsis",
@@ -119,7 +119,7 @@ CROPS_40 = [
         "disease_en": "phomopsis blight",
         "type": "Fungal (बुरशीजन्य)",
         "aliases": ["वांगी कुज", "brinjal phomopsis", "वांगी करपा", "brinjal fruit rot"],
-        "summary": "वांग्याच्या पानांवर व फळांवर तपकिरी चट्टे पडून वांगी सडतात. १:१ कडुलिंब व धोत्रा पाला अर्क बुरशीचा समूळ नायनाट करतो.",
+        "summary": "वांग्याच्या पानांवर व फळांवर तपकिरी चट्टे पडून वांगी सडतात. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; नियंत्रणाची हमी नाही.",
         "natural_recipe": "१ किलो कडुलिंब पाने : १ किलो धोत्रा पाने (१:१ अर्क) गोमूत्रात आंबवून ५०० मिली प्रति १५ लिटर पंप फवारणी.",
         "market_alt": "मॅनकोझेब ७५% WP — ३० ग्रॅम किंवा झायनेब — २५ ग्रॅम प्रति १५ लिटर पाणी.",
         "formula": "Neem-Datura Herbal Ferment (कडुलिंब-धोत्रा अर्क)",
@@ -206,7 +206,7 @@ CROPS_40 = [
         "disease_en": "brown rust",
         "type": "Fungal (बुरशीजन्य)",
         "aliases": ["गहू तांबेरा", "wheat brown rust", "wheat rust", "तांबेरा रोग"],
-        "summary": "गव्हाच्या पानांवर तांबूस-तपकिरी रंगाचे लहान पुरळ येतात. १:१ गोमूत्र : लसूण अर्क आणि १:१ लाकडी राख धुरळणी तांबेरा पूर्णपणे रोखते.",
+        "summary": "गव्हाच्या पानांवर तांबूस-तपकिरी रंगाचे लहान पुरळ येतात. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; परिणाम परिस्थितीनुसार बदलू शकतो.",
         "natural_recipe": "१ लिटर गोमूत्र : १ लिटर लसूण अर्क १० लिटर पाण्यात + १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
         "market_alt": "प्रोपिकोनेझोल २५% EC (Tilt) — १५ मिली प्रति १५ लिटर पाणी.",
         "formula": "Cow Urine-Garlic Astra + Ash Mix",
@@ -240,7 +240,7 @@ CROPS_40 = [
         "disease_en": "bacterial leaf blight",
         "type": "Bacterial (जिवाणूजन्य)",
         "aliases": ["भात जिवाणू करपा", "rice bacterial leaf blight", "rice blb", "जिवाणू करपा"],
-        "summary": "पानांच्या कडा पिवळ्या पडून जळाल्यासारख्या दिसतात. १:१ गोमूत्र : आंबट ताक आणि हळद पावडर जिवाणूंचा समूळ नाश करते.",
+        "summary": "पानांच्या कडा पिवळ्या पडून जळाल्यासारख्या दिसतात. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; नियंत्रणाची हमी नाही.",
         "natural_recipe": "१ लिटर गोमूत्र : १ लिटर आंबट ताक (१:१) + ५० ग्रॅम हळद पावडर १० लिटर पाण्यात मिसळून ५०० मिली प्रति १५ लिटर पंप फवारणी.",
         "market_alt": "स्ट्रेप्टोसायक्लिन (२ ग्रॅम) + कॉपर ऑक्सिक्लोराईड ५०% WP (३० ग्रॅम) प्रति १५ लिटर पाणी.",
         "formula": "Turmeric Cow Urine Buttermilk Mix (हळद-ताक-गोमूत्र अस्त्र)",
@@ -274,7 +274,7 @@ CROPS_40 = [
         "disease_en": "red rot",
         "type": "Fungal (बुरशीजन्य)",
         "aliases": ["ऊस लाल कुज", "sugarcane red rot", "ऊस तांबडा रोग", "red rot sugarcane"],
-        "summary": "उसाचे कांड आतून लाल होऊन दारूसारखा वास येतो व पाने वाळतात. बेणे प्रक्रिया १:१ गोमूत्र : ताक आणि १:१ ट्रायकोडर्मा शेणखत देणे हा १००% खात्रीशीर उपाय आहे.",
+        "summary": "उसाचे कांड आतून लाल होऊन दारूसारखा वास येतो व पाने वाळतात. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; नियंत्रणाची हमी नाही.",
         "natural_recipe": "बेणे प्रक्रिया: १ लिटर गोमूत्र : १ लिटर आंबट ताक (१:१) पाण्यात बेणे ३० मिनिटे भिजवणे + १ किलो ट्रायकोडर्मा : १ किलो निंबोळी पेंड शेणखतात मिसळून सरीमध्ये टाकणे.",
         "market_alt": "कार्बेन्डाझिम ५०% WP — २ ग्रॅम प्रति लिटर पाण्यात बेणे प्रक्रिया.",
         "formula": "Sett Dip Urine-Buttermilk + Trichoderma FYM",
@@ -317,7 +317,7 @@ CROPS_40 = [
         "img_before": "/assets/plant-diseases/cotton_bollworm.jpg",
         "img_after": "/assets/plant-diseases/general_healthy_recovery.svg",
         "symptoms": "झाडांची पाने पिवळी पडून कोमेजणे, मुळे काळी पडून सडणे.",
-        "healthy_desc": "बीजप्रक्रियेमुळे हरभऱ्याची उगवण १००% होऊन फुटवे व घाटे भरपूर लागतात."
+        "healthy_desc": "निरोगी हरभरा पिकाचे संदर्भ चित्र; उगवण किंवा उत्पादनाची हमी दर्शवत नाही."
     },
     {
         "id": "moong_yellow_mosaic",
@@ -327,7 +327,7 @@ CROPS_40 = [
         "disease_en": "yellow mosaic",
         "type": "Viral (पांढरी माशीमार्फत)",
         "aliases": ["मूग मोझेक", "moong yellow mosaic", "उडीद मोझेक", "yellow mosaic moong"],
-        "summary": "पानांवर पिवळे चट्टे पडून दाणे भरत नाहीत. १:१ लसूण-मिरची ब्रह्मास्त्र व पिवळे चिकट सापळे पांढरी माशी पूर्णपणे रोखतात.",
+        "summary": "पानांवर पिवळे चट्टे पडून दाणे भरत नाहीत. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; नियंत्रणाची हमी नाही.",
         "natural_recipe": "ब्रह्मास्त्र: १ किलो लसूण : १ किलो हिरवी तिखट मिरची (१:१) उकळून तयार अर्क — ५०० मिली प्रति १५ लिटर पंप + एकरी १० पिवळे सापळे.",
         "market_alt": "इमिडाक्लोप्रिड १७.८% SL — ५ मिली किंवा डायमेथोएट ३०% EC — २० मिली प्रति १५ लिटर पाणी.",
         "formula": "Brahmastra 1:1 + Yellow Sticky Traps",
@@ -450,7 +450,7 @@ CROPS_40 = [
         "disease_en": "anthracnose",
         "type": "Fungal (बुरशीजन्य)",
         "aliases": ["आंबा करपा", "mango anthracnose", "मोहोर जळ", "आंबा काळे डाग"],
-        "summary": "आंब्याच्या मोहोरावर व फळांवर काळे डाग पडून मोहोर जळतो. १:१ गोमूत्र : कडुलिंब काढा फवारणी व काढणीनंतर आंबट ताक फळ प्रक्रिया १००% सेंद्रिय संरक्षण देते.",
+        "summary": "आंब्याच्या मोहोरावर व फळांवर काळे डाग पडून मोहोर जळतो. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; संरक्षणाची हमी नाही.",
         "natural_recipe": "१ लिटर गोमूत्र : १ लिटर कडुलिंब काढा (१:१) मोहोर येण्यापूर्वी फवारणे + काढणीनंतर फळे १ लिटर आंबट ताक : १० लिटर पाण्यात ५ मिनिटे बुडवून ठेवणे.",
         "market_alt": "कार्बेन्डाझिम १२% + मॅनकोझेब ६३% WP (Saaf) — ३० ग्रॅम प्रति १५ लिटर पाणी.",
         "formula": "Neem Cow Urine Decoction + Buttermilk Dip",
@@ -484,7 +484,7 @@ CROPS_40 = [
         "disease_en": "powdery mildew",
         "type": "Fungal (बुरशीजन्य)",
         "aliases": ["द्राक्ष भुरी", "grapes powdery mildew", "भुरी रोग", "uncinula necator"],
-        "summary": "द्राक्षाच्या पानांवर व मण्यांवर पांढरी पिठासारखी बुरशी येते. १:१ कच्चे दूध व पाणी किंवा १:१ आंबट ताक आणि निंबोळी अर्क भुरी रोगाचा समूळ नाश करतो.",
+        "summary": "द्राक्षाच्या पानांवर व मण्यांवर पांढरी पिठासारखी बुरशी येते. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; नियंत्रणाची हमी नाही.",
         "natural_recipe": "१ लिटर कच्चे दूध : १ लिटर पाणी (१:१) किंवा १ लिटर आंबट ताक : १ लिटर पाणी + ५ मिली निंबोळी तेल प्रति १५ लिटर पंप फवारणी.",
         "market_alt": "विद्राव्य गंधक ८०% WDG (Sulphur) — २ ग्रॅम प्रति लिटर किंवा पेनकोनाझोल — ५ मिली/पंप.",
         "formula": "Raw Milk 1:1 OR Buttermilk Neem Spray",
@@ -501,7 +501,7 @@ CROPS_40 = [
         "disease_en": "downy mildew",
         "type": "Fungal (बुरशीजन्य)",
         "aliases": ["द्राक्ष केवडा", "grapes downy mildew", "द्राक्ष डाऊनी", "plasmopara viticola"],
-        "summary": "पानांवर तेलकट पिवळे डाग व पाठीमागे पांढरी बुरशी येते, घड करपतात. नैसर्गिक १:१ चुना : शेणखत राख बोर्डो मिश्रण आणि ताक पाणी १००% सेंद्रिय पर्याय आहे.",
+        "summary": "पानांवर तेलकट पिवळे डाग व पाठीमागे पांढरी बुरशी येते, घड करपतात. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; शिफारस म्हणून वापरू नये.",
         "natural_recipe": "नैसर्गिक बोर्डो: १ किलो चुना : १ किलो शेणखत राख (१:१) पाण्यात मिसळून + १ लिटर आंबट ताक प्रति १५ लिटर पंप फवारणी.",
         "market_alt": "मेटालॅक्सिल + मॅनकोझेब (Ridomil Gold) — २.५ ग्रॅम/लिटर किंवा १% बोर्डो मिश्रण.",
         "formula": "Natural Bordeaux 1:1 (Lime-Ash + Buttermilk)",
@@ -569,7 +569,7 @@ CROPS_40 = [
         "disease_en": "citrus canker",
         "type": "Bacterial (जिवाणूजन्य)",
         "aliases": ["संत्रा खैऱ्या", "citrus canker", "मोसंबी खैऱ्या", "citrus disease", "xanthomonas axonopodis"],
-        "summary": "पानांवर व फळांवर खडबडीत तपकिरी फोड येतात. १:१ चुना : लाकडी राख पेस्ट खोडाला लावणे आणि १:१ गोमूत्र : आंबट ताक फवारणी खैऱ्या समूळ नष्ट करते.",
+        "summary": "पानांवर व फळांवर खडबडीत तपकिरी फोड येतात. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; नियंत्रणाची हमी नाही.",
         "natural_recipe": "१ किलो चुना : १ किलो लाकडी राख (१:१ पेस्ट) झाडाच्या खोडाला लावणे + १ लिटर गोमूत्र : १ लिटर आंबट ताक (१:१) ५०० मिली/पंप फवारणी.",
         "market_alt": "स्ट्रेप्टोसायक्लिन २ ग्रॅम + कॉपर ऑक्सिक्लोराईड ३० ग्रॅम प्रति १५ लिटर पाणी.",
         "formula": "Lime-Ash Trunk Paste 1:1 + Urine-Buttermilk Spray",
@@ -603,7 +603,7 @@ CROPS_40 = [
         "disease_en": "bud rot",
         "type": "Fungal (बुरशीजन्य)",
         "aliases": ["नारळ कळी कुज", "coconut bud rot", "नारळ शेंडा कुज", "phytophthora palmivora"],
-        "summary": "नारळाचा मुख्य शेंडा (गाभा) सडून पाने पिवळी पडतात व झाड मरते. १:१ चुना : लाकडी राख पेस्ट गाभ्यात भरणे आणि नैसर्गिक बोर्डो १:१ चुना : ताक ओतणे १००% खात्रीशीर उपाय आहे.",
+        "summary": "नारळाचा मुख्य शेंडा (गाभा) सडून पाने पिवळी पडतात व झाड मरते. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; तातडीने स्थानिक तज्ज्ञांचा सल्ला घ्यावा.",
         "natural_recipe": "१ किलो चुना : १ किलो लाकडी राख (१:१ पेस्ट) नारळाच्या शेंड्यात भरणे + नैसर्गिक बोर्डो १ लिटर चुना पाणी : १ लिटर आंबट ताक गाभ्यात ओतणे.",
         "market_alt": "१% बोर्डो मिश्रण किंवा कॉपर ऑक्सिक्लोराईड ५०% WP (५० ग्रॅम) गाभ्यात ओतणे.",
         "formula": "Lime-Ash Bud Paste 1:1 + Natural Bordeaux 1:1",
@@ -690,7 +690,7 @@ CROPS_40 = [
         "disease_en": "coffee leaf rust",
         "type": "Fungal (बुरशीजन्य)",
         "aliases": ["कॉफी गेरवा", "coffee leaf rust", "कॉफी तांबेरा", "hemileia vastatrix"],
-        "summary": "कॉफीच्या पानांखाली पिवळसर-केशरी रंगाची पावडर तयार होते व पाने गळतात. १:१ निंबोळी पेंड : गांडूळ खत आणि नैसर्गिक १:१ बोर्डो मिश्रण १००% सेंद्रिय पर्याय आहे.",
+        "summary": "कॉफीच्या पानांखाली पिवळसर-केशरी रंगाची पावडर तयार होते व पाने गळतात. खालील पारंपरिक उपाय स्रोत-पडताळणीअभावी केवळ प्रायोगिक नोंद आहे; शिफारस म्हणून वापरू नये.",
         "natural_recipe": "१ किलो निंबोळी पेंड : १ किलो गांडूळ खत (१:१) मुळांशी देणे + नैसर्गिक बोर्डो (१ किलो चुना : १ लिटर आंबट ताक) ५०० मिली/पंप फवारणी.",
         "market_alt": "प्रोपिकोनेझोल २५% EC — १५ मिली किंवा १% बोर्डो मिश्रण फवारणी.",
         "formula": "Neem Vermicompost 1:1 + Natural Bordeaux 1:1",
@@ -702,6 +702,13 @@ CROPS_40 = [
 ]
 
 def generate_knowledge_graph_code():
+    forbidden_claims = ("१००%", "100%", "खात्रीशीर", "समूळ", "पूर्णपणे", "पूर्ण थांब")
+    for crop in CROPS_40:
+        claim_text = " ".join((crop["summary"], crop["healthy_desc"]))
+        found = [claim for claim in forbidden_claims if claim in claim_text]
+        if found:
+            raise ValueError(f"Unsafe absolute claim in {crop['id']}: {', '.join(found)}")
+
     nodes_code = []
     
     for c in CROPS_40:
@@ -714,49 +721,49 @@ def generate_knowledge_graph_code():
         aliases={repr(c['aliases'])},
         title="🌿 {c['crop']} — {c['disease']} (१:१ नैसर्गिक उपाय व निदान)",
         direct_summary="{c['summary']}",
-        citation="ICAR संशोधन संस्था, MPKV राहुरी व नैसर्गिक सेंद्रिय कृषी मार्गदर्शक",
+        citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
                 url="{c['img_before']}",
-                title="{c['crop']} {c['disease']} (रोग लक्षणे — Before Dose)",
+                title="{c['crop']} {c['disease']} (रोग लक्षण संदर्भ)",
                 caption="{c['symptoms']}",
                 symptoms="{c['symptoms']}",
                 credit="ICAR / KrushiVerse AI Plant Pathology Diagnostic Archive",
-                tag="⚠️ रोग लक्षणे (Before Dose)"
+                tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
                 url="{c['img_after']}",
-                title="{c['crop']} निरोगी पीक (उपचारानंतर — After Dose Effect)",
-                caption="{c['healthy_desc']}",
-                symptoms="{c['healthy_desc']}",
-                credit="Natural Farming Benchmark / KrushiVerse AI Verified",
-                tag="✨ उपचारानंतर निरोगी पीक (After Dose)"
+                title="{c['crop']} निरोगी पीक (स्वतंत्र संदर्भ)",
+                caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
+                credit="KrushiVerse AI illustrative reference",
+                tag="निरोगी पीक संदर्भ"
             )
         ],
         categories=[
             GroundedCategory(
                 category_id="organic_homemade",
-                title="🌿 १. घरगुती व नैसर्गिक १:१ सेंद्रिय उपाय (Homemade 1:1 Natural Recipe — Top Priority)",
+                title="🌿 १. पारंपरिक उपायाची प्रायोगिक नोंद (तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🌱",
                 color="green",
-                content="• **नैसर्गिक १:१ कृती:** {c['natural_recipe']}\\n• **मूळ लॅब फॉर्म्युला:** {c['formula']}\\n• **फायदा:** १००% सेंद्रिय, बिनविषारी, पिकाची रोगप्रतिकारशक्ती वाढवून शून्य खर्चात नियंत्रण.",
-                source_citation="Natural & Organic Farming 1:1 Standard Protocols"
+                content="• **प्रायोगिक नोंद (स्रोत-पडताळणी बाकी):** {c['natural_recipe']}\\n• **नोंदवलेले सूत्र:** {c['formula']}\\n• **सुरक्षा:** हा उपचाराचा प्रिस्क्रिप्शन नाही. परिणाम व सुरक्षितता पडताळलेली नाही; स्थानिक KVK/SAU तज्ज्ञांचा सल्ला घ्या.",
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="market_ipm",
-                title="🧪 २. बाजारपेठ रासायनिक फवारणी पर्याय (Market Alternative IPM)",
+                title="🧪 २. नोंदवलेला बाजार पर्याय (लेबल व तज्ज्ञ पडताळणी आवश्यक)",
                 icon="🧪",
                 color="blue",
-                content="• **रासायनिक पर्याय:** {c['market_alt']}\\n• **दक्षता:** रासायनिक औषधांचा वापर आर्थिक नुकसान पातळी (ETL) ओलांडल्यासच करावा.\\n• **स्टीकर:** पानांवर औषध पसरण्यासाठी ५ मिली सिलिकॉन स्टीकर नक्की मिसळावे.",
-                source_citation="Central Insecticides Board & ICAR IPM Package"
+                content="• **प्रायोगिक डेटामधील नोंद:** {c['market_alt']}\\n• **दक्षता:** उत्पादन लेबल, पिकासाठीची नोंदणी, स्थानिक निर्बंध आणि KVK/SAU तज्ज्ञांचा सल्ला पडताळल्याशिवाय वापरू नये.",
+                source_citation="Unverified experimental corpus record; label verification required"
             ),
             GroundedCategory(
                 category_id="core_formula",
-                title="🍶 ३. मूळ १:१ लॅब फॉर्म्युला व बनवण्याची पद्धत (Core 1:1 Preparation)",
+                title="🍶 ३. पारंपरिक सूत्रांच्या प्रायोगिक नोंदी (शिफारस नाही)",
                 icon="🍶",
                 color="amber",
                 content="• **जीवामृत:** १ किलो ताजे शेण : १ लिटर गोमूत्र + १०० ग्रॅम गूळ + १०० ग्रॅम बेसन १० लिटर पाण्यात ४८-७२ तास आंबवणे.\\n• **ब्रह्मास्त्र:** १ किलो लसूण : १ किलो हिरवी मिरची (१:१) १० लिटर पाण्यात उकळणे.\\n• **ताक अस्त्र:** १ लिटर आंबट ताक : १ लिटर पाणी + ५ ग्रॅम हिंग पावडर.\\n• **राख मिश्रण:** १ किलो लाकडी राख : १ किलो शेणखत राख (१:१) सकाळी दव असताना धुरळणे.",
-                source_citation="Core 1:1 Lab Formulations for Sustainable Agriculture"
+                source_citation="Unverified experimental corpus record; expert review required"
             ),
             GroundedCategory(
                 category_id="weather_safety",
@@ -789,11 +796,12 @@ def generate_knowledge_graph_code():
 
     file_content = f'''"""
 AI Krushi Mitra — Super Solid Agricultural Knowledge Graph & Search Grounding Engine with Visual Reference.
-Complete 40 Crop-Disease Mapping with Natural 1:1 Recipes, Market Alternatives,
-and Before & After Visual Diagnostics.
+Experimental 40 crop-disease corpus. Disabled by default because its recipes and
+market alternatives do not yet have per-claim evidence review.
 """
 from __future__ import annotations
 
+import os
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -920,6 +928,9 @@ def match_knowledge_node(query: str) -> Optional[GroundedEntityNode]:
     return None
 
 def get_grounded_response(query: str, language: str = "mr") -> Optional[Dict[str, Any]]:
+    if os.getenv("ENABLE_UNVERIFIED_AGRONOMY_KG", "false").strip().lower() != "true":
+        return None
+
     node = match_knowledge_node(query)
     if not node:
         return None
@@ -956,7 +967,8 @@ def get_grounded_response(query: str, language: str = "mr") -> Optional[Dict[str
             "category": q.category
         }})
         
-    full_markdown = f"# {{node.title}}\\n\\n{{node.direct_summary}}\\n\\n"
+    full_markdown = "⚠️ **प्रायोगिक व स्रोत-पडताळणी बाकी असलेली माहिती; उपचाराची शिफारस नाही.**\\n\\n"
+    full_markdown += f"# {{node.title}}\\n\\n{{node.direct_summary}}\\n\\n"
     for cat in node.categories:
         full_markdown += f"### {{cat.icon}} {{cat.title}}\\n{{cat.content}}\\n\\n"
     full_markdown += f"📌 **प्रमाणित संदर्भ:** {{node.citation}}"
@@ -970,6 +982,7 @@ def get_grounded_response(query: str, language: str = "mr") -> Optional[Dict[str
         "sections": formatted_sections,
         "images": formatted_images,
         "reference": node.citation,
+        "evidence_status": "unverified_experimental",
         "raw_clean": full_markdown,
         "grounded_questions": formatted_questions,
         "total_nodes": len(_GRAPH_NODES)

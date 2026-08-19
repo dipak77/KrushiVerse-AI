@@ -14,7 +14,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from app.agents.data_quality_gate import DataQualityGate
+from products.farmer.agents.data_quality_gate import DataQualityGate
 from factory.state import atomic_write_json, utc_now
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent

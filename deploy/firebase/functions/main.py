@@ -307,7 +307,7 @@ def _try_knowledge_graph_grounding(req: https_fn.Request, ctx: RequestContext) -
                     "grounded_questions": follow_ups,
                     "meta": {
                         "intent": "agri_grounded",
-                        "confidence": 0.99,
+                        "confidence": 0.35,
                         "latency_ms": 2,
                         "latency_class": "instant",
                         "cache_hit": False,
@@ -317,6 +317,7 @@ def _try_knowledge_graph_grounding(req: https_fn.Request, ctx: RequestContext) -
                         "model_name": "KrushiVerseAI Mini v3.2 (Knowledge Graph Grounded)",
                         "language": ctx.lang,
                         "grounding_source": reference,
+                        "evidence_status": grounded.get("evidence_status", "unverified_experimental"),
                     },
                 },
                 "latency_ms": 2,
