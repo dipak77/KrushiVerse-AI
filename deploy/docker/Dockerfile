@@ -14,10 +14,10 @@ ENV MINI_MODEL_VERSION=production
 ENV MINI_MODEL_STAGE=sft
 
 # Install dependencies first (cached layer)
-COPY requirements.txt .
+COPY serve/infer/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy application code (exclude large data via .dockerignore when present)
+# Copy only files retained by the inference-specific .dockerignore policy
 COPY . .
 
 # Change ownership to non-root user
@@ -31,5 +31,5 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')" || exit 1
 
-# Hardened internal service only — set INTERNAL_KEY + ADMIN_SECRET at runtime
-CMD ["sh", "-c", "uvicorn factory.server_hardened:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1 --timeout-keep-alive 30"]
+# Hardened internal service only — set INTERNAL_KEY at runtime
+CMD ["sh", "-c", "uvicorn serve.infer.app:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1 --timeout-keep-alive 30"]

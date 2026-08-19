@@ -109,7 +109,7 @@ def _map_label_to_category(label: str | None) -> str | None:
 
 def validate_platform_kb_coverage() -> dict[str, Any]:
     """Ensure every entity in existing platform data maps to a taxonomy category/crop."""
-    from app.knowledge.dataset_loader import kb_loader
+    from products.farmer.knowledge.dataset_loader import kb_loader
 
     errors: list[str] = []
     warnings: list[str] = []

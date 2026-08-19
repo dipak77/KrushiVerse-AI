@@ -15,7 +15,7 @@ def run_load_smoke(
     max_new_tokens: int = 16,
 ) -> dict[str, Any]:
     """Repeated Mini chat calls; log latency stats (CPU-friendly)."""
-    from app.llm.mini_bridge import run_mini_chat
+    from products.farmer.llm.mini_bridge import run_mini_chat
     from core.eval.metrics import percentile
 
     queries = queries or [

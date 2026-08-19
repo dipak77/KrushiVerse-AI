@@ -1,4 +1,5 @@
 import json
+import os
 import urllib.request
 import time
 import sys
@@ -6,10 +7,15 @@ import sys
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-url = "https://krushi-infer-jh3wto2jya-el.a.run.app/infer"
+url = os.environ.get(
+    "INFER_URL", "https://krushi-infer-jh3wto2jya-el.a.run.app/infer"
+)
+internal_key = os.environ.get("INTERNAL_KEY", "").strip()
+if not internal_key:
+    raise SystemExit("Set INTERNAL_KEY before running this direct inference test")
 headers = {
     "Content-Type": "application/json",
-    "X-Internal-Key": "krushi_internal_key_prod_v8_sec_947961"
+    "X-Internal-Key": internal_key,
 }
 payload = {
     "query": "उन्हाळ्यात कापसाला ठिबक किती तास?",

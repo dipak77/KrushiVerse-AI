@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
@@ -282,11 +283,42 @@ class IngestEngine:
 
     def _ingest_agmarknet(self, src: SourceSpec, *, dry_run: bool) -> list[IngestFileResult]:
         try:
-            from app.live_feeds.opendata_client import opendata_client
+            import httpx
 
-            payload = opendata_client.fetch_commodity_prices(
-                state="Maharashtra", commodity=None, limit=50
+            api_key = os.environ["DATA_GOV_IN_API_KEY"]
+            resource_id = os.getenv(
+                "AGMARKNET_RESOURCE_ID",
+                "9ef84268-d588-465a-a308-a864a43d0070",
             )
+            base_url = (src.url or "https://api.data.gov.in").rstrip("/")
+            timeout = float(os.getenv("OPENDATA_TIMEOUT_SEC", "10"))
+            response = httpx.get(
+                f"{base_url}/resource/{resource_id}",
+                params={
+                    "api-key": api_key,
+                    "format": "json",
+                    "limit": 50,
+                    "offset": 0,
+                    "filters[state]": "Maharashtra",
+                },
+                timeout=timeout,
+                follow_redirects=True,
+            )
+            response.raise_for_status()
+            upstream = response.json()
+            if not isinstance(upstream, dict):
+                raise ValueError("Agmarknet response must be a JSON object")
+            records = upstream.get("records") or upstream.get("data") or []
+            payload = {
+                "ok": True,
+                "source": "data.gov.in / Agmarknet live",
+                "resource_id": resource_id,
+                "count": len(records) if isinstance(records, list) else 0,
+                "filters": {"state": "Maharashtra"},
+                "records": records,
+                "mode": "live",
+                "upstream": upstream,
+            }
             raw = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
             digest = sha256_bytes(raw)
             dest_dir = LAKE_RAW / src.domain / src.id

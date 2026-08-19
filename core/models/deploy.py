@@ -4,7 +4,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from core.paths import MODELS_DIR, SERVE_DIR, ensure_lake_layout
+from core.paths import EVAL_DIR, MODELS_DIR, SERVE_DIR, ensure_lake_layout
 
 SEMVER_POLICY = {
     "format": "v{major}.{minor}.{patch}",
@@ -13,8 +13,43 @@ SEMVER_POLICY = {
 }
 
 def run_deploy(*, dry_run: bool = False, source_version: str = "v0.4", tag: str = "v0.5-quant", force: bool = False, include_quant: bool = True, reasoning_lite: bool = True) -> dict[str, Any]:
-    ensure_lake_layout()
+    if not dry_run:
+        ensure_lake_layout()
     src_dir = MODELS_DIR / source_version
+    if not src_dir.exists() and not dry_run:
+        raise FileNotFoundError(f"Source model version does not exist: {src_dir}")
+
+    # Gate check: require passing eval scorecard unless force=True
+    if not force:
+        eval_file = EVAL_DIR / "EVAL_LATEST.json"
+        if not eval_file.exists():
+            raise RuntimeError(f"Cannot promote checkpoint '{source_version}': No eval scorecard found at {eval_file}. Run eval gate first or use force=True.")
+        try:
+            eval_data = json.loads(eval_file.read_text(encoding="utf-8"))
+            evaluated_version = str(eval_data.get("version") or "")
+            if evaluated_version != source_version:
+                raise RuntimeError(
+                    f"Cannot promote checkpoint '{source_version}': latest eval belongs "
+                    f"to '{evaluated_version or 'unknown'}'."
+                )
+            gates = eval_data.get("gates")
+            if not eval_data.get("ok", False) or not isinstance(gates, dict) or not gates.get("ok", False):
+                raise RuntimeError(f"Cannot promote checkpoint '{source_version}': Eval gate report did not pass.")
+        except json.JSONDecodeError:
+            raise RuntimeError(f"Cannot promote checkpoint '{source_version}': Corrupt eval scorecard at {eval_file}.")
+
+    if dry_run:
+        return {
+            "ok": True,
+            "sprint": "S14",
+            "dry_run": True,
+            "source_version": source_version,
+            "tag": tag,
+            "serve_path": str(MODELS_DIR / "serve" / tag),
+            "tags_written": [],
+            "artifacts": [],
+        }
+
     serve_path = MODELS_DIR / "serve" / tag
     serve_path.mkdir(parents=True, exist_ok=True)
 

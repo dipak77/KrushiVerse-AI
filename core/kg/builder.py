@@ -21,7 +21,7 @@ if str(REPO_ROOT) not in sys.path:
 from core.taxonomy.aliases import resolve_crops_smart
 from core.taxonomy.domains import TAXONOMY, list_categories, list_crops
 from core.taxonomy.regions import list_mh_districts
-from factory.state import atomic_write_json, utc_now
+from core.state import atomic_write_json, utc_now
 
 KG_DIR = REPO_ROOT / "data" / "kg"
 NODES_JSON = KG_DIR / "kg_v3_nodes.json"

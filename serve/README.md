@@ -1,11 +1,11 @@
 # serve — slim infer runtime
 
-Cloud Run `krushi-infer` should import this lane plus `core` and `factory.server_hardened`.
+Cloud Run `krushi-infer` imports this lane plus serving libraries from `core`.
 
 ```bash
 uvicorn serve.infer.app:app --host 0.0.0.0 --port 8080
-# identical HTTP surface to:
-uvicorn factory.server_hardened:app --host 0.0.0.0 --port 8080
 ```
 
-Routes (`/health`, `/infer`, …) are unchanged. Do not copy `factory/data_ops`, lake, or `products/` into this image.
+The runtime exposes `/health`, `/ready`, and `/infer`. Evaluation and factory
+routes are intentionally absent. Do not copy `factory`, the lake, or `products/`
+into this image.

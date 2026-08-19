@@ -97,7 +97,7 @@ def retrieve_for_mini(
     backends = ["mini_local"]
 
     try:
-        from app.knowledge.query_understanding import query_understanding
+        from products.farmer.knowledge.query_understanding import query_understanding
 
         plan = query_understanding.understand(query, default_crop=crop)
         plan_dict = {
@@ -115,7 +115,7 @@ def retrieve_for_mini(
 
     if use_platform_rag:
         try:
-            from app.knowledge.advanced_rag import advanced_rag
+            from products.farmer.knowledge.advanced_rag import advanced_rag
 
             platform = advanced_rag.retrieve(
                 query,

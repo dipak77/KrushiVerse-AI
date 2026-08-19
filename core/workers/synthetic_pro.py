@@ -1,18 +1,15 @@
 """Synthetic Pro Generator for KrushiVerseAI (Sprint 3.3).
 
-Generates super-high quality instruction QA pairs for target gap resolution
-in `<think> reasoning </think><answer> solution + citation </answer>` format.
-Enforces 8-gate quality validation and dedup <= 0.92 before saving to `data/lake/training/synth_pro_30k.jsonl`.
+Generates review-only instruction candidates for target gap analysis. These
+templates do not contain per-claim evidence and must never enter training
+automatically.
 """
 
 from __future__ import annotations
 
 import json
 import logging
-import random
-import re
 import sys
-import time
 from pathlib import Path
 from typing import Any
 
@@ -20,16 +17,15 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from app.agents.data_quality_gate import DataQualityGate
-from factory.state import atomic_write_json, utc_now
+from core.state import utc_now
 
-TRAINING_LAKE_DIR = REPO_ROOT / "data" / "lake" / "training"
+CANDIDATE_LAKE_DIR = REPO_ROOT / "data" / "lake" / "candidates"
 GAP_REPORT_PATH = REPO_ROOT / "factory" / "state" / "GAP_REPORT.json"
-SYNTH_30K_JSONL = TRAINING_LAKE_DIR / "synth_pro_30k.jsonl"
-SYNTH_SAMPLE_JSONL = TRAINING_LAKE_DIR / "synth_pro_sample.jsonl"
+SYNTH_30K_JSONL = CANDIDATE_LAKE_DIR / "synth_pro_unverified.jsonl"
+SYNTH_SAMPLE_JSONL = CANDIDATE_LAKE_DIR / "synth_pro_unverified_sample.jsonl"
 LOG_DIR = REPO_ROOT / "factory" / "logs"
 
-TRAINING_LAKE_DIR.mkdir(parents=True, exist_ok=True)
+CANDIDATE_LAKE_DIR.mkdir(parents=True, exist_ok=True)
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 logger = logging.getLogger("SyntheticProGenerator")
@@ -161,17 +157,23 @@ GAP_TEMPLATES = [
 
 
 class SyntheticProGenerator:
-    """Generates 30,000 synthetic QA instruction records covering gap resolution."""
+    """Generates a bounded set of unverified candidates for human review."""
 
     def __init__(self) -> None:
-        self.quality_gate = DataQualityGate()
+        self.template_count = len(GAP_TEMPLATES)
 
     def generate_qa_batch(self, count: int = 100) -> list[dict[str, Any]]:
-        """Generates synthetic QA records with think/answer formats and 8-gate validation."""
+        """Generate each source template at most once; never amplify it by repetition."""
         generated: list[dict[str, Any]] = []
 
-        for i in range(count):
-            tpl = GAP_TEMPLATES[i % len(GAP_TEMPLATES)]
+        if count > self.template_count:
+            logger.warning(
+                "Requested %s candidates, but only %s unique templates exist; capping output.",
+                count,
+                self.template_count,
+            )
+
+        for i, tpl in enumerate(GAP_TEMPLATES[: max(0, count)]):
             qa_id = f"synth_pro_{i+1:05d}"
 
             # Format formatted item
@@ -185,21 +187,21 @@ class SyntheticProGenerator:
                 "content_mr": f"<think>\n{tpl['think']}\n</think>\n<answer>\n{tpl['answer']}\n</answer>",
                 "source": tpl["source"],
                 "generated_at": utc_now(),
-                "schema_version": "1.0"
+                "schema_version": "1.1",
+                "evidence_status": "unverified_template",
+                "training_eligible": False,
+                "passed_gate": False,
+                "gate_results": {"per_claim_evidence_review": False},
+                "rejection_reasons": [
+                    "Template has no reviewed per-claim source excerpt or evidence hash."
+                ],
             }
-
-            # 8-gate quality check
-            all_passed, gate_results, reasons = self.quality_gate.evaluate_8_gates(item)
-            item["passed_gate"] = all_passed
-            item["gate_results"] = gate_results
-
-            if all_passed:
-                generated.append(item)
+            generated.append(item)
 
         return generated
 
     def save_synthetic_dataset(self, generated_items: list[dict[str, Any]]) -> tuple[Path, Path]:
-        """Saves generated QA items to JSONL files in data/lake/training/."""
+        """Save candidates outside the training directory for evidence review."""
         # 1. Save full JSONL
         with open(SYNTH_30K_JSONL, "w", encoding="utf-8") as f:
             for item in generated_items:
@@ -217,7 +219,12 @@ class SyntheticProGenerator:
 def main() -> None:
     import argparse
     parser = argparse.ArgumentParser(description="KrushiVerseAI Synthetic Pro Generator")
-    parser.add_argument("--count", type=int, default=120, help="Number of synthetic QA items to generate")
+    parser.add_argument(
+        "--count",
+        type=int,
+        default=len(GAP_TEMPLATES),
+        help="Number of unique review candidates to generate",
+    )
     args = parser.parse_args()
 
     gen = SyntheticProGenerator()

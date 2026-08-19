@@ -1,5 +1,5 @@
 # MWF lightweight Cloud Run image — only inference runtime files
-# Pair with deploy/docker/Dockerfile (factory.server_hardened)
+# Pair with deploy/docker/Dockerfile (serve.infer.app)
 
 # VCS / IDE
 .git
@@ -81,6 +81,37 @@ products/chat
 products/marketing
 factory/eval
 factory/data_ops
+factory/learning
+factory/workers
+factory/*.py
+
+# Entire non-runtime ownership lanes
+factory
+apps
+internal
+products
+deploy
+
+# Core runtime allowlist: model definition + standalone generator + tokenizer
+core/api
+core/datasets
+core/eval
+core/frontend
+core/kg
+core/lake
+core/orchestrator
+core/release
+core/runs
+core/taxonomy
+core/tests
+core/tools
+core/workers
+core/models/*.py
+!core/models/__init__.py
+!core/models/v3_18M_pro.py
+core/inference/*.py
+!core/inference/__init__.py
+!core/inference/standalone_generator.py
 
 # Firebase hosting static (not for Python image)
 deploy/firebase/public

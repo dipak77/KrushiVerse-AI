@@ -761,7 +761,7 @@ def run_tokenizer_train(
 def train_v3_pro_tokenizer(vocab_size: int = 8192, version: str = "v3-8k-pro") -> dict[str, Any]:
     """Trains Tokenizer V3 Pro (vocab 8192) with special tokens <think>, </think>, <answer>, </answer>."""
     from core.models.corpus import iter_agri_text_lines
-    from factory.state import atomic_write_json
+    from core.state import atomic_write_json
 
     out_dir = TOKENIZER_DIR / version
     out_dir.mkdir(parents=True, exist_ok=True)

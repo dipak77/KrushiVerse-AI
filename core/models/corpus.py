@@ -56,7 +56,7 @@ def iter_agri_text_lines(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[
     # QA — training split (and light validation text for LM only)
     n_qa = 0
     for base in (LAKE_TRAINING,):
-        for name in ("synth_records.jsonl", "standard_records.jsonl", "synth_pro_30k.jsonl"):
+        for name in ("synth_records.jsonl", "standard_records.jsonl"):
             path = base / name
             if not path.exists():
                 continue
@@ -323,12 +323,10 @@ def _resolve_sp_model() -> Path | None:
 def prepare_pretrain_data(*, vocab_size: int = 4096, block_size: int = 512, seed: int = 42, max_qa: int = 30_000):
     lines = iter_agri_text_lines(max_qa=max_qa)
     if len(lines) < 50:
-        crops = ["Cotton","Soybean","Pomegranate","Onion","Wheat","Rice"]
-        tips = ["apply basal NPK after soil test","scout pests at ETL before spraying","use drip irrigation in dry spell","compare mandi modal price before sale","enroll PMFBY in notified window"]
-        for c in crops:
-            for t in tips:
-                lines.append(f"{c} advisory: {t}. Maharashtra package of practice.")
-                lines.append(f"{c} \u0936\u0947\u0924\u0940 \u0938\u0932\u094d\u0932\u093e: {t}")
+        raise RuntimeError(
+            f"Pretraining corpus is too small ({len(lines)} lines; minimum 50). "
+            "Run the lake standardize/QA synthesis pipeline before training."
+        )
 
     sp_path = _resolve_sp_model()
     tokenizer_type = "word"

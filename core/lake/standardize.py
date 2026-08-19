@@ -12,6 +12,7 @@ from uuid import uuid4
 from core.contracts import Category, DataSplit, LanguageCode, Region, StandardRecord
 from core.lake.dedup import extract_record_lists
 from core.lake.langdetect import detect_language_pair
+from core.lake.parquet import write_parquet_rows
 from core.lake.process import iter_processed_json_files
 from core.paths import (
     DATASETS_DIR,
@@ -347,16 +348,8 @@ def _write_jsonl(path: Path, records: list[StandardRecord]) -> None:
             f.write(json.dumps(r.to_training_dict(), ensure_ascii=False) + "\n")
 
 
-def _write_parquet(path: Path, records: list[StandardRecord]) -> bool:
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        rows = [r.to_training_dict() for r in records] if records else []
-        path.write_bytes(json.dumps(rows, ensure_ascii=False).encode("utf-8"))
-        return True
-    except Exception:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(b"[]")
-        return True
+def _write_parquet(path: Path, records: list[StandardRecord]) -> dict[str, Any]:
+    return write_parquet_rows(path, [record.to_training_dict() for record in records])
 
 
 def export_standard_dataset(
@@ -377,6 +370,7 @@ def export_standard_dataset(
 
     artifacts: list[str] = []
     parquet_ok = False
+    parquet_results: dict[str, dict[str, Any]] = {}
 
     if not dry_run:
         # lake split roots
@@ -400,16 +394,26 @@ def export_standard_dataset(
             ("test.parquet", test),
         ):
             p = version_dir / name
-            if _write_parquet(p, recs):
-                parquet_ok = True
+            result = _write_parquet(p, recs)
+            parquet_results[relative_to_repo(p)] = result
+            if result["ok"]:
                 artifacts.append(relative_to_repo(p))
             lp = {
                 "train.parquet": LAKE_TRAINING / "standard_records.parquet",
                 "val.parquet": LAKE_VALIDATION / "standard_records.parquet",
                 "test.parquet": LAKE_TEST / "standard_records.parquet",
             }[name]
-            if _write_parquet(lp, recs):
+            lake_result = _write_parquet(lp, recs)
+            parquet_results[relative_to_repo(lp)] = lake_result
+            if lake_result["ok"]:
                 artifacts.append(relative_to_repo(lp))
+
+        required_parquet = [
+            result for result in parquet_results.values() if not result.get("skipped")
+        ]
+        parquet_ok = bool(required_parquet) and all(
+            result.get("ok") for result in required_parquet
+        )
 
         manifest = {
             "version": version,
@@ -424,6 +428,7 @@ def export_standard_dataset(
             },
             "coverage": stats,
             "parquet": parquet_ok,
+            "parquet_results": parquet_results,
             "paths": artifacts,
         }
         man_path = version_dir / "manifest.json"
@@ -456,6 +461,7 @@ def export_standard_dataset(
         "coverage": stats,
         "artifacts": artifacts,
         "parquet": parquet_ok,
+        "parquet_results": parquet_results,
         "dry_run": dry_run,
     }
 

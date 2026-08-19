@@ -218,10 +218,7 @@ def template_synthesize(
             try:
                 from products.farmer.knowledge.reasoning_engine import agri_reasoning_engine
             except ImportError:
-                try:
-                    from app.knowledge.reasoning_engine import agri_reasoning_engine
-                except ImportError:
-                    agri_reasoning_engine = None
+                agri_reasoning_engine = None
 
             if agri_reasoning_engine:
                 irrig_res = agri_reasoning_engine.calculate_irrigation_schedule(crop_mr, temp_c=temp, rainfall_mm=rain)
@@ -254,10 +251,7 @@ def template_synthesize(
             try:
                 from products.farmer.knowledge.reasoning_engine import agri_reasoning_engine
             except ImportError:
-                try:
-                    from app.knowledge.reasoning_engine import agri_reasoning_engine
-                except ImportError:
-                    agri_reasoning_engine = None
+                agri_reasoning_engine = None
 
             if agri_reasoning_engine:
                 dosage_res = agri_reasoning_engine.calculate_fertilizer_dosage(query)
@@ -449,7 +443,7 @@ if __name__ == "__main__":
     with open(args.test_cases, "r", encoding="utf-8") as f:
         cases = json.load(f)
 
-    from app.agents.planner import planner_agent
+    from products.farmer.agents.planner import planner_agent
     from core.taxonomy.aliases import resolve_crops_smart
 
     print(f"\n=======================================================")

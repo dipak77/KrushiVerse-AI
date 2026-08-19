@@ -24,6 +24,7 @@ from uuid import uuid4
 from core.contracts import Category, DataSplit, LanguageCode, Region, StandardRecord
 from core.lake.dedup import extract_record_lists
 from core.lake.process import iter_processed_json_files
+from core.lake.parquet import write_parquet_rows
 from core.paths import (
     DATASETS_DIR,
     LAKE_PROCESSED,
@@ -1860,6 +1861,7 @@ def export_synth_dataset(
     by_pack = Counter((r.metadata or {}).get("pack", "unknown") for r in records)
 
     artifacts: list[str] = []
+    parquet_results: dict[str, dict[str, Any]] = {}
     if not dry_run:
         version_dir.mkdir(parents=True, exist_ok=True)
 
@@ -1879,17 +1881,14 @@ def export_synth_dataset(
         dump_jsonl(LAKE_VALIDATION / "synth_records.jsonl", val)
         dump_jsonl(LAKE_TEST / "synth_records.jsonl", test)
 
-        try:
-            for name, recs in (("train.parquet", train), ("val.parquet", val), ("test.parquet", test)):
-                rows = [r.to_training_dict() for r in recs]
-                for row in rows:
-                    row["metadata"] = json.dumps(row.get("metadata") or {}, ensure_ascii=False)
-                    row["region"] = json.dumps(row.get("region") or {}, ensure_ascii=False)
-                p = version_dir / name
-                p.write_bytes(json.dumps(rows, ensure_ascii=False).encode("utf-8"))
+        for name, recs in (("train.parquet", train), ("val.parquet", val), ("test.parquet", test)):
+            p = version_dir / name
+            result = write_parquet_rows(
+                p, [record.to_training_dict() for record in recs]
+            )
+            parquet_results[relative_to_repo(p)] = result
+            if result["ok"]:
                 artifacts.append(relative_to_repo(p))
-        except Exception:
-            pass
 
         review_path = version_dir / "human_review_queue.csv"
         write_review_queue(records, review_path)
@@ -1926,6 +1925,13 @@ def export_synth_dataset(
             },
             "no_leakage_policy": "split assigned by fact_key hash; paraphrases share split",
             "artifacts": artifacts,
+            "parquet": any(
+                not result.get("skipped") for result in parquet_results.values()
+            ) and all(
+                result.get("ok") or result.get("skipped")
+                for result in parquet_results.values()
+            ),
+            "parquet_results": parquet_results,
             "sprint": "S7",
         }
         man = version_dir / "manifest.json"
@@ -1961,6 +1967,13 @@ def export_synth_dataset(
             "non_english_pct": lang_ok,
         },
         "artifacts": artifacts,
+        "parquet": any(
+            not result.get("skipped") for result in parquet_results.values()
+        ) and all(
+            result.get("ok") or result.get("skipped")
+            for result in parquet_results.values()
+        ),
+        "parquet_results": parquet_results,
         "dry_run": dry_run,
         "sprint": "S7",
     }

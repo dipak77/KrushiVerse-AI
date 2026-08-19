@@ -12,8 +12,8 @@ import logging
 import re
 import sys
 import time
+import os
 import urllib.request
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -23,33 +23,27 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from factory.state import utc_now
 from core.models.v3_18M_pro import _arch_fingerprint, build_18M_pro_model
+from core.state import utc_now
 
-# Prefer registry production pointer (MWF Phase 1); fall back to factory checkpoint paths.
+# Runtime paths come from deployment configuration. Local factory paths remain
+# development fallbacks, but serving code never imports the factory package.
 def _registry_paths() -> tuple[Path, Path, Path | None, str]:
-    try:
-        from factory.registry import resolve_checkpoint
-
-        sft = resolve_checkpoint(version="production", stage="sft")
-        base = resolve_checkpoint(version="production", stage="base")
-        sft_p = Path(sft["checkpoint"]) if sft.get("checkpoint") else None
-        base_p = Path(base["checkpoint"]) if base.get("checkpoint") else None
-        tok_p = Path(sft["tokenizer_path"]) if sft.get("tokenizer_path") else None
-        variant = str(sft.get("model_variant") or "kv-agri-18m@3.0.0")
-        return (
-            sft_p or (REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro_sft" / "checkpoint_sft_final.pt"),
-            base_p or (REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro" / "checkpoint_latest.pt"),
-            tok_p,
-            variant,
-        )
-    except Exception:
-        return (
-            REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro_sft" / "checkpoint_sft_final.pt",
-            REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro" / "checkpoint_latest.pt",
-            None,
-            "kv-agri-18m@3.0.0",
-        )
+    sft = Path(
+        os.environ.get("MODEL_CHECKPOINT_PATH")
+        or REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro_sft" / "checkpoint_sft_final.pt"
+    )
+    base = Path(
+        os.environ.get("BASE_MODEL_CHECKPOINT_PATH")
+        or REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro" / "checkpoint_latest.pt"
+    )
+    tokenizer = os.environ.get("TOKENIZER_PATH", "").strip()
+    return (
+        sft,
+        base,
+        Path(tokenizer) if tokenizer else None,
+        os.environ.get("MODEL_VARIANT", "kv-agri-18m@3.0.0"),
+    )
 
 
 _SFT_DEFAULT, _BASE_DEFAULT, _TOK_DEFAULT, MODEL_VARIANT = _registry_paths()
@@ -68,9 +62,6 @@ SP_CANDIDATES = [
 VOCAB_PATH = REPO_ROOT / "core" / "tokenizer" / "v3-8k-pro" / "vocab.json"
 if not VOCAB_PATH.exists():
     VOCAB_PATH = REPO_ROOT / "mini" / "tokenizer" / "v3-8k-pro" / "vocab.json"
-LOG_DIR = REPO_ROOT / "factory" / "logs"
-
-LOG_DIR.mkdir(parents=True, exist_ok=True)
 logger = logging.getLogger("StandaloneModelGenerator")
 logger.setLevel(logging.INFO)
 if not logger.handlers:
@@ -199,7 +190,14 @@ def extract_cot_and_answer(raw_text: str) -> tuple[str, str]:
     return "", text
 
 
-def refine_premium_chat_response(answer: str, think: str = "", intent: str = "agri", query: str = "") -> dict[str, str]:
+def refine_premium_chat_response(
+    answer: str,
+    think: str = "",
+    intent: str = "agri",
+    query: str = "",
+    *,
+    allow_scripted_fallbacks: bool = True,
+) -> dict[str, str]:
     """Master Gemini 1.5 Pro / ChatGPT 4o Class Output Response Refiner."""
     clean_ans = (answer or "").strip()
     clean_think = (think or "").strip()
@@ -264,13 +262,13 @@ def refine_premium_chat_response(answer: str, think: str = "", intent: str = "ag
     identity_leak = bool(
         re.search(r"Founder\s*&\s*CEO|DipTech\s*AI|Dipak\s*Harane|User greeted", clean_ans, re.I)
     )
-    need_fallback = intent in ("agri", "neural_agri") and (
+    need_fallback = allow_scripted_fallbacks and intent in ("agri", "neural_agri") and (
         identity_leak or len(clean_ans) < 20 or crop_mismatch or wrong_crop_tomato
     )
     # Never force bollworm template on rotation / intercrop / non-pest cotton questions
     is_rotation = any(k in q_low for k in ("फेरपालट", "rotation", "आंतरपीक", "intercrop"))
     is_pest_cotton = any(k in q_low for k in ("बोंड", "अळी", "bollworm", "कीड", "pest", "निंबोळी"))
-    anchored = anchor_critical_agri_facts(query, clean_ans)
+    anchored = anchor_critical_agri_facts(query, clean_ans) if allow_scripted_fallbacks else None
     anchored2 = None
     if anchored:
         clean_ans = anchored
@@ -836,9 +834,7 @@ class StandaloneModelGenerator:
             if not target_path.exists():
                 continue
             try:
-                ckpt = torch.load(target_path, map_location=self.device, weights_only=False)
-                state_dict = ckpt.get("model_state_dict", ckpt)
-                missing, unexpected = self.model.load_state_dict(state_dict, strict=False)
+                ckpt = torch.load(target_path, map_location=self.device, weights_only=True)
                 # Architecture fingerprint check: reject weights trained under a
                 # different architecture even when strict=False would accept them.
                 ckpt_arch = ckpt.get("arch_hash")
@@ -847,6 +843,8 @@ class StandaloneModelGenerator:
                         f"{target_path.name}: arch_hash mismatch {ckpt_arch} != {self.arch_hash} (architecture drift)"
                     )
                     continue
+                state_dict = ckpt.get("model_state_dict", ckpt)
+                missing, unexpected = self.model.load_state_dict(state_dict, strict=False)
                 if missing or unexpected:
                     errors.append(
                         f"{target_path.name}: {len(missing)} missing / {len(unexpected)} unexpected "
@@ -1009,7 +1007,13 @@ class StandaloneModelGenerator:
         if not answer_text:
             answer_text = clean_generated_text(gen_text) or "(empty generation)"
 
-        refined_out = refine_premium_chat_response(answer_text, think_text, intent, query=user_prompt)
+        refined_out = refine_premium_chat_response(
+            answer_text,
+            think_text,
+            intent,
+            query=user_prompt,
+            allow_scripted_fallbacks=not force_neural,
+        )
         think_text = refined_out["think"]
         answer_text = refined_out["answer"]
 
