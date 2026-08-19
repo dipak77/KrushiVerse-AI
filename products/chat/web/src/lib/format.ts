@@ -15,8 +15,7 @@ export function formatSourceLabel(meta?: PremiumMeta | null): string {
   }
   const name = meta.model_name || meta.model_variant || "neural";
   const ms = meta.latency_ms != null ? ` • ${meta.latency_ms}ms` : "";
-  const emoji = meta.neural === false ? "⚡" : "🧠";
-  return `${emoji} ${name}${ms}`;
+  return `🧠 ${name}${ms}`;
 }
 
 /** Hyper premium safe inline formatter: **bold**, *italic*, `code`, [link](url) - all escaped */

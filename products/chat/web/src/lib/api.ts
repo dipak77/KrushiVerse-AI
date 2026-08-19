@@ -9,7 +9,9 @@ import { ensureUserLocation, getProfileCity } from "./location";
 const MAX_CONTENT_LEN = 4000;
 const MAX_HISTORY_TURNS = 6;
 const MAX_TITLE_LEN = 42;
-const REQUEST_TIMEOUT_MS = 25000;
+// The gateway allows the cold neural path up to 55s; the browser must wait
+// slightly longer so the gateway can return its controlled fallback/error.
+const REQUEST_TIMEOUT_MS = 65000;
 const HEALTH_TIMEOUT_MS = 5000;
 const SESSIONS_TIMEOUT_MS = 8000;
 
@@ -123,7 +125,7 @@ export async function saveSession(sessionId: string, messages: ChatMessage[]) {
         method: "POST",
         timeoutMs: SESSIONS_TIMEOUT_MS,
         headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, messages: messages.slice(-100).map(m => ({ role: m.role, content: safeText(m.content), data: m.data, id: (m as any).id || newId() })) }),
+        body: JSON.stringify({ sessionId, messages: messages.slice(-60).map(m => ({ role: m.role, content: safeText(m.content), data: m.data, id: (m as any).id || newId() })) }),
       });
     } catch (e) { console.warn("session save skipped", e); }
     saveQueue.delete(sessionId);

@@ -81,12 +81,96 @@ export interface PremiumMeta {
 }
 
 export interface PlantVisualImage {
+  id?: string;
   url: string;
   title: string;
+  stage:
+    | "symptom"
+    | "reference"
+    | "healthy_reference"
+    | "diagnostic_reference"
+    | "early_symptom"
+    | "established_symptom"
+    | "severe_symptom"
+    | "recovery_reference";
   caption?: string;
   symptoms?: string;
   credit?: string;
   tag?: string;
+  evidence?: "field_photo" | "illustration" | "guidance_only";
+}
+
+export type ChatResponseKind =
+  | "crop_disease"
+  | "fertilizer"
+  | "irrigation"
+  | "crop_advisory"
+  | "weather"
+  | "market"
+  | "scheme"
+  | "identity"
+  | "greeting"
+  | "general";
+
+export type ResponseModuleType =
+  | "action_plan"
+  | "stage_gallery"
+  | "treatment_options"
+  | "nutrition_plan"
+  | "input_requirements"
+  | "checklist"
+  | "forecast"
+  | "market_data"
+  | "eligibility_steps"
+  | "key_points"
+  | "notice";
+
+export interface ResponseItem {
+  id: string;
+  label?: string;
+  detail?: string;
+  timing?: string;
+  why?: string;
+  caution?: string;
+  category?: "chemical" | "cultural_biological" | "management" | "safety" | string;
+  value?: string;
+  unit?: string;
+}
+
+export interface CropHealthStage {
+  id: string;
+  label: string;
+  sequence: number;
+  state: PlantVisualImage["stage"];
+  evidence: "field_photo" | "illustration" | "guidance_only";
+  signs?: string[];
+  image?: PlantVisualImage;
+}
+
+export interface ResponseModule {
+  id: string;
+  type: ResponseModuleType;
+  title: string;
+  summary?: string;
+  tone?: string;
+  items?: ResponseItem[];
+  stages?: CropHealthStage[];
+}
+
+export interface ResponseSource {
+  id: string;
+  title: string;
+  publisher?: string;
+  url?: string;
+  score?: number | null;
+  evidence_level?: string;
+}
+
+export interface ResponseSuggestion {
+  id: string;
+  label: string;
+  query: string;
+  kind?: string;
 }
 
 export interface GroundedQuestionItem {
@@ -117,6 +201,25 @@ export interface FreeTierInfo {
 }
 
 export interface ChatResponse {
+  schema_version?: "2.0" | string;
+  response_id?: string;
+  request_id?: string;
+  user_query?: string;
+  status?: "complete" | "needs_context" | "unavailable";
+  kind?: ChatResponseKind;
+  language?: string;
+  context?: { crop?: string | null; location?: string | null };
+  summary?: {
+    title?: string;
+    answer?: string;
+    confidence?: { level?: string; score?: number | null; basis?: string; note?: string };
+    urgency?: string;
+  };
+  modules?: ResponseModule[];
+  sources?: ResponseSource[];
+  safety?: { level?: string; notices?: string[]; escalation?: string };
+  suggestions?: ResponseSuggestion[];
+  trace?: { mode?: string; model?: string; neural?: boolean; cached?: boolean; latency_ms?: number | null };
   answer?: string;
   answer_clean?: string;
   images?: PlantVisualImage[];

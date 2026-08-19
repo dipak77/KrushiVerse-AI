@@ -1,42 +1,80 @@
-import type { ChatResponse } from "../types";
+import type { ChatResponse, ResponseItem, ResponseModule } from "../types";
 import { formatSourceLabel, renderSafeInline } from "../lib/format";
 import { cn } from "../lib/cn";
 import { WeatherCard } from "./WeatherCard";
 import { PlantVisualGallery } from "./PlantVisualGallery";
-
 import { getContextRecommendations } from "../lib/recommendations";
 
-export function getFollowUpsForResponse(data?: ChatResponse | null, lang: "mr" | "hi" | "en" = "mr"): { text: string; query: string }[] {
-  const p = data?.premium;
-  
-  // 1. Prioritize Search Grounding dynamic follow-up questions from the Graph Index
-  const graphFollowUps = (data as any)?.grounded_questions || p?.grounded_questions;
-  if (Array.isArray(graphFollowUps) && graphFollowUps.length > 0) {
-    return graphFollowUps.map(g => ({
-      text: `${g.icon || '🌱'} ${g.text}`,
-      query: g.query || g.text
+export function getFollowUpsForResponse(
+  data?: ChatResponse | null,
+  lang: "mr" | "hi" | "en" = "mr",
+): { text: string; query: string }[] {
+  if (data?.suggestions?.length) {
+    return data.suggestions.slice(0, 4).map((suggestion) => ({
+      text: suggestion.label,
+      query: suggestion.query || suggestion.label,
     }));
   }
 
+  const p = data?.premium;
+  const graphFollowUps = (data as any)?.grounded_questions || p?.grounded_questions;
+  if (Array.isArray(graphFollowUps) && graphFollowUps.length > 0) {
+    return graphFollowUps.slice(0, 4).map((item) => ({ text: item.text, query: item.query || item.text }));
+  }
+
   const answerText = p?.direct_answer || data?.answer || "";
-  const queryText = (data as any)?.user_query || (p?.title || "");
-  
-  // 2. Fallback to smart contextual recommendation engine
-  const recs = getContextRecommendations(queryText, answerText, lang);
-  return recs.map(r => ({ text: `${r.icon} ${r.text}`, query: r.text }));
+  const queryText = data?.user_query || p?.title || "";
+  return getContextRecommendations(queryText, answerText, lang).map((item) => ({ text: item.text, query: item.text }));
 }
 
-function typeLabel(type?: string, meta?: { city?: string }) {
+const kindLabels: Record<string, string> = {
+  crop_disease: "Crop health",
+  fertilizer: "Fertilizer plan",
+  irrigation: "Irrigation",
+  crop_advisory: "Crop advisory",
+  weather: "Live weather",
+  market: "Market data",
+  scheme: "Government scheme",
+  identity: "About",
+  greeting: "Assistant",
+  general: "Answer",
+};
+
+const kindLabelsMr: Record<string, string> = {
+  crop_disease: "पीक आरोग्य",
+  fertilizer: "खत नियोजन",
+  irrigation: "सिंचन",
+  crop_advisory: "पीक सल्ला",
+  weather: "थेट हवामान",
+  market: "बाजार माहिती",
+  scheme: "शासकीय योजना",
+  identity: "परिचय",
+  greeting: "सहाय्यक",
+  general: "उत्तर",
+};
+
+function legacyTypeLabel(type?: string) {
   switch (type) {
-    case "agri_grounded": return "Verified Grounding · ICAR/SAU";
-    case "agri_skill": return "Skill Advisory";
-    case "identity": return "Identity";
-    case "weather_weekly": return meta?.city ? `Weather · ${meta.city}` : "Weather";
-    case "market_price": return "Market";
-    case "scheme": return "Scheme";
-    case "greeting": return "Greeting";
+    case "agri_grounded": return "Verified advisory";
+    case "agri_skill": return "Crop advisory";
+    case "weather_weekly": return "Live weather";
+    case "market_price": return "Market data";
+    case "scheme": return "Government scheme";
     default: return "Advisory";
   }
+}
+
+function confidenceText(data: ChatResponse, language: string) {
+  const confidence = data.summary?.confidence;
+  if (!confidence?.level) return "";
+  if (language !== "en") {
+    if (confidence.basis === "live_data") return "थेट माहिती";
+    if (confidence.level === "supported") return "स्रोत-आधारित";
+    if (confidence.level === "guidance") return "सामान्य मार्गदर्शन";
+    return confidence.level === "high" ? "उच्च विश्वास" : confidence.level === "moderate" ? "मध्यम विश्वास" : "कमी विश्वास";
+  }
+  const label = confidence.level === "supported" ? "Source supported" : confidence.level === "guidance" ? "General guidance" : `${confidence.level} confidence`;
+  return confidence.basis === "live_data" ? "Live data" : label;
 }
 
 export function PremiumAnswer({
@@ -48,7 +86,7 @@ export function PremiumAnswer({
   language = "mr",
 }: {
   data?: ChatResponse | null;
-  onSend: (q: string) => void;
+  onSend: (query: string) => void;
   showFollowUps?: boolean;
   showReasoning?: boolean;
   isLatest?: boolean;
@@ -56,121 +94,296 @@ export function PremiumAnswer({
 }) {
   const p = data?.premium;
   const langKey = language === "hi" ? "hi" : language === "en" ? "en" : "mr";
-  const answerText = p?.direct_answer || data?.answer || "";
-  const follow = getFollowUpsForResponse(data, langKey);
-  const showRecs = showFollowUps && isLatest && follow.length > 0;
-  const isWeather = p?.type === "weather_weekly" || p?.meta?.intent === "weather_weekly" || Boolean((p?.meta as any)?.forecast);
+  const followUps = getFollowUpsForResponse(data, langKey);
+  const showRecommendations = showFollowUps && isLatest && followUps.length > 0;
+  const isWeather = data?.kind === "weather" || p?.type === "weather_weekly" || Boolean(p?.meta?.forecast);
 
-  if (!p) {
-    return (
-      <div className="space-y-5">
-        <div
-          className="answer-body prose-kv whitespace-pre-wrap text-[15px] leading-[1.78] text-zinc-100 sm:text-[15.5px]"
-          dangerouslySetInnerHTML={{ __html: renderSafeInline(data?.answer || "") }}
-        />
-        {showRecs && <FollowUpRow items={follow} onSend={onSend} />}
-      </div>
-    );
-  }
+  if (!data) return null;
+
+  const answerText = data.summary?.answer || p?.direct_answer || data.answer || "";
+  const title = data.summary?.title || p?.title;
+  const responseLanguage = data.language || langKey;
+  const labels = responseLanguage === "en" ? kindLabels : kindLabelsMr;
+  const kindLabel = data.kind ? labels[data.kind] || labels.general : legacyTypeLabel(p?.type);
+  const sourceLabel = data.trace?.model || formatSourceLabel(p?.meta);
+  const canonicalModules = data.schema_version === "2.0" ? data.modules || [] : [];
 
   if (isWeather) {
     return (
       <div className="space-y-4">
+        <ResponseHeader kind={kindLabel} source={sourceLabel} confidence={confidenceText(data, responseLanguage)} />
         <WeatherCard data={data} />
-        {showRecs && <FollowUpRow items={follow} onSend={onSend} />}
+        <Sources data={data} language={responseLanguage} />
+        {showRecommendations && <FollowUpRow items={followUps} onSend={onSend} language={responseLanguage} />}
       </div>
     );
   }
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/15 to-emerald-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#D6FF3A] shadow-[0_0_12px_-4px_rgba(214,255,58,0.3)] backdrop-blur-xl sm:text-[11px]">
-          <span className="h-1 w-1 rounded-full bg-[#D6FF3A] animate-pulse" />
-          {typeLabel(p.type, p.meta)}
-        </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] text-zinc-400 backdrop-blur-xl sm:text-[11px]">
-          {formatSourceLabel(p.meta)}
-        </span>
-      </div>
+    <div className="space-y-0">
+      <ResponseHeader kind={kindLabel} source={sourceLabel} confidence={confidenceText(data, responseLanguage)} />
 
-      {p.title && <h3 className="font-display text-[17px] font-bold leading-tight tracking-tight text-white sm:text-[18px]">{p.title}</h3>}
+      <header className="pb-5 pt-3">
+        {title && <h3 className="text-[17px] font-semibold leading-snug text-white sm:text-[18px]">{title}</h3>}
+        {answerText && (
+          <div
+            className="answer-body prose-kv mt-3 whitespace-pre-wrap text-[15px] leading-[1.75] text-zinc-100 sm:text-[15.5px]"
+            dangerouslySetInnerHTML={{ __html: renderSafeInline(answerText) }}
+          />
+        )}
+        {data.summary?.confidence?.note && (
+          <p className="mt-3 border-l-2 border-sky-400/50 pl-3 text-[11px] leading-relaxed text-zinc-400">
+            {data.summary.confidence.note}
+          </p>
+        )}
+      </header>
 
-      {answerText && (
-        <div className="answer-body prose-kv relative overflow-hidden rounded-[16px] border border-white/[0.06] bg-[rgba(0,0,0,0.2)] px-4 py-4 text-[15px] font-[450] leading-[1.75] text-zinc-100 backdrop-blur-xl sm:px-5 sm:py-5 sm:text-[15.5px] sm:leading-[1.8]" dangerouslySetInnerHTML={{ __html: renderSafeInline(answerText) }} />
-      )}
+      {data.safety?.level === "caution" && <SafetyNotice safety={data.safety} language={responseLanguage} />}
 
-      {/* Visual Disease & Pest Gallery with Lightbox */}
-      {((p.images && p.images.length > 0) || (data?.images && data.images.length > 0)) && (
-        <PlantVisualGallery images={(p.images && p.images.length > 0) ? p.images : (data?.images || [])} />
-      )}
-
-      {p.sections && p.sections.length > 0 && (
-        <div className="grid gap-2.5 sm:gap-3">
-          {p.sections.map((sec, i) => (
-            <div
-              key={i}
-              className={cn(
-                "group relative overflow-hidden rounded-[16px] border px-4 py-3.5 backdrop-blur-xl transition-all duration-300 hover:scale-[1.01] sm:px-5 sm:py-4",
-                sec.color === "blue"
-                  ? "border-sky-500/20 bg-gradient-to-br from-sky-500/[0.08] to-blue-500/[0.04] shadow-[0_0_0_1px_rgba(14,165,233,0.08)_inset] hover:border-sky-400/30 hover:shadow-[0_8px_24px_-8px_rgba(14,165,233,0.2)]"
-                  : sec.color === "amber"
-                    ? "border-amber-500/20 bg-gradient-to-br from-amber-500/[0.08] to-orange-500/[0.04] shadow-[0_0_0_1px_rgba(245,158,11,0.08)_inset] hover:border-amber-400/30 hover:shadow-[0_8px_24px_-8px_rgba(245,158,11,0.2)]"
-                    : "border-white/[0.06] bg-gradient-to-br from-white/[0.04] to-white/[0.02] shadow-[0_0_0_1px_rgba(255,255,255,0.04)_inset] hover:border-white/[0.1] hover:bg-gradient-to-br hover:from-white/[0.06] hover:to-white/[0.03]"
-              )}
-            >
-              <div className="absolute inset-0 bg-gradient-to-br from-white/[0.03] to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
-              <div className="relative mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                {sec.icon && <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.06] text-[12px]">{sec.icon}</span>}
-                <span>{sec.title}</span>
-              </div>
-              <div
-                className="relative whitespace-pre-line text-[13.5px] leading-relaxed text-zinc-300 sm:text-[14px]"
-                dangerouslySetInnerHTML={{ __html: renderSafeInline(sec.content) }}
-              />
-            </div>
-          ))}
+      {canonicalModules.length > 0 ? (
+        <div>
+          {canonicalModules.map((module) => <ModuleView key={module.id} module={module} language={responseLanguage} />)}
         </div>
+      ) : (
+        <LegacyContent data={data} />
       )}
 
-      {showReasoning && data?.think ? (
-        <details className="group overflow-hidden rounded-[16px] border border-white/[0.06] bg-black/30 backdrop-blur-xl">
-          <summary className="flex cursor-pointer select-none items-center justify-between px-4 py-3 text-[12px] font-medium text-zinc-400 transition hover:bg-white/[0.03] hover:text-zinc-200">
-            <span className="flex items-center gap-2"><span>🧠</span> Reasoning details</span>
-            <span className="text-[10px] transition-transform group-open:rotate-180">▼</span>
-          </summary>
-          <pre className="max-h-48 overflow-auto border-t border-white/[0.05] bg-black/20 p-4 font-mono text-[11px] leading-relaxed text-emerald-400/70 whitespace-pre-wrap">{data.think}</pre>
+      <Sources data={data} language={responseLanguage} />
+
+      {showReasoning && data.trace && (
+        <details className="border-t border-white/[0.08] py-4">
+          <summary className="cursor-pointer select-none text-[11px] font-medium uppercase text-zinc-500 hover:text-zinc-300">Response details</summary>
+          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[11px] sm:grid-cols-4">
+            <Meta label="Mode" value={data.trace.mode} />
+            <Meta label="Model" value={data.trace.model} />
+            <Meta label="Latency" value={data.trace.latency_ms != null ? `${Math.round(data.trace.latency_ms)} ms` : undefined} />
+            <Meta label="Cache" value={data.trace.cached ? "Hit" : "Miss"} />
+          </dl>
         </details>
-      ) : null}
+      )}
 
-      {p.reference && <p className="flex items-center gap-1.5 text-[11px] leading-relaxed text-zinc-500 sm:text-[12px]"><span className="text-[12px]">📌</span> {p.reference}</p>}
-
-      {showRecs && <FollowUpRow items={follow} onSend={onSend} />}
+      {showRecommendations && <FollowUpRow items={followUps} onSend={onSend} language={responseLanguage} />}
     </div>
   );
 }
 
-function FollowUpRow({ items, onSend }: { items: { text: string; query: string }[]; onSend: (q: string) => void }) {
+function ResponseHeader({ kind, source, confidence }: { kind: string; source?: string; confidence?: string }) {
   return (
-    <div className="follow-ups mt-2 border-t border-white/[0.06] pt-5">
-      <div className="mb-3 flex items-center gap-3">
-        <div className="h-px flex-1 bg-gradient-to-r from-[#D6FF3A]/20 via-emerald-500/10 to-transparent" />
-        <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-zinc-500"><span className="text-[#D6FF3A]">✦</span> पुढील प्रश्न · Suggested</p>
-        <div className="h-px flex-1 bg-gradient-to-l from-[#D6FF3A]/20 via-emerald-500/10 to-transparent" />
+    <div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/[0.08] pb-2 text-[10px] uppercase">
+      <span className="font-semibold text-[#D6FF3A]">{kind}</span>
+      {confidence && <span className="text-zinc-400">{confidence}</span>}
+      {source && <span className="max-w-full truncate font-mono text-zinc-600" title={source}>{source}</span>}
+    </div>
+  );
+}
+
+function SafetyNotice({ safety, language }: { safety: NonNullable<ChatResponse["safety"]>; language: string }) {
+  return (
+    <aside className="border-y border-amber-400/25 bg-amber-400/[0.05] py-4" aria-label="Safety notice">
+      <h4 className="text-[12px] font-semibold text-amber-200">{language === "en" ? "Safety before application" : "वापरापूर्वी सुरक्षा"}</h4>
+      <ul className="mt-2 space-y-1.5">
+        {safety.notices?.slice(0, 3).map((notice, index) => (
+          <li key={index} className="flex gap-2 text-[11.5px] leading-relaxed text-zinc-300">
+            <span className="mt-[7px] h-1 w-1 shrink-0 bg-amber-300" />
+            <span>{notice}</span>
+          </li>
+        ))}
+      </ul>
+      {safety.escalation && <p className="mt-2 text-[11.5px] leading-relaxed text-amber-100/80">{safety.escalation}</p>}
+    </aside>
+  );
+}
+
+function ModuleView({ module, language }: { module: ResponseModule; language: string }) {
+  if (module.type === "stage_gallery") {
+    return <PlantVisualGallery stages={module.stages || []} title={module.title} summary={module.summary} language={language} />;
+  }
+
+  if (module.type === "action_plan") {
+    return (
+      <ModuleShell module={module}>
+        <ol className="grid border-l border-t border-white/[0.08] sm:grid-cols-3">
+          {(module.items || []).map((item, index) => (
+            <li key={item.id} className="min-w-0 border-b border-r border-white/[0.08] px-3 py-3">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[10px] text-[#D6FF3A]">{String(index + 1).padStart(2, "0")}</span>
+                {item.timing && <span className="text-[10px] font-semibold uppercase text-zinc-400">{item.timing}</span>}
+              </div>
+              <SafeText value={item.detail} className="mt-2 text-[12px] leading-relaxed text-zinc-300" />
+            </li>
+          ))}
+        </ol>
+      </ModuleShell>
+    );
+  }
+
+  if (module.type === "treatment_options") {
+    const groups = groupItems(module.items || []);
+    return (
+      <ModuleShell module={module}>
+        <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+          {groups.map(([category, items]) => (
+            <div key={category} className="grid gap-2 py-3 sm:grid-cols-[150px_1fr]">
+              <p className="text-[10px] font-semibold uppercase text-zinc-500">{categoryLabel(category, language)}</p>
+              <ItemList items={items} />
+            </div>
+          ))}
+        </div>
+      </ModuleShell>
+    );
+  }
+
+  if (module.type === "nutrition_plan") {
+    return (
+      <ModuleShell module={module}>
+        <div className="overflow-x-auto border-y border-white/[0.08]">
+          <table className="w-full table-fixed text-left">
+            <tbody className="divide-y divide-white/[0.08]">
+              {(module.items || []).map((item) => (
+                <tr key={item.id}>
+                  <th className="w-28 align-top px-2 py-3 text-[10px] font-semibold uppercase text-emerald-300 sm:w-36">{item.timing || item.label || "Plan"}</th>
+                  <td className="px-2 py-3 text-[12px] leading-relaxed text-zinc-300">
+                    <SafeText value={item.detail || [item.value, item.unit].filter(Boolean).join(" ")} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </ModuleShell>
+    );
+  }
+
+  return (
+    <ModuleShell module={module}>
+      <ItemList items={module.items || []} numbered={module.type === "eligibility_steps"} />
+    </ModuleShell>
+  );
+}
+
+function ModuleShell({ module, children }: { module: ResponseModule; children: React.ReactNode }) {
+  return (
+    <section className="border-t border-white/[0.08] py-5">
+      <div className="mb-3">
+        <h4 className="text-[13px] font-semibold text-zinc-100">{module.title}</h4>
+        {module.summary && <p className="mt-1 max-w-2xl text-[11.5px] leading-relaxed text-zinc-400">{module.summary}</p>}
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        {items.map((f) => (
+      {children}
+    </section>
+  );
+}
+
+function ItemList({ items, numbered = false }: { items: ResponseItem[]; numbered?: boolean }) {
+  return (
+    <ul className="space-y-2">
+      {items.map((item, index) => (
+        <li key={item.id} className="flex gap-2.5 text-[12px] leading-relaxed text-zinc-300">
+          <span className={cn("mt-[7px] shrink-0", numbered ? "mt-0 font-mono text-[10px] text-zinc-500" : "h-1 w-1 bg-zinc-600")}>
+            {numbered ? String(index + 1).padStart(2, "0") : ""}
+          </span>
+          <div className="min-w-0">
+            {item.label && <p className="mb-0.5 text-[11px] font-semibold text-zinc-200">{item.label}</p>}
+            <SafeText value={item.detail || [item.value, item.unit].filter(Boolean).join(" ")} />
+            {item.caution && <p className="mt-1 text-[10.5px] text-amber-200/80">{item.caution}</p>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SafeText({ value, className }: { value?: string; className?: string }) {
+  if (!value) return null;
+  return <div className={className} dangerouslySetInnerHTML={{ __html: renderSafeInline(value) }} />;
+}
+
+function groupItems(items: ResponseItem[]): [string, ResponseItem[]][] {
+  const order = ["management", "cultural_biological", "chemical", "safety"];
+  const groups = new Map<string, ResponseItem[]>();
+  items.forEach((item) => {
+    const category = item.category || "management";
+    groups.set(category, [...(groups.get(category) || []), item]);
+  });
+  return [...groups.entries()].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
+}
+
+function categoryLabel(category: string, language: string) {
+  if (language !== "en") {
+    if (category === "cultural_biological") return "जैविक / सांस्कृतिक";
+    if (category === "chemical") return "रासायनिक, लेबल तपासा";
+    if (category === "safety") return "सुरक्षा";
+    return "शेत व्यवस्थापन";
+  }
+  if (category === "cultural_biological") return "Cultural / biological";
+  if (category === "chemical") return "Chemical, label check";
+  if (category === "safety") return "Safety";
+  return "Field management";
+}
+
+function LegacyContent({ data }: { data: ChatResponse }) {
+  const p = data.premium;
+  const images = p?.images?.length ? p.images : data.images || [];
+  return (
+    <>
+      {images.length > 0 && <PlantVisualGallery images={images} />}
+      {p?.sections?.map((section, index) => (
+        <section key={index} className="border-t border-white/[0.08] py-4">
+          <h4 className="text-[12px] font-semibold text-zinc-200">{section.title}</h4>
+          <SafeText value={section.content} className="mt-2 whitespace-pre-line text-[12px] leading-relaxed text-zinc-300" />
+        </section>
+      ))}
+      {!p && data.answer && <SafeText value={data.answer} className="pb-4 text-[15px] leading-[1.75] text-zinc-100" />}
+      {p?.reference && <p className="border-t border-white/[0.08] py-3 text-[10.5px] text-zinc-500">{p.reference}</p>}
+    </>
+  );
+}
+
+function Sources({ data, language }: { data: ChatResponse; language: string }) {
+  if (!data.sources?.length) return null;
+  return (
+    <details className="border-t border-white/[0.08] py-4">
+      <summary className="cursor-pointer select-none text-[11px] font-medium uppercase text-zinc-500 hover:text-zinc-300">
+        {language === "en" ? "Sources" : "स्रोत"} ({data.sources.length})
+      </summary>
+      <ol className="mt-3 space-y-2">
+        {data.sources.map((source, index) => (
+          <li key={source.id} className="grid grid-cols-[22px_1fr] gap-2 text-[11px] leading-relaxed">
+            <span className="font-mono text-zinc-600">{index + 1}</span>
+            <div className="min-w-0">
+              {source.url ? (
+                <a href={source.url} target="_blank" rel="noreferrer" className="break-words text-sky-300 underline decoration-sky-400/30 underline-offset-2">{source.title}</a>
+              ) : <span className="text-zinc-300">{source.title}</span>}
+              {source.publisher && source.publisher !== source.title && <p className="text-zinc-600">{source.publisher}</p>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+function Meta({ label, value }: { label: string; value?: string }) {
+  if (!value) return null;
+  return <div><dt className="text-zinc-600">{label}</dt><dd className="mt-0.5 break-words font-mono text-zinc-300">{value}</dd></div>;
+}
+
+function FollowUpRow({ items, onSend, language }: { items: { text: string; query: string }[]; onSend: (query: string) => void; language: string }) {
+  return (
+    <section className="border-t border-white/[0.08] pt-5">
+      <h4 className="mb-2 text-[10px] font-semibold uppercase text-zinc-500">{language === "en" ? "Continue with" : "पुढे विचारा"}</h4>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {items.map((item) => (
           <button
-            key={f.query}
+            key={item.query}
             type="button"
-            onClick={() => onSend(f.query)}
-            className="group relative flex w-full items-center justify-between gap-2 overflow-hidden rounded-[14px] border border-white/[0.08] bg-gradient-to-br from-white/[0.05] to-white/[0.02] px-4 py-3 text-left text-[13px] font-medium text-zinc-200 backdrop-blur-xl transition-all duration-300 hover:border-[#D6FF3A]/30 hover:from-[#D6FF3A]/10 hover:to-emerald-500/5 hover:text-white hover:shadow-[0_4px_20px_-8px_rgba(214,255,58,0.3)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] sm:w-auto sm:rounded-full sm:px-4 sm:py-2"
+            onClick={() => onSend(item.query)}
+            className="group flex min-h-11 w-full items-center justify-between gap-3 rounded-[6px] border border-white/[0.09] bg-white/[0.025] px-3 py-2.5 text-left text-[12px] leading-snug text-zinc-300 transition hover:border-[#D6FF3A]/35 hover:bg-[#D6FF3A]/[0.05] hover:text-white"
           >
-            <span className="relative min-w-0 flex-1 leading-snug tracking-tight">{f.text}</span>
-            <span className="relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[10px] text-zinc-500 transition-all group-hover:bg-[#D6FF3A] group-hover:text-black group-hover:shadow-[0_0_12px_rgba(214,255,58,0.5)]">→</span>
+            <span>{item.text}</span>
+            <span aria-hidden="true" className="shrink-0 text-zinc-600 group-hover:text-[#D6FF3A]">→</span>
           </button>
         ))}
       </div>
-    </div>
+    </section>
   );
 }
