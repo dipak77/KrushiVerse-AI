@@ -76,12 +76,15 @@ describe("P2 farmer proxy mapping", () => {
   it("maps Phase-7-D contract", () => {
     const chat = mapFarmerContractToChat(
       {
+        schema_version: "2.0",
+        kind: "crop_disease",
         answer: "निंबोळी अर्क ५%",
         model_variant: "kv-agri-18m@3.0.0",
         citations: [{ title: "ICAR" }],
         safety: { footer_applied: true },
         chat_path: "api_query",
         latency_ms: 100,
+        modules: [{ id: "next", type: "action_plan", title: "Next", items: [] }],
       },
       { query: "कापूस", latencyMs: 120 }
     );
@@ -89,6 +92,9 @@ describe("P2 farmer proxy mapping", () => {
     assert.equal(chat.mode, "farmer_proxy");
     assert.equal(chat.premium.meta.model_variant, "kv-agri-18m@3.0.0");
     assert.equal(chat.premium.meta.neural, true);
+    assert.equal(chat.schema_version, "2.0");
+    assert.equal(chat.kind, "crop_disease");
+    assert.equal(chat.modules[0].type, "action_plan");
     assert.ok(chat.premium.sections.some((s) => s.title.includes("स्रोत")));
   });
 

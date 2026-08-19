@@ -7,6 +7,11 @@
  */
 import http from "node:http";
 import { URL } from "node:url";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { refineChatResponse } = require("../lib/response_schema.js");
+const { skillChatPayload } = require("../lib/p4_anchors.js");
 
 const PORT = parseInt(process.env.PORT || "3000", 10);
 const sessions = new Map(); // uid -> { sessionId -> messages[] }
@@ -56,6 +61,15 @@ function classify(q) {
 }
 
 function mockChat(query) {
+  const skill = skillChatPayload(query);
+  if (skill) {
+    return refineChatResponse(skill, {
+      query,
+      requestId: `local-${Date.now().toString(36)}`,
+      language: /[\u0900-\u097F]/.test(query) ? "mr" : "en",
+      intent: "agri_advisory",
+    });
+  }
   const intent = classify(query);
   const answers = {
     greeting: {
@@ -102,7 +116,7 @@ function mockChat(query) {
     },
   };
   const a = answers[intent] || answers.agri_advisory;
-  return {
+  return refineChatResponse({
     answer: a.direct,
     answer_clean: a.direct,
     premium: {
@@ -131,7 +145,12 @@ function mockChat(query) {
     latency_ms: 12,
     mode: a.mode,
     free_tier: { unlimited: false, usage: 1, limit: 30, remaining: 29, backend: "memory" },
-  };
+  }, {
+    query,
+    requestId: `local-${Date.now().toString(36)}`,
+    language: /[\u0900-\u097F]/.test(query) ? "mr" : "en",
+    intent,
+  });
 }
 
 const server = http.createServer(async (req, res) => {

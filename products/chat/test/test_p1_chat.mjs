@@ -54,6 +54,14 @@ describe("P1-1 history", () => {
     const b = chatCacheKey("q", [{ role: "user", content: "before" }]);
     assert.notEqual(a, b);
   });
+
+  it("cache key differs by location and routing context", () => {
+    const pune = chatCacheKey("weather today", [], { city: "Pune", force_neural: false });
+    const nashik = chatCacheKey("weather today", [], { city: "Nashik", force_neural: false });
+    const neural = chatCacheKey("weather today", [], { city: "Pune", force_neural: true });
+    assert.notEqual(pune, nashik);
+    assert.notEqual(pune, neural);
+  });
 });
 
 describe("P1-3 max tokens", () => {
@@ -130,4 +138,3 @@ describe("P1-4 multilingual identity & greetings", () => {
     assert.match(en.answer, /AI Krushi Mitra/);
   });
 });
-

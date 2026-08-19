@@ -653,109 +653,121 @@ const CROP_DISEASE_IMAGES = {
   cotton: [
     {
       url: "/assets/plant-diseases/cotton_bollworm.jpg",
-      title: "गुलाबी बोंड अळी व बोंडसड (रोग लक्षणे — Before Dose)",
+      title: "गुलाबी बोंड अळी व बोंडसड (दृश्य लक्षण संदर्भ)",
       caption: "कापसाच्या बोंडात शिरून रुई व बिया खाणारी गुलाबी रंगाची अळी (प्रत्यक्ष शेतातील छायाचित्र).",
       symptoms: "फुले रोझेटा (कमळासारखी) होणे, बोंडांवर बारीक छिद्रे व आतील रुई खराब होणे.",
       credit: "ICAR-CICR / Agricultural Research Archive",
-      tag: "⚠️ रोग लक्षणे (Before Dose)"
+      stage: "symptom",
+      tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
       url: "/assets/plant-diseases/cotton_healthy.svg",
-      title: "निरोगी कापूस पीक व बोंडे (उपचारानंतर — After Dose Effect)",
-      caption: "दशपर्णी अर्क, निंबोळी व जीवामृताच्या १:१ पोषणानंतर फुटलेली पांढरीशुभ्र मोठी बोंडे.",
-      symptoms: "किडींचा १००% नायनाट, दर्जेदार पांढरीशुभ्र रुई व एकरी ३०% उत्पादन वाढ.",
-      credit: "Natural Farming Benchmark / KrushiVerse AI Verified",
-      tag: "✨ उपचारानंतर निरोगी पीक (After Dose)"
+      title: "निरोगी कापूस पीक व बोंडे (संदर्भचित्र)",
+      caption: "निरोगी कापूस पिकातील व्यवस्थित उघडलेली बोंडे ओळखण्यासाठी उदाहरण.",
+      symptoms: "तजेलदार पाने, समसमान वाढ आणि कमी कीड-लक्षणे ही निरोगी पिकाची सामान्य चिन्हे आहेत.",
+      credit: "KrushiVerse illustrative reference",
+      stage: "healthy_reference",
+      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
     }
   ],
   soybean: [
     {
       url: "/assets/plant-diseases/soybean_mosaic.jpg",
-      title: "सोयाबीन पिवळा मोझॅक व गंज (रोग लक्षणे — Before Dose)",
+      title: "सोयाबीन पिवळा मोझॅक व गंज (दृश्य लक्षण संदर्भ)",
       caption: "सोयाबीनच्या पानांवर पिवळे-हिरवे चट्टे पडून पानांचा आकार बदलतो (प्रत्यक्ष शेतातील छायाचित्र).",
       symptoms: "पाने पिवळी पडणे, झाडांची वाढ खुंटणे व शेंगांमध्ये दाणे न भरणे.",
       credit: "ICAR-IISR Indore",
-      tag: "⚠️ रोग लक्षणे (Before Dose)"
+      stage: "symptom",
+      tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
       url: "/assets/plant-diseases/soybean_healthy.svg",
-      title: "निरोगी सोयाबीन पीक व शेंगा (उपचारानंतर — After Dose Effect)",
-      caption: "ताक-हिंग, जीवामृत व पिवळे सापळे वापरल्यानंतर गर्द हिरवी पाने व दाण्यांनी गच्च भरलेल्या शेंगा.",
-      symptoms: "पांढरी माशी पूर्ण नष्ट, पाने तजेलदार हिरवी व शेंगांमध्ये ३-४ टपोरे दाणे.",
-      credit: "Natural Farming Benchmark / KrushiVerse AI Verified",
-      tag: "✨ उपचारानंतर निरोगी पीक (After Dose)"
+      title: "निरोगी सोयाबीन पीक व शेंगा (संदर्भचित्र)",
+      caption: "निरोगी सोयाबीन पिकातील हिरवी पाने आणि भरलेल्या शेंगा ओळखण्यासाठी उदाहरण.",
+      symptoms: "समसमान हिरवटपणा, सामान्य वाढ आणि कमी रसशोषक कीड ही निरोगी पिकाची सामान्य चिन्हे आहेत.",
+      credit: "KrushiVerse illustrative reference",
+      stage: "healthy_reference",
+      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
     }
   ],
   tomato: [
     {
       url: "/assets/plant-diseases/tomato_blight.jpg",
-      title: "टोमॅटो करपा व फळकुज (रोग लक्षणे — Before Dose)",
+      title: "टोमॅटो करपा व फळकुज (दृश्य लक्षण संदर्भ)",
       caption: "पानांवर गोल, तपकिरी-काळे वलयाकार (Target board) ठिपके व फळावर चट्टा (प्रत्यक्ष शेतातील छायाचित्र).",
       symptoms: "खालची पाने पिवळी पडून सुकणे, देठावर व फळांवर काळे डाग पडणे.",
       credit: "ICAR-IIHR Bangalore",
-      tag: "⚠️ रोग लक्षणे (Before Dose)"
+      stage: "symptom",
+      tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
       url: "/assets/plant-diseases/tomato_healthy.svg",
-      title: "निरोगी टोमॅटो फळधारणा (उपचारानंतर — After Dose Effect)",
-      caption: "१:१ निंबोळी पेंड शेणखत अर्क व ताक-हिंग फवारणीनंतर चकचकीत डागमुक्त लाल टोमॅटो.",
-      symptoms: "करपा पूर्ण थांबून Grade-A दर्जाची चमकदार, वजनदार व टिकणारी फळे.",
-      credit: "Natural Farming Benchmark / KrushiVerse AI Verified",
-      tag: "✨ उपचारानंतर निरोगी पीक (After Dose)"
+      title: "निरोगी टोमॅटो फळधारणा (संदर्भचित्र)",
+      caption: "निरोगी टोमॅटो पिकातील डागमुक्त पाने व फळे ओळखण्यासाठी उदाहरण.",
+      symptoms: "कमी पानडाग, समसमान फळधारणा आणि निरोगी नवीन वाढ ही सामान्य चांगली चिन्हे आहेत.",
+      credit: "KrushiVerse illustrative reference",
+      stage: "healthy_reference",
+      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
     }
   ],
   chilli: [
     {
       url: "/assets/plant-diseases/chilli_curl.jpg",
-      title: "मिरची चुरडा-मुरडा व फळकुज (रोग लक्षणे — Before Dose)",
+      title: "मिरची चुरडा-मुरडा व फळकुज (दृश्य लक्षण संदर्भ)",
       caption: "थ्रिप्स व माइट्सच्या रस शोषण्यामुळे मिरचीची पाने वरच्या दिशेने आकसतात (प्रत्यक्ष शेतातील छायाचित्र).",
       symptoms: "पाने होडीसारखी आकसणे, झाडांची वाढ थांबणे व फुले गळणे.",
       credit: "BSKKV Dapoli Vegetable Pathology",
-      tag: "⚠️ रोग लक्षणे (Before Dose)"
+      stage: "symptom",
+      tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
       url: "/assets/plant-diseases/general_healthy_recovery.svg",
-      title: "निरोगी मिरची पीक व घड (उपचारानंतर — After Dose Effect)",
-      caption: "दशपर्णी अर्क व १:१ लसूण-मिरची ब्रह्मास्त्र उपायानंतर लांब, तजेलदार हिरव्या मिरच्यांचे घड.",
-      symptoms: "चुरडा-मुरडा पूर्ण नष्ट, भरपूर नवीन फुटवे व भरघोस तोडणी.",
-      credit: "Natural Farming Benchmark / KrushiVerse AI Verified",
-      tag: "✨ उपचारानंतर निरोगी पीक (After Dose)"
+      title: "निरोगी मिरची पीक व घड (संदर्भचित्र)",
+      caption: "निरोगी मिरची पिकातील सामान्य पाने, नवीन फुटवे आणि फळधारणा ओळखण्यासाठी उदाहरण.",
+      symptoms: "कमी पानवाकडेपणा, समसमान वाढ आणि नियमित फळधारणा ही सामान्य चांगली चिन्हे आहेत.",
+      credit: "KrushiVerse illustrative reference",
+      stage: "healthy_reference",
+      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
     }
   ],
   onion: [
     {
       url: "/assets/plant-diseases/onion_purple.jpg",
-      title: "कांदा जांभळा करपा व ठिपका (रोग लक्षणे — Before Dose)",
+      title: "कांदा जांभळा करपा व ठिपका (दृश्य लक्षण संदर्भ)",
       caption: "कांद्याच्या पानांवर लांबट जांभळट-तपकिरी रंगाचे डाग व थ्रिप्स ठिपके (प्रत्यक्ष शेतातील छायाचित्र).",
       symptoms: "पानांवर मध्यभागी जांभळे चट्टे, टोकाकडून पात सुकणे व कांदा लहान राहणे.",
       credit: "ICAR-DOGR Rajgurunagar",
-      tag: "⚠️ रोग लक्षणे (Before Dose)"
+      stage: "symptom",
+      tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
       url: "/assets/plant-diseases/general_healthy_recovery.svg",
-      title: "निरोगी कांदा पात व कंद (उपचारानंतर — After Dose Effect)",
-      caption: "१:१ आंबट ताक : गोमूत्र आणि लाकडी राख उपायानंतर निरोगी ताठ पात व मोठा घट्ट कांदा.",
-      symptoms: "पात शेवटपर्यंत हिरवी, कांद्याची उत्तम फुगवण व टिकवणक्षमता दुप्पट.",
-      credit: "Natural Farming Benchmark / KrushiVerse AI Verified",
-      tag: "✨ उपचारानंतर निरोगी पीक (After Dose)"
+      title: "निरोगी कांदा पात व कंद (संदर्भचित्र)",
+      caption: "निरोगी कांदा पिकातील ताठ पात आणि सामान्य कंदवाढ ओळखण्यासाठी उदाहरण.",
+      symptoms: "कमी पानडाग, सामान्य हिरवटपणा आणि समसमान कंदवाढ ही सामान्य चांगली चिन्हे आहेत.",
+      credit: "KrushiVerse illustrative reference",
+      stage: "healthy_reference",
+      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
     }
   ],
   general: [
     {
       url: "/assets/plant-diseases/tomato_blight.jpg",
-      title: "पिकावरील रोग प्रादुर्भाव (Before Treatment)",
+      title: "पिकावरील रोग प्रादुर्भाव (दृश्य लक्षण संदर्भ)",
       caption: "बुरशी, विषाणू किंवा रसशोषक किडींमुळे पिकाचे झालेले नुकसान.",
       symptoms: "पानांवर डाग, वाढ खुंटणे व उत्पादनात घट.",
       credit: "KrushiVerse Diagnostic Engine",
-      tag: "⚠️ रोग लक्षणे (Before Dose)"
+      stage: "symptom",
+      tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
       url: "/assets/plant-diseases/general_healthy_recovery.svg",
-      title: "१:१ नैसर्गिक उपायानंतरचे निरोगी पीक (After Treatment)",
-      caption: "जीवामृत, दशपर्णी व ताक-हिंग अस्त्रामुळे पिकाचे १००% निरोगी पुनरुज्जीवन.",
-      symptoms: "रोगप्रतिकारशक्ती वाढ, जोमदार फुटवे व शून्य खर्चात उच्च उत्पादन.",
-      credit: "KrushiVerse Verified Benchmark",
-      tag: "✨ उपचारानंतर निरोगी पीक (After Dose)"
+      title: "निरोगी पिकाची सामान्य वैशिष्ट्ये (संदर्भचित्र)",
+      caption: "रोग-कीड लक्षणांशी तुलना करण्यासाठी निरोगी पिकाचे उदाहरण; हे उपचार-परिणामाचे छायाचित्र नाही.",
+      symptoms: "समसमान वाढ, सामान्य हिरवटपणा आणि कमी दृश्य लक्षणे ही निरोगी पिकाची सामान्य चिन्हे आहेत.",
+      credit: "KrushiVerse illustrative reference",
+      stage: "healthy_reference",
+      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
     }
   ]
 };
@@ -765,6 +777,11 @@ function getImagesForQuery(query, card) {
     return card.images;
   }
   const q = String(query || "").toLowerCase();
+  const needsDiagnosticVisual = mentions(q, [
+    "रोग", "कीड", "अळी", "माशी", "मोझॅक", "करपा", "कुज", "डाग", "ठिपका",
+    "disease", "pest", "bollworm", "whitefly", "mosaic", "blight", "rot", "spot",
+  ]);
+  if (!needsDiagnosticVisual) return [];
   if (q.includes("कापूस") || q.includes("बोंड") || q.includes("cotton") || q.includes("bollworm")) return CROP_DISEASE_IMAGES.cotton;
   if (q.includes("सोयाबीन") || q.includes("मोझॅक") || q.includes("soybean") || q.includes("mosaic")) return CROP_DISEASE_IMAGES.soybean;
   if (q.includes("टोमॅटो") || q.includes("tomato") || q.includes("blight")) return CROP_DISEASE_IMAGES.tomato;

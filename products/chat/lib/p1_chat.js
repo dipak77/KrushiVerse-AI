@@ -5,6 +5,7 @@
 
 "use strict";
 
+const crypto = require("crypto");
 const HTML_STRIP_RE = /<[^>]*>/g;
 
 /**
@@ -65,17 +66,19 @@ function maxTokensForIntent(intent) {
 }
 
 /**
- * Cache key: query (+ optional history fingerprint so multi-turn does not collide).
+ * Cache key includes conversation and location/model context so a global cache
+ * cannot replay another user's city-specific or differently-routed response.
  */
-function chatCacheKey(query, history) {
-  const q = String(query || "").trim().toLowerCase().slice(0, 200);
+function chatCacheKey(query, history, context = {}) {
+  const q = String(query || "").trim().toLowerCase().slice(0, 2000);
   const turns = normalizeHistory(history);
-  if (!turns.length) return q;
-  const finger = turns
-    .map((t) => `${t.role[0]}:${t.content.slice(0, 40)}`)
-    .join("|")
-    .slice(0, 120);
-  return `${q}::h:${finger}`;
+  const safeContext = {};
+  for (const key of ["language", "city", "profile_city", "lat", "lon", "enable_web", "use_local_llm", "force_neural"]) {
+    if (context[key] !== undefined && context[key] !== null) {
+      safeContext[key] = String(context[key]).slice(0, 120);
+    }
+  }
+  return crypto.createHash("sha256").update(JSON.stringify({ q, turns, context: safeContext })).digest("hex");
 }
 
 /**
@@ -411,4 +414,3 @@ module.exports = {
   buildIdentityResponse,
   buildGreetingResponse,
 };
-

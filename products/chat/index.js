@@ -49,6 +49,7 @@ const {
   extractAnswerText,
   GATEWAY_VERSION,
 } = require("./lib/p4_anchors");
+const { refineChatResponse } = require("./lib/response_schema");
 
 // ─── CONFIG ──────────────────────────────────────────────────────────
 const parseBooleanEnv = (val, defaultVal = false) => {
@@ -301,6 +302,9 @@ const uidDailyUsage = new LRUCache({ max: 10000, ttl: 24 * 60 * 60 * 1000 });
 
 // ─── CONSTANTS ──────────────────────────────────────────────────────
 const MAX_QUERY_LENGTH = 8000;
+const MAX_SESSION_MESSAGES = 60;
+const MAX_SESSION_CONTENT_LENGTH = 4000;
+const MAX_SESSION_DATA_BYTES = 16000;
 const INJECTION_BLOCKLIST = [
   "ignore previous instructions", "ignore all instructions", "ignore above", "disregard previous",
   "forget your instructions", "system prompt", "reveal your prompt", "show me your prompt",
@@ -712,16 +716,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
 
   try {
     const isAdmin = isAdminUser(req);
-    let freeTierState = { usage: 0, backend: "pending" };
-    if (!isAdmin) {
-      const gate = await reserveFreeTierSlot(uid);
-      freeTierState = gate;
-      if (!gate.allowed) {
-        structuredLog("warn", "Free tier limit exceeded", { requestId, uid, usage: gate.usage, limit: gate.limit, backend: gate.backend, endpoint: "/api/chat", status_code: 429 });
-        res.setHeader("Retry-After", "86400");
-        return res.status(429).json({ error: "Daily free-tier limit exceeded", message: gate.message, usage: gate.usage, limit: gate.limit, retry_after_seconds: 86400 });
-      }
-    }
+    let freeTierState = { usage: uidDailyUsage.get(uid) || 0, backend: "cache" };
 
     const validation = validateAndSanitize(req.body?.query);
     if (!validation.valid) {
@@ -733,18 +728,52 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     const query = validation.query;
     const history = normalizeHistory(req.body?.history);
 
-    const cacheKey = chatCacheKey(query, history);
+    const cacheKey = chatCacheKey(query, history, {
+      language: req.body?.language,
+      city: req.body?.city,
+      profile_city: req.body?.profile_city,
+      lat: req.body?.lat,
+      lon: req.body?.lon,
+      enable_web: req.body?.enable_web,
+      use_local_llm: req.body?.use_local_llm,
+      force_neural: req.body?.force_neural,
+    });
     const cached = queryCache.get(cacheKey);
     if (cached) {
       structuredLog("info", "Cache hit", { requestId, uid, hashed_ip: hashIp(req.ip), endpoint: "/api/chat", status_code: 200, intent: cached.mode, cache: true, history_turns: history.length, latency_ms: 8, model: cached.premium?.meta?.model_name || cached.mode || "fast-path", tokens: cached.premium?.meta?.tokens || 0 });
-      return res.json({ ...cached, meta: { ...cached.premium?.meta, cache_hit: true }, free_tier: freeTierSnapshotFromState(uid, isAdmin, freeTierState) });
+      const refined = refineChatResponse(cached, {
+        query,
+        requestId,
+        language: req.body?.language || detectLanguage(query),
+        intent: cached.premium?.meta?.intent,
+        cached: true,
+      });
+      return res.json({ ...refined, meta: { ...cached.premium?.meta, cache_hit: true }, free_tier: freeTierSnapshotFromState(uid, isAdmin, freeTierState) });
+    }
+
+    // Charge only valid cache misses. Invalid requests and cache hits do not
+    // consume a user's daily model allowance.
+    if (!isAdmin) {
+      const gate = await reserveFreeTierSlot(uid);
+      freeTierState = gate;
+      if (!gate.allowed) {
+        structuredLog("warn", "Free tier limit exceeded", { requestId, uid, usage: gate.usage, limit: gate.limit, backend: gate.backend, endpoint: "/api/chat", status_code: 429 });
+        res.setHeader("Retry-After", "86400");
+        return res.status(429).json({ error: "Daily free-tier limit exceeded", message: gate.message, usage: gate.usage, limit: gate.limit, retry_after_seconds: 86400 });
+      }
     }
 
     const { intent, confidence } = classifyIntent(query);
 
     const respondOk = (response, logEvent, extraLog = {}) => {
       structuredLog("info", logEvent, { requestId, uid, hashed_ip: hashIp(req.ip), endpoint: "/api/chat", status_code: 200, history_turns: history.length, ...extraLog });
-      return res.json({ ...response, free_tier: freeTierSnapshotFromState(uid, isAdmin, freeTierState) });
+      const refined = refineChatResponse(response, {
+        query,
+        requestId,
+        language: req.body?.language || detectLanguage(query),
+        intent,
+      });
+      return res.json({ ...refined, free_tier: freeTierSnapshotFromState(uid, isAdmin, freeTierState) });
     };
 
     if (intent === "identity") {
@@ -808,7 +837,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
         const farmerResult = await proxyFarmerQuery({ query, history, requestId, language: req.body?.language || "mr" });
         queryCache.set(cacheKey, farmerResult);
         structuredLog("info", "Farmer multi-agent proxy", { requestId, uid, hashed_ip: hashIp(req.ip), endpoint: "/api/chat", status_code: 200, intent, confidence, history_turns: history.length, latency_ms: Date.now() - req.startTime, proxy_ms: Date.now() - startProxy, model: farmerResult.premium?.meta?.model_variant || "farmer", path: "farmer_api_query" });
-        return res.json({ ...farmerResult, free_tier: freeTierSnapshotFromState(uid, isAdmin, freeTierState) });
+        return respondOk(farmerResult, "Farmer multi-agent response", { path: "farmer_api_query" });
       } catch (farmerErr) {
         structuredLog("warn", "Farmer proxy failed — falling back to /infer", { requestId, uid, error: farmerErr.message, status: farmerErr.status });
       }
@@ -831,15 +860,14 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       }
       
       // Bilingual fallback for actual non-agri chit-chat
-      return res.json({
+      return respondOk({
         answer:
           "नमस्कार! कृपया पीक, रोग/कीड किंवा सिंचन प्रश्न स्पष्ट लिहा. (उदा. ऊस पाणी चिकण माती, कापूस ठिबक).\n\nनमस्ते! कृपया फसल, रोग/कीट या सिंचाई का प्रश्न स्पष्ट लिखें। (उदा. कपास में गुलाबी सुंडी, गेहूं में खाद).",
         answer_clean:
           "नमस्कार! कृपया पीक किंवा फसल प्रश्न स्पष्ट लिहा.",
         mode: "edge-safe-fallback",
         gateway_version: GATEWAY_VERSION,
-        free_tier: freeTierSnapshotFromState(uid, isAdmin, freeTierState),
-      });
+      }, "Edge safe fallback", { latency_ms: Date.now() - req.startTime, model: "edge-fallback" });
     }
 
     const maxTokens = maxTokensForIntent(intent);
@@ -876,7 +904,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       queryCache.set(cacheKey, finalResult);
 
       structuredLog("info", "Inference proxy", { requestId, uid, hashed_ip: hashIp(req.ip), endpoint: "/api/chat", status_code: 200, intent, confidence, history_turns: history.length, max_tokens: maxTokens, latency_ms: Date.now() - req.startTime, proxy_ms: Date.now() - startProxy, model: finalResult.premium?.meta?.model_name || finalResult.mode || "neural", tokens: finalResult.premium?.meta?.tokens || 0, gateway_version: GATEWAY_VERSION });
-      return res.json({ ...finalResult, free_tier: freeTierSnapshotFromState(uid, isAdmin, freeTierState) });
+      return respondOk(finalResult, "Inference response refined", { path: "python_infer" });
 
     } catch (proxyErr) {
       if (proxyErr.code === "CIRCUIT_OPEN") {
@@ -1041,12 +1069,198 @@ app.get("/api/sessions", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, 
   }
 });
 
+function boundedText(value, maxLength) {
+  return typeof value === "string" ? value.slice(0, maxLength).trim() : "";
+}
+
+function sanitizeCanonicalImage(image) {
+  const allowedStages = [
+    "symptom", "reference", "healthy_reference", "diagnostic_reference",
+    "early_symptom", "established_symptom", "severe_symptom", "recovery_reference",
+  ];
+  return {
+    id: boundedText(image?.id, 80),
+    url: boundedText(image?.url, 500),
+    title: boundedText(image?.title, 200),
+    caption: boundedText(image?.caption, 600),
+    symptoms: boundedText(image?.symptoms, 600),
+    credit: boundedText(image?.credit, 200),
+    tag: boundedText(image?.tag, 120),
+    stage: allowedStages.includes(image?.stage) ? image.stage : "reference",
+    evidence: ["field_photo", "illustration", "guidance_only"].includes(image?.evidence) ? image.evidence : undefined,
+  };
+}
+
+function sanitizeCanonicalModule(module, index) {
+  if (!module || typeof module !== "object") return null;
+  const allowedTypes = [
+    "action_plan", "stage_gallery", "treatment_options", "nutrition_plan",
+    "input_requirements", "checklist", "forecast", "market_data",
+    "eligibility_steps", "key_points", "notice",
+  ];
+  const items = Array.isArray(module.items)
+    ? module.items.slice(0, 16).map((item, itemIndex) => ({
+        id: boundedText(item?.id, 80) || `item_${itemIndex + 1}`,
+        label: boundedText(item?.label, 180),
+        detail: boundedText(item?.detail, 1000),
+        timing: boundedText(item?.timing, 80),
+        why: boundedText(item?.why, 500),
+        caution: boundedText(item?.caution, 500),
+        category: boundedText(item?.category, 60),
+        value: boundedText(item?.value, 160),
+        unit: boundedText(item?.unit, 40),
+      }))
+    : [];
+  const stages = Array.isArray(module.stages)
+    ? module.stages.slice(0, 8).map((stage, stageIndex) => ({
+        id: boundedText(stage?.id, 80) || `stage_${stageIndex + 1}`,
+        label: boundedText(stage?.label, 160),
+        sequence: Number.isFinite(Number(stage?.sequence)) ? Number(stage.sequence) : stageIndex + 1,
+        state: boundedText(stage?.state, 60),
+        evidence: ["field_photo", "illustration", "guidance_only"].includes(stage?.evidence) ? stage.evidence : "guidance_only",
+        signs: Array.isArray(stage?.signs) ? stage.signs.slice(0, 6).map((sign) => boundedText(sign, 500)).filter(Boolean) : [],
+        image: stage?.image ? sanitizeCanonicalImage(stage.image) : undefined,
+      }))
+    : [];
+  return {
+    id: boundedText(module.id, 80) || `module_${index + 1}`,
+    type: allowedTypes.includes(module.type) ? module.type : "key_points",
+    title: boundedText(module.title, 180),
+    summary: boundedText(module.summary, 1000),
+    tone: boundedText(module.tone, 30),
+    items,
+    stages,
+  };
+}
+
+function sanitizeResponseForSession(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  const premium = data.premium && typeof data.premium === "object" ? data.premium : {};
+  const meta = premium.meta && typeof premium.meta === "object" ? premium.meta : {};
+  const sections = Array.isArray(premium.sections)
+    ? premium.sections.slice(0, 8).map((section) => ({
+        title: boundedText(section?.title, 160),
+        content: boundedText(section?.content, 1200),
+        color: boundedText(section?.color, 24),
+        icon: boundedText(section?.icon, 16),
+      }))
+    : [];
+  const images = Array.isArray(premium.images || data.images)
+    ? (premium.images || data.images).slice(0, 8).map(sanitizeCanonicalImage)
+    : [];
+  const modules = Array.isArray(data.modules)
+    ? data.modules.slice(0, 12).map(sanitizeCanonicalModule).filter(Boolean)
+    : [];
+  const safe = {
+    schema_version: data.schema_version === "2.0" ? "2.0" : undefined,
+    response_id: boundedText(data.response_id, 120),
+    request_id: boundedText(data.request_id, 120),
+    user_query: boundedText(data.user_query, 2000),
+    status: ["complete", "needs_context", "unavailable"].includes(data.status) ? data.status : undefined,
+    kind: boundedText(data.kind, 40),
+    language: boundedText(data.language, 12),
+    answer: boundedText(data.answer, MAX_SESSION_CONTENT_LENGTH),
+    answer_clean: boundedText(data.answer_clean, MAX_SESSION_CONTENT_LENGTH),
+    think: boundedText(data.think, 1200),
+    mode: boundedText(data.mode, 80),
+    latency_ms: Number.isFinite(Number(data.latency_ms)) ? Number(data.latency_ms) : undefined,
+    context: {
+      crop: boundedText(data.context?.crop, 100) || null,
+      location: boundedText(data.context?.location, 120) || null,
+    },
+    summary: {
+      title: boundedText(data.summary?.title, 200),
+      answer: boundedText(data.summary?.answer, MAX_SESSION_CONTENT_LENGTH),
+      confidence: {
+        level: boundedText(data.summary?.confidence?.level, 30),
+        score: Number.isFinite(Number(data.summary?.confidence?.score)) ? Number(data.summary.confidence.score) : null,
+        basis: boundedText(data.summary?.confidence?.basis, 40),
+        note: boundedText(data.summary?.confidence?.note, 500),
+      },
+      urgency: boundedText(data.summary?.urgency, 40),
+    },
+    modules,
+    sources: Array.isArray(data.sources) ? data.sources.slice(0, 8).map((source, index) => ({
+      id: boundedText(source?.id, 80) || `source_${index + 1}`,
+      title: boundedText(source?.title, 240),
+      publisher: boundedText(source?.publisher, 160),
+      url: boundedText(source?.url, 500),
+      score: Number.isFinite(Number(source?.score)) ? Number(source.score) : null,
+      evidence_level: boundedText(source?.evidence_level, 40),
+    })) : [],
+    safety: {
+      level: boundedText(data.safety?.level, 30),
+      notices: Array.isArray(data.safety?.notices) ? data.safety.notices.slice(0, 6).map((notice) => boundedText(notice, 500)).filter(Boolean) : [],
+      escalation: boundedText(data.safety?.escalation, 700),
+    },
+    suggestions: Array.isArray(data.suggestions) ? data.suggestions.slice(0, 6).map((suggestion, index) => ({
+      id: boundedText(suggestion?.id, 80) || `suggestion_${index + 1}`,
+      label: boundedText(suggestion?.label, 220),
+      query: boundedText(suggestion?.query, 500),
+      kind: boundedText(suggestion?.kind, 40),
+    })) : [],
+    trace: {
+      mode: boundedText(data.trace?.mode, 80),
+      model: boundedText(data.trace?.model, 140),
+      neural: typeof data.trace?.neural === "boolean" ? data.trace.neural : undefined,
+      cached: typeof data.trace?.cached === "boolean" ? data.trace.cached : undefined,
+      latency_ms: Number.isFinite(Number(data.trace?.latency_ms)) ? Number(data.trace.latency_ms) : null,
+    },
+    premium: {
+      title: boundedText(premium.title, 160),
+      direct_answer: boundedText(premium.direct_answer, MAX_SESSION_CONTENT_LENGTH),
+      type: boundedText(premium.type, 40),
+      reference: boundedText(premium.reference, 600),
+      sections,
+      images,
+      meta: {
+        intent: boundedText(meta.intent, 80),
+        model_name: boundedText(meta.model_name, 120),
+        model_variant: boundedText(meta.model_variant, 120),
+        mode: boundedText(meta.mode, 80),
+        source: boundedText(meta.source, 120),
+        city: boundedText(meta.city, 120),
+        neural: typeof meta.neural === "boolean" ? meta.neural : undefined,
+        cache_hit: typeof meta.cache_hit === "boolean" ? meta.cache_hit : undefined,
+        latency_ms: Number.isFinite(Number(meta.latency_ms)) ? Number(meta.latency_ms) : undefined,
+      },
+    },
+  };
+  if (Buffer.byteLength(JSON.stringify(safe), "utf8") <= MAX_SESSION_DATA_BYTES) return safe;
+  return {
+    answer: safe.answer,
+    answer_clean: safe.answer_clean,
+    mode: safe.mode,
+    premium: {
+      direct_answer: safe.premium.direct_answer,
+      type: safe.premium.type,
+      meta: safe.premium.meta,
+    },
+  };
+}
+
+function sanitizeSessionMessages(messages) {
+  if (!Array.isArray(messages)) return [];
+  return messages.slice(-MAX_SESSION_MESSAGES).map((message) => {
+    const clean = {
+      role: message?.role === "assistant" ? "assistant" : "user",
+      content: boundedText(message?.content, MAX_SESSION_CONTENT_LENGTH),
+    };
+    const id = boundedText(message?.id, 128);
+    if (id && /^[a-zA-Z0-9_-]+$/.test(id)) clean.id = id;
+    const data = sanitizeResponseForSession(message?.data);
+    if (data) clean.data = data;
+    return clean;
+  }).filter((message) => message.content);
+}
+
 app.post("/api/sessions", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, async (req, res) => {
   const uid = extractUid(req);
   const { sessionId, messages } = req.body || {};
   if (!sessionId || !Array.isArray(messages)) return res.status(400).json({ error: "sessionId and messages[] required" });
   if (!/^[a-zA-Z0-9_-]+$/.test(sessionId)) return res.status(400).json({ error: "Invalid sessionId format" });
-  const trimmedMessages = messages.slice(-100);
+  const trimmedMessages = sanitizeSessionMessages(messages);
+  if (!trimmedMessages.length) return res.status(400).json({ error: "No valid messages supplied" });
   try {
     await db.collection("users").doc(uid).collection("sessions").doc(sessionId).set({ ownerUid: uid, messages: trimmedMessages, updated_at: admin.firestore.FieldValue.serverTimestamp(), message_count: trimmedMessages.length }, { merge: true });
     return res.json({ status: "ok" });
@@ -1069,51 +1283,6 @@ app.delete("/api/sessions/:sessionId", verifyAppCheck, verifyFirebaseAuth, hybri
   }
 });
 
-async function verifyAdminOrServiceAccount(req, res, next) {
-  const secret = req.headers["x-admin-secret"];
-  if (secret && secret === ADMIN_SECRET) return next();
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith("Bearer ")) {
-    const token = authHeader.split(" ")[1];
-    try {
-      const decodedToken = await admin.auth().verifyIdToken(token);
-      const adminUids = (process.env.ADMIN_UIDS || "").split(",").map((u) => u.trim()).filter(Boolean);
-      if (decodedToken.admin || decodedToken.role === "admin" || adminUids.includes(decodedToken.uid)) {
-        req.user = decodedToken; return next();
-      }
-    } catch (err) {
-      try {
-        const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${token}`);
-        if (verifyRes.ok) {
-          const payload = await verifyRes.json();
-          const email = payload.email || "";
-          const serviceAccountEmail = process.env.SERVICE_ACCOUNT_EMAIL || "";
-          if (email.endsWith(".gserviceaccount.com") || email === serviceAccountEmail) {
-            req.serviceAccount = payload; return next();
-          }
-        }
-      } catch (oidcErr) { }
-    }
-  }
-  return res.status(403).json({ error: "Forbidden", message: "Admin or service account access required" });
-}
-
-app.post("/api/eval_bulk", verifyAdminOrServiceAccount, async (req, res) => {
-  try {
-    const inferRes = await fetch(`${PYTHON_INFER_URL}/eval_bulk`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Internal-Key": INTERNAL_KEY, "X-Admin-Secret": ADMIN_SECRET },
-      signal: AbortSignal.timeout(120000),
-    });
-    if (!inferRes.ok) throw new Error(`Python eval returned ${inferRes.status}`);
-    const result = await inferRes.json();
-    return res.json(result);
-  } catch (err) {
-    structuredLog("error", "Eval proxy failed", { error: err.message });
-    return res.status(500).json({ error: "Internal Server Error" });
-  }
-});
-
 app.use((_req, res) => { res.status(404).json({ error: "Not found" }); });
 
 app.use((err, req, res, _next) => {
@@ -1124,15 +1293,16 @@ app.use((err, req, res, _next) => {
 });
 
 // ─── START & GRACEFUL SHUTDOWN ──────────────────────────────────────
-const server = app.listen(PORT, () => {
+const server = require.main === module ? app.listen(PORT, () => {
   const appCheckOn = isAppCheckEnforced();
   structuredLog("info", `krushi-api-node v2.0 started on port ${PORT}`, { python_infer_url: PYTHON_INFER_URL, farmer_api_url: FARMER_API_URL || null, farmer_proxy_enabled: Boolean(FARMER_API_URL) && FARMER_PROXY_ENABLED, allowed_origins: ALLOWED_ORIGINS, free_tier_daily_limit: FREE_TIER_DAILY_LIMIT, app_check_enforced: appCheckOn, environment: NODE_ENV });
   if (NODE_ENV === "production" && !appCheckOn) {
     structuredLog("warn", "App Check is OFF in production — set ENABLE_APP_CHECK=true or ENABLE_RECAPTCHA=true", { endpoint: "startup" });
   }
-});
+}) : null;
 
 function gracefulShutdown(signal) {
+  if (!server) return;
   structuredLog("info", `Received ${signal}. Shutting down gracefully...`);
   server.close(() => {
     structuredLog("info", "HTTP server closed.");
@@ -1160,3 +1330,4 @@ module.exports.p2_routing = require("./lib/p2_routing");
 module.exports.p3_freetier = require("./lib/p3_freetier");
 module.exports.classifyIntent = classifyIntent;
 module.exports.reserveFreeTierSlot = reserveFreeTierSlot;
+module.exports.sanitizeSessionMessages = sanitizeSessionMessages;

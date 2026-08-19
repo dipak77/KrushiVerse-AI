@@ -221,6 +221,19 @@ function mapFarmerContractToChat(farmerJson, { query = "", latencyMs = 0 } = {})
   }
 
   return {
+    schema_version: farmerJson?.schema_version,
+    response_id: farmerJson?.response_id,
+    status: farmerJson?.status,
+    kind: farmerJson?.kind,
+    language: farmerJson?.language,
+    context: farmerJson?.context,
+    summary: farmerJson?.summary,
+    modules: farmerJson?.modules,
+    sources: farmerJson?.sources,
+    safety: farmerJson?.safety,
+    suggestions: farmerJson?.suggestions,
+    trace: farmerJson?.trace,
+    citations,
     answer,
     answer_clean: answer,
     premium: {

@@ -77,3 +77,19 @@ test("no false positive on empty unrelated", () => {
   assert.equal(matchSkillAnswer("hello world only", ""), null);
 });
 
+test("plant visuals use explicit, non-causal stages", () => {
+  const payload = skillChatPayload("सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?");
+  assert.ok(payload);
+  assert.equal(payload.images[0].stage, "symptom");
+  assert.equal(payload.images[1].stage, "healthy_reference");
+  assert.doesNotMatch(payload.images[1].symptoms, /१००%|100%|पूर्ण नष्ट|उत्पादन वाढ/);
+});
+
+test("non-diagnostic crop advice does not receive disease visuals", () => {
+  const fertilizer = skillChatPayload("सोयाबीन खत NPK नियोजन सांगा");
+  const irrigation = skillChatPayload("उन्हाळ्यात कापसाला ठिबक किती तास?");
+  assert.ok(fertilizer);
+  assert.ok(irrigation);
+  assert.deepEqual(fertilizer.images, []);
+  assert.deepEqual(irrigation.images, []);
+});

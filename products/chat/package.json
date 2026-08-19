@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
-    "test": "node --test test/test_p0_guards.mjs test/test_p1_chat.mjs test/test_p2_routing.mjs test/test_p3_freetier.mjs test/test_p4_anchors.mjs",
+    "test": "node --test test/test_p0_guards.mjs test/test_p1_chat.mjs test/test_p2_routing.mjs test/test_p3_freetier.mjs test/test_p4_anchors.mjs test/test_p5_sessions.mjs test/test_response_schema.mjs",
     "test:p0": "node --test test/test_p0_guards.mjs",
     "test:p1": "node --test test/test_p1_chat.mjs",
     "test:p2": "node --test test/test_p2_routing.mjs",
