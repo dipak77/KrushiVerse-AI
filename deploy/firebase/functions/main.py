@@ -244,18 +244,200 @@ def _try_identity_greeting(req: https_fn.Request, ctx: RequestContext) -> Option
     if ctx.intent == "greeting": return _json_ok(_build_identity_greeting_payload("greeting", ctx.query, ctx.lang), "greeting-edge-cache", req)
     return None
 
-def _build_agri_payload(title: str, direct_answer: str, sections: list, reference: str, mode: str) -> dict:
-    return {"answer": direct_answer, "answer_clean": direct_answer, "premium": {"title": title, "direct_answer": direct_answer, "type": "agri", "sections": sections, "reference": reference, "raw_clean": direct_answer, "meta": {"intent": "agri", "confidence": 0.95, "latency_ms": 10, "latency_class": "fast", "cache_hit": True, "device": "agri-expert-engine", "mode": mode, "neural": False, "model_name": "edge-agri-card"}}, "latency_ms": 10, "mode": mode, "neural_used": False, "think": f"Scripted agri card ({mode})"}
+# --- Crop & Pest Diagnostic Visual Gallery ---
+CROP_DISEASE_IMAGES = {
+    "cotton": [
+        {
+            "url": "/assets/plant-diseases/cotton_bollworm.jpg",
+            "title": "कापूस बोंड अळी प्रादुर्भाव (दृश्य लक्षण संदर्भ)",
+            "caption": "कापसाच्या पात्या व बोंडावर अळीने छिद्र पाडल्याचे व विष्ठा टाकल्याचे लक्षण (प्रत्यक्ष शेतातील छायाचित्र).",
+            "symptoms": "बोंडावर छिद्र, पाते गळणे व आतून अळीने खाल्लेला भाग.",
+            "credit": "CICR Nagpur Field Diagnostic Reference",
+            "stage": "symptom",
+            "tag": "दृश्य लक्षणांचे संदर्भचित्र",
+        },
+        {
+            "url": "/assets/plant-diseases/cotton_healthy.svg",
+            "title": "निरोगी कापूस पीक व बोंडे (संदर्भचित्र)",
+            "caption": "निरोगी कापूस पिकातील सामान्य पाने, पाते व बोंडवाढ ओळखण्यासाठी उदाहरण.",
+            "symptoms": "समसमान बोंडवाढ, स्वच्छ पाने आणि कमी दृश्य लक्षणे ही निरोगी कापूस पिकाची चिन्हे आहेत.",
+            "credit": "KrushiVerse illustrative reference",
+            "stage": "healthy_reference",
+            "tag": "✨ निरोगी पिकाचे संदर्भचित्र",
+        },
+    ],
+    "soybean": [
+        {
+            "url": "/assets/plant-diseases/soybean_mosaic.jpg",
+            "title": "सोयाबीन पिवळा मोझॅक (दृश्य लक्षण संदर्भ)",
+            "caption": "पांढऱ्या माशीमुळे पसरणाऱ्या मोझॅक विषाणूमुळे पानांवर पिवळे चट्टे व शिरा हिरव्या राहतात (प्रत्यक्ष शेतातील छायाचित्र).",
+            "symptoms": "पानांवर अनियमित पिवळे डाग, पाने आकसणे व वाढ खुंटणे.",
+            "credit": "ICAR-IISR Indore Pathology",
+            "stage": "symptom",
+            "tag": "दृश्य लक्षणांचे संदर्भचित्र",
+        },
+        {
+            "url": "/assets/plant-diseases/soybean_healthy.svg",
+            "title": "निरोगी सोयाबीन शेंगा व पाने (संदर्भचित्र)",
+            "caption": "निरोगी सोयाबीन पिकातील डागमुक्त पाने व भरलेल्या शेंगा ओळखण्यासाठी उदाहरण.",
+            "symptoms": "कमी पानडाग, समसमान शेंगधारणा आणि हिरवेगार पाने ही सामान्य चांगली चिन्हे आहेत.",
+            "credit": "KrushiVerse illustrative reference",
+            "stage": "healthy_reference",
+            "tag": "✨ निरोगी पिकाचे संदर्भचित्र",
+        },
+    ],
+    "tomato": [
+        {
+            "url": "/assets/plant-diseases/tomato_blight.jpg",
+            "title": "टोमॅटो करपा व पानडाग (दृश्य लक्षण संदर्भ)",
+            "caption": "बुरशीजन्य करपा रोगामुळे पानांवर गोलाकार तपकिरी-काळे डाग व पाने करपतात (प्रत्यक्ष शेतातील छायाचित्र).",
+            "symptoms": "पानांवर गोलाकार वलय असलेले डाग, फळांवर काळे चट्टे व फळकुज.",
+            "credit": "IIHR Bangalore Pathology Division",
+            "stage": "symptom",
+            "tag": "दृश्य लक्षणांचे संदर्भचित्र",
+        },
+        {
+            "url": "/assets/plant-diseases/tomato_healthy.svg",
+            "title": "निरोगी टोमॅटो फळधारणा (संदर्भचित्र)",
+            "caption": "निरोगी टोमॅटो पिकातील डागमुक्त पाने व फळे ओळखण्यासाठी उदाहरण.",
+            "symptoms": "कमी पानडाग, समसमान फळधारणा आणि निरोगी नवीन वाढ ही सामान्य चांगली चिन्हे आहेत.",
+            "credit": "KrushiVerse illustrative reference",
+            "stage": "healthy_reference",
+            "tag": "✨ निरोगी पिकाचे संदर्भचित्र",
+        },
+    ],
+    "chilli": [
+        {
+            "url": "/assets/plant-diseases/chilli_curl.jpg",
+            "title": "मिरची चुरडा-मुरडा व फळकुज (दृश्य लक्षण संदर्भ)",
+            "caption": "थ्रिप्स व माइट्सच्या रस शोषण्यामुळे मिरचीची पाने वरच्या दिशेने आकसतात (प्रत्यक्ष शेतातील छायाचित्र).",
+            "symptoms": "पाने होडीसारखी आकसणे, झाडांची वाढ थांबणे व फुले गळणे.",
+            "credit": "BSKKV Dapoli Vegetable Pathology",
+            "stage": "symptom",
+            "tag": "दृश्य लक्षणांचे संदर्भचित्र",
+        },
+        {
+            "url": "/assets/plant-diseases/general_healthy_recovery.svg",
+            "title": "निरोगी मिरची पीक व घड (संदर्भचित्र)",
+            "caption": "निरोगी मिरची पिकातील सामान्य पाने, नवीन फुटवे आणि फळधारणा ओळखण्यासाठी उदाहरण.",
+            "symptoms": "कमी पानवाकडेपणा, समसमान वाढ आणि नियमित फळधारणा ही सामान्य चांगली चिन्हे आहेत.",
+            "credit": "KrushiVerse illustrative reference",
+            "stage": "healthy_reference",
+            "tag": "✨ निरोगी पिकाचे संदर्भचित्र",
+        },
+    ],
+    "onion": [
+        {
+            "url": "/assets/plant-diseases/onion_purple.jpg",
+            "title": "कांदा जांभळा करपा व ठिपका (दृश्य लक्षण संदर्भ)",
+            "caption": "कांद्याच्या पानांवर लांबट जांभळट-तपकिरी रंगाचे डाग व थ्रिप्स ठिपके (प्रत्यक्ष शेतातील छायाचित्र).",
+            "symptoms": "पानांवर मध्यभागी जांभळे चट्टे, टोकाकडून पात सुकणे व कांदा लहान राहणे.",
+            "credit": "ICAR-DOGR Rajgurunagar",
+            "stage": "symptom",
+            "tag": "दृश्य लक्षणांचे संदर्भचित्र",
+        },
+        {
+            "url": "/assets/plant-diseases/general_healthy_recovery.svg",
+            "title": "निरोगी कांदा पात व कंद (संदर्भचित्र)",
+            "caption": "निरोगी कांदा पिकातील ताठ पात आणि सामान्य कंदवाढ ओळखण्यासाठी उदाहरण.",
+            "symptoms": "कमी पानडाग, सामान्य हिरवटपणा आणि समसमान कंदवाढ ही सामान्य चांगली चिन्हे आहेत.",
+            "credit": "KrushiVerse illustrative reference",
+            "stage": "healthy_reference",
+            "tag": "✨ निरोगी पिकाचे संदर्भचित्र",
+        },
+    ],
+    "sugarcane": [
+        {
+            "url": "/assets/plant-diseases/general_healthy_recovery.svg",
+            "title": "निरोगी ऊस पीक व कांडी भरणी (संदर्भचित्र)",
+            "caption": "निरोगी ऊस पिकातील उत्तम कांडी जाडी, हिरवेगार पाने आणि जोमदार फुटवे ओळखण्यासाठी उदाहरण.",
+            "symptoms": "समसमान कांडी अंतर, रुंद हिरवी पाने आणि योग्य वाढ ही निरोगी उसाची लक्षणे आहेत.",
+            "credit": "ICAR-SBI Sugarcane Reference",
+            "stage": "healthy_reference",
+            "tag": "✨ निरोगी पिकाचे संदर्भचित्र",
+        },
+    ],
+    "general": [
+        {
+            "url": "/assets/plant-diseases/tomato_blight.jpg",
+            "title": "पिकावरील रोग प्रादुर्भाव (दृश्य लक्षण संदर्भ)",
+            "caption": "बुरशी, विषाणू किंवा रसशोषक किडींमुळे पिकाचे झालेले नुकसान.",
+            "symptoms": "पानांवर डाग, वाढ खुंटणे व उत्पादनात घट.",
+            "credit": "KrushiVerse Diagnostic Engine",
+            "stage": "symptom",
+            "tag": "दृश्य लक्षणांचे संदर्भचित्र",
+        },
+        {
+            "url": "/assets/plant-diseases/general_healthy_recovery.svg",
+            "title": "निरोगी पिकाची सामान्य वैशिष्ट्ये (संदर्भचित्र)",
+            "caption": "रोग-कीड लक्षणांशी तुलना करण्यासाठी निरोगी पिकाचे उदाहरण; हे उपचार-परिणामाचे छायाचित्र नाही.",
+            "symptoms": "समसमान वाढ, सामान्य हिरवटपणा आणि कमी दृश्य लक्षणे ही निरोगी पिकाची सामान्य चिन्हे आहेत.",
+            "credit": "KrushiVerse illustrative reference",
+            "stage": "healthy_reference",
+            "tag": "✨ निरोगी पिकाचे संदर्भचित्र",
+        },
+    ],
+}
+
+def _get_images_for_query(query: str) -> list:
+    q = (query or "").lower()
+    if any(k in q for k in ("कापूस", "कापस", "बोंड", "cotton", "bollworm")):
+        return CROP_DISEASE_IMAGES["cotton"]
+    if any(k in q for k in ("सोयाबीन", "मोझॅक", "soybean", "mosaic", "खोडमाशी", "पांढरी माशी")):
+        return CROP_DISEASE_IMAGES["soybean"]
+    if any(k in q for k in ("टोमॅटो", "tomato", "blight", "करपा")):
+        return CROP_DISEASE_IMAGES["tomato"]
+    if any(k in q for k in ("मिरची", "chilli", "चुरडा", "बोकड्या", "thrips")):
+        return CROP_DISEASE_IMAGES["chilli"]
+    if any(k in q for k in ("कांदा", "onion", "पात")):
+        return CROP_DISEASE_IMAGES["onion"]
+    if any(k in q for k in ("ऊस", "sugarcane")):
+        return CROP_DISEASE_IMAGES["sugarcane"]
+    if any(k in q for k in ("रोग", "कीड", "अळी", "माशी", "करपा", "कुज", "डाग", "ठिपका", "फवारणी", "पीक", "लागवड", "disease", "pest", "spray", "crop", "अन्नद्रव्य", "खत")):
+        return CROP_DISEASE_IMAGES["general"]
+    return []
+
+def _build_agri_payload(title: str, direct_answer: str, sections: list, reference: str, mode: str, images: Optional[list] = None) -> dict:
+    resolved_images = images if images is not None else _get_images_for_query(title + " " + direct_answer)
+    return {
+        "answer": direct_answer,
+        "answer_clean": direct_answer,
+        "images": resolved_images,
+        "premium": {
+            "title": title,
+            "direct_answer": direct_answer,
+            "type": "agri",
+            "sections": sections,
+            "images": resolved_images,
+            "reference": reference,
+            "raw_clean": direct_answer,
+            "meta": {
+                "intent": "agri",
+                "confidence": 0.95,
+                "latency_ms": 10,
+                "latency_class": "fast",
+                "cache_hit": True,
+                "device": "agri-expert-engine",
+                "mode": mode,
+                "neural": False,
+                "model_name": "edge-agri-card",
+            },
+        },
+        "latency_ms": 10,
+        "mode": mode,
+        "neural_used": False,
+        "think": f"Scripted agri card ({mode})",
+    }
 
 def _agri_knowledge_engine(query: str) -> Optional[dict]:
     raw_q = (query or "").strip()
     q = raw_q.lower()
     if "ऊस" in raw_q and any(k in raw_q for k in ("पाणी", "सिंचन", "चिकण", "दिवस")):
         answer = "💧 **ऊस पाणी व्यवस्थापन (चिकण मातीत)**:\n• **पाणी अंतर:** चिकण / भारी मातीत पाणी **12 ते 15 दिवसांनी** द्यावे.\n• **काळजी:** पिकात पाणी साचू देऊ नये; वाफसा तपासून हलके सिंचन करावे.\n• हलकी मातीत अंतर कमी (अधिक वारंवार) ठेवावे."
-        return _build_agri_payload("💧 ऊस सिंचन — चिकण माती", answer, [{"title": "पाणी अंतर", "content": "चिकण मातीत 12–15 दिवसांनी पाणी; पाणी साचू देऊ नये.", "color": "green", "icon": "💧"}], "ICAR / MPKV sugarcane package of practices", "sugarcane_clay_irrigation")
+        return _build_agri_payload("💧 ऊस सिंचन — चिकण माती", answer, [{"title": "पाणी अंतर", "content": "चिकण मातीत 12–15 दिवसांनी पाणी; पाणी साचू देऊ नये.", "color": "green", "icon": "💧"}], "ICAR / MPKV sugarcane package of practices", "sugarcane_clay_irrigation", images=CROP_DISEASE_IMAGES["sugarcane"])
     if any(k in q for k in ("जैविक", "सेंद्रिय", "bio", "organic")) or (any(k in q for k in ("कीटकनाशक", "कीड", "पर्याय")) and any(k in q for k in ("पर्याय", "उपाय", "नियंत्रण"))):
         answer = "🌿 **जैविक व सेंद्रिय कीटकनाशक पर्याय (Organic / Bio-Pesticides)**:\n\n1. **निंबोळी अर्क ५% (Neem Seed Kernel Extract)**:\n   • डोस: ५० मिली प्रति १० लिटर पाणी (किंवा अझाडिराक्टिन १०,००० PPM - २ मिली/ली).\n   • उपयोगी: बोंड अळी, पांढरी माशी, तुडतुडे, रसशोषक कीड.\n\n2. **दशपर्णी अर्क (Dashaparni Ark)**:\n   • डोस: १०० ते १२५ मिली प्रति १० लिटर पाणी.\n   • घरगुती सेंद्रिय कीटकनाशक — सर्व प्रकारच्या अळ्या व कीडींवर प्रभावी.\n\n3. **जैविक बुरशीनाशक व कीटकनाशक (Bio-Agents)**:\n   • **बॅसिलस थुरिंजेन्सिस (Bt)**: १५ ते २० ग्रॅम/१० ली — अळ्यांच्या नियंत्रणासाठी उत्तम.\n   • **व्हर्टिसिलियम लेकानी / बेव्हिरिया बॅसियाना**: ५० ग्रॅम/१० ली — पांढरी माशी व मावा नियंत्रणासाठी.\n   • **ट्रायकोडर्मा व्हिरिडी (Trichoderma)**: ५ ग्रॅम/ली — मूळकुज व मर रोगासाठी.\n\n💡 *टीप: जैविक औषधांची फवारणी नेहमी सायंकाळी ५ नंतर किंवा सकाळी ५ ते ८ च्या दरम्यान करावी.*"
-        return _build_agri_payload("🌿 जैविक व सेंद्रिय कीटकनाशक मार्गदर्शक", answer, [{"title": "1. निंबोळी अर्क ५% / नीम तेल", "content": "डोस: ५० मिली/१० ली पाणी. रसशोषक कीड व बोंड अळीसाठी प्रभावी.", "color": "green", "icon": "🍃"}, {"title": "2. दशपर्णी अर्क", "content": "डोस: १०० मिली/१० ली पाणी. सेंद्रिय अळी व कीड नियंत्रण.", "color": "amber", "icon": "🧪"}, {"title": "3. बीटी (Bt) व बेव्हिरिया बॅसियाना", "content": "डोस: १५-२० ग्रॅम/१० ली. सेंद्रिय अळी नियंत्रणासाठी जैविक बुरशी.", "color": "blue", "icon": "🛡️"}], "ICAR / MPKV Rahuri Organic Farming Protocol", "bio_control_expert")
+        return _build_agri_payload("🌿 जैविक व सेंद्रिय कीटकनाशक मार्गदर्शक", answer, [{"title": "1. निंबोळी अर्क ५% / नीम तेल", "content": "डोस: ५० मिली/१० ली पाणी. रसशोषक कीड व बोंड अळीसाठी प्रभावी.", "color": "green", "icon": "🍃"}, {"title": "2. दशपर्णी अर्क", "content": "डोस: १०० मिली/१० ली पाणी. सेंद्रिय अळी व कीड नियंत्रण.", "color": "amber", "icon": "🧪"}, {"title": "3. बीटी (Bt) व बेव्हिरिया बॅसियाना", "content": "डोस: १५-२० ग्रॅम/१० ली. सेंद्रिय अळी नियंत्रणासाठी जैविक बुरशी.", "color": "blue", "icon": "🛡️"}], "ICAR / MPKV Rahuri Organic Farming Protocol", "bio_control_expert", images=CROP_DISEASE_IMAGES["general"])
     if any(k in q for k in ("खर्च", "अंदाजे खर्च", "एकरी खर्च", "cost", "expense", "budget")):
         is_cotton = any(k in q for k in ("कापूस", "cotton"))
         is_soybean = any(k in q for k in ("सोयाबीन", "soybean"))
@@ -265,7 +447,8 @@ def _agri_knowledge_engine(query: str) -> Optional[dict]:
         elif is_onion: crop_name, total_range, breakdown = "कांदा", "₹४५,००० ते ₹५५,००० प्रति एकर", "1. **कांदा रोपे / बियाणे**: ₹८,००० - ₹१०,०००\n2. **पुनर्लागवड मजुरी**: ₹१०,००० - ₹१२,०००\n3. **खत व सूक्ष्मअन्नद्रव्ये**: ₹८,००० - ₹१०,०००\n4. **फवारणी (करपा व थ्रिप्स)**: ₹६,००० - ₹८,०००\n5. **काढणी व पात कापणे**: ₹१२,००० - ₹१५,०००"
         else: crop_name, total_range, breakdown = "प्रमुख पिके", "₹२०,००० ते ₹३५,००० प्रति एकर (पिकानुसार)", "1. **बियाणे व पेरणी**: १५ - २०%\n2. **रासायनिक व सेंद्रिय खते**: २५ - ३०%\n3. **फवारणी व पीक संरक्षण**: १५ - २०%\n4. **मजुरी व आंतरमशागत**: २५ - ३५%"
         answer = f"💰 **{crop_name} लागवडीचा अंदाजे प्रति एकर खर्च**:\n\n• **एकूण अंदाजे खर्च**: **{total_range}**\n\n**खर्चाचे सविस्तर वर्गीकरण (Cost Breakdown)**:\n{breakdown}\n\n💡 *टीप: ठिबक सिंचन, तुषार व महाडीबीटी अनुदानामुळे खताचा व पाण्याचा २५-३०% खर्च वाचवता येतो.*"
-        return _build_agri_payload(f"💰 {crop_name} प्रति एकर अंदाजपत्रक व खर्च", answer, [{"title": "एकूण अंदाजे खर्च", "content": f"अंदाजे {total_range}", "color": "amber", "icon": "💵"}, {"title": "खर्च बचत टिप", "content": "माती परीक्षणानुसार खत डोस दिल्यास ₹२,५००/एकर खत खर्च वाचतो.", "color": "green", "icon": "💡"}], "MPKV Krushi Vidyapeeth Costing Estimates", "farm_cost_expert")
+        imgs = CROP_DISEASE_IMAGES["cotton"] if is_cotton else CROP_DISEASE_IMAGES["soybean"] if is_soybean else CROP_DISEASE_IMAGES["onion"] if is_onion else CROP_DISEASE_IMAGES["general"]
+        return _build_agri_payload(f"💰 {crop_name} प्रति एकर अंदाजपत्रक व खर्च", answer, [{"title": "एकूण अंदाजे खर्च", "content": f"अंदाजे {total_range}", "color": "amber", "icon": "💵"}, {"title": "खर्च बचत टिप", "content": "माती परीक्षणानुसार खत डोस दिल्यास ₹२,५००/एकर खत खर्च वाचतो.", "color": "green", "icon": "💡"}], "MPKV Krushi Vidyapeeth Costing Estimates", "farm_cost_expert", images=imgs)
     return None
 
 def _try_product_skill_anchors(req: https_fn.Request, ctx: RequestContext) -> Optional[https_fn.Response]:
@@ -273,7 +456,14 @@ def _try_product_skill_anchors(req: https_fn.Request, ctx: RequestContext) -> Op
     try:
         from factory.product_anchors import skill_chat_payload
         hit = skill_chat_payload(ctx.query, language=ctx.lang)
-        if hit: return _json_ok(hit, "phase-f-skill-anchor", req)
+        if hit:
+            if not hit.get("images"):
+                imgs = _get_images_for_query(ctx.query)
+                if imgs:
+                    hit["images"] = imgs
+                    if "premium" in hit and isinstance(hit["premium"], dict):
+                        hit["premium"]["images"] = imgs
+            return _json_ok(hit, "phase-f-skill-anchor", req)
     except Exception as e: logger.error(f"product_anchors failed: {e}", exc_info=True)
     return None
 
@@ -370,7 +560,42 @@ def _safe_fallback_payload(ctx: RequestContext) -> dict:
     hit = _agri_knowledge_engine(ctx.query)
     if hit: return hit
     answer = "नमस्कार! आपल्या प्रश्नावर सविस्तर कृषी मार्गदर्शक उत्तर देण्यासाठी खालीलपैकी विषय निवडा:\n\n1. 🐛 **कीड व रोग फवारणी**: कापूस बोंड अळी, सोयाबीन पिवळा मोझॅक डोस\n2. 🌤 **हवामान अंदाज**: तुमच्या परिसरातील ७ दिवसांचा पाऊस अंदाज\n3. 📈 **बाजार भाव**: आजचे ताजे APMC सोयाबीन, कापूस, कांदा भाव\n4. 🏛 **सरकारी योजना**: नमो शेतकरी योजना, सौर पंप ९०% सबसिडी"
-    return {"answer": answer, "answer_clean": answer, "premium": {"title": "🌾 कृषी सल्ला व सहाय्य केंद्र", "direct_answer": answer, "type": "general", "sections": [{"title": "💡 शिफारस केलेले प्रश्न", "content": "• कापूस बोंड अळी फवारणी डोस काय आहे?\n• नमो शेतकरी योजना अर्ज कसा करावा?\n• या आठवड्याचा हवामान अंदाज\n• आजचे ताजे APMC बाजार भाव", "color": "green", "icon": "🌱"}], "reference": "AI Krushi Mitra Smart Advisory", "meta": {"intent": "general", "confidence": 0.88, "latency_ms": 10, "latency_class": "fast", "cache_hit": True, "device": "agri-smart-fallback", "mode": "smart_agri_fallback", "neural": False, "model_name": "edge-agri-card"}}, "latency_ms": 10, "mode": "smart_agri_fallback", "neural_used": False, "think": "Smart agricultural advisory response"}
+    imgs = _get_images_for_query(ctx.query) or CROP_DISEASE_IMAGES["general"]
+    return {
+        "answer": answer,
+        "answer_clean": answer,
+        "images": imgs,
+        "premium": {
+            "title": "🌾 कृषी सल्ला व सहाय्य केंद्र",
+            "direct_answer": answer,
+            "type": "general",
+            "sections": [
+                {
+                    "title": "💡 शिफारस केलेले प्रश्न",
+                    "content": "• कापूस बोंड अळी फवारणी डोस काय आहे?\n• नमो शेतकरी योजना अर्ज कसा करावा?\n• या आठवड्याचा हवामान अंदाज\n• आजचे ताजे APMC बाजार भाव",
+                    "color": "green",
+                    "icon": "🌱",
+                }
+            ],
+            "images": imgs,
+            "reference": "AI Krushi Mitra Smart Advisory",
+            "meta": {
+                "intent": "general",
+                "confidence": 0.88,
+                "latency_ms": 10,
+                "latency_class": "fast",
+                "cache_hit": True,
+                "device": "agri-smart-fallback",
+                "mode": "smart_agri_fallback",
+                "neural": False,
+                "model_name": "edge-agri-card",
+            },
+        },
+        "latency_ms": 10,
+        "mode": "smart_agri_fallback",
+        "neural_used": False,
+        "think": "Smart agricultural advisory response",
+    }
 
 # --- Main Entry Point ---
 options.set_global_options(region="asia-south1")

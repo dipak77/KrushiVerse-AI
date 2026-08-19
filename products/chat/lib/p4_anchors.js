@@ -750,6 +750,17 @@ const CROP_DISEASE_IMAGES = {
       tag: "✨ निरोगी पिकाचे संदर्भचित्र"
     }
   ],
+  sugarcane: [
+    {
+      url: "/assets/plant-diseases/general_healthy_recovery.svg",
+      title: "निरोगी ऊस पीक व कांडी भरणी (संदर्भचित्र)",
+      caption: "निरोगी ऊस पिकातील उत्तम कांडी जाडी, हिरवेगार पाने आणि जोमदार फुटवे ओळखण्यासाठी उदाहरण.",
+      symptoms: "समसमान कांडी अंतर, रुंद हिरवी पाने आणि योग्य वाढ ही निरोगी उसाची लक्षणे आहेत.",
+      credit: "ICAR-SBI Sugarcane Reference",
+      stage: "healthy_reference",
+      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+    }
+  ],
   general: [
     {
       url: "/assets/plant-diseases/tomato_blight.jpg",
@@ -777,16 +788,27 @@ function getImagesForQuery(query, card) {
     return card.images;
   }
   const q = String(query || "").toLowerCase();
-  const needsDiagnosticVisual = mentions(q, [
+
+  // Pure numerical calculations or irrigation duration queries without crop/disease diagnosis
+  const isPureDripOrFertilizerHour = (q.includes("ठिबक") || (q.includes("खत") && q.includes("npk"))) && !mentions(q, [
+    "रोग", "कीड", "अळी", "माशी", "मोझॅक", "करपा", "कुज", "डाग", "ठिपका", "लागवड", "पीक", "crop", "disease", "pest"
+  ]);
+  if (isPureDripOrFertilizerHour) return [];
+
+  const hasDiseasePestOrCropTopic = mentions(q, [
     "रोग", "कीड", "अळी", "माशी", "मोझॅक", "करपा", "कुज", "डाग", "ठिपका",
     "disease", "pest", "bollworm", "whitefly", "mosaic", "blight", "rot", "spot",
+    "लागवड", "पीक", "crop", "व्यवस्थापन", "संरक्षण", "फवारणी", "बुरशीनाशक", "कीटकनाशक", "सल्ला", "औषध", "अंतर", "खर्च"
   ]);
-  if (!needsDiagnosticVisual) return [];
-  if (q.includes("कापूस") || q.includes("बोंड") || q.includes("cotton") || q.includes("bollworm")) return CROP_DISEASE_IMAGES.cotton;
-  if (q.includes("सोयाबीन") || q.includes("मोझॅक") || q.includes("soybean") || q.includes("mosaic")) return CROP_DISEASE_IMAGES.soybean;
-  if (q.includes("टोमॅटो") || q.includes("tomato") || q.includes("blight")) return CROP_DISEASE_IMAGES.tomato;
-  if (q.includes("मिरची") || q.includes("chilli") || q.includes("चुरडा") || q.includes("बोकड्या")) return CROP_DISEASE_IMAGES.chilli;
-  if (q.includes("कांदा") || q.includes("onion") || q.includes("करपा")) return CROP_DISEASE_IMAGES.onion;
+
+  if (q.includes("कापूस") || q.includes("कापस") || q.includes("cotton") || q.includes("बोंड") || q.includes("bollworm")) return CROP_DISEASE_IMAGES.cotton;
+  if (q.includes("सोयाबीन") || q.includes("soybean") || q.includes("मोझॅक") || q.includes("mosaic") || q.includes("खोडमाशी") || q.includes("पांढरी माशी")) return CROP_DISEASE_IMAGES.soybean;
+  if (q.includes("टोमॅटो") || q.includes("tomato") || q.includes("blight") || q.includes("करपा")) return CROP_DISEASE_IMAGES.tomato;
+  if (q.includes("मिरची") || q.includes("chilli") || q.includes("चुरडा") || q.includes("बोकड्या") || q.includes("thrips")) return CROP_DISEASE_IMAGES.chilli;
+  if (q.includes("कांदा") || q.includes("onion") || q.includes("करपा") || q.includes("पात")) return CROP_DISEASE_IMAGES.onion;
+  if (q.includes("ऊस") || q.includes("sugarcane")) return CROP_DISEASE_IMAGES.sugarcane;
+
+  if (hasDiseasePestOrCropTopic) return CROP_DISEASE_IMAGES.general;
   return [];
 }
 

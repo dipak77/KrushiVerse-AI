@@ -354,7 +354,7 @@ function refineChatResponse(response = {}, context = {}) {
   if (!existingModules.length) {
     const actionPlan = actionPlanModule(kind, language);
     if (actionPlan) modules.push(actionPlan);
-    const stages = kind === "crop_disease" ? diseaseStageModule(images, language) : null;
+    const stages = (kind === "crop_disease" || (Array.isArray(images) && images.length > 0)) ? diseaseStageModule(images, language) : null;
     if (stages) modules.push(stages);
     modules.push(...legacySectionModules(premium.sections, kind, language));
   }
@@ -371,6 +371,11 @@ function refineChatResponse(response = {}, context = {}) {
     kind,
     language,
     context: { crop, location: text(safeResponse.location || traceMeta.city, 120) || null },
+    images: Array.isArray(images) ? images : [],
+    premium: {
+      ...premium,
+      images: Array.isArray(images) ? images : [],
+    },
     summary: {
       title: text(safeResponse.summary?.title, 240) || title,
       answer: text(safeResponse.summary?.answer, 6000) || directAnswer,

@@ -58,3 +58,11 @@ test("keeps legacy fields for older clients", () => {
   assert.equal(response.summary.answer, "Hello");
   assert.equal(response.suggestions.length, 3);
 });
+
+test("crop queries retain images and build stage gallery module", () => {
+  const legacy = skillChatPayload("ऊस पिकाला पाणी किती दिवसांनी द्यावे चिकण मातीत?");
+  const response = refineChatResponse(legacy, { query: "ऊस पिकाला पाणी किती दिवसांनी द्यावे चिकण मातीत?", requestId: "crop-sugarcane-1", language: "mr" });
+  assert.ok(response.images && response.images.length > 0);
+  assert.ok(response.premium.images && response.premium.images.length > 0);
+  assert.ok(response.modules.some((m) => m.type === "stage_gallery"));
+});

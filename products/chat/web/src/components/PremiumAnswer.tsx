@@ -142,6 +142,9 @@ export function PremiumAnswer({
 
       {canonicalModules.length > 0 ? (
         <div>
+          {!canonicalModules.some((m) => m.type === "stage_gallery") && ((data.images && data.images.length > 0) || (p?.images && p.images.length > 0)) && (
+            <PlantVisualGallery images={p?.images?.length ? p.images : data.images || []} language={responseLanguage} />
+          )}
           {canonicalModules.map((module) => <ModuleView key={module.id} module={module} language={responseLanguage} />)}
         </div>
       ) : (

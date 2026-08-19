@@ -93,3 +93,17 @@ test("non-diagnostic crop advice does not receive disease visuals", () => {
   assert.deepEqual(fertilizer.images, []);
   assert.deepEqual(irrigation.images, []);
 });
+
+test("pest queries receive diagnostic and reference visual images", () => {
+  const cottonPest = skillChatPayload("कापूस बोंड अळी नियंत्रण सांगा");
+  assert.ok(cottonPest);
+  assert.ok(Array.isArray(cottonPest.images) && cottonPest.images.length >= 2);
+  assert.match(cottonPest.images[0].url, /cotton_bollworm/);
+});
+
+test("crop queries receive crop health visual reference images", () => {
+  const sugarcane = skillChatPayload("ऊस पिकाला पाणी किती दिवसांनी द्यावे चिकण मातीत?");
+  assert.ok(sugarcane);
+  assert.ok(Array.isArray(sugarcane.images) && sugarcane.images.length >= 1);
+  assert.equal(sugarcane.images[0].stage, "healthy_reference");
+});
