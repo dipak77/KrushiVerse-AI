@@ -198,7 +198,7 @@ export function Sidebar({
           {!collapsed && (
             <div className="mb-2.5 flex items-center gap-2 px-2.5 font-mono text-[10px]">
               <span className={cn("h-1.5 w-1.5 rounded-full", healthOk === null ? "bg-zinc-600 animate-pulse" : healthOk ? "bg-[#D6FF3A] live-dot shadow-[0_0_8px_rgba(214,255,58,0.5)]" : "bg-amber-400")} />
-              <span className={cn(healthOk ? "text-[#D6FF3A]/80" : "text-zinc-600")}>{healthOk === null ? "Connecting…" : healthOk ? "Live • Edge Neural" : "API offline"}</span>
+              <span className={cn(healthOk ? "text-[#D6FF3A]/80" : "text-zinc-600")}>{healthOk === null ? "Connecting…" : healthOk ? "Live • Connected" : "API offline"}</span>
               <span className="ml-auto text-[9px] text-zinc-600">18.12M</span>
             </div>
           )}

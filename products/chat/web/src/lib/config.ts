@@ -76,6 +76,6 @@ export function getRuntimeInfo() {
     appCheck: isAppCheckEnabled(),
     siteUrl: getSiteUrl(),
     version: "hyper-premium-ultra-v1",
-    buildTime: new Date().toISOString(),
+    buildTime: (import.meta.env.VITE_BUILD_TIME as string) || new Date().toISOString(),
   };
 }

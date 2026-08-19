@@ -87,18 +87,24 @@
       "rewrites": [
         {
           "source": "/api/**",
-          "function": "api",
-          "region": "asia-south1"
+          "run": {
+            "serviceId": "krushi-api-node",
+            "region": "asia-south1"
+          }
         },
         {
           "source": "/health",
-          "function": "api",
-          "region": "asia-south1"
+          "run": {
+            "serviceId": "krushi-api-node",
+            "region": "asia-south1"
+          }
         },
         {
           "source": "/ready",
-          "function": "api",
-          "region": "asia-south1"
+          "run": {
+            "serviceId": "krushi-api-node",
+            "region": "asia-south1"
+          }
         },
         {
           "source": "**",
@@ -127,7 +133,7 @@
             },
             {
               "key": "Permissions-Policy",
-              "value": "camera=(self), microphone=(self), geolocation=()"
+              "value": "camera=(self), microphone=(self), geolocation=(self)"
             },
             {
               "key": "Strict-Transport-Security",
@@ -178,7 +184,7 @@
             },
             {
               "key": "Permissions-Policy",
-              "value": "camera=(self), microphone=(self), geolocation=()"
+              "value": "camera=(self), microphone=(self), geolocation=(self)"
             },
             {
               "key": "Content-Security-Policy",

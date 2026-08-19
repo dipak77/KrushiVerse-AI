@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { cn } from "../lib/cn";
 
 export interface SuggestionItem {
   id: string;
@@ -98,10 +99,12 @@ export function Overview({
   onPrompt,
   userName,
   language = "mr",
+  disabled = false,
 }: {
   onPrompt: (q: string) => void;
   userName?: string;
   language?: "mr" | "hi" | "en" | "auto";
+  disabled?: boolean;
 }) {
   const [activeTab, setActiveTab] = useState<string>("all");
   const langKey = (language === "hi" ? "hi" : language === "en" ? "en" : "mr") as "mr" | "hi" | "en";
@@ -178,8 +181,14 @@ export function Overview({
           <button
             key={s.id}
             type="button"
+            disabled={disabled}
             onClick={() => onPrompt(s.query[langKey])}
-            className="group bento-card relative flex items-center gap-3.5 overflow-hidden rounded-[20px] border border-white/[0.06] bg-gradient-to-br from-white/[0.04] to-white/[0.02] p-4 text-left backdrop-blur-[20px] transition-all duration-300 hover:border-[#D6FF3A]/25 hover:from-white/[0.07] hover:to-white/[0.03] hover:shadow-[0_8px_32px_-12px_rgba(0,0,0,0.6),0_0_0_1px_rgba(214,255,58,0.1)_inset] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] sm:p-4.5"
+            className={cn(
+              "group bento-card relative flex items-center gap-3.5 overflow-hidden rounded-[20px] border border-white/[0.06] bg-gradient-to-br from-white/[0.04] to-white/[0.02] p-4 text-left backdrop-blur-[20px] transition-all duration-300 sm:p-4.5",
+              disabled
+                ? "opacity-50 cursor-not-allowed"
+                : "hover:border-[#D6FF3A]/25 hover:from-white/[0.07] hover:to-white/[0.03] hover:shadow-[0_8px_32px_-12px_rgba(0,0,0,0.6),0_0_0_1px_rgba(214,255,58,0.1)_inset] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99]"
+            )}
           >
             <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-white/[0.06] bg-gradient-to-br from-white/[0.08] to-white/[0.02] text-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-xl transition-transform duration-300 group-hover:scale-105 group-hover:border-[#D6FF3A]/30 sm:h-12 sm:w-12 sm:text-2xl">
               {s.icon}

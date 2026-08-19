@@ -148,29 +148,31 @@ export default function App() {
           setLocalGuest(false);
           localStorage.setItem("krushi_user", JSON.stringify(info));
           const cloud = await fetchSessions();
-          const mapped = sessionsFromCloud(cloud);
-          setSessions((prev) => {
-            // Prefer cloud non-empty sessions; drop local empty shells that became "undefined"
-            const localClean = sanitizeSessions(prev);
-            const merged = { ...localClean, ...mapped };
-            // Remove empty locals that have no messages and default/undefined titles
-            const final = sanitizeSessions(merged);
-            // Keep at least one session
-            const next =
-              Object.keys(final).length > 0
-                ? final
-                : (() => {
-                    const s = createEmptySession();
-                    return { [s.id]: s };
-                  })();
-            if (settings.saveHistory) saveLocalSessions(next);
-            return next;
-          });
-          if (Object.keys(mapped).length) {
-            const sorted = Object.values(mapped).sort(
-              (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
-            );
-            setCur(sorted[0]!.id);
+          if (cloud !== null) {
+            const mapped = sessionsFromCloud(cloud);
+            setSessions((prev) => {
+              // Prefer cloud non-empty sessions; drop local empty shells that became "undefined"
+              const localClean = sanitizeSessions(prev);
+              const merged = { ...localClean, ...mapped };
+              // Remove empty locals that have no messages and default/undefined titles
+              const final = sanitizeSessions(merged);
+              // Keep at least one session
+              const next =
+                Object.keys(final).length > 0
+                  ? final
+                  : (() => {
+                      const s = createEmptySession();
+                      return { [s.id]: s };
+                    })();
+              if (settings.saveHistory) saveLocalSessions(next);
+              return next;
+            });
+            if (Object.keys(mapped).length) {
+              const sorted = Object.values(mapped).sort(
+                (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
+              );
+              setCur(sorted[0]!.id);
+            }
           }
         } else {
           setUser(null);
@@ -295,7 +297,7 @@ export default function App() {
         const authUser = getFirebaseAuth().currentUser;
         if (!authUser) {
           setShowLoginGate(true);
-          setError("Please sign in with Google to chat.");
+          setError("कृपया चॅट सुरू करण्यासाठी आधी Google ने लॉगिन करा.");
           return;
         }
       } catch {
@@ -356,30 +358,24 @@ export default function App() {
       const msg = String(e?.message || e);
       if (status === 401) {
         setShowLoginGate(true);
-        setError("Unauthorized — please sign in again.");
+        setError("Unauthorized (401) — कृपया Google ने पुन्हा लॉगिन करा.");
       } else if (status === 429) {
-        setError("Daily limit or rate limit reached. Try again later.");
+        setError("Daily limit or rate limit reached. थोडा वेळ थांबा.");
       } else {
         setError(msg);
       }
-      const fallback: ChatMessage = {
-        role: "assistant",
-        content: "Something went wrong. Please try again.",
-        data: {
-          answer: msg,
-          premium: {
-            title: "Couldn't complete request",
-            direct_answer: msg,
-            type: "general",
-            meta: { neural: false, model_name: "client-error", mode: "error" },
-          },
-        },
+      const errorMsg: ChatMessage = {
+        role: "error",
+        content: msg || "काही अडचण आली. कृपया पुन्हा प्रयत्न करा.",
+        failedQuery: q,
+        error: true,
+        id: `err-${Date.now().toString(36)}`,
       };
       setSessions((prev) => {
         const base = prev[cur] || updatedSess;
         const next = {
           ...prev,
-          [cur]: { ...base, messages: [...(base.messages || []), fallback] },
+          [cur]: { ...base, messages: [...(base.messages || []), errorMsg] },
         };
         persist(next, cur);
         return next;
@@ -528,7 +524,7 @@ export default function App() {
                   onClick={() => patchSettings({ language: lang })}
                   className={cn(
                     "rounded-full px-2 py-0.5 text-[10.5px] font-bold transition-all sm:px-2.5 sm:text-[11px]",
-                    (settings.language === lang || (settings.language === "auto" && lang === "mr"))
+                    settings.language === lang
                       ? "bg-[#D6FF3A] text-black shadow-[0_0_12px_rgba(214,255,58,0.4)]"
                       : "text-zinc-400 hover:text-white"
                   )}
@@ -570,7 +566,7 @@ export default function App() {
           </div>
         </header>
 
-        {loading && settings.streamStyle && !showOverview && (
+        {loading && !showOverview && (
           <ThinkingBar
             active
             cropPestAnimation={settings.cropPestAnimation ?? true}
@@ -595,11 +591,11 @@ export default function App() {
 
         <div className="chat-scroll min-h-0 flex-1 overflow-y-auto scrollbar-thin">
           {showOverview ? (
-            <Overview onPrompt={(q) => void send(q)} userName={user?.displayName} language={settings.language} />
+            <Overview onPrompt={(q) => void send(q)} disabled={loading} userName={user?.displayName} language={settings.language} />
           ) : (
             <MessageList
               messages={messages}
-              loading={loading && settings.streamStyle}
+              loading={loading}
               onSend={(q) => void send(q)}
               showFollowUps={settings.showFollowUps}
               showReasoning={settings.showReasoning}

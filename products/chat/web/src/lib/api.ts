@@ -24,6 +24,12 @@ function newId() {
   return typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2,9);
 }
 
+function makeError(message: string, status?: number): Error & { status?: number } {
+  const err = new Error(message) as Error & { status?: number };
+  if (status !== undefined) err.status = status;
+  return err;
+}
+
 async function request<T>(path: string, init?: RequestInit & { timeoutMs?: number }): Promise<T> {
   const url = apiUrl(path);
   const timeout = init?.timeoutMs ?? REQUEST_TIMEOUT_MS;
@@ -34,13 +40,11 @@ async function request<T>(path: string, init?: RequestInit & { timeoutMs?: numbe
     clearTimeout(timer);
     if (!res.ok) {
       const text = await res.text().catch(() => res.statusText);
-      const err = new Error(`${res.status}: ${text.slice(0, 320)}`) as Error & { status?: number };
-      err.status = res.status;
-      // Hyper premium error mapping
-      if (res.status === 401) throw new Error("Unauthorized (401) - Google लॉगिन पुन्हा करा");
-      if (res.status === 429) throw new Error("Too many requests (429) - थोडा वेळ थांबा");
-      if (res.status >= 500) throw new Error(`Server busy (${res.status}) - पुन्हा प्रयत्न करा`);
-      throw err;
+      // Hyper premium error mapping with preserved status
+      if (res.status === 401) throw makeError("Unauthorized (401) - Google लॉगिन पुन्हा करा", 401);
+      if (res.status === 429) throw makeError("Too many requests (429) - थोडा वेळ थांबा", 429);
+      if (res.status >= 500) throw makeError(`Server busy (${res.status}) - पुन्हा प्रयत्न करा`, res.status);
+      throw makeError(`${res.status}: ${text.slice(0, 320)}`, res.status);
     }
     const ct = res.headers.get("content-type") || "";
     if (!ct.includes("application/json")) {
@@ -50,7 +54,7 @@ async function request<T>(path: string, init?: RequestInit & { timeoutMs?: numbe
     return res.json() as Promise<T>;
   } catch (e: any) {
     clearTimeout(timer);
-    if (e?.name === "AbortError") throw new Error(`Request timeout (${timeout}ms) - नेटवर्क तपासा`);
+    if (e?.name === "AbortError") throw makeError(`Request timeout (${timeout}ms) - नेटवर्क तपासा`, 408);
     throw e;
   }
 }
@@ -106,11 +110,11 @@ export async function postChat(query: string, history: ChatMessage[]): Promise<C
   });
 }
 
-export async function fetchSessions(): Promise<Record<string, ChatMessage[]>> {
+export async function fetchSessions(): Promise<Record<string, ChatMessage[]> | null> {
   const headers = await getAuthHeaders();
-  if (!headers.Authorization) return {};
+  if (!headers.Authorization) return null;
   try { return await request("/api/sessions", { headers, timeoutMs: SESSIONS_TIMEOUT_MS }); }
-  catch { return {}; }
+  catch { return null; }
 }
 
 // Debounced cloud save queue - prevents overwrite race

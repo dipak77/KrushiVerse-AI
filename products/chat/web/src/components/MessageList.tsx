@@ -33,7 +33,7 @@ export function MessageList({
       {messages.map((m, i) => {
         const isLatestAssistant = m.role === "assistant" && i === lastAssistantIdx && !loading;
         return (
-          <div key={i} className={cn("msg-enter flex w-full gap-3 sm:gap-4", m.role === "user" ? "justify-end" : "justify-start")}>
+          <div key={(m as any).id || `msg-${i}-${m.role}`} className={cn("msg-enter flex w-full gap-3 sm:gap-4", m.role === "user" ? "justify-end" : "justify-start")}>
             {m.role === "assistant" && (
               <div className="mt-1 hidden h-9 w-9 shrink-0 items-center justify-center rounded-[12px] border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 text-[16px] shadow-[0_0_16px_-4px_rgba(214,255,58,0.3)] sm:flex backdrop-blur-xl">🌿</div>
             )}
@@ -42,6 +42,25 @@ export function MessageList({
                 <div className="group relative overflow-hidden rounded-[20px] rounded-br-[6px] border border-[#D6FF3A]/10 bg-gradient-to-br from-[#1a2e22] via-[#14241b] to-[#0f1a13] px-4 py-3 text-[14.5px] leading-relaxed text-zinc-50 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.4),inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-xl transition-all hover:border-[#D6FF3A]/20 hover:shadow-[0_8px_32px_-8px_rgba(0,0,0,0.5),0_0_20px_-8px_rgba(214,255,58,0.2)] sm:px-5 sm:py-3.5 sm:text-[15px]">
                   <div className="absolute inset-0 bg-gradient-to-br from-white/[0.06] to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
                   <div className="relative whitespace-pre-wrap break-words font-[450] tracking-tight">{m.content}</div>
+                </div>
+              ) : m.role === "error" ? (
+                <div className="group relative overflow-hidden rounded-[20px] border border-amber-500/30 bg-amber-500/10 px-4 py-4 text-amber-100 shadow-[0_4px_24px_-8px_rgba(245,158,11,0.3)] backdrop-blur-[20px] sm:rounded-[22px] sm:px-6 sm:py-5">
+                  <div className="flex items-start gap-3">
+                    <span className="text-lg">⚠️</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[14px] font-semibold text-amber-200 leading-relaxed">{m.content}</div>
+                      {m.failedQuery && (
+                        <button
+                          type="button"
+                          onClick={() => onSend(m.failedQuery!)}
+                          className="btn-lime mt-3 inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[12px] font-bold text-black shadow-md transition hover:scale-105 active:scale-95"
+                        >
+                          <span>🔄</span>
+                          <span>{language === "hi" ? "पुनः प्रयास करें (Retry)" : language === "en" ? "Retry Query" : "पुन्हा प्रयत्न करा (Retry)"}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
               ) : (
                 <div

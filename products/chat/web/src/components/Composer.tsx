@@ -155,7 +155,11 @@ export function Composer({
           <span className="hidden h-px w-8 bg-gradient-to-r from-transparent to-white/10 sm:inline-block" />
           <span className="inline-flex items-center gap-1.5">
             <span className="h-1 w-1 rounded-full bg-emerald-400/60" />
-            General agri guidance · label rates & local experts · {enterToSend ? "Enter to send" : "Click send"}
+            {language === "hi"
+              ? `सामान्य कृषि मार्गदर्शन · लेबल मात्रा और विशेषज्ञ सलाह · ${enterToSend ? "Enter से भेजें" : "भेजने के लिए क्लिक करें"}`
+              : language === "en"
+              ? `General agri guidance · label rates & local experts · ${enterToSend ? "Enter to send" : "Click send"}`
+              : `सामान्य कृषी मार्गदर्शन · लेबल प्रमाण व तज्ज्ञ सल्ला · ${enterToSend ? "Enter दाबून पाठवा" : "पाठवण्यासाठी क्लिक करा"}`}
           </span>
           <span className="hidden h-px w-8 bg-gradient-to-l from-transparent to-white/10 sm:inline-block" />
         </p>

@@ -1065,7 +1065,7 @@ app.get("/api/sessions", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, 
     return res.json(sessions);
   } catch (err) {
     structuredLog("error", "Sessions fetch error", { uid, error: err.message });
-    return res.json({});
+    return res.status(502).json({ error: "sessions_fetch_failed", message: "Failed to retrieve cloud sessions" });
   }
 });
 

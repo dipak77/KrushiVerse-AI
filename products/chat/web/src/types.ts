@@ -1,9 +1,12 @@
-export type Role = "user" | "assistant";
+export type Role = "user" | "assistant" | "error";
 
 export interface ChatMessage {
   role: Role;
   content: string;
   data?: ChatResponse | null;
+  error?: boolean;
+  failedQuery?: string;
+  id?: string;
 }
 
 export interface Session {

@@ -10,6 +10,9 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     base: "/",
+    define: {
+      "import.meta.env.VITE_BUILD_TIME": JSON.stringify(new Date().toISOString()),
+    },
     resolve: {
       alias: { "@": path.resolve(__dirname, "src") },
     },
