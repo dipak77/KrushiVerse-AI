@@ -108,3 +108,70 @@ test("crop queries receive crop health visual reference images", () => {
   assert.ok(sugarcane.images.some((img) => img.stage === "healthy_reference" || img.stage === "symptom"));
 });
 
+test("namo shetkari scheme recommended query anchor", () => {
+  const p = skillChatPayload("नमो शेतकरी महासन्मान निधी योजनेचा हप्ता व अर्जाची सोपी पद्धत सांगा");
+  assert.ok(p);
+  assert.match(p.answer, /६,०००|6000/);
+  assert.match(p.answer, /PM-KISAN/);
+  assert.equal(p.mode, "phase_f_skill_anchor");
+});
+
+test("solar pump subsidy recommended query anchor", () => {
+  const p = skillChatPayload("मागेल त्याला सौर कृषी पंप योजनेसाठी ९०% सबसिडी कशी मिळवावी?");
+  assert.ok(p);
+  assert.match(p.answer, /सौर/);
+  assert.match(p.answer, /सबसिडी|अनुदान/);
+  assert.match(p.answer, /mahadiscom/);
+});
+
+test("pmfby crop insurance recommended query anchor", () => {
+  const p = skillChatPayload("पंतप्रधान पीक विमा योजना (PMFBY) अंतर्गत १ रुपयात अर्ज आणि नुकसानीचा क्लेम कसा करावा?");
+  assert.ok(p);
+  assert.match(p.answer, /७२ तासां/);
+  assert.match(p.answer, /Crop Insurance/);
+});
+
+test("mahadbt schemes recommended query anchor", () => {
+  const p = skillChatPayload("महाडीबीटी शेतकरी पोर्टलवरून ट्रॅक्टर, ठिबक सिंचन आणि शेततळे सबसिडीसाठी अर्ज कसा करावा?");
+  assert.ok(p);
+  assert.match(p.answer, /महाडीबीटी|mahadbt/);
+  assert.match(p.answer, /पूर्वसंमती/);
+});
+
+test("soil npk calculation recommended query anchor", () => {
+  const p = skillChatPayload("पिकासाठी जमिनीची सुपीकता वाढवण्यासाठी NPK खताची योग्य मात्रा कशी ठरवावी?");
+  assert.ok(p);
+  assert.match(p.answer, /नत्र|Nitrogen/);
+  assert.match(p.answer, /स्फुरद|Phosphorus/);
+  assert.match(p.answer, /पालाश|Potash/);
+});
+
+test("soil sampling procedure recommended query anchor", () => {
+  const p = skillChatPayload("माती परीक्षण करण्यासाठी शेतातील मातीचा नमुना 'V' आकारात कसा गोळा करावा?");
+  assert.ok(p);
+  assert.match(p.answer, /'V'|V आकार/);
+  assert.match(p.answer, /५०० ग्रॅम|Quartering/);
+});
+
+test("tomato blight recommended query anchor", () => {
+  const p = skillChatPayload("टोमॅटो पिकावरील करपा आणि फळकुज रोगावर प्रभावी फवारणी औषध कोणते?");
+  assert.ok(p);
+  assert.match(p.answer, /अमिस्टार टॉप|रिडोमिल/);
+  assert.ok(Array.isArray(p.images) && p.images.length >= 1);
+});
+
+test("wheat rust recommended query anchor", () => {
+  const p = skillChatPayload("गव्हावरील तांबेरा (Rust) आणि गंज रोगावर काय फवारावे?");
+  assert.ok(p);
+  assert.match(p.answer, /टिल्ट|प्रोपिकोनॅझोल/);
+  assert.ok(Array.isArray(p.images) && p.images.length >= 1);
+});
+
+test("pulse mandi rates recommended query anchor", () => {
+  const p = skillChatPayload("तूर आणि हरभरा पिकाचे चालू बाजार भाव आणि हमीभाव (MSP) दर काय आहेत?");
+  assert.ok(p);
+  assert.match(p.answer, /MSP|हमीभाव/);
+  assert.match(p.answer, /तूर/);
+});
+
+
