@@ -26,6 +26,9 @@ const CROP_NAMES = [
   ["chilli", "मिरची"], ["onion", "कांदा"], ["sugarcane", "ऊस"],
   ["pomegranate", "डाळिंब"], ["grape", "द्राक्ष"], ["banana", "केळी"],
   ["ginger", "आले"], ["gram", "हरभरा"], ["maize", "मका"],
+  ["wheat", "गहू"], ["tur", "तूर"], ["groundnut", "भुईमूग"],
+  ["turmeric", "हळद"], ["garlic", "लसूण"], ["mango", "आंबा"],
+  ["custard", "सीताफळ"], ["citrus", "संत्रा"], ["mosambi", "मोसंबी"],
 ];
 
 function text(value, max = 6000) {

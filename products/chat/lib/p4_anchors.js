@@ -652,7 +652,7 @@ function isDegenerateNeuralAnswer(text, lang = "mr") {
 const CROP_DISEASE_IMAGES = {
   cotton: [
     {
-      url: "/assets/plant-diseases/cotton_bollworm.jpg",
+      url: "/assets/crops_stagewise-disease/cotton_bollworm.webp",
       title: "गुलाबी बोंड अळी व बोंडसड (दृश्य लक्षण संदर्भ)",
       caption: "कापसाच्या बोंडात शिरून रुई व बिया खाणारी गुलाबी रंगाची अळी (प्रत्यक्ष शेतातील छायाचित्र).",
       symptoms: "फुले रोझेटा (कमळासारखी) होणे, बोंडांवर बारीक छिद्रे व आतील रुई खराब होणे.",
@@ -661,18 +661,18 @@ const CROP_DISEASE_IMAGES = {
       tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
-      url: "/assets/plant-diseases/cotton_healthy.svg",
-      title: "निरोगी कापूस पीक व बोंडे (संदर्भचित्र)",
-      caption: "निरोगी कापूस पिकातील व्यवस्थित उघडलेली बोंडे ओळखण्यासाठी उदाहरण.",
+      url: "/assets/crops_stagewise-disease/general_healthy.webp",
+      title: "निरोगी कापूस पीक व पेशी रचना (मायक्रो-व्ह्यू संदर्भ)",
+      caption: "निरोगी कापूस पिकातील तजेलदार हिरवी पाने व निरोगी पेशी रचना (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
       symptoms: "तजेलदार पाने, समसमान वाढ आणि कमी कीड-लक्षणे ही निरोगी पिकाची सामान्य चिन्हे आहेत.",
-      credit: "KrushiVerse illustrative reference",
+      credit: "KrushiVerse Realistic Microscopic Plant Archive",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
     }
   ],
   soybean: [
     {
-      url: "/assets/plant-diseases/soybean_mosaic.jpg",
+      url: "/assets/crops_stagewise-disease/soybean_mosaic.webp",
       title: "सोयाबीन पिवळा मोझॅक व गंज (दृश्य लक्षण संदर्भ)",
       caption: "सोयाबीनच्या पानांवर पिवळे-हिरवे चट्टे पडून पानांचा आकार बदलतो (प्रत्यक्ष शेतातील छायाचित्र).",
       symptoms: "पाने पिवळी पडणे, झाडांची वाढ खुंटणे व शेंगांमध्ये दाणे न भरणे.",
@@ -681,18 +681,18 @@ const CROP_DISEASE_IMAGES = {
       tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
-      url: "/assets/plant-diseases/soybean_healthy.svg",
-      title: "निरोगी सोयाबीन पीक व शेंगा (संदर्भचित्र)",
-      caption: "निरोगी सोयाबीन पिकातील हिरवी पाने आणि भरलेल्या शेंगा ओळखण्यासाठी उदाहरण.",
+      url: "/assets/crops_stagewise-disease/general_healthy.webp",
+      title: "निरोगी सोयाबीन पीक व पेशी वाढ (मायक्रो-व्ह्यू संदर्भ)",
+      caption: "निरोगी सोयाबीन पिकातील समृद्ध हरितद्रव्य आणि मजबूत पेशी रचना (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
       symptoms: "समसमान हिरवटपणा, सामान्य वाढ आणि कमी रसशोषक कीड ही निरोगी पिकाची सामान्य चिन्हे आहेत.",
-      credit: "KrushiVerse illustrative reference",
+      credit: "KrushiVerse Realistic Microscopic Plant Archive",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
     }
   ],
   tomato: [
     {
-      url: "/assets/plant-diseases/tomato_blight.jpg",
+      url: "/assets/crops_stagewise-disease/tomato_blight.webp",
       title: "टोमॅटो करपा व फळकुज (दृश्य लक्षण संदर्भ)",
       caption: "पानांवर गोल, तपकिरी-काळे वलयाकार (Target board) ठिपके व फळावर चट्टा (प्रत्यक्ष शेतातील छायाचित्र).",
       symptoms: "खालची पाने पिवळी पडून सुकणे, देठावर व फळांवर काळे डाग पडणे.",
@@ -701,18 +701,18 @@ const CROP_DISEASE_IMAGES = {
       tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
-      url: "/assets/plant-diseases/tomato_healthy.svg",
-      title: "निरोगी टोमॅटो फळधारणा (संदर्भचित्र)",
-      caption: "निरोगी टोमॅटो पिकातील डागमुक्त पाने व फळे ओळखण्यासाठी उदाहरण.",
+      url: "/assets/crops_stagewise-disease/general_healthy.webp",
+      title: "निरोगी टोमॅटो फळधारणा व पेशी (मायक्रो-व्ह्यू संदर्भ)",
+      caption: "निरोगी टोमॅटो पिकातील डागमुक्त पाने व सक्षम हरितद्रव्य पेशी (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
       symptoms: "कमी पानडाग, समसमान फळधारणा आणि निरोगी नवीन वाढ ही सामान्य चांगली चिन्हे आहेत.",
-      credit: "KrushiVerse illustrative reference",
+      credit: "KrushiVerse Realistic Microscopic Plant Archive",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
     }
   ],
   chilli: [
     {
-      url: "/assets/plant-diseases/chilli_curl.jpg",
+      url: "/assets/crops_stagewise-disease/chilli_curl.webp",
       title: "मिरची चुरडा-मुरडा व फळकुज (दृश्य लक्षण संदर्भ)",
       caption: "थ्रिप्स व माइट्सच्या रस शोषण्यामुळे मिरचीची पाने वरच्या दिशेने आकसतात (प्रत्यक्ष शेतातील छायाचित्र).",
       symptoms: "पाने होडीसारखी आकसणे, झाडांची वाढ थांबणे व फुले गळणे.",
@@ -721,18 +721,18 @@ const CROP_DISEASE_IMAGES = {
       tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
-      url: "/assets/plant-diseases/general_healthy_recovery.svg",
-      title: "निरोगी मिरची पीक व घड (संदर्भचित्र)",
-      caption: "निरोगी मिरची पिकातील सामान्य पाने, नवीन फुटवे आणि फळधारणा ओळखण्यासाठी उदाहरण.",
+      url: "/assets/crops_stagewise-disease/general_healthy.webp",
+      title: "निरोगी मिरची पीक व हरितद्रव्य (मायक्रो-व्ह्यू संदर्भ)",
+      caption: "निरोगी मिरची पिकातील ताजे फुटवे व निरोगी पानांची सूक्ष्म पेशी रचना (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
       symptoms: "कमी पानवाकडेपणा, समसमान वाढ आणि नियमित फळधारणा ही सामान्य चांगली चिन्हे आहेत.",
-      credit: "KrushiVerse illustrative reference",
+      credit: "KrushiVerse Realistic Microscopic Plant Archive",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
     }
   ],
   onion: [
     {
-      url: "/assets/plant-diseases/onion_purple.jpg",
+      url: "/assets/crops_stagewise-disease/onion_purple.webp",
       title: "कांदा जांभळा करपा व ठिपका (दृश्य लक्षण संदर्भ)",
       caption: "कांद्याच्या पानांवर लांबट जांभळट-तपकिरी रंगाचे डाग व थ्रिप्स ठिपके (प्रत्यक्ष शेतातील छायाचित्र).",
       symptoms: "पानांवर मध्यभागी जांभळे चट्टे, टोकाकडून पात सुकणे व कांदा लहान राहणे.",
@@ -741,18 +741,18 @@ const CROP_DISEASE_IMAGES = {
       tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
-      url: "/assets/plant-diseases/general_healthy_recovery.svg",
-      title: "निरोगी कांदा पात व कंद (संदर्भचित्र)",
-      caption: "निरोगी कांदा पिकातील ताठ पात आणि सामान्य कंदवाढ ओळखण्यासाठी उदाहरण.",
+      url: "/assets/crops_stagewise-disease/general_healthy.webp",
+      title: "निरोगी कांदा पात व कंद पेशी (मायक्रो-व्ह्यू संदर्भ)",
+      caption: "निरोगी कांदा पिकातील ताठ पात आणि मजबूत पेशी रचना (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
       symptoms: "कमी पानडाग, सामान्य हिरवटपणा आणि समसमान कंदवाढ ही सामान्य चांगली चिन्हे आहेत.",
-      credit: "KrushiVerse illustrative reference",
+      credit: "KrushiVerse Realistic Microscopic Plant Archive",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
     }
   ],
   sugarcane: [
     {
-      url: "/assets/plant-diseases/sugarcane_borer.jpg",
+      url: "/assets/crops_stagewise-disease/sugarcane_borer.webp",
       title: "ऊस खोडकीड प्रादुर्भाव (दृश्य लक्षण संदर्भ)",
       caption: "उसाच्या पोंग्यात अळीने छिद्र पाडल्यामुळे मधला कोंब सुकतो (Dead heart) व खोडावर विष्ठा दिसते.",
       symptoms: "पोंग्यातील मधला कोंब वाळणे, खोडावर बारीक छिद्रे व कांड्यांची वाढ खुंटणे.",
@@ -761,7 +761,7 @@ const CROP_DISEASE_IMAGES = {
       tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
-      url: "/assets/plant-diseases/sugarcane_healthy.jpg",
+      url: "/assets/plant-diseases/sugarcane_healthy.webp",
       title: "निरोगी ऊस पीक व कांडी भरणी (संदर्भचित्र)",
       caption: "निरोगी ऊस पिकातील उत्तम कांडी जाडी, हिरवेगार पाने आणि जोमदार फुटवे ओळखण्यासाठी उदाहरण.",
       symptoms: "समसमान कांडी अंतर, रुंद हिरवी पाने आणि जोमदार वाढ ही निरोगी उसाची लक्षणे आहेत.",
@@ -772,7 +772,7 @@ const CROP_DISEASE_IMAGES = {
   ],
   rice: [
     {
-      url: "/assets/plant-diseases/rice_blast.jpg",
+      url: "/assets/crops_stagewise-disease/rice_blast.webp",
       title: "भात करपा (Blast) व खोडकिडा (दृश्य लक्षण संदर्भ)",
       caption: "पानांवर डोळ्याच्या आकाराचे लांबट करपा डाग (Blast) किंवा ओंबी बाहेर पडताना पांढरी पडून दाणे न भरणे (White earhead).",
       symptoms: "पानांवर करपा डाग, खोडावर छिद्र, फुटवे सुकणे व पांढरी ओंबी.",
@@ -781,7 +781,7 @@ const CROP_DISEASE_IMAGES = {
       tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
-      url: "/assets/plant-diseases/rice_healthy.jpg",
+      url: "/assets/plant-diseases/rice_healthy.webp",
       title: "निरोगी भात पीक व लोंबी भरणी (संदर्भचित्र)",
       caption: "निरोगी भात पिकातील दाट फुटवे, हिरवी पाने आणि भरलेली सोनेरी लोंबी ओळखण्यासाठी उदाहरण.",
       symptoms: "समसमान फुटवे, डागमुक्त पाने आणि भरपूर दाणे भरणे ही निरोगी भाताची चिन्हे आहेत.",
@@ -792,7 +792,7 @@ const CROP_DISEASE_IMAGES = {
   ],
   wheat: [
     {
-      url: "/assets/plant-diseases/wheat_rust.jpg",
+      url: "/assets/crops_stagewise-disease/wheat_rust.webp",
       title: "गहू तांबेरा (Rust) व मावा कीड (दृश्य लक्षण संदर्भ)",
       caption: "पानांवर नारिंगी किंवा तपकिरी रंगाची पावडर पसरते (Rust) व मावा पानांतील रस शोषून घेतो.",
       symptoms: "पानांवर तांबडे-तपकिरी ठिपके, दाणे बारीक राहणे व पाने पिवळी पडणे.",
@@ -801,7 +801,7 @@ const CROP_DISEASE_IMAGES = {
       tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
-      url: "/assets/plant-diseases/wheat_healthy.jpg",
+      url: "/assets/plant-diseases/wheat_healthy.webp",
       title: "निरोगी गहू ओंबी व पीक (संदर्भचित्र)",
       caption: "निरोगी गहू पिकातील टपोरे दाणे, निरोगी हिरवट-सोनेरी ओंब्या आणि जोमदार वाढ.",
       symptoms: "समसमान ओंबी लांबी, भरलेले दाणे आणि डागमुक्त पाने ही निरोगी गव्हाची लक्षणे आहेत.",
@@ -812,7 +812,7 @@ const CROP_DISEASE_IMAGES = {
   ],
   maize: [
     {
-      url: "/assets/plant-diseases/maize_armyworm.jpg",
+      url: "/assets/crops_stagewise-disease/maize_faw.webp",
       title: "मका लष्करी अळी प्रादुर्भाव (दृश्य लक्षण संदर्भ)",
       caption: "लष्करी अळी (Fall Armyworm) मक्याच्या पोंग्यात बसून पाने कुरतडते व विष्ठा टाकते.",
       symptoms: "पानांवर खिडकीसारखी छिद्रे, पोंग्यात करवतीसारखी पाने व मोठी विष्ठा.",
@@ -821,7 +821,7 @@ const CROP_DISEASE_IMAGES = {
       tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
-      url: "/assets/plant-diseases/maize_healthy.jpg",
+      url: "/assets/plant-diseases/maize_healthy.webp",
       title: "निरोगी मका कणीस व पीक (संदर्भचित्र)",
       caption: "निरोगी मका पिकातील भरलेले कणीस, रुंद हिरवी पाने आणि जोमदार ताट.",
       symptoms: "समसमान कणीस दाणे, किडमुक्त पोंगा आणि हिरवीगार पाने.",
@@ -832,7 +832,7 @@ const CROP_DISEASE_IMAGES = {
   ],
   brinjal: [
     {
-      url: "/assets/plant-diseases/brinjal_borer.jpg",
+      url: "/assets/crops_stagewise-disease/brinjal_borer.webp",
       title: "वांगी शेंडा व फळ पोखरणारी अळी (दृश्य लक्षण संदर्भ)",
       caption: "अळी शेंड्यात शिरल्याने शेंडे वाळतात आणि फळांमध्ये छिद्र पाडून आतील भाग खाऊन टाकते.",
       symptoms: "वांग्याचे शेंडे कोमेजणे, फळांवर छिद्रे व विष्ठा दिसणे.",
@@ -841,7 +841,7 @@ const CROP_DISEASE_IMAGES = {
       tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
-      url: "/assets/plant-diseases/brinjal_healthy.jpg",
+      url: "/assets/plant-diseases/brinjal_healthy.webp",
       title: "निरोगी वांगी फळधारणा (संदर्भचित्र)",
       caption: "निरोगी वांगी पिकातील चकचकीत डागमुक्त फळे आणि निरोगी झाडे.",
       symptoms: "कमी डाग, समसमान फळवाढ आणि ताजे फुटवे.",
@@ -852,8 +852,8 @@ const CROP_DISEASE_IMAGES = {
   ],
   pomegranate: [
     {
-      url: "/assets/plant-diseases/pomegranate_telya.jpg",
-      title: "डाळिंब तेल्या (Bacterial Blight) व मर रोग (दृश्य लक्षण संदर्भ)",
+      url: "/assets/crops_stagewise-disease/pomegranate_blight.webp",
+      title: "डाळिंब तेल्या (Bacterial Blight) व करपा (दृश्य लक्षण संदर्भ)",
       caption: "पानांवर आणि फळांवर तेलकट काळे डाग व त्रिकोणी चीरा पडणे (Telya disease).",
       symptoms: "फळांवर तेलकट काळे चट्टे, फळांना चीरा पडणे व झाडाची पाने पिवळी पडून वाळणे.",
       credit: "ICAR-NRCP Solapur Diagnostic Protocol",
@@ -861,7 +861,7 @@ const CROP_DISEASE_IMAGES = {
       tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
-      url: "/assets/plant-diseases/pomegranate_healthy.jpg",
+      url: "/assets/plant-diseases/pomegranate_healthy.webp",
       title: "निरोगी डाळिंब बहार व फळे (संदर्भचित्र)",
       caption: "निरोगी डाळिंब बागेतील चकचकीत लाल फळे आणि निरोगी कॅनोपी.",
       symptoms: "डागमुक्त साल, योग्य बहार आणि उत्तम रंग.",
@@ -872,7 +872,7 @@ const CROP_DISEASE_IMAGES = {
   ],
   grape: [
     {
-      url: "/assets/plant-diseases/grape_mildew.jpg",
+      url: "/assets/crops_stagewise-disease/grape_mildew.webp",
       title: "द्राक्ष डाउनी व भुरी रोग (दृश्य लक्षण संदर्भ)",
       caption: "पानांच्या वरच्या बाजूला पिवळसर तेलकट ठिपके व खाली पांढरी बुरशी (Downy) किंवा राखेसारखी पावडर (Powdery).",
       symptoms: "घड सुकणे, मण्यांवर पांढरी बुरशी किंवा चट्टे पडणे व पाने गळणे.",
@@ -881,7 +881,7 @@ const CROP_DISEASE_IMAGES = {
       tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
-      url: "/assets/plant-diseases/grape_healthy.jpg",
+      url: "/assets/plant-diseases/grape_healthy.webp",
       title: "निरोगी द्राक्ष घड व पाने (संदर्भचित्र)",
       caption: "निरोगी द्राक्ष बागेतील समसमान मण्यांची फुगवण, निरोगी घड आणि हिरवेगार पाने.",
       symptoms: "डागमुक्त मणी, योग्य साखर व क्रंच, स्वच्छ पाने.",
@@ -892,7 +892,7 @@ const CROP_DISEASE_IMAGES = {
   ],
   banana: [
     {
-      url: "/assets/plant-diseases/banana_sigatoka.jpg",
+      url: "/assets/crops_stagewise-disease/banana_sigatoka.webp",
       title: "केळी करपा (सिगाटोका) व सीएमव्ही (दृश्य लक्षण संदर्भ)",
       caption: "पानांवर लांबट काळे करपा डाग (Sigatoka) किंवा पानांवर पिवळे पट्टे येऊन पोंगा आकसणे.",
       symptoms: "पाने करपून सुकणे, घडाचे वजन कमी होणे व वाढ खुंटणे.",
@@ -901,7 +901,7 @@ const CROP_DISEASE_IMAGES = {
       tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
-      url: "/assets/plant-diseases/banana_healthy.jpg",
+      url: "/assets/plant-diseases/banana_healthy.webp",
       title: "निरोगी केळी घड व बाग (संदर्भचित्र)",
       caption: "निरोगी केळी बागेतील मोठे हिरवे पान, भरलेला घड आणि निरोगी झाड.",
       symptoms: "रुंद हिरवी पाने, समसमान फणी वाढ आणि उत्तम घड वजन.",
@@ -910,18 +910,178 @@ const CROP_DISEASE_IMAGES = {
       tag: "✨ निरोगी पिकाचे संदर्भचित्र"
     }
   ],
-  pulses: [
+  gram: [
     {
-      url: "/assets/plant-diseases/pulses_pod_borer.jpg",
-      title: "हरभरा/तूर घाटे अळी प्रादुर्भाव (दृश्य लक्षण संदर्भ)",
-      caption: "घाटे अळी (Helicoverpa) हरभऱ्याच्या घट्यात छिद्र पाडून आतील दाणे खाते किंवा तुरीच्या शेंगा पोखरते.",
-      symptoms: "घट्यांवर गोल छिद्रे, पाने कुरतडलेली व उत्पादनात घट.",
+      url: "/assets/crops_stagewise-disease/gram_borer.webp",
+      title: "हरभरा घाटे अळी प्रादुर्भाव (दृश्य लक्षण संदर्भ)",
+      caption: "घाटे अळी (Helicoverpa) हरभऱ्याच्या घट्यात छिद्र पाडून आतील दाणे खाते.",
+      symptoms: "घट्यांवर गोल छिद्रे, पाने कुरतडलेली व दाणे भरण्यात घट.",
       credit: "ICAR-IIPR Kanpur Field Diagnostic",
       stage: "symptom",
       tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
-      url: "/assets/plant-diseases/pulses_healthy.jpg",
+      url: "/assets/plant-diseases/pulses_healthy.webp",
+      title: "निरोगी हरभरा पीक व घाटे भरणी (संदर्भचित्र)",
+      caption: "निरोगी हरभरा पिकातील भरपूर घाटे आणि जोमदार हिरवे पीक.",
+      symptoms: "समसमान घाटे भरणे, कीडमुक्त पाने व जोमदार वाढ.",
+      credit: "ICAR-IIPR Pulses Pathology",
+      stage: "healthy_reference",
+      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+    }
+  ],
+  tur: [
+    {
+      url: "/assets/crops_stagewise-disease/tur_wilt.webp",
+      title: "तूर मर रोग व शेंगमाशी (दृश्य लक्षण संदर्भ)",
+      caption: "तुरीचे झाड अचानक पिवळे पडून वाळते (Wilt) किंवा शेंगांवर बारीक छिद्रे पडून दाणे खराब होतात.",
+      symptoms: "झाड अचानक वाळणे, खोडाची साल खरवडल्यास आत काळ्या रेषा दिसणे व शेंगा गळणे.",
+      credit: "ICAR-IIPR Kanpur / MPKV Rahuri Pulse Division",
+      stage: "symptom",
+      tag: "दृश्य लक्षणांचे संदर्भचित्र"
+    },
+    {
+      url: "/assets/plant-diseases/pulses_healthy.webp",
+      title: "निरोगी तूर पीक व शेंगा भरणी (संदर्भचित्र)",
+      caption: "निरोगी तूर पिकातील दाट फांद्या, निरोगी फुले व भरलेल्या शेंगा.",
+      symptoms: "हिरवीगार पाने, समसमान शेंगा भरणे व सशक्त मुळे.",
+      credit: "ICAR-IIPR Pulses Pathology",
+      stage: "healthy_reference",
+      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+    }
+  ],
+  groundnut: [
+    {
+      url: "/assets/crops_stagewise-disease/groundnut_tikka.webp",
+      title: "भुईमूग टिक्का रोग व पाने गळणे (दृश्य लक्षण संदर्भ)",
+      caption: "पानांवर गोल गडद तपकिरी व काळे ठिपके (Tikka Disease) पडून पाने पिवळी पडतात.",
+      symptoms: "पानांच्या खालच्या व वरच्या भागावर काळे डाग, पाने गळणे व शेंगा लहान राहणे.",
+      credit: "ICAR-DGR Junagadh Groundnut Pathology",
+      stage: "symptom",
+      tag: "दृश्य लक्षणांचे संदर्भचित्र"
+    },
+    {
+      url: "/assets/crops_stagewise-disease/general_healthy.webp",
+      title: "निरोगी भुईमूग पीक व पेशी रचना (मायक्रो-व्ह्यू संदर्भ)",
+      caption: "निरोगी भुईमूग पिकातील निरोगी पेशी व सशक्त हरितद्रव्य (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
+      symptoms: "डागमुक्त पाने, चांगला विस्तार व भरपूर आऱ्या सुटणे.",
+      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      stage: "healthy_reference",
+      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
+    }
+  ],
+  ginger: [
+    {
+      url: "/assets/crops_stagewise-disease/ginger_rot.webp",
+      title: "आले कंदकुज व करपा रोग (दृश्य लक्षण संदर्भ)",
+      caption: "आल्याचे फुटवे पिवळे पडून जमिनीलगतचा कंद मऊ होऊन कुजतो (Soft Rot / Rhizome Rot).",
+      symptoms: "पानांची टोके पिवळी पडणे, खोड सहज उपटून येणे व कंदाला दुर्गंधी येणे.",
+      credit: "ICAR-IISR Calicut Spices Diagnostic Protocol",
+      stage: "symptom",
+      tag: "दृश्य लक्षणांचे संदर्भचित्र"
+    },
+    {
+      url: "/assets/crops_stagewise-disease/general_healthy.webp",
+      title: "निरोगी आले पीक व कंद वाढ (मायक्रो-व्ह्यू संदर्भ)",
+      caption: "निरोगी आले पिकातील समृद्ध फुटवे आणि सक्षम पेशी रचना (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
+      symptoms: "हिरवीगार पाने, जोमदार फुटवे आणि टपोरे निरोगी कंद.",
+      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      stage: "healthy_reference",
+      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
+    }
+  ],
+  turmeric: [
+    {
+      url: "/assets/crops_stagewise-disease/turmeric_spot.webp",
+      title: "हळद कंदकुज व पानावरील ठिपके (दृश्य लक्षण संदर्भ)",
+      caption: "हळदीच्या पानांवर तपकिरी करपा ठिपके (Leaf Spot) व कंदाला मऊ कुज लागते.",
+      symptoms: "पानांवर लंबगोलाकार करपा चट्टे, मधला पोंगा वाळणे व कंद वाढ खुंटणे.",
+      credit: "ICAR-IISR Calicut Turmeric Research Station",
+      stage: "symptom",
+      tag: "दृश्य लक्षणांचे संदर्भचित्र"
+    },
+    {
+      url: "/assets/crops_stagewise-disease/general_healthy.webp",
+      title: "निरोगी हळद पीक व पेशी रचना (मायक्रो-व्ह्यू संदर्भ)",
+      caption: "निरोगी हळद पिकातील रुंद हिरवी पाने आणि निरोगी पेशी रचना (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
+      symptoms: "रुंद ताजी पाने, भरपूर फुटवे आणि सशक्त कंद पोषण.",
+      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      stage: "healthy_reference",
+      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
+    }
+  ],
+  garlic: [
+    {
+      url: "/assets/crops_stagewise-disease/garlic_blotch.webp",
+      title: "लसूण करपा व जांभळा ठिपका (दृश्य लक्षण संदर्भ)",
+      caption: "लसणाच्या पानांवर जांभळट करपा डाग व थ्रिप्स किडीमुळे पात सुकते.",
+      symptoms: "पानांवर जांभळे डाग, पांढरे चट्टे व गड्ड्यांचा आकार लहान राहणे.",
+      credit: "ICAR-DOGR Rajgurunagar Garlic Pathology",
+      stage: "symptom",
+      tag: "दृश्य लक्षणांचे संदर्भचित्र"
+    },
+    {
+      url: "/assets/crops_stagewise-disease/general_healthy.webp",
+      title: "निरोगी लसूण पात व पेशी रचना (मायक्रो-व्ह्यू संदर्भ)",
+      caption: "निरोगी लसूण पिकातील सशक्त पात आणि पेशी रचना (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
+      symptoms: "ताठ हिरवी पात, रोगमुक्त पाने व उत्तम कंद फुगवण.",
+      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      stage: "healthy_reference",
+      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
+    }
+  ],
+  mango: [
+    {
+      url: "/assets/crops_stagewise-disease/mango_anthracnose.webp",
+      title: "आंबा करपा (Anthracnose) व मोहर गळ (दृश्य लक्षण संदर्भ)",
+      caption: "मोहरावर आणि पानांवर काळे करपा डाग पडून मोहर जळतो व फळांवर काळे चट्टे पडतात.",
+      symptoms: "मोहर काळा पडून गळणे, पानांवर काळे ठिपके व लहान फळांवर डाग पडणे.",
+      credit: "ICAR-CISH Lucknow Mango Pathology Division",
+      stage: "symptom",
+      tag: "दृश्य लक्षणांचे संदर्भचित्र"
+    },
+    {
+      url: "/assets/crops_stagewise-disease/general_healthy.webp",
+      title: "निरोगी आंबा झाड व पानांची रचना (मायक्रो-व्ह्यू संदर्भ)",
+      caption: "निरोगी आंबा झाडातील चमकदार पाने आणि सशक्त पेशी रचना (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
+      symptoms: "चकचकीत पाने, सशक्त मोहर आणि योग्य फळधारणा.",
+      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      stage: "healthy_reference",
+      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
+    }
+  ],
+  custard_apple: [
+    {
+      url: "/assets/crops_stagewise-disease/custard_mealybug.webp",
+      title: "सीताफळ पिठ्या ढेकूण (Mealybug) व काळी बुरशी (दृश्य लक्षण संदर्भ)",
+      caption: "फळांवर आणि पानांवर पांढऱ्या पिठ्या किडींचा थर जमून फळे काळी पडतात.",
+      symptoms: "फळांच्या फटीत पांढरा थर, काळी बुरशी (Sooty mould) व फळांचा दर्जा घसरणे.",
+      credit: "MPKV Rahuri Horticulture Research Division",
+      stage: "symptom",
+      tag: "दृश्य लक्षणांचे संदर्भचित्र"
+    },
+    {
+      url: "/assets/crops_stagewise-disease/general_healthy.webp",
+      title: "निरोगी सीताफळ बाग व पेशी रचना (मायक्रो-व्ह्यू संदर्भ)",
+      caption: "निरोगी सीताफळ पिकातील डागमुक्त फळे आणि सशक्त पेशी (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
+      symptoms: "चकचकीत हिरवी फळे, निरोगी पाने आणि उत्तम मिठास.",
+      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      stage: "healthy_reference",
+      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
+    }
+  ],
+  pulses: [
+    {
+      url: "/assets/crops_stagewise-disease/gram_borer.webp",
+      title: "कडधान्य घाटे/शेंग अळी प्रादुर्भाव (दृश्य लक्षण संदर्भ)",
+      caption: "घाटे अळी (Helicoverpa) कडधान्यांच्या शेंगा पोखरून आतील दाणे खाते.",
+      symptoms: "शेंगांवर गोल छिद्रे, पाने कुरतडलेली व उत्पादनात घट.",
+      credit: "ICAR-IIPR Kanpur Field Diagnostic",
+      stage: "symptom",
+      tag: "दृश्य लक्षणांचे संदर्भचित्र"
+    },
+    {
+      url: "/assets/plant-diseases/pulses_healthy.webp",
       title: "निरोगी कडधान्य पीक व शेंगा (संदर्भचित्र)",
       caption: "निरोगी हरभरा/तूर पिकातील भरपूर घाट्या/शेंगा आणि हिरवेगार पीक.",
       symptoms: "समसमान घाटे भरणे, कीडमुक्त पाने व जोमदार वाढ.",
@@ -932,7 +1092,7 @@ const CROP_DISEASE_IMAGES = {
   ],
   citrus: [
     {
-      url: "/assets/plant-diseases/citrus_canker.jpg",
+      url: "/assets/plant-diseases/citrus_canker.webp",
       title: "संत्रा/मोसंबी कॅन्कर व डिंक्या (दृश्य लक्षण संदर्भ)",
       caption: "फळांवर आणि पानांवर खडबडीत करडे-तपकिरी व्रण (Citrus Canker) किंवा खोडातून डिंक गळणे.",
       symptoms: "फळांवर खडबडीत चट्टे, फळगळ व झाडाची पाने पिवळी पडणे.",
@@ -941,7 +1101,7 @@ const CROP_DISEASE_IMAGES = {
       tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
-      url: "/assets/plant-diseases/citrus_healthy.jpg",
+      url: "/assets/plant-diseases/citrus_healthy.webp",
       title: "निरोगी संत्रा/मोसंबी बहार व फळे (संदर्भचित्र)",
       caption: "निरोगी संत्रा बागेतील डागमुक्त चकचकीत फळे आणि दाट हिरवी पाने.",
       symptoms: "गुळगुळीत साल, योग्य रसदार फळे आणि निरोगी झाडे.",
@@ -952,7 +1112,7 @@ const CROP_DISEASE_IMAGES = {
   ],
   vegetable: [
     {
-      url: "/assets/plant-diseases/tomato_blight.jpg",
+      url: "/assets/crops_stagewise-disease/tomato_blight.webp",
       title: "भाजीपाला कीड व बुरशी प्रादुर्भाव (दृश्य लक्षण संदर्भ)",
       caption: "भाजीपाला पिकांवरील रसशोषक कीड, करपा किंवा अळीमुळे झालेले नुकसान.",
       symptoms: "पानांवर डाग, फळांवर छिद्रे व वाढ खुंटणे.",
@@ -961,18 +1121,18 @@ const CROP_DISEASE_IMAGES = {
       tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
-      url: "/assets/plant-diseases/tomato_healthy.svg",
-      title: "निरोगी भाजीपाला पीक (संदर्भचित्र)",
-      caption: "निरोगी भाजीपाला पिकातील सामान्य पाने, नवीन फुटवे आणि उत्तम उत्पादन.",
+      url: "/assets/crops_stagewise-disease/general_healthy.webp",
+      title: "निरोगी भाजीपाला पीक व पेशी (मायक्रो-व्ह्यू संदर्भ)",
+      caption: "निरोगी भाजीपाला पिकातील सामान्य पाने, ताजी वाढ आणि सक्षम पेशी रचना.",
       symptoms: "कमी डाग, समसमान वाढ आणि ताजेपणा.",
-      credit: "KrushiVerse illustrative reference",
+      credit: "KrushiVerse Realistic Microscopic Plant Archive",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
     }
   ],
   general: [
     {
-      url: "/assets/plant-diseases/tomato_blight.jpg",
+      url: "/assets/crops_stagewise-disease/tomato_blight.webp",
       title: "पिकावरील रोग प्रादुर्भाव (दृश्य लक्षण संदर्भ)",
       caption: "बुरशी, विषाणू किंवा रसशोषक किडींमुळे पिकाचे झालेले नुकसान.",
       symptoms: "पानांवर डाग, वाढ खुंटणे व उत्पादनात घट.",
@@ -981,13 +1141,13 @@ const CROP_DISEASE_IMAGES = {
       tag: "दृश्य लक्षणांचे संदर्भचित्र"
     },
     {
-      url: "/assets/plant-diseases/general_healthy_recovery.svg",
-      title: "निरोगी पिकाची सामान्य वैशिष्ट्ये (संदर्भचित्र)",
-      caption: "रोग-कीड लक्षणांशी तुलना करण्यासाठी निरोगी पिकाचे उदाहरण; हे उपचार-परिणामाचे छायाचित्र नाही.",
-      symptoms: "समसमान वाढ, सामान्य हिरवटपणा आणि कमी दृश्य लक्षणे ही निरोगी पिकाची सामान्य चिन्हे आहेत.",
-      credit: "KrushiVerse illustrative reference",
+      url: "/assets/crops_stagewise-disease/general_healthy.webp",
+      title: "निरोगी पिकाची पेशी रचना व आरोग्य (मायक्रो-व्ह्यू संदर्भ)",
+      caption: "रोग-कीड लक्षणांशी तुलना करण्यासाठी निरोगी वनस्पती पेशी व पानांची सूक्ष्म रचना (वास्तववादी मायक्रो-व्ह्यू).",
+      symptoms: "समसमान वाढ, सामान्य हिरवटपणा आणि निरोगी पेशी रचना ही निरोगी पिकाची सामान्य चिन्हे आहेत.",
+      credit: "KrushiVerse Realistic Microscopic Plant Archive",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
     }
   ]
 };
@@ -1014,17 +1174,25 @@ function getImagesForQuery(query, card) {
   if (q.includes("सोयाबीन") || q.includes("soybean") || q.includes("मोझॅक") || q.includes("mosaic") || q.includes("खोडमाशी") || q.includes("पांढरी माशी")) return CROP_DISEASE_IMAGES.soybean;
   if (q.includes("ऊस") || q.includes("sugarcane")) return CROP_DISEASE_IMAGES.sugarcane;
   if (q.includes("भात") || q.includes("धान") || q.includes("rice") || q.includes("paddy")) return CROP_DISEASE_IMAGES.rice;
-  if (q.includes("गहू") || q.includes("wheat") || q.includes("तांबेरा")) return CROP_DISEASE_IMAGES.wheat;
-  if (q.includes("मका") || q.includes("maize") || q.includes("corn") || q.includes("लष्करी")) return CROP_DISEASE_IMAGES.maize;
+  if (q.includes("गहू") || q.includes("wheat") || q.includes("तांबेरा") || q.includes("rust")) return CROP_DISEASE_IMAGES.wheat;
+  if (q.includes("मका") || q.includes("maize") || q.includes("corn") || q.includes("लष्करी") || q.includes("armyworm")) return CROP_DISEASE_IMAGES.maize;
   if (q.includes("वांगी") || q.includes("brinjal") || q.includes("eggplant")) return CROP_DISEASE_IMAGES.brinjal;
   if (q.includes("डाळिंब") || q.includes("pomegranate") || q.includes("तेल्या")) return CROP_DISEASE_IMAGES.pomegranate;
-  if (q.includes("द्राक्ष") || q.includes("grape") || q.includes("द्राक्षे") || q.includes("भुरी")) return CROP_DISEASE_IMAGES.grape;
-  if (q.includes("केळी") || q.includes("banana") || q.includes("सिगाटोका")) return CROP_DISEASE_IMAGES.banana;
+  if (q.includes("द्राक्ष") || q.includes("grape") || q.includes("द्राक्षे") || q.includes("भुरी") || q.includes("डाउनी") || q.includes("mildew")) return CROP_DISEASE_IMAGES.grape;
+  if (q.includes("केळी") || q.includes("banana") || q.includes("सिगाटोका") || q.includes("sigatoka")) return CROP_DISEASE_IMAGES.banana;
   if (q.includes("कांदा") || q.includes("onion") || q.includes("पात")) return CROP_DISEASE_IMAGES.onion;
   if (q.includes("मिरची") || q.includes("chilli") || q.includes("चुरडा") || q.includes("बोकड्या") || q.includes("thrips")) return CROP_DISEASE_IMAGES.chilli;
-  if (q.includes("हरभरा") || q.includes("तूर") || q.includes("चना") || q.includes("gram") || q.includes("tur") || q.includes("कडधान्य")) return CROP_DISEASE_IMAGES.pulses;
-  if (q.includes("संत्रा") || q.includes("मोसंबी") || q.includes("citrus") || q.includes("orange") || q.includes("कॅन्कर")) return CROP_DISEASE_IMAGES.citrus;
-  if (q.includes("टोमॅटो") || q.includes("tomato")) return CROP_DISEASE_IMAGES.tomato;
+  if (q.includes("हरभरा") || q.includes("चना") || q.includes("gram") || q.includes("chickpea")) return CROP_DISEASE_IMAGES.gram;
+  if (q.includes("तूर") || q.includes("tur") || q.includes("अरहर") || q.includes("pigeonpea")) return CROP_DISEASE_IMAGES.tur;
+  if (q.includes("भुईमूग") || q.includes("groundnut") || q.includes("peanut") || q.includes("शेंगदाणा") || q.includes("टिक्का")) return CROP_DISEASE_IMAGES.groundnut;
+  if (q.includes("आले") || q.includes("अद्रक") || q.includes("ginger") || q.includes("कंदकुज")) return CROP_DISEASE_IMAGES.ginger;
+  if (q.includes("हळद") || q.includes("turmeric")) return CROP_DISEASE_IMAGES.turmeric;
+  if (q.includes("लसूण") || q.includes("garlic")) return CROP_DISEASE_IMAGES.garlic;
+  if (q.includes("आंबा") || q.includes("mango") || q.includes("मोहर") || q.includes("तुडतुडे")) return CROP_DISEASE_IMAGES.mango;
+  if (q.includes("सीताफळ") || q.includes("custard") || q.includes("mealybug") || q.includes("पिठ्या")) return CROP_DISEASE_IMAGES.custard_apple;
+  if (q.includes("कडधान्य") || q.includes("pulses")) return CROP_DISEASE_IMAGES.pulses;
+  if (q.includes("संत्रा") || q.includes("मोसंबी") || q.includes("लिंबू") || q.includes("citrus") || q.includes("orange") || q.includes("कॅन्कर")) return CROP_DISEASE_IMAGES.citrus;
+  if (q.includes("टोमॅटो") || q.includes("tomato") || q.includes("blight")) return CROP_DISEASE_IMAGES.tomato;
   if (q.includes("भाजी") || q.includes("कोबी") || q.includes("फ्लॉवर") || q.includes("भेंडी") || q.includes("काकडी") || q.includes("vegetable")) return CROP_DISEASE_IMAGES.vegetable;
 
   if (hasDiseasePestOrCropTopic) return CROP_DISEASE_IMAGES.general;
