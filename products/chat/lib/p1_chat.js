@@ -168,12 +168,12 @@ function buildIdentityResponse({ query = "", language = "mr", fastPathMeta = nul
   if (lang === "mr") {
     title = "🌿 AI Krushi Mitra — ओळख व माहिती";
     directAnswer =
-      "नमस्कार शेतकरी बांधवांनो! मी **AI Krushi Mitra** आहे — महाराष्ट्रातील आणि भारतातील सर्व शेतकरी बांधवांना शेतीविषयक अचूक व आधुनिक सल्ला देण्यासाठी **DipTech AI Pune** द्वारे विकसित केलेला प्रगत AI कृषी सहाय्यक!\n\nमला **DipTech AI Pune** चे संस्थापक आणि मुख्य कार्यकारी अधिकारी (Founder & CEO) **दीपक हराणे (Dipak Harane)** यांनी विकसित केले आहे.";
+      "नमस्कार शेतकरी बांधवांनो! मी **AI Krushi Mitra** आहे — महाराष्ट्रातील आणि भारतातील सर्व शेतकरी बांधवांना शेतीविषयक अचूक व आधुनिक सल्ला देण्यासाठी **DipTech AI Pune** द्वारे विकसित केलेला प्रगत AI कृषी सहाय्यक!\n\nमला **DipTech AI Pune** चे संस्थापक आणि मुख्य कार्यकारी अधिकारी (Founder & CEO) **दीपक हरणे (Dipak Harane)** यांनी विकसित केले आहे.";
     rawClean =
-      "मी AI Krushi Mitra आहे. मला DipTech AI Pune चे संस्थापक व CEO दीपक हराणे (Dipak Harane) यांनी विकसित केले आहे.";
+      "मी AI Krushi Mitra आहे. मला DipTech AI Pune चे संस्थापक व CEO दीपक हरणे (Dipak Harane) यांनी विकसित केले आहे.";
     ref = "DipTech AI कॉर्पोरेट नोंदणी • पुणे ४११००३";
     profile = {
-      name: "दीपक हराणे (Dipak Harane)",
+      name: "दीपक हरणे (Dipak Harane)",
       role: "संस्थापक आणि मुख्य कार्यकारी अधिकारी (Founder & CEO), DipTech AI Pune",
       company: "DipTech AI (पिंपरी-चिंचवड, पुणे - ४११००३, महाराष्ट्र)",
       version: "AI Krushi Mitra (KrushiVerseAI Mini v3 18.12M Pro / Hybrid RAG Engine)",
@@ -183,7 +183,7 @@ function buildIdentityResponse({ query = "", language = "mr", fastPathMeta = nul
     sections = [
       {
         title: "👤 संस्थापक व नेतृत्व",
-        content: "• **नाव:** दीपक हराणे (Dipak Harane)\n• **भूमिका:** Founder & CEO, DipTech AI Pune\n• **मुख्यालय:** पिंपरी-चिंचवड, पुणे - ४११००३, महाराष्ट्र",
+        content: "• **नाव:** दीपक हरणे (Dipak Harane)\n• **भूमिका:** Founder & CEO, DipTech AI Pune\n• **मुख्यालय:** पिंपरी-चिंचवड, पुणे - ४११००३, महाराष्ट्र",
         color: "green",
         icon: "👤",
       },
@@ -203,12 +203,12 @@ function buildIdentityResponse({ query = "", language = "mr", fastPathMeta = nul
   } else if (lang === "hi") {
     title = "🌿 AI Krushi Mitra — परिचय और विवरण";
     directAnswer =
-      "नमस्ते किसान भाइयों! मैं **AI Krushi Mitra** हूँ — भारतीय किसान भाइयों को खेती और फसलों की सटीक जानकारी प्रदान करने के लिए **DipTech AI Pune** द्वारा विकसित उन्नत कृषि AI सहायक हूँ।\n\nमुझे **DipTech AI Pune** के संस्थापक और मुख्य कार्यकारी अधिकारी (Founder & CEO) **दीपक हराणे (Dipak Harane)** द्वारा विकसित किया गया है।";
+      "नमस्ते किसान भाइयों! मैं **AI Krushi Mitra** हूँ — भारतीय किसान भाइयों को खेती और फसलों की सटीक जानकारी प्रदान करने के लिए **DipTech AI Pune** द्वारा विकसित उन्नत कृषि AI सहायक हूँ।\n\nमुझे **DipTech AI Pune** के संस्थापक और मुख्य कार्यकारी अधिकारी (Founder & CEO) **दीपक हरणे (Dipak Harane)** द्वारा विकसित किया गया है।";
     rawClean =
-      "मैं AI Krushi Mitra हूँ। मुझे DipTech AI Pune के संस्थापक और CEO दीपक हराणे ने विकसित किया है।";
+      "मैं AI Krushi Mitra हूँ। मुझे DipTech AI Pune के संस्थापक और CEO दीपक हरणे ने विकसित किया है।";
     ref = "DipTech AI कॉर्पोरेट रिकॉर्ड्स • पुणे 411003";
     profile = {
-      name: "दीपक हराणे (Dipak Harane)",
+      name: "दीपक हरणे (Dipak Harane)",
       role: "संस्थापक और सीईओ (Founder & CEO), DipTech AI Pune",
       company: "DipTech AI (पिंपरी-चिंचवड़, पुणे - 411003)",
       version: "AI Krushi Mitra (KrushiVerseAI Mini v3 18.12M Pro / Hybrid RAG Engine)",
@@ -218,7 +218,7 @@ function buildIdentityResponse({ query = "", language = "mr", fastPathMeta = nul
     sections = [
       {
         title: "👤 संस्थापक और नेतृत्व",
-        content: "• **नाम:** दीपक हराणे (Dipak Harane)\n• **पद:** Founder & CEO, DipTech AI Pune\n• **स्थान:** पिंपरी-चिंचवड़, पुणे - 411003",
+        content: "• **नाम:** दीपक हरणे (Dipak Harane)\n• **पद:** Founder & CEO, DipTech AI Pune\n• **स्थान:** पिंपरी-चिंचवड़, पुणे - 411003",
         color: "green",
         icon: "👤",
       },

@@ -104,7 +104,7 @@ describe("P1-4 multilingual identity & greetings", () => {
   it("builds Marathi identity response for 'तुला कोणी बनवले'", () => {
     const res = buildIdentityResponse({ query: "तुला कोणी बनवले" });
     assert.equal(res.premium.type, "identity");
-    assert.match(res.answer, /दीपक हराणे/);
+    assert.match(res.answer, /दीपक हरणे/);
     assert.match(res.answer, /DipTech AI Pune/);
     assert.match(res.premium.title, /ओळख व माहिती/);
     assert.equal(res.premium.sections.length, 3);
@@ -115,7 +115,7 @@ describe("P1-4 multilingual identity & greetings", () => {
     const res = buildIdentityResponse({ query: "तुम्हें किसने बनाया" });
     assert.equal(res.premium.type, "identity");
     assert.match(res.answer, /नमस्ते किसान भाइयों/);
-    assert.match(res.answer, /दीपक हराणे/);
+    assert.match(res.answer, /दीपक हरणे/);
     assert.match(res.premium.title, /परिचय और विवरण/);
   });
 
