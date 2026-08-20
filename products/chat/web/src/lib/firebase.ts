@@ -30,7 +30,17 @@ export async function initFirebase(): Promise<FirebaseApp> {
     if (useAnalytics() && typeof window !== "undefined") {
       try { if (await isSupported()) analytics = getAnalytics(firebaseApp); } catch(e){ console.warn("Analytics unavailable:", e); }
     }
-    try { await getRedirectResult(getAuth(firebaseApp)); } catch(e){ console.warn("Auth redirect result:", e); }
+    if (typeof window !== "undefined") {
+      try {
+        const auth = getAuth(firebaseApp);
+        const result = await getRedirectResult(auth);
+        if (result?.user) {
+          console.info("Google redirect login success:", result.user.email);
+        }
+      } catch (e: any) {
+        console.warn("Auth redirect check:", e?.code || e?.message || e);
+      }
+    }
     return firebaseApp;
   })();
   return initPromise;
@@ -86,22 +96,30 @@ export async function getAuthHeaders(): Promise<Record<string, string>> {
 }
 
 export async function loginWithGoogle(): Promise<User | null> {
-  await initFirebase();
-  const auth = getFirebaseAuth();
+  const firebaseApp = await initFirebase();
+  const auth = getAuth(firebaseApp);
   const provider = new GoogleAuthProvider();
-  provider.addScope("profile"); provider.addScope("email");
+  provider.addScope("profile");
+  provider.addScope("email");
   provider.setCustomParameters({ prompt: "select_account" });
 
-  // Hyper premium: popup first, redirect fallback only on specific errors - no UA sniff
   try {
     const res = await signInWithPopup(auth, provider);
     return res.user;
   } catch (err: any) {
     const code = err?.code || "";
-    if (code === "auth/popup-blocked" || code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request" || code === "auth/operation-not-supported-in-this-environment") {
-      console.info("Popup failed, fallback to redirect:", code);
+    if (
+      code === "auth/popup-blocked" ||
+      code === "auth/cancelled-popup-request" ||
+      code === "auth/operation-not-supported-in-this-environment"
+    ) {
+      console.info("Popup blocked/unsupported, falling back to redirect:", code);
       await signInWithRedirect(auth, provider);
       return null;
+    }
+    if (code === "auth/popup-closed-by-user") {
+      console.info("Popup closed by user");
+      throw err;
     }
     console.warn("Google login failed", err);
     throw err;

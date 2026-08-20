@@ -63,6 +63,7 @@ export default function App() {
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [showLoginGate, setShowLoginGate] = useState(false);
   const [localGuest, setLocalGuest] = useState(false);
+  const [authLoading, setAuthLoading] = useState(false);
 
   // Ensure session + one-time sanitize of bad "undefined" titles from older clients
   useEffect(() => {
@@ -387,15 +388,32 @@ export default function App() {
 
   const handleLogin = async () => {
     try {
+      setAuthLoading(true);
+      setError(null);
       if (isLocalHost() && new URLSearchParams(location.search).get("demo") === "1") {
-        setError("Demo query param cannot use fake Google login. Use Continue without account, or real Google.");
+        setError("Demo query param cannot use fake Google login. Use real Google login.");
+        setAuthLoading(false);
         return;
       }
-      await loginWithGoogle();
-      setShowLoginGate(false);
-      setError(null);
+      const u = await loginWithGoogle();
+      if (u) {
+        setShowLoginGate(false);
+        setError(null);
+      }
     } catch (e: any) {
-      setError(e?.message || "Login failed");
+      console.error("Login handler error:", e);
+      const code = e?.code || "";
+      if (code === "auth/unauthorized-domain") {
+        setError("हा डोमेन Firebase Auth मध्ये अधिकृत नाही (chat.aikrushimitra.in).");
+      } else if (code === "auth/popup-closed-by-user") {
+        setError("गूगल लॉगिन विंडो बंद झाली. कृपया पुन्हा प्रयत्न करा.");
+      } else if (code === "auth/popup-blocked") {
+        setError("ब्राउझरने लॉगिन पॉपअप ब्लॉक केले. कृपया पॉपअपला परवानगी द्या किंवा पुन्हा क्लिक करा.");
+      } else {
+        setError(e?.message || "Google लॉगिन अयशस्वी. कृपया पुन्हा प्रयत्न करा.");
+      }
+    } finally {
+      setAuthLoading(false);
     }
   };
 
@@ -416,19 +434,24 @@ export default function App() {
     return (
       <LoginPage
         onGoogle={() => void handleLogin()}
-        onContinueLocal={() => {
-          setLocalGuest(true);
-          setShowLoginGate(false);
-          setUser({
-            uid: "guest-local",
-            displayName: "Guest",
-            email: "",
-            photoURL: "",
-            provider: "guest",
-            isDemo: true,
-            verified: false,
-          });
-        }}
+        onContinueLocal={
+          isLocalReviewMode()
+            ? () => {
+                setLocalGuest(true);
+                setShowLoginGate(false);
+                setUser({
+                  uid: "guest-local",
+                  displayName: "Guest (Local Test)",
+                  email: "",
+                  photoURL: "",
+                  provider: "guest",
+                  isDemo: true,
+                  verified: false,
+                });
+              }
+            : undefined
+        }
+        loading={authLoading}
         error={error}
       />
     );

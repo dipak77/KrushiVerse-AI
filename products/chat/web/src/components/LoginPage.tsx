@@ -1,5 +1,16 @@
 import { getSiteUrl } from "../lib/config";
-export function LoginPage({ onGoogle, onContinueLocal, error }: { onGoogle: () => void; onContinueLocal?: () => void; error?: string | null }) {
+
+export function LoginPage({
+  onGoogle,
+  onContinueLocal,
+  loading = false,
+  error,
+}: {
+  onGoogle: () => void;
+  onContinueLocal?: () => void;
+  loading?: boolean;
+  error?: string | null;
+}) {
   return (
     <div className="site-bg flex h-full min-h-screen flex-col text-zinc-100">
       <header className="flex items-center justify-between px-6 py-6 backdrop-blur-xl">
@@ -16,13 +27,42 @@ export function LoginPage({ onGoogle, onContinueLocal, error }: { onGoogle: () =
         </div>
         <h1 className="brand-text max-w-lg text-center text-4xl font-black tracking-tighter sm:text-6xl">AI Krushi Mitra</h1>
         <p className="mt-4 max-w-md text-center text-[15px] font-bold tracking-wide text-[#D6FF3A] sm:text-[17px]">"महाराष्ट्रातील सर्वात बुद्धिमान कृषी AI साथी"</p>
-        <p className="mt-3 max-w-md text-center text-[13px] leading-relaxed text-zinc-400 sm:text-[14px]">Crop disease, fertilizer, weather, schemes — Marathi & English. Sign in to sync chats and unlock full model path.</p>
+        <p className="mt-3 max-w-md text-center text-[13px] leading-relaxed text-zinc-400 sm:text-[14px]">Crop disease, fertilizer, weather, schemes — Marathi & English. Sign in with Google to sync chats.</p>
         {error && <div className="mt-6 w-full max-w-sm rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/15 to-orange-500/10 px-4 py-3 text-[13px] text-amber-100 backdrop-blur-xl shadow-[0_8px_24px_-8px_rgba(245,158,11,0.3)]">{error}</div>}
         <div className="glass-strong mt-10 w-full max-w-sm space-y-4 rounded-[24px] border border-white/[0.08] p-6 shadow-[0_16px_48px_-16px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-[32px]">
-          <button type="button" onClick={onGoogle} className="btn-lime group relative flex w-full items-center justify-center gap-3 overflow-hidden rounded-[16px] py-4 text-[14px] font-black tracking-tight shadow-[0_0_0_1px_rgba(214,255,58,0.2)_inset,0_1px_0_0_rgba(255,255,255,0.6)_inset,0_12px_32px_-8px_rgba(214,255,58,0.6)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(214,255,58,0.3)_inset,0_1px_0_0_rgba(255,255,255,0.7)_inset,0_16px_40px_-12px_rgba(214,255,58,0.7)] active:translate-y-0 active:scale-[0.98]"><GoogleIcon /><span className="relative z-10">Continue with Google • गूगल लॉगिन</span></button>
-          {onContinueLocal && <button type="button" onClick={onContinueLocal} className="group w-full rounded-[14px] border border-white/[0.06] bg-white/[0.04] py-3 text-[13px] font-semibold text-zinc-300 backdrop-blur-xl transition-all hover:border-white/[0.1] hover:bg-white/[0.06] hover:text-white">Continue without account (local review)</button>}
+          <button
+            type="button"
+            disabled={loading}
+            onClick={onGoogle}
+            className="btn-lime group relative flex w-full items-center justify-center gap-3 overflow-hidden rounded-[16px] py-4 text-[14px] font-black tracking-tight shadow-[0_0_0_1px_rgba(214,255,58,0.2)_inset,0_1px_0_0_rgba(255,255,255,0.6)_inset,0_12px_32px_-8px_rgba(214,255,58,0.6)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(214,255,58,0.3)_inset,0_1px_0_0_rgba(255,255,255,0.7)_inset,0_16px_40px_-12px_rgba(214,255,58,0.7)] active:translate-y-0 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {loading ? (
+              <span className="flex items-center gap-2">
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/30 border-t-black" />
+                <span className="relative z-10">लॉगिन होत आहे… (Connecting)</span>
+              </span>
+            ) : (
+              <>
+                <GoogleIcon />
+                <span className="relative z-10">Continue with Google • गूगल लॉगिन</span>
+              </>
+            )}
+          </button>
+          {onContinueLocal && (
+            <button
+              type="button"
+              onClick={onContinueLocal}
+              className="group w-full rounded-[14px] border border-dashed border-white/10 bg-white/[0.03] py-2.5 text-[12px] font-medium text-zinc-400 backdrop-blur-xl transition-all hover:border-white/20 hover:bg-white/[0.06] hover:text-zinc-200"
+            >
+              🧪 स्थानिक चाचणी (Local Test Mode Only)
+            </button>
+          )}
           <div className="space-y-2 pt-2">
-            {["⚡ दैनिक कृषी सल्ला (रोग व खत)", "📜 संवाद इतिहास क्लाउड सिंक", "🛡️ ICAR / कृषी विद्यापीठ शिफारस"].map((t) => (<div key={t} className="flex items-center gap-2 text-[12px] text-zinc-400"><span className="h-1 w-1 rounded-full bg-emerald-400/60" /> {t}</div>))}
+            {["⚡ दैनिक कृषी सल्ला (रोग व खत)", "📜 संवाद इतिहास क्लाउड सिंक", "🛡️ ICAR / कृषी विद्यापीठ शिफारस"].map((t) => (
+              <div key={t} className="flex items-center gap-2 text-[12px] text-zinc-400">
+                <span className="h-1 w-1 rounded-full bg-emerald-400/60" /> {t}
+              </div>
+            ))}
           </div>
         </div>
         <p className="mt-8 max-w-xs text-center text-[11px] leading-relaxed text-zinc-600">By continuing you agree this is general agri guidance — not a legal/medical prescription. Use PPE & label rates.</p>
