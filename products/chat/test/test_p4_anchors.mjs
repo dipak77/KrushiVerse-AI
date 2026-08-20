@@ -174,4 +174,76 @@ test("pulse mandi rates recommended query anchor", () => {
   assert.match(p.answer, /तूर/);
 });
 
+test("cotton square drop recommended query anchor", () => {
+  const p = skillChatPayload("कापसातील पातेगळ आणि फुलगळ रोखण्यासाठी कोणती फवारणी करावी व काय काळजी घ्यावी?");
+  assert.ok(p);
+  assert.match(p.answer, /प्लॅनोफिक्स|Planofix/);
+  assert.match(p.answer, /१३:००:४५/);
+});
+
+test("sugarcane tillers recommended query anchor", () => {
+  const p = skillChatPayload("उसाला जोमदार फुटवे येण्यासाठी आणि कांडी जाडी वाढवण्यासाठी खत व्यवस्थापन कसे करावे?");
+  assert.ok(p);
+  assert.match(p.answer, /१२:६१:००|ह्युमिक/);
+  assert.match(p.answer, /कांडी/);
+});
+
+test("onion bulb sizing recommended query anchor", () => {
+  const p = skillChatPayload("कांदा कंद फुगवण्यासाठी आणि वजन वाढवण्यासाठी कोणती फवारणी करावी?");
+  assert.ok(p);
+  assert.match(p.answer, /००:००:५०|००:५२:३४/);
+  assert.match(p.answer, /बोरॉन/);
+});
+
+test("mango blossom & hopper recommended query anchor", () => {
+  const p = skillChatPayload("आंब्यावरील मोहर संरक्षण, तुडतुडे (Hopper) आणि भुरी रोगाच्या नियंत्रणासाठी फवारणी सांगा");
+  assert.ok(p);
+  assert.match(p.answer, /इमिडाक्लोप्रिड|गंधक/);
+  assert.match(p.answer, /मोहर/);
+});
+
+test("citrus gummosis recommended query anchor", () => {
+  const p = skillChatPayload("संत्रा व मोसंबी बागेतील डिंक्या (Gummosis) आणि कॅन्कर रोगावर काय उपाय करावा?");
+  assert.ok(p);
+  assert.match(p.answer, /बोर्डो पेस्ट|रिडोमिल/);
+  assert.match(p.answer, /डिंक्या/);
+});
+
+test("groundnut tikka recommended query anchor", () => {
+  const p = skillChatPayload("भुईमुगावरील टिक्का रोगाचे नियंत्रण आणि आऱ्या सुटण्याच्या अवस्थेत जिप्सम खताचा वापर कसा करावा?");
+  assert.ok(p);
+  assert.match(p.answer, /साफ|जिप्सम/);
+  assert.match(p.answer, /टिक्का/);
+});
+
+test("custard apple mealybug recommended query anchor", () => {
+  const p = skillChatPayload("सीताफळावरील पिठ्या ढेकूण (Mealybug) आणि फळ काळे पडण्यावर काय फवारावे?");
+  assert.ok(p);
+  assert.match(p.answer, /बुप्रोफेझिन|पिठ्या/);
+  assert.match(p.answer, /ग्रीस/);
+});
+
+test("garlic blotch recommended query anchor", () => {
+  const p = skillChatPayload("लसूण पिकातील जांभळा करपा नियंत्रण आणि कंद मोठा होण्यासाठी काय फवारावे?");
+  assert.ok(p);
+  assert.match(p.answer, /कस्टोडिया|००:००:५०/);
+  assert.match(p.answer, /करपा/);
+});
+
+test("micronutrient deficiency recommended query anchor", () => {
+  const p = skillChatPayload("पिकांमधील सूक्ष्म अन्नद्रव्य (झिंक, फेरस, बोरॉन) कमतरतेची लक्षणे व ग्रेड-२ फवारणी डोस काय आहे?");
+  assert.ok(p);
+  assert.match(p.answer, /झिंक|Zinc/);
+  assert.match(p.answer, /फेरस|लोह/);
+  assert.match(p.answer, /बोरॉन/);
+});
+
+test("tur wilt and pod fly recommended query anchor", () => {
+  const p = skillChatPayload("तुरीवरील मर रोग (Fusarium Wilt) आणि शेंगमाशीच्या नियंत्रणासाठी काय उपाय करावा?");
+  assert.ok(p);
+  assert.match(p.answer, /ट्रायकोडर्मा|कोराजन/);
+  assert.match(p.answer, /मर/);
+});
+
+
 

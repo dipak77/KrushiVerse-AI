@@ -52,6 +52,111 @@ const CONTEXT_CONFIG = [
     },
   },
   {
+    id: "cotton_crop",
+    keywords: ["कापूस", "कापस", "cotton", "बोंड", "पातेगळ"],
+    prompts: {
+      mr: [
+        { icon: "🐛", text: "कापूस बोंड अळी नियंत्रणासाठी सर्वोत्तम फवारणी डोस कोणता?" },
+        { icon: "🌿", text: "कापसातील पातेगळ आणि फुलगळ रोखण्यासाठी कोणती फवारणी करावी?" },
+        { icon: "💧", text: "उन्हाळ्यात कापसाला ठिबक किती तास चालवावे?" },
+      ],
+      hi: [
+        { icon: "🐛", text: "कपास में गुलाबी इल्ली के लिए सबसे असरदार दवा कौन सी है?" },
+        { icon: "🌿", text: "कपास में कलियां झड़ने से रोकने के लिए क्या करें?" },
+        { icon: "💧", text: "कपास में ड्रिप सिंचाई का सही समय क्या है?" },
+      ],
+      en: [
+        { icon: "🐛", text: "What is the best spray for cotton pink bollworm?" },
+        { icon: "🌿", text: "How to prevent square and flower drop in cotton?" },
+        { icon: "💧", text: "What is the drip irrigation schedule for cotton?" },
+      ],
+    },
+  },
+  {
+    id: "soybean_crop",
+    keywords: ["सोयाबीन", "सोयाबिन", "soybean", "मोझॅक", "चक्रीभुंगा"],
+    prompts: {
+      mr: [
+        { icon: "🌿", text: "सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?" },
+        { icon: "🐛", text: "सोयाबीन खोडमाशी व चक्रीभुंगा नियंत्रणासाठी काय फवारावे?" },
+        { icon: "🌱", text: "सोयाबीन शेंगा भरताना ००:५२:३४ चा डोस कसा द्यावा?" },
+      ],
+      hi: [
+        { icon: "🌿", text: "सोयाबीन में पीला मोज़ेक और सफेद मक्खी की रोकथाम कैसे करें?" },
+        { icon: "🐛", text: "सोयाबीन में गर्डल बीटल और तना मक्खी का स्प्रे बताएं" },
+        { icon: "🌱", text: "सोयाबीन में दाना भरते समय 00:52:34 का डोज?" },
+      ],
+      en: [
+        { icon: "🌿", text: "How to control yellow mosaic virus and whitefly in soybean?" },
+        { icon: "🐛", text: "What is the spray for girdle beetle and stem fly in soybean?" },
+        { icon: "🌱", text: "How to apply 00:52:34 during soybean pod filling?" },
+      ],
+    },
+  },
+  {
+    id: "sugarcane_crop",
+    keywords: ["ऊस", "sugarcane", "कांडी", "खोडकीड"],
+    prompts: {
+      mr: [
+        { icon: "💧", text: "ऊस पिकाला पाणी किती दिवसांनी द्यावे चिकण मातीत?" },
+        { icon: "🌾", text: "उसाला जोमदार फुटवे येण्यासाठी आणि कांडी जाडी वाढवण्यासाठी खत व्यवस्थापन?" },
+        { icon: "🐛", text: "उसातील खोडकिडीवर प्रतिबंधात्मक उपाय काय आहेत?" },
+      ],
+      hi: [
+        { icon: "💧", text: "गन्ने में भारी मिट्टी में कितने दिनों बाद पानी दें?" },
+        { icon: "🌾", text: "गन्ने में अधिक कल्ले और मोटाई के लिए क्या खाद दें?" },
+        { icon: "🐛", text: "गन्ने में कंसुआ (तना छेदक) कीट का इलाज बताएं" },
+      ],
+      en: [
+        { icon: "💧", text: "How often should sugarcane be irrigated in clay soil?" },
+        { icon: "🌾", text: "What fertilizer schedule boosts tillering and cane thickness?" },
+        { icon: "🐛", text: "How to control early shoot borer in sugarcane?" },
+      ],
+    },
+  },
+  {
+    id: "onion_crop",
+    keywords: ["कांदा", "प्याज", "onion"],
+    prompts: {
+      mr: [
+        { icon: "🧅", text: "कांदा कंद फुगवण्यासाठी आणि वजन वाढवण्यासाठी कोणती फवारणी करावी?" },
+        { icon: "🍄", text: "कांद्यावरील जांभळा करपा आणि पीळ रोगावर उपाय काय?" },
+        { icon: "📈", text: "आजचे लासलगाव व सोलापूर कांदा बाजार भाव काय आहेत?" },
+      ],
+      hi: [
+        { icon: "🧅", text: "प्याज का कंद मोटा करने और वजन बढ़ाने के लिए क्या डालें?" },
+        { icon: "🍄", text: "प्याज में जामुनी धब्बा (पर्पल ब्लॉच) का इलाज?" },
+        { icon: "📈", text: "आज के प्रमुख मंडियों में प्याज के क्या भाव हैं?" },
+      ],
+      en: [
+        { icon: "🧅", text: "What spray enhances onion bulb size and weight?" },
+        { icon: "🍄", text: "How to control purple blotch and twister disease in onion?" },
+        { icon: "📈", text: "What are today's onion market rates in APMC?" },
+      ],
+    },
+  },
+  {
+    id: "mango_fruit",
+    keywords: ["आंबा", "mango", "आम", "मोहर"],
+    prompts: {
+      mr: [
+        { icon: "🥭", text: "आंब्यावरील मोहर संरक्षण, तुडतुडे (Hopper) आणि भुरी रोगाच्या नियंत्रणासाठी फवारणी सांगा" },
+        { icon: "🐝", text: "आंब्यामध्ये फुलोरा अवस्थेत कोणती काळजी घ्यावी?" },
+        { icon: "🍎", text: "आंबा फळगळ थांबवण्यासाठी कोणती संजीवके फवारावीत?" },
+      ],
+      hi: [
+        { icon: "🥭", text: "आम में बौर सुरक्षा, भुनगा (हॉपर) और भूरी रोग नियंत्रण का स्प्रे?" },
+        { icon: "🐝", text: "आम के फूल खिलते समय क्या सावधानी बरतें?" },
+        { icon: "🍎", text: "आम में फल झड़ने से रोकने के लिए क्या करें?" },
+      ],
+      en: [
+        { icon: "🥭", text: "How to protect mango blossoms from hoppers and powdery mildew?" },
+        { icon: "🐝", text: "What precautions are needed during mango full bloom?" },
+        { icon: "🍎", text: "How to prevent fruit drop in mango orchards?" },
+      ],
+    },
+  },
+  {
     id: "pest_disease",
     keywords: ["कीड", "रोग", "pest", "disease", "fungus", "virus", "बोंड", "अळी", "भुरी", "करपा", "मोझॅक", "whitefly", "thrips", "borer", "फवारणी", "spray", "छिड़काव", "दवाई", "औषध"],
     prompts: {
