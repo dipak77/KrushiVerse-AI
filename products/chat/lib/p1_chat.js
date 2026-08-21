@@ -404,6 +404,75 @@ function buildGreetingResponse({ query = "", language = "mr", fastPathMeta = nul
   };
 }
 
+// Multi-turn crop context helpers — v12 Strict (word boundaries + role-aware)
+// Delegates to strict extractor, keeps legacy aliases for backward compat
+let strictExtractor = null;
+try { strictExtractor = require("./crop_context_extractor"); } catch {}
+
+const CROP_ALIASES = [
+  ["cotton", ["cotton", "कापूस", "कापस", "कपास"]],
+  ["sugarcane", ["sugarcane", "cane", "ऊस", "गन्ना"]],
+  ["soybean", ["soybean", "सोयाबीन"]],
+  ["onion", ["onion", "कांदा", "प्याज"]],
+  ["tomato", ["tomato", "टोमॅटो", "टमाटर"]],
+  ["wheat", ["wheat", "गहू", "गेहूं"]],
+  ["rice", ["rice", "paddy", "भात", "धान"]],
+  ["maize", ["maize", "corn", "मका"]],
+  ["chilli", ["chilli", "chili", "मिरची"]],
+  ["grape", ["grape", "द्राक्ष", "अंगूर"]],
+  ["pomegranate", ["pomegranate", "डाळिंब", "अनार"]],
+  ["banana", ["banana", "केळी", "केला"]],
+  ["mango", ["mango", "आंबा"]],
+  ["citrus", ["citrus", "संत्रा", "मोसंबी", "orange"]],
+  ["gram", ["gram", "chickpea", "हरभरा", "चना"]],
+  ["tur", ["tur", "pigeonpea", "तूर", "अरहर"]],
+];
+
+function extractCropId(query) {
+  if (strictExtractor && strictExtractor.extractCropFromUserMessage) {
+    const strict = strictExtractor.extractCropFromUserMessage(query);
+    if (strict) return strict;
+    // Fallback strict also handles word boundaries for legacy
+    return null;
+  }
+  const q = String(query || "").toLowerCase();
+  for (const [id, aliases] of CROP_ALIASES) {
+    for (const a of aliases) {
+      if (q.includes(a.toLowerCase()) || String(query || "").includes(a)) return id;
+    }
+  }
+  return null;
+}
+
+function getLastCropFromHistory(history, maxLookback = 3) {
+  if (strictExtractor && strictExtractor.getLastCropFromHistoryStrict) {
+    return strictExtractor.getLastCropFromHistoryStrict(history, maxLookback);
+  }
+  const turns = normalizeHistory(history).slice(-maxLookback);
+  for (let i = turns.length - 1; i >= 0; i--) {
+    const crop = extractCropId(turns[i].content);
+    if (crop) return crop;
+  }
+  return null;
+}
+
+function enrichQueryWithCropContext(query, history) {
+  if (strictExtractor && strictExtractor.getStructuredContext) {
+    const ctx = strictExtractor.getStructuredContext(history, query);
+    if (ctx.is_follow_up && ctx.last_crop_id) return ctx.enriched_query;
+    return String(query || "").trim();
+  }
+  const lastCrop = getLastCropFromHistory(history);
+  if (!lastCrop) return String(query || "").trim();
+  const followUpPatterns = ["प्रति एकर", "per acre", "दुसरा पर्याय", "another option", "फोटो कसा", "how to photo", "किती", "dose", "how much"];
+  const isFollowUp = followUpPatterns.some((p) => String(query || "").toLowerCase().includes(p.toLowerCase())) || String(query || "").trim().length < 25;
+  const hasCrop = Boolean(extractCropId(query));
+  if (!hasCrop && lastCrop && isFollowUp) {
+    return `${lastCrop} ${String(query || "").trim()}`.trim();
+  }
+  return String(query || "").trim();
+}
+
 module.exports = {
   normalizeHistory,
   buildQueryWithHistory,
@@ -413,4 +482,7 @@ module.exports = {
   detectLanguage,
   buildIdentityResponse,
   buildGreetingResponse,
+  extractCropId,
+  getLastCropFromHistory,
+  enrichQueryWithCropContext,
 };

@@ -27,6 +27,9 @@ const {
   detectLanguage,
   buildIdentityResponse,
   buildGreetingResponse,
+  extractCropId,
+  getLastCropFromHistory,
+  enrichQueryWithCropContext,
 } = require("./lib/p1_chat");
 const {
   classifyIntentP2,
@@ -725,8 +728,14 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       }
       return res.status(400).json({ error: validation.error });
     }
-    const query = validation.query;
+    let query = validation.query;
     const history = normalizeHistory(req.body?.history);
+    // Multi-turn crop context: if follow-up without crop, enrich with last crop from history
+    const enrichedQuery = enrichQueryWithCropContext(query, history);
+    if (enrichedQuery !== query) {
+      structuredLog("info", "Crop context enriched from history", { requestId, original: query.slice(0, 80), enriched: enrichedQuery.slice(0, 80), lastCrop: extractCropId(history.map(h=>h.content).join(" ")) });
+      query = enrichedQuery;
+    }
 
     const cacheKey = chatCacheKey(query, history, {
       language: req.body?.language,
@@ -763,7 +772,9 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       }
     }
 
-    const { intent, confidence } = classifyIntent(query);
+    let { intent, confidence } = classifyIntent(query);
+    // History-aware intent: if query enriched, re-classify with enriched
+    try { const re = classifyIntent(enrichedQuery); if (re.intent !== intent) { intent = re.intent; confidence = re.confidence; } } catch {}
 
     const respondOk = (response, logEvent, extraLog = {}) => {
       structuredLog("info", logEvent, { requestId, uid, hashed_ip: hashIp(req.ip), endpoint: "/api/chat", status_code: 200, history_turns: history.length, ...extraLog });
@@ -1077,6 +1088,7 @@ function sanitizeCanonicalImage(image) {
   const allowedStages = [
     "symptom", "reference", "healthy_reference", "diagnostic_reference",
     "early_symptom", "established_symptom", "severe_symptom", "recovery_reference",
+    "initial", "moderate", "severe",
   ];
   return {
     id: boundedText(image?.id, 80),

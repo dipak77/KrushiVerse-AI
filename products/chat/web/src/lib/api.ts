@@ -82,7 +82,19 @@ export async function postChat(query: string, history: ChatMessage[]): Promise<C
     role: m.role, content: safeText(m.content, 500)
   })).filter(m => m.content);
 
-  const language = settings.language === "auto" ? "mr" : settings.language === "en" ? "en" : settings.language === "hi" ? "hi" : "mr";
+  function detectLanguageFromQuery(q: string): "mr" | "hi" | "en" {
+    const devanagariCount = (q.match(/[\u0900-\u097F]/g) || []).length;
+    const hasHindiWords = ["है","का","कैसे","क्या","हैं","किसने","बनाया","होता","होती","बताओ","किसान","फसल","बीमारी"].some(w=>q.includes(w));
+    const hasMarathiWords = ["आहे","कोणी","बनवले","आहेत","काय","कसे","पिक","शेतकरी","रोग","खत"].some(w=>q.includes(w));
+    if (devanagariCount > 10 && hasHindiWords && !hasMarathiWords) return "hi";
+    if (devanagariCount > 5) return "mr";
+    // Roman Hindi vs Marathi
+    const lower = q.toLowerCase();
+    if (["tumhe","kisne","banaya","hai","hain","kya","kaise"].some(w=>lower.includes(w))) return "hi";
+    if (["tula","koni","banavle","ahe","kay","kase"].some(w=>lower.includes(w))) return "mr";
+    return "en";
+  }
+  const language = settings.language === "auto" ? detectLanguageFromQuery(q) : settings.language === "en" ? "en" : settings.language === "hi" ? "hi" : "mr";
   const profileCity = getProfileCity();
   const looksWeather = /हवामान|पाऊस|weather|rain|forecast|तापमान|अंदाज|आठवड/i.test(q);
   const loc = looksWeather ? await ensureUserLocation(5000) : null;

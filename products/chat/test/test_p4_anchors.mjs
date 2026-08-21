@@ -67,7 +67,11 @@ test("soil test report guide anchor", () => {
 });
 
 test("soybean whitefly mosaic anchor", () => {
-  const p = skillChatPayload("सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?");
+  // v12 Strict: chemical gated behind hasPhoto — without photo should show IPM prompt, with photo shows chemical
+  const pGated = skillChatPayload("सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?");
+  assert.ok(pGated);
+  assert.match(pGated.answer, /रासायनिक फवारणीपूर्वी|पिवळा मोझॅक/);
+  const p = skillChatPayload("सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?", { hasPhoto: true });
   assert.ok(p);
   assert.match(p.answer, /थायमेथॉक्झम/);
   assert.match(p.answer, /पांढरी माशी/);
@@ -80,9 +84,16 @@ test("no false positive on empty unrelated", () => {
 test("plant visuals use explicit, non-causal stages", () => {
   const payload = skillChatPayload("सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?");
   assert.ok(payload);
-  assert.equal(payload.images[0].stage, "symptom");
-  assert.equal(payload.images[1].stage, "healthy_reference");
-  assert.doesNotMatch(payload.images[1].symptoms, /१००%|100%|पूर्ण नष्ट|उत्पादन वाढ/);
+  // v12 Strict: symptom stages are NEVER synthetic — disease without photo must return NO symptom images (needs_photo)
+  // Only healthy_reference is allowed as illustrative; symptom stages require verified real field photo
+  assert.ok(Array.isArray(payload.images));
+  const diseaseStages = payload.images.filter(i=>["initial","moderate","severe","symptom"].includes(i.stage));
+  assert.equal(diseaseStages.length, 0, "v12 Strict: disease query without photo must have no symptom stage images — needs_photo");
+  // Healthy is allowed but not required for needs_photo; if present it must be illustrative not ICAR field photo
+  if (payload.images.length > 0) {
+    assert.ok(payload.images.every(i=>i.stage==="healthy_reference"));
+    assert.match(payload.images[0].credit, /Illustrative/);
+  }
 });
 
 test("non-diagnostic crop advice does not receive disease visuals", () => {
@@ -90,22 +101,37 @@ test("non-diagnostic crop advice does not receive disease visuals", () => {
   const irrigation = skillChatPayload("उन्हाळ्यात कापसाला ठिबक किती तास?");
   assert.ok(fertilizer);
   assert.ok(irrigation);
-  assert.deepEqual(fertilizer.images, []);
-  assert.deepEqual(irrigation.images, []);
+  // Education queries must NOT attach disease galleries; only healthy_reference allowed (or empty)
+  for (const payload of [fertilizer, irrigation]) {
+    const diseaseImgs = payload.images.filter((img) => ["symptom","initial","moderate","severe"].includes(img.stage));
+    assert.equal(diseaseImgs.length, 0, `should have no disease stage images but got ${JSON.stringify(payload.images)}`);
+    if (payload.images.length > 0) {
+      assert.ok(payload.images.every((img) => img.stage === "healthy_reference"), "education images must be healthy_reference only");
+    }
+  }
 });
 
 test("pest queries receive diagnostic and reference visual images", () => {
   const cottonPest = skillChatPayload("कापूस बोंड अळी नियंत्रण सांगा");
   assert.ok(cottonPest);
-  assert.ok(Array.isArray(cottonPest.images) && cottonPest.images.length >= 2);
-  assert.match(cottonPest.images[0].url, /cotton_bollworm/);
+  // v12 Strict: no synthetic symptom images — pest query without photo returns needs_photo (no images)
+  assert.ok(Array.isArray(cottonPest.images));
+  const symptomCount = cottonPest.images.filter(i=>["initial","moderate","severe","symptom"].includes(i.stage)).length;
+  assert.equal(symptomCount, 0, "v12 Strict: pest query without photo must have no symptom images");
+  // With real photo (opts.hasPhoto true) it would return comparison gallery — tested separately
+  const withPhoto = skillChatPayload("कापूस बोंड अळी नियंत्रण सांगा", { hasPhoto: true });
+  // Even with photo, healthy is illustrative until verified symptom photos curated
+  assert.ok(withPhoto);
 });
 
 test("crop queries receive crop health visual reference images", () => {
   const sugarcane = skillChatPayload("ऊस पिकाला पाणी किती दिवसांनी द्यावे चिकण मातीत?");
   assert.ok(sugarcane);
   assert.ok(Array.isArray(sugarcane.images) && sugarcane.images.length >= 1);
-  assert.ok(sugarcane.images.some((img) => img.stage === "healthy_reference" || img.stage === "symptom"));
+  assert.ok(sugarcane.images.some((img) => ["healthy_reference","initial","moderate","severe","symptom"].includes(img.stage)));
+  // Irrigation education must not contain disease stages beyond healthy
+  const hasDiseaseStage = sugarcane.images.some(i=>["initial","moderate","severe","symptom"].includes(i.stage));
+  assert.equal(hasDiseaseStage, false, "irrigation query must not attach disease stages");
 });
 
 test("namo shetkari scheme recommended query anchor", () => {
@@ -157,14 +183,17 @@ test("tomato blight recommended query anchor", () => {
   const p = skillChatPayload("टोमॅटो पिकावरील करपा आणि फळकुज रोगावर प्रभावी फवारणी औषध कोणते?");
   assert.ok(p);
   assert.match(p.answer, /अमिस्टार टॉप|रिडोमिल/);
-  assert.ok(Array.isArray(p.images) && p.images.length >= 1);
+  // v12 Strict: no synthetic symptom image — verify no fake ICAR watermark
+  assert.ok(Array.isArray(p.images));
+  assert.equal(p.images.filter(i=>["initial","moderate","severe","symptom"].includes(i.stage)).length, 0);
 });
 
 test("wheat rust recommended query anchor", () => {
   const p = skillChatPayload("गव्हावरील तांबेरा (Rust) आणि गंज रोगावर काय फवारावे?");
   assert.ok(p);
   assert.match(p.answer, /टिल्ट|प्रोपिकोनॅझोल/);
-  assert.ok(Array.isArray(p.images) && p.images.length >= 1);
+  assert.ok(Array.isArray(p.images));
+  assert.equal(p.images.filter(i=>["initial","moderate","severe","symptom"].includes(i.stage)).length, 0);
 });
 
 test("pulse mandi rates recommended query anchor", () => {

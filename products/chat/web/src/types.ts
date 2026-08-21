@@ -95,12 +95,19 @@ export interface PlantVisualImage {
     | "early_symptom"
     | "established_symptom"
     | "severe_symptom"
-    | "recovery_reference";
+    | "recovery_reference"
+    | "initial"
+    | "moderate"
+    | "severe";
   caption?: string;
   symptoms?: string;
+  signs?: string | string[];
   credit?: string;
   tag?: string;
   evidence?: "field_photo" | "illustration" | "guidance_only";
+  confidence?: number;
+  evidence_url?: string;
+  license?: string;
 }
 
 export type ChatResponseKind =

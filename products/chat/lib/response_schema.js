@@ -67,15 +67,20 @@ function inferResponseKind(response = {}, query = "", intent = "") {
   const type = String(premium.type || intent || response.intent || "").toLowerCase();
   const haystack = `${query} ${premium.title || ""} ${premium.direct_answer || ""}`;
   const images = premium.images || response.images;
+  const hasImages = Array.isArray(images) && images.length > 0;
+  const onlyHealthy = hasImages && images.every((img) => (img.stage || "").includes("healthy"));
 
   if (type.includes("weather")) return "weather";
   if (type.includes("market")) return "market";
   if (type.includes("scheme")) return "scheme";
   if (type.includes("identity")) return "identity";
   if (type.includes("greeting")) return "greeting";
-  if ((Array.isArray(images) && images.length > 0) || hasAny(haystack, DISEASE_TERMS)) return "crop_disease";
-  if (hasAny(haystack, FERTILIZER_TERMS)) return "fertilizer";
-  if (hasAny(haystack, IRRIGATION_TERMS)) return "irrigation";
+  // Education before disease: irrigation/fertilizer queries with only healthy images must NOT become crop_disease
+  if (hasAny(haystack, IRRIGATION_TERMS) && (onlyHealthy || !hasAny(haystack, DISEASE_TERMS))) return "irrigation";
+  if (hasAny(haystack, FERTILIZER_TERMS) && !hasAny(haystack, DISEASE_TERMS)) return "fertilizer";
+  if ((hasImages && !onlyHealthy) || hasAny(haystack, DISEASE_TERMS)) return "crop_disease";
+  if (type.includes("irrigation")) return "irrigation";
+  if (type.includes("fertilizer")) return "fertilizer";
   if (type.includes("agri") || intent === "agri_advisory") return "crop_advisory";
   return "general";
 }
@@ -114,6 +119,14 @@ function normalizeImage(image, index) {
     symptom: "established_symptom",
     reference: "diagnostic_reference",
     healthy_reference: "healthy_reference",
+    initial: "early_symptom",
+    moderate: "established_symptom",
+    severe: "severe_symptom",
+    early_symptom: "early_symptom",
+    established_symptom: "established_symptom",
+    severe_symptom: "severe_symptom",
+    diagnostic_reference: "diagnostic_reference",
+    recovery_reference: "recovery_reference",
   };
   const sourceStage = text(image.stage, 40);
   const stage = stageMap[sourceStage] || sourceStage || "diagnostic_reference";
@@ -137,8 +150,14 @@ function diseaseStageModule(images, language) {
   if (!visuals.length) return null;
   const en = language === "en";
 
-  const healthy = visuals.find((image) => image.stage === "healthy_reference");
-  const symptom = visuals.find((image) => image.stage !== "healthy_reference");
+  const byState = (state) => visuals.find((v) => v.stage === state);
+  const healthy = byState("healthy_reference");
+  const early = byState("early_symptom");
+  const established = byState("established_symptom");
+  const severe = byState("severe_symptom");
+  // Fallback: if only 1 symptom image provided (legacy), use it as established
+  const fallbackSymptom = visuals.find((v) => v.stage !== "healthy_reference");
+
   const stages = [
     {
       id: "healthy_baseline",
@@ -151,30 +170,32 @@ function diseaseStageModule(images, language) {
     },
     {
       id: "early_warning",
-      label: en ? "Early warning" : "सुरुवातीची चिन्हे",
+      label: en ? "Early warning" : "सुरुवातीची चिन्हे (Initial 5-10%)",
       sequence: 2,
       state: "early_symptom",
-      evidence: "guidance_only",
-      signs: en
+      evidence: early?.evidence || "guidance_only",
+      image: early || undefined,
+      signs: early?.symptoms ? [early.symptoms] : en
         ? ["Inspect newly affected leaves and mark the first plants showing change.", "Photograph the same plants again after 24-48 hours."]
         : ["नव्याने बाधित पाने तपासा आणि सुरुवातीची झाडे खूण करून ठेवा.", "त्याच झाडांचे २४-४८ तासांनी पुन्हा फोटो घ्या."],
     },
     {
       id: "visible_symptoms",
-      label: en ? "Visible symptoms" : "स्पष्ट लक्षणे",
+      label: en ? "Visible symptoms" : "स्पष्ट लक्षणे (Moderate 20-40%)",
       sequence: 3,
       state: "established_symptom",
-      evidence: symptom?.evidence || "guidance_only",
-      image: symptom || undefined,
-      signs: symptom?.symptoms ? [symptom.symptoms] : [en ? "Compare the affected plant with a healthy plant from the same field." : "बाधित झाडाची त्याच शेतातील निरोगी झाडाशी तुलना करा."],
+      evidence: (established || fallbackSymptom)?.evidence || "guidance_only",
+      image: established || fallbackSymptom || undefined,
+      signs: (established || fallbackSymptom)?.symptoms ? [(established || fallbackSymptom).symptoms] : [en ? "Compare the affected plant with a healthy plant from the same field." : "बाधित झाडाची त्याच शेतातील निरोगी झाडाशी तुलना करा."],
     },
     {
       id: "severe_or_spreading",
-      label: en ? "Severe or spreading" : "तीव्र किंवा पसरत असलेली लक्षणे",
+      label: en ? "Severe or spreading" : "तीव्र किंवा पसरत असलेली लक्षणे (Severe >60%)",
       sequence: 4,
       state: "severe_symptom",
-      evidence: "guidance_only",
-      signs: [en ? "Escalate when symptoms spread quickly, affect new growth, or appear across multiple field sections." : "लक्षणे वेगाने पसरल्यास, नवीन वाढ बाधित झाल्यास किंवा अनेक भागांत दिसल्यास तज्ञांकडे जा."],
+      evidence: severe?.evidence || "guidance_only",
+      image: severe || undefined,
+      signs: severe?.symptoms ? [severe.symptoms] : [en ? "Escalate when symptoms spread quickly, affect new growth, or appear across multiple field sections." : "लक्षणे वेगाने पसरल्यास, नवीन वाढ बाधित झाल्यास किंवा अनेक भागांत दिसल्यास तज्ञांकडे जा."],
     },
   ];
 

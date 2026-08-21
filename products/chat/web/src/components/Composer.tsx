@@ -37,6 +37,7 @@ export function Composer({
   enterToSend = true,
   language = "mr",
   placeholder: placeholderProp,
+  onImageUpload,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -46,6 +47,7 @@ export function Composer({
   enterToSend?: boolean;
   language?: "mr" | "hi" | "en" | "auto";
   placeholder?: string;
+  onImageUpload?: (files: FileList) => void;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const rotating = useMemo(
@@ -76,6 +78,7 @@ export function Composer({
 
   const canSend = Boolean(value.trim()) && !loading && !disabled;
   const activePlaceholder = placeholderProp || rotating[phIndex % rotating.length] || "Message Krushi Mitra…";
+  const fileRef = useRef<HTMLInputElement>(null);
 
   return (
     <div className="composer-shell sticky bottom-0 z-30 shrink-0 border-t border-white/[0.05] bg-[#040805]/95 backdrop-blur-[32px] backdrop-saturate-[160%]">
@@ -97,6 +100,23 @@ export function Composer({
           <div className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-focus-within:opacity-100">
             <div className="absolute inset-0 rounded-[inherit] bg-gradient-to-b from-[#D6FF3A]/[0.06] to-transparent" />
           </div>
+
+          {/* v12 Strict: Camera hidden until vision endpoint ready — feature flag */}
+          {false && (
+            <>
+              <button
+                type="button"
+                aria-label="Upload plant photo"
+                title={language === "hi" ? "पौधे की फोटो अपलोड करें (संदर्भ)" : language === "en" ? "Upload plant photo (reference)" : "झाडाचा फोटो अपलोड करा (संदर्भ)"}
+                onClick={() => fileRef.current?.click()}
+                className="relative mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-zinc-300 transition hover:border-white/15 hover:bg-white/[0.08] hover:text-white sm:h-12 sm:w-12 disabled:opacity-40"
+                disabled={disabled || loading}
+              >
+                <span aria-hidden>📷</span>
+              </button>
+              <input ref={fileRef} type="file" accept="image/*" multiple capture="environment" className="hidden" onChange={(e) => { if (e.target.files?.length) onImageUpload?.(e.target.files); e.currentTarget.value = ""; }} />
+            </>
+          )}
 
           <div className="relative min-w-0 flex-1">
             {!value && !placeholderProp && (
@@ -156,13 +176,14 @@ export function Composer({
           <span className="inline-flex items-center gap-1.5">
             <span className="h-1 w-1 rounded-full bg-emerald-400/60" />
             {language === "hi"
-              ? `सामान्य कृषि मार्गदर्शन · लेबल मात्रा और विशेषज्ञ सलाह · ${enterToSend ? "Enter से भेजें" : "भेजने के लिए क्लिक करें"}`
+              ? `सामान्य कृषि मार्गदर्शन · फोटो संदर्भ मात्र · ${enterToSend ? "Enter से भेजें" : "भेजने के लिए क्लिक करें"}`
               : language === "en"
-              ? `General agri guidance · label rates & local experts · ${enterToSend ? "Enter to send" : "Click send"}`
-              : `सामान्य कृषी मार्गदर्शन · लेबल प्रमाण व तज्ज्ञ सल्ला · ${enterToSend ? "Enter दाबून पाठवा" : "पाठवण्यासाठी क्लिक करा"}`}
+              ? `General agri guidance · images are reference only · ${enterToSend ? "Enter to send" : "Click send"}`
+              : `सामान्य कृषी मार्गदर्शन · चित्रे संदर्भासाठी · ${enterToSend ? "Enter दाबून पाठवा" : "पाठवण्यासाठी क्लिक करा"}`}
           </span>
           <span className="hidden h-px w-8 bg-gradient-to-l from-transparent to-white/10 sm:inline-block" />
         </p>
+        <p className="mt-1 text-center text-[10px] leading-snug text-zinc-600">{language === "hi" ? "यह फोटो विश्लेषण नहीं — संदर्भ चित्रे मात्र" : language === "en" ? "Not a photo diagnosis — reference images only" : "हा फोटो विश्लेषण नाही, संदर्भासाठी आहे"}</p>
       </div>
     </div>
   );

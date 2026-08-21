@@ -12,14 +12,42 @@ interface PlantVisualGalleryProps {
 }
 
 function parseSigns(image: PlantVisualImage): string[] {
-  if (image.signs && Array.isArray(image.signs) && image.signs.length > 0) {
-    return image.signs;
+  if (image.signs) {
+    if (Array.isArray(image.signs) && image.signs.length > 0) return image.signs as string[];
+    if (typeof image.signs === "string" && (image.signs as string).trim().length > 3) {
+      return (image.signs as string).split(/[,•;\n]/).map((s) => s.trim()).filter((s) => s.length > 3);
+    }
   }
   if (!image.symptoms) return [];
   return image.symptoms
     .split(/[,•;\n]/)
     .map((s) => s.trim())
     .filter((s) => s.length > 3);
+}
+
+function isIllustrationImage(img: PlantVisualImage): boolean {
+  return img.evidence === "illustration" || /illustrative|illustration|krushiverse/i.test(img.credit || "") || /\.svg(?:\?|$)/i.test(img.url);
+}
+
+function confidenceLabel(conf?: number, isIllustration?: boolean, lang?: string): string {
+  const en = lang === "en";
+  if (isIllustration) return en ? "ILLUSTRATIVE REFERENCE" : "प्रातिनिधिक संदर्भ";
+  if (conf == null) return en ? "REFERENCE ONLY" : "संदर्भासाठी";
+  if (conf >= 0.85) return en ? "HIGH CONFIDENCE" : "उच्च विश्वास";
+  if (conf >= 0.60) return en ? "MEDIUM — Verify" : "मध्यम — पडताळणी करा";
+  return en ? "LOW — Photo needed" : "कमी — फोटो आवश्यक";
+}
+
+function protocolLabel(isVerified: boolean, lang: string): string {
+  const en = lang === "en";
+  return isVerified ? (en ? "ICAR / SAU Research Protocol" : "ICAR / कृषी विद्यापीठ शिफारस") : (en ? "Illustrative Reference - Not Diagnostic" : "प्रातिनिधिक संदर्भ - निदान नाही");
+}
+
+function scrollToSection(action: string) {
+  const idMap: Record<string, string> = { management: "management", prevention: "prevention", ipm: "ipm" };
+  const targetId = idMap[action] || action;
+  const el = document.getElementById(`section-${targetId}`) || document.getElementById(targetId);
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 export function PlantVisualGallery({
@@ -33,11 +61,23 @@ export function PlantVisualGallery({
   const [selectedImage, setSelectedImage] = useState<PlantVisualImage | null>(null);
   const [sliderPos, setSliderPos] = useState<number>(50);
   const isEnglish = language === "en";
+  const handleAction = (action: string) => {
+    if (onActionClick) onActionClick(action);
+    else scrollToSection(action);
+  };
 
-  // Collect all images from stages or images prop
+  // Collect all images from stages or images prop — merge stage signs into image
   const allImages: PlantVisualImage[] = useMemo(() => {
     if (images.length > 0) return images;
-    return stages.map((s) => s.image).filter((img): img is PlantVisualImage => Boolean(img));
+    return stages
+      .map((s) => {
+        if (!s.image) return null;
+        const merged: PlantVisualImage = { ...s.image };
+        if (s.signs?.length && !merged.signs) merged.signs = s.signs;
+        if (!merged.evidence && s.evidence) merged.evidence = s.evidence;
+        return merged;
+      })
+      .filter((img): img is PlantVisualImage => Boolean(img));
   }, [images, stages]);
 
   const healthyImage = useMemo(
@@ -52,6 +92,13 @@ export function PlantVisualGallery({
 
   const hasBothForSlider = Boolean(healthyImage && diseasedImage && healthyImage.url !== diseasedImage.url);
 
+  const hasIllustration = useMemo(() => allImages.some(isIllustrationImage), [allImages]);
+  const primaryConfidence = useMemo(() => {
+    const cands = allImages.map((img) => img.confidence).filter((v): v is number => typeof v === "number");
+    return cands.length ? Math.max(...cands) : undefined;
+  }, [allImages]);
+  const isVerified = useMemo(() => allImages.some((img) => img.evidence === "field_photo" && !isIllustrationImage(img)), [allImages]);
+
   if (!allImages.length) return null;
 
   return (
@@ -62,16 +109,17 @@ export function PlantVisualGallery({
           <div className="flex items-center gap-2">
             <span className="flex h-2 w-2 rounded-full bg-[#D6FF3A] animate-pulse" />
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#D6FF3A]">
-              {isEnglish ? "VISUAL COMPARISON & DIAGNOSIS" : "दृश्य तुलना व लक्षण तपासणी"}
+              {isEnglish ? "REFERENCE IMAGES (संदर्भ चित्रे)" : "संदर्भ चित्रे (Reference Images)"}
             </span>
           </div>
           <h4 id="crop-visual-heading" className="mt-1 text-[16px] font-bold text-white sm:text-[18px]">
             {title}
           </h4>
           {summary && <p className="mt-1 max-w-3xl text-[12px] leading-relaxed text-zinc-400">{summary}</p>}
+          <p className="mt-1 text-[11px] leading-relaxed text-amber-200/80">{isEnglish ? "This is not a photo diagnosis — for comparison only" : "हा फोटो विश्लेषण नाही, संदर्भासाठी आहे"}</p>
         </div>
-        <span className="inline-flex self-start sm:self-auto items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-400">
-          HIGH CONFIDENCE
+        <span className={`inline-flex self-start sm:self-auto items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${hasIllustration || (primaryConfidence != null && primaryConfidence < 0.6) ? "border-amber-500/30 bg-amber-500/10 text-amber-300" : primaryConfidence != null && primaryConfidence >= 0.85 ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" : "border-zinc-500/30 bg-zinc-500/10 text-zinc-300"}`}>
+          {confidenceLabel(primaryConfidence, hasIllustration, language)}
         </span>
       </div>
 
@@ -108,20 +156,18 @@ export function PlantVisualGallery({
               </div>
             </div>
 
-            {/* Right Image: Diseased (Clipped by slider position) */}
+            {/* Right Image: Diseased — clipped via clipPath on container, same width as healthy for alignment */}
             <div
-              className="absolute inset-y-0 right-0 h-full overflow-hidden"
-              style={{ width: `${100 - sliderPos}%` }}
+              className="absolute inset-0 h-full w-full overflow-hidden"
+              style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}
             >
-              <div className="absolute inset-y-0 right-0 h-full" style={{ width: `calc(100vw * 0.7)` }}>
-                <img
-                  src={diseasedImage.url}
-                  alt={diseasedImage.title}
-                  className="h-full w-full object-cover"
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                />
-              </div>
+              <img
+                src={diseasedImage.url}
+                alt={diseasedImage.title}
+                className="h-full w-full object-cover"
+                loading="lazy"
+                referrerPolicy="no-referrer"
+              />
               <div className="absolute top-3 right-3 z-10">
                 <span className="flex items-center gap-1.5 rounded-full bg-amber-600/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-lg backdrop-blur-sm">
                   <span className="h-2 w-2 rounded-full bg-amber-300" />
@@ -241,7 +287,7 @@ export function PlantVisualGallery({
         <div className="flex items-center gap-1.5 flex-wrap">
           <span>{isEnglish ? "For reference only" : "फक्त तुलना व मार्गदर्शनासाठी"}</span>
           <span>•</span>
-          <span className="text-zinc-300 font-medium">{isEnglish ? "ICAR / SAU Research Protocol" : "ICAR / कृषी विद्यापीठ शिफारस"}</span>
+          <span className={`font-medium ${isVerified ? "text-emerald-300" : "text-amber-300"}`}>{protocolLabel(isVerified, language)}</span>
           <span>•</span>
           <span>{isEnglish ? "Consult local agri officer" : "स्थानिक कृषी अधिकारी सल्ला घ्यावा"}</span>
         </div>
@@ -250,7 +296,7 @@ export function PlantVisualGallery({
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
-            onClick={() => onActionClick?.("management")}
+            onClick={() => handleAction("management")}
             className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[11px] font-medium text-zinc-200 transition hover:border-[#D6FF3A]/40 hover:bg-[#D6FF3A]/10 hover:text-white"
           >
             <span>🍃</span>
@@ -258,7 +304,7 @@ export function PlantVisualGallery({
           </button>
           <button
             type="button"
-            onClick={() => onActionClick?.("prevention")}
+            onClick={() => handleAction("prevention")}
             className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[11px] font-medium text-zinc-200 transition hover:border-sky-400/40 hover:bg-sky-400/10 hover:text-white"
           >
             <span>🛡️</span>
@@ -266,7 +312,7 @@ export function PlantVisualGallery({
           </button>
           <button
             type="button"
-            onClick={() => onActionClick?.("ipm")}
+            onClick={() => handleAction("ipm")}
             className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[11px] font-medium text-zinc-200 transition hover:border-emerald-400/40 hover:bg-emerald-400/10 hover:text-white"
           >
             <span>ℹ️</span>

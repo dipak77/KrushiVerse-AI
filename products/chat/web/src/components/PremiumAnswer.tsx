@@ -265,8 +265,9 @@ function ModuleView({ module, language }: { module: ResponseModule; language: st
 }
 
 function ModuleShell({ module, children }: { module: ResponseModule; children: React.ReactNode }) {
+  const id = `section-${module.id || module.type}`;
   return (
-    <section className="border-t border-white/[0.08] py-5">
+    <section id={id} className="border-t border-white/[0.08] py-5 scroll-mt-20">
       <div className="mb-3">
         <h4 className="text-[13px] font-semibold text-zinc-100">{module.title}</h4>
         {module.summary && <p className="mt-1 max-w-2xl text-[11.5px] leading-relaxed text-zinc-400">{module.summary}</p>}

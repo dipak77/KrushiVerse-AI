@@ -103,8 +103,8 @@ function getSkillCard(query) {
     };
   }
 
-  // 3. Soybean Yellow Mosaic & Whitefly
-  if (mentions(q, ["सोयाबीन", "soybean"]) && (mentions(q, ["मोझॅक", "mosaic", "पिवळा", "पांढरी", "माशी", "whitefly", "पिवळे", "रोग"]))) {
+  // 3. Soybean Yellow Mosaic & Whitefly - STRICT: require mosaic/yellow terms, not just any pest
+  if (mentions(q, ["सोयाबीन", "soybean"]) && mentions(q, ["मोझॅक", "mosaic", "पिवळा mosaic", "yellow mosaic"])) {
     return {
       title: "🌱 सोयाबीन पिवळा मोझॅक (Yellow Mosaic Virus) व पांढरी माशी नियंत्रण",
       direct_answer: "सोयाबीनवरील पिवळा मोझॅक हा विषाणूजन्य (Viral) रोग असून त्याचा प्रसार 'पांढरी माशी' (Whitefly) या रसशोषक किडीमुळे होतो. यासाठी नियंत्रणाचा मुख्य भर पांढऱ्या माशीचे नियंत्रण आणि प्रादुर्भावग्रस्त रोपे उपटून नष्ट करण्यावर असावा.",
@@ -1065,7 +1065,7 @@ function getSkillCard(query) {
           title: "पावसाळी फवारणीचे महत्त्वाचे नियम",
           icon: "☔",
           color: "blue",
-          content: "• **सिलीकॉन स्टिकरचा वापर:** प्रति १५ लिटर पंपात **५ ते ७ मिली सिलीकॉनयुक्त स्टिकर (Silicon Spreader)** अवश्य टाकावे; यामुळे औषध पानांवर ५ मिनिटांत पसरून चिटकून राहते.\n• **आंतरप्रवाही (Systemic) औषधांची निवड:** पावसाळ्यात आंतरप्रवाही बुरशीनाशके/कीटकनाशके वापरावीत, जी ३० ते ४५ मिनिटांत वनस्पतीच्या पेशींमध्ये शोषली जातात.\n• **उघडीप तपासून फवारणी:** फवारणीनंतर किमान २ तास पाऊस न आल्यास औषधाचा १००% गुण येतो.",
+          content: "• **सिलीकॉन स्टिकरचा वापर:** प्रति १५ लिटर पंपात **५ ते ७ मिली सिलीकॉनयुक्त स्टिकर (Silicon Spreader)** अवश्य टाकावे; यामुळे औषध पानांवर ५ मिनिटांत पसरून चिटकून राहते.\n• **आंतरप्रवाही (Systemic) औषधांची निवड:** पावसाळ्यात आंतरप्रवाही बुरशीनाशके/कीटकनाशके वापरावीत, जी ३० ते ४५ मिनिटांत वनस्पतीच्या पेशींमध्ये शोषली जातात.\n• **उघडीप तपासून फवारणी:** फवारणीनंतर किमान २ तास पाऊस न आल्यास औषधाचा परिणाम चांगला मिळतो (लेबलनुसार).",
         },
         {
           title: "कधी फवारणी करू नये?",
@@ -1160,577 +1160,559 @@ function isDegenerateNeuralAnswer(text, lang = "mr") {
 const CROP_DISEASE_IMAGES = {
   cotton: [
     {
-      url: "/assets/crops_stagewise-disease/cotton_bollworm.webp",
-      title: "गुलाबी बोंड अळी व बोंडसड (दृश्य लक्षण संदर्भ)",
-      caption: "कापसाच्या बोंडात शिरून रुई व बिया खाणारी गुलाबी रंगाची अळी (प्रत्यक्ष शेतातील छायाचित्र).",
-      symptoms: "फुले रोझेटा (कमळासारखी) होणे, बोंडांवर बारीक छिद्रे व आतील रुई खराब होणे.",
-      credit: "ICAR-CICR / Agricultural Research Archive",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/crops_stagewise-disease/general_healthy.webp",
-      title: "निरोगी कापूस पीक व पेशी रचना (मायक्रो-व्ह्यू संदर्भ)",
-      caption: "निरोगी कापूस पिकातील तजेलदार हिरवी पाने व निरोगी पेशी रचना (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
-      symptoms: "तजेलदार पाने, समसमान वाढ आणि कमी कीड-लक्षणे ही निरोगी पिकाची सामान्य चिन्हे आहेत.",
-      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      url: "/assets/crops_stagewise-disease/cotton_bollworm_healthy.webp",
+      title: "निरोगी cotton पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी cotton पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   soybean: [
     {
-      url: "/assets/crops_stagewise-disease/soybean_mosaic.webp",
-      title: "सोयाबीन पिवळा मोझॅक व गंज (दृश्य लक्षण संदर्भ)",
-      caption: "सोयाबीनच्या पानांवर पिवळे-हिरवे चट्टे पडून पानांचा आकार बदलतो (प्रत्यक्ष शेतातील छायाचित्र).",
-      symptoms: "पाने पिवळी पडणे, झाडांची वाढ खुंटणे व शेंगांमध्ये दाणे न भरणे.",
-      credit: "ICAR-IISR Indore",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/crops_stagewise-disease/general_healthy.webp",
-      title: "निरोगी सोयाबीन पीक व पेशी वाढ (मायक्रो-व्ह्यू संदर्भ)",
-      caption: "निरोगी सोयाबीन पिकातील समृद्ध हरितद्रव्य आणि मजबूत पेशी रचना (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
-      symptoms: "समसमान हिरवटपणा, सामान्य वाढ आणि कमी रसशोषक कीड ही निरोगी पिकाची सामान्य चिन्हे आहेत.",
-      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      url: "/assets/crops_stagewise-disease/soybean_mosaic_healthy.webp",
+      title: "निरोगी soybean पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी soybean पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   tomato: [
     {
-      url: "/assets/crops_stagewise-disease/tomato_blight.webp",
-      title: "टोमॅटो करपा व फळकुज (दृश्य लक्षण संदर्भ)",
-      caption: "पानांवर गोल, तपकिरी-काळे वलयाकार (Target board) ठिपके व फळावर चट्टा (प्रत्यक्ष शेतातील छायाचित्र).",
-      symptoms: "खालची पाने पिवळी पडून सुकणे, देठावर व फळांवर काळे डाग पडणे.",
-      credit: "ICAR-IIHR Bangalore",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/crops_stagewise-disease/general_healthy.webp",
-      title: "निरोगी टोमॅटो फळधारणा व पेशी (मायक्रो-व्ह्यू संदर्भ)",
-      caption: "निरोगी टोमॅटो पिकातील डागमुक्त पाने व सक्षम हरितद्रव्य पेशी (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
-      symptoms: "कमी पानडाग, समसमान फळधारणा आणि निरोगी नवीन वाढ ही सामान्य चांगली चिन्हे आहेत.",
-      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      url: "/assets/crops_stagewise-disease/tomato_blight_healthy.webp",
+      title: "निरोगी tomato पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी tomato पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   chilli: [
     {
-      url: "/assets/crops_stagewise-disease/chilli_curl.webp",
-      title: "मिरची चुरडा-मुरडा व फळकुज (दृश्य लक्षण संदर्भ)",
-      caption: "थ्रिप्स व माइट्सच्या रस शोषण्यामुळे मिरचीची पाने वरच्या दिशेने आकसतात (प्रत्यक्ष शेतातील छायाचित्र).",
-      symptoms: "पाने होडीसारखी आकसणे, झाडांची वाढ थांबणे व फुले गळणे.",
-      credit: "BSKKV Dapoli Vegetable Pathology",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/crops_stagewise-disease/general_healthy.webp",
-      title: "निरोगी मिरची पीक व हरितद्रव्य (मायक्रो-व्ह्यू संदर्भ)",
-      caption: "निरोगी मिरची पिकातील ताजे फुटवे व निरोगी पानांची सूक्ष्म पेशी रचना (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
-      symptoms: "कमी पानवाकडेपणा, समसमान वाढ आणि नियमित फळधारणा ही सामान्य चांगली चिन्हे आहेत.",
-      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      url: "/assets/crops_stagewise-disease/chilli_curl_healthy.webp",
+      title: "निरोगी chilli पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी chilli पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   onion: [
     {
-      url: "/assets/crops_stagewise-disease/onion_purple.webp",
-      title: "कांदा जांभळा करपा व ठिपका (दृश्य लक्षण संदर्भ)",
-      caption: "कांद्याच्या पानांवर लांबट जांभळट-तपकिरी रंगाचे डाग व थ्रिप्स ठिपके (प्रत्यक्ष शेतातील छायाचित्र).",
-      symptoms: "पानांवर मध्यभागी जांभळे चट्टे, टोकाकडून पात सुकणे व कांदा लहान राहणे.",
-      credit: "ICAR-DOGR Rajgurunagar",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/crops_stagewise-disease/general_healthy.webp",
-      title: "निरोगी कांदा पात व कंद पेशी (मायक्रो-व्ह्यू संदर्भ)",
-      caption: "निरोगी कांदा पिकातील ताठ पात आणि मजबूत पेशी रचना (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
-      symptoms: "कमी पानडाग, सामान्य हिरवटपणा आणि समसमान कंदवाढ ही सामान्य चांगली चिन्हे आहेत.",
-      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      url: "/assets/crops_stagewise-disease/onion_purple_healthy.webp",
+      title: "निरोगी onion पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी onion पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   sugarcane: [
     {
-      url: "/assets/crops_stagewise-disease/sugarcane_borer.webp",
-      title: "ऊस खोडकीड प्रादुर्भाव (दृश्य लक्षण संदर्भ)",
-      caption: "उसाच्या पोंग्यात अळीने छिद्र पाडल्यामुळे मधला कोंब सुकतो (Dead heart) व खोडावर विष्ठा दिसते.",
-      symptoms: "पोंग्यातील मधला कोंब वाळणे, खोडावर बारीक छिद्रे व कांड्यांची वाढ खुंटणे.",
-      credit: "VSI Pune / ICAR-SBI Sugarcane Diagnostic Reference",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/plant-diseases/sugarcane_healthy.webp",
-      title: "निरोगी ऊस पीक व कांडी भरणी (संदर्भचित्र)",
-      caption: "निरोगी ऊस पिकातील उत्तम कांडी जाडी, हिरवेगार पाने आणि जोमदार फुटवे ओळखण्यासाठी उदाहरण.",
-      symptoms: "समसमान कांडी अंतर, रुंद हिरवी पाने आणि जोमदार वाढ ही निरोगी उसाची लक्षणे आहेत.",
-      credit: "ICAR-SBI Sugarcane Reference",
+      url: "/assets/crops_stagewise-disease/sugarcane_borer_healthy.webp",
+      title: "निरोगी sugarcane पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी sugarcane पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   rice: [
     {
-      url: "/assets/crops_stagewise-disease/rice_blast.webp",
-      title: "भात करपा (Blast) व खोडकिडा (दृश्य लक्षण संदर्भ)",
-      caption: "पानांवर डोळ्याच्या आकाराचे लांबट करपा डाग (Blast) किंवा ओंबी बाहेर पडताना पांढरी पडून दाणे न भरणे (White earhead).",
-      symptoms: "पानांवर करपा डाग, खोडावर छिद्र, फुटवे सुकणे व पांढरी ओंबी.",
-      credit: "ICAR-NRRI Cuttack Diagnostic Reference",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/plant-diseases/rice_healthy.webp",
-      title: "निरोगी भात पीक व लोंबी भरणी (संदर्भचित्र)",
-      caption: "निरोगी भात पिकातील दाट फुटवे, हिरवी पाने आणि भरलेली सोनेरी लोंबी ओळखण्यासाठी उदाहरण.",
-      symptoms: "समसमान फुटवे, डागमुक्त पाने आणि भरपूर दाणे भरणे ही निरोगी भाताची चिन्हे आहेत.",
-      credit: "KrushiVerse illustrative reference",
+      url: "/assets/crops_stagewise-disease/rice_blast_healthy.webp",
+      title: "निरोगी rice पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी rice पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   wheat: [
     {
-      url: "/assets/crops_stagewise-disease/wheat_rust.webp",
-      title: "गहू तांबेरा (Rust) व मावा कीड (दृश्य लक्षण संदर्भ)",
-      caption: "पानांवर नारिंगी किंवा तपकिरी रंगाची पावडर पसरते (Rust) व मावा पानांतील रस शोषून घेतो.",
-      symptoms: "पानांवर तांबडे-तपकिरी ठिपके, दाणे बारीक राहणे व पाने पिवळी पडणे.",
-      credit: "ICAR-IIWBR Karnal Diagnostic Reference",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/plant-diseases/wheat_healthy.webp",
-      title: "निरोगी गहू ओंबी व पीक (संदर्भचित्र)",
-      caption: "निरोगी गहू पिकातील टपोरे दाणे, निरोगी हिरवट-सोनेरी ओंब्या आणि जोमदार वाढ.",
-      symptoms: "समसमान ओंबी लांबी, भरलेले दाणे आणि डागमुक्त पाने ही निरोगी गव्हाची लक्षणे आहेत.",
-      credit: "KrushiVerse illustrative reference",
+      url: "/assets/crops_stagewise-disease/wheat_rust_healthy.webp",
+      title: "निरोगी wheat पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी wheat पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   maize: [
     {
-      url: "/assets/crops_stagewise-disease/maize_faw.webp",
-      title: "मका लष्करी अळी प्रादुर्भाव (दृश्य लक्षण संदर्भ)",
-      caption: "लष्करी अळी (Fall Armyworm) मक्याच्या पोंग्यात बसून पाने कुरतडते व विष्ठा टाकते.",
-      symptoms: "पानांवर खिडकीसारखी छिद्रे, पोंग्यात करवतीसारखी पाने व मोठी विष्ठा.",
-      credit: "ICAR-IIMR Ludhiana Field Diagnostic",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/plant-diseases/maize_healthy.webp",
-      title: "निरोगी मका कणीस व पीक (संदर्भचित्र)",
-      caption: "निरोगी मका पिकातील भरलेले कणीस, रुंद हिरवी पाने आणि जोमदार ताट.",
-      symptoms: "समसमान कणीस दाणे, किडमुक्त पोंगा आणि हिरवीगार पाने.",
-      credit: "KrushiVerse illustrative reference",
+      url: "/assets/crops_stagewise-disease/maize_faw_healthy.webp",
+      title: "निरोगी maize पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी maize पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   brinjal: [
     {
-      url: "/assets/crops_stagewise-disease/brinjal_borer.webp",
-      title: "वांगी शेंडा व फळ पोखरणारी अळी (दृश्य लक्षण संदर्भ)",
-      caption: "अळी शेंड्यात शिरल्याने शेंडे वाळतात आणि फळांमध्ये छिद्र पाडून आतील भाग खाऊन टाकते.",
-      symptoms: "वांग्याचे शेंडे कोमेजणे, फळांवर छिद्रे व विष्ठा दिसणे.",
-      credit: "IIHR Bangalore Pathology Division",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/plant-diseases/brinjal_healthy.webp",
-      title: "निरोगी वांगी फळधारणा (संदर्भचित्र)",
-      caption: "निरोगी वांगी पिकातील चकचकीत डागमुक्त फळे आणि निरोगी झाडे.",
-      symptoms: "कमी डाग, समसमान फळवाढ आणि ताजे फुटवे.",
-      credit: "KrushiVerse illustrative reference",
+      url: "/assets/crops_stagewise-disease/brinjal_borer_healthy.webp",
+      title: "निरोगी brinjal पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी brinjal पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   pomegranate: [
     {
-      url: "/assets/crops_stagewise-disease/pomegranate_blight.webp",
-      title: "डाळिंब तेल्या (Bacterial Blight) व करपा (दृश्य लक्षण संदर्भ)",
-      caption: "पानांवर आणि फळांवर तेलकट काळे डाग व त्रिकोणी चीरा पडणे (Telya disease).",
-      symptoms: "फळांवर तेलकट काळे चट्टे, फळांना चीरा पडणे व झाडाची पाने पिवळी पडून वाळणे.",
-      credit: "ICAR-NRCP Solapur Diagnostic Protocol",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/plant-diseases/pomegranate_healthy.webp",
-      title: "निरोगी डाळिंब बहार व फळे (संदर्भचित्र)",
-      caption: "निरोगी डाळिंब बागेतील चकचकीत लाल फळे आणि निरोगी कॅनोपी.",
-      symptoms: "डागमुक्त साल, योग्य बहार आणि उत्तम रंग.",
-      credit: "KrushiVerse illustrative reference",
+      url: "/assets/crops_stagewise-disease/pomegranate_blight_healthy.webp",
+      title: "निरोगी pomegranate पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी pomegranate पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   grape: [
     {
-      url: "/assets/crops_stagewise-disease/grape_mildew.webp",
-      title: "द्राक्ष डाउनी व भुरी रोग (दृश्य लक्षण संदर्भ)",
-      caption: "पानांच्या वरच्या बाजूला पिवळसर तेलकट ठिपके व खाली पांढरी बुरशी (Downy) किंवा राखेसारखी पावडर (Powdery).",
-      symptoms: "घड सुकणे, मण्यांवर पांढरी बुरशी किंवा चट्टे पडणे व पाने गळणे.",
-      credit: "ICAR-NRCG Pune Diagnostic Reference",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/plant-diseases/grape_healthy.webp",
-      title: "निरोगी द्राक्ष घड व पाने (संदर्भचित्र)",
-      caption: "निरोगी द्राक्ष बागेतील समसमान मण्यांची फुगवण, निरोगी घड आणि हिरवेगार पाने.",
-      symptoms: "डागमुक्त मणी, योग्य साखर व क्रंच, स्वच्छ पाने.",
-      credit: "KrushiVerse illustrative reference",
+      url: "/assets/crops_stagewise-disease/grape_mildew_healthy.webp",
+      title: "निरोगी grape पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी grape पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   banana: [
     {
-      url: "/assets/crops_stagewise-disease/banana_sigatoka.webp",
-      title: "केळी करपा (सिगाटोका) व सीएमव्ही (दृश्य लक्षण संदर्भ)",
-      caption: "पानांवर लांबट काळे करपा डाग (Sigatoka) किंवा पानांवर पिवळे पट्टे येऊन पोंगा आकसणे.",
-      symptoms: "पाने करपून सुकणे, घडाचे वजन कमी होणे व वाढ खुंटणे.",
-      credit: "ICAR-NRCB Trichy Pathology Division",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/plant-diseases/banana_healthy.webp",
-      title: "निरोगी केळी घड व बाग (संदर्भचित्र)",
-      caption: "निरोगी केळी बागेतील मोठे हिरवे पान, भरलेला घड आणि निरोगी झाड.",
-      symptoms: "रुंद हिरवी पाने, समसमान फणी वाढ आणि उत्तम घड वजन.",
-      credit: "KrushiVerse illustrative reference",
+      url: "/assets/crops_stagewise-disease/banana_sigatoka_healthy.webp",
+      title: "निरोगी banana पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी banana पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   gram: [
     {
-      url: "/assets/crops_stagewise-disease/gram_borer.webp",
-      title: "हरभरा घाटे अळी प्रादुर्भाव (दृश्य लक्षण संदर्भ)",
-      caption: "घाटे अळी (Helicoverpa) हरभऱ्याच्या घट्यात छिद्र पाडून आतील दाणे खाते.",
-      symptoms: "घट्यांवर गोल छिद्रे, पाने कुरतडलेली व दाणे भरण्यात घट.",
-      credit: "ICAR-IIPR Kanpur Field Diagnostic",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/plant-diseases/pulses_healthy.webp",
-      title: "निरोगी हरभरा पीक व घाटे भरणी (संदर्भचित्र)",
-      caption: "निरोगी हरभरा पिकातील भरपूर घाटे आणि जोमदार हिरवे पीक.",
-      symptoms: "समसमान घाटे भरणे, कीडमुक्त पाने व जोमदार वाढ.",
-      credit: "ICAR-IIPR Pulses Pathology",
+      url: "/assets/crops_stagewise-disease/gram_borer_healthy.webp",
+      title: "निरोगी gram पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी gram पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   tur: [
     {
-      url: "/assets/crops_stagewise-disease/tur_wilt.webp",
-      title: "तूर मर रोग व शेंगमाशी (दृश्य लक्षण संदर्भ)",
-      caption: "तुरीचे झाड अचानक पिवळे पडून वाळते (Wilt) किंवा शेंगांवर बारीक छिद्रे पडून दाणे खराब होतात.",
-      symptoms: "झाड अचानक वाळणे, खोडाची साल खरवडल्यास आत काळ्या रेषा दिसणे व शेंगा गळणे.",
-      credit: "ICAR-IIPR Kanpur / MPKV Rahuri Pulse Division",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/plant-diseases/pulses_healthy.webp",
-      title: "निरोगी तूर पीक व शेंगा भरणी (संदर्भचित्र)",
-      caption: "निरोगी तूर पिकातील दाट फांद्या, निरोगी फुले व भरलेल्या शेंगा.",
-      symptoms: "हिरवीगार पाने, समसमान शेंगा भरणे व सशक्त मुळे.",
-      credit: "ICAR-IIPR Pulses Pathology",
+      url: "/assets/crops_stagewise-disease/tur_wilt_healthy.webp",
+      title: "निरोगी tur पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी tur पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   groundnut: [
     {
-      url: "/assets/crops_stagewise-disease/groundnut_tikka.webp",
-      title: "भुईमूग टिक्का रोग व पाने गळणे (दृश्य लक्षण संदर्भ)",
-      caption: "पानांवर गोल गडद तपकिरी व काळे ठिपके (Tikka Disease) पडून पाने पिवळी पडतात.",
-      symptoms: "पानांच्या खालच्या व वरच्या भागावर काळे डाग, पाने गळणे व शेंगा लहान राहणे.",
-      credit: "ICAR-DGR Junagadh Groundnut Pathology",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/crops_stagewise-disease/general_healthy.webp",
-      title: "निरोगी भुईमूग पीक व पेशी रचना (मायक्रो-व्ह्यू संदर्भ)",
-      caption: "निरोगी भुईमूग पिकातील निरोगी पेशी व सशक्त हरितद्रव्य (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
-      symptoms: "डागमुक्त पाने, चांगला विस्तार व भरपूर आऱ्या सुटणे.",
-      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      url: "/assets/crops_stagewise-disease/groundnut_tikka_healthy.webp",
+      title: "निरोगी groundnut पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी groundnut पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   ginger: [
     {
-      url: "/assets/crops_stagewise-disease/ginger_rot.webp",
-      title: "आले कंदकुज व करपा रोग (दृश्य लक्षण संदर्भ)",
-      caption: "आल्याचे फुटवे पिवळे पडून जमिनीलगतचा कंद मऊ होऊन कुजतो (Soft Rot / Rhizome Rot).",
-      symptoms: "पानांची टोके पिवळी पडणे, खोड सहज उपटून येणे व कंदाला दुर्गंधी येणे.",
-      credit: "ICAR-IISR Calicut Spices Diagnostic Protocol",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/crops_stagewise-disease/general_healthy.webp",
-      title: "निरोगी आले पीक व कंद वाढ (मायक्रो-व्ह्यू संदर्भ)",
-      caption: "निरोगी आले पिकातील समृद्ध फुटवे आणि सक्षम पेशी रचना (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
-      symptoms: "हिरवीगार पाने, जोमदार फुटवे आणि टपोरे निरोगी कंद.",
-      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      url: "/assets/crops_stagewise-disease/ginger_rot_healthy.webp",
+      title: "निरोगी ginger पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी ginger पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   turmeric: [
     {
-      url: "/assets/crops_stagewise-disease/turmeric_spot.webp",
-      title: "हळद कंदकुज व पानावरील ठिपके (दृश्य लक्षण संदर्भ)",
-      caption: "हळदीच्या पानांवर तपकिरी करपा ठिपके (Leaf Spot) व कंदाला मऊ कुज लागते.",
-      symptoms: "पानांवर लंबगोलाकार करपा चट्टे, मधला पोंगा वाळणे व कंद वाढ खुंटणे.",
-      credit: "ICAR-IISR Calicut Turmeric Research Station",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/crops_stagewise-disease/general_healthy.webp",
-      title: "निरोगी हळद पीक व पेशी रचना (मायक्रो-व्ह्यू संदर्भ)",
-      caption: "निरोगी हळद पिकातील रुंद हिरवी पाने आणि निरोगी पेशी रचना (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
-      symptoms: "रुंद ताजी पाने, भरपूर फुटवे आणि सशक्त कंद पोषण.",
-      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      url: "/assets/crops_stagewise-disease/turmeric_spot_healthy.webp",
+      title: "निरोगी turmeric पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी turmeric पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   garlic: [
     {
-      url: "/assets/crops_stagewise-disease/garlic_blotch.webp",
-      title: "लसूण करपा व जांभळा ठिपका (दृश्य लक्षण संदर्भ)",
-      caption: "लसणाच्या पानांवर जांभळट करपा डाग व थ्रिप्स किडीमुळे पात सुकते.",
-      symptoms: "पानांवर जांभळे डाग, पांढरे चट्टे व गड्ड्यांचा आकार लहान राहणे.",
-      credit: "ICAR-DOGR Rajgurunagar Garlic Pathology",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/crops_stagewise-disease/general_healthy.webp",
-      title: "निरोगी लसूण पात व पेशी रचना (मायक्रो-व्ह्यू संदर्भ)",
-      caption: "निरोगी लसूण पिकातील सशक्त पात आणि पेशी रचना (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
-      symptoms: "ताठ हिरवी पात, रोगमुक्त पाने व उत्तम कंद फुगवण.",
-      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      url: "/assets/crops_stagewise-disease/garlic_blotch_healthy.webp",
+      title: "निरोगी garlic पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी garlic पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   mango: [
     {
-      url: "/assets/crops_stagewise-disease/mango_anthracnose.webp",
-      title: "आंबा करपा (Anthracnose) व मोहर गळ (दृश्य लक्षण संदर्भ)",
-      caption: "मोहरावर आणि पानांवर काळे करपा डाग पडून मोहर जळतो व फळांवर काळे चट्टे पडतात.",
-      symptoms: "मोहर काळा पडून गळणे, पानांवर काळे ठिपके व लहान फळांवर डाग पडणे.",
-      credit: "ICAR-CISH Lucknow Mango Pathology Division",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/crops_stagewise-disease/general_healthy.webp",
-      title: "निरोगी आंबा झाड व पानांची रचना (मायक्रो-व्ह्यू संदर्भ)",
-      caption: "निरोगी आंबा झाडातील चमकदार पाने आणि सशक्त पेशी रचना (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
-      symptoms: "चकचकीत पाने, सशक्त मोहर आणि योग्य फळधारणा.",
-      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      url: "/assets/crops_stagewise-disease/mango_anthracnose_healthy.webp",
+      title: "निरोगी mango पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी mango पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   custard_apple: [
     {
-      url: "/assets/crops_stagewise-disease/custard_mealybug.webp",
-      title: "सीताफळ पिठ्या ढेकूण (Mealybug) व काळी बुरशी (दृश्य लक्षण संदर्भ)",
-      caption: "फळांवर आणि पानांवर पांढऱ्या पिठ्या किडींचा थर जमून फळे काळी पडतात.",
-      symptoms: "फळांच्या फटीत पांढरा थर, काळी बुरशी (Sooty mould) व फळांचा दर्जा घसरणे.",
-      credit: "MPKV Rahuri Horticulture Research Division",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/crops_stagewise-disease/general_healthy.webp",
-      title: "निरोगी सीताफळ बाग व पेशी रचना (मायक्रो-व्ह्यू संदर्भ)",
-      caption: "निरोगी सीताफळ पिकातील डागमुक्त फळे आणि सशक्त पेशी (सूक्ष्मदर्शीय वास्तववादी संदर्भ).",
-      symptoms: "चकचकीत हिरवी फळे, निरोगी पाने आणि उत्तम मिठास.",
-      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      url: "/assets/crops_stagewise-disease/custard_apple_mealybug_healthy.webp",
+      title: "निरोगी custard_apple पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी custard_apple पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
-    }
-  ],
-  pulses: [
-    {
-      url: "/assets/crops_stagewise-disease/gram_borer.webp",
-      title: "कडधान्य घाटे/शेंग अळी प्रादुर्भाव (दृश्य लक्षण संदर्भ)",
-      caption: "घाटे अळी (Helicoverpa) कडधान्यांच्या शेंगा पोखरून आतील दाणे खाते.",
-      symptoms: "शेंगांवर गोल छिद्रे, पाने कुरतडलेली व उत्पादनात घट.",
-      credit: "ICAR-IIPR Kanpur Field Diagnostic",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/plant-diseases/pulses_healthy.webp",
-      title: "निरोगी कडधान्य पीक व शेंगा (संदर्भचित्र)",
-      caption: "निरोगी हरभरा/तूर पिकातील भरपूर घाट्या/शेंगा आणि हिरवेगार पीक.",
-      symptoms: "समसमान घाटे भरणे, कीडमुक्त पाने व जोमदार वाढ.",
-      credit: "KrushiVerse illustrative reference",
-      stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   citrus: [
     {
-      url: "/assets/plant-diseases/citrus_canker.webp",
-      title: "संत्रा/मोसंबी कॅन्कर व डिंक्या (दृश्य लक्षण संदर्भ)",
-      caption: "फळांवर आणि पानांवर खडबडीत करडे-तपकिरी व्रण (Citrus Canker) किंवा खोडातून डिंक गळणे.",
-      symptoms: "फळांवर खडबडीत चट्टे, फळगळ व झाडाची पाने पिवळी पडणे.",
-      credit: "ICAR-CCRI Nagpur Citrus Diagnostic Reference",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/plant-diseases/citrus_healthy.webp",
-      title: "निरोगी संत्रा/मोसंबी बहार व फळे (संदर्भचित्र)",
-      caption: "निरोगी संत्रा बागेतील डागमुक्त चकचकीत फळे आणि दाट हिरवी पाने.",
-      symptoms: "गुळगुळीत साल, योग्य रसदार फळे आणि निरोगी झाडे.",
-      credit: "KrushiVerse illustrative reference",
+      url: "/assets/crops_stagewise-disease/citrus_canker_healthy.webp",
+      title: "निरोगी citrus पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी citrus पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
+    }
+  ],
+  pulses: [
+    {
+      url: "/assets/crops_stagewise-disease/pulses_borer_healthy.webp",
+      title: "निरोगी pulses पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी pulses पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
+      stage: "healthy_reference",
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   vegetable: [
     {
-      url: "/assets/crops_stagewise-disease/tomato_blight.webp",
-      title: "भाजीपाला कीड व बुरशी प्रादुर्भाव (दृश्य लक्षण संदर्भ)",
-      caption: "भाजीपाला पिकांवरील रसशोषक कीड, करपा किंवा अळीमुळे झालेले नुकसान.",
-      symptoms: "पानांवर डाग, फळांवर छिद्रे व वाढ खुंटणे.",
-      credit: "KrushiVerse Diagnostic Engine",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/crops_stagewise-disease/general_healthy.webp",
-      title: "निरोगी भाजीपाला पीक व पेशी (मायक्रो-व्ह्यू संदर्भ)",
-      caption: "निरोगी भाजीपाला पिकातील सामान्य पाने, ताजी वाढ आणि सक्षम पेशी रचना.",
-      symptoms: "कमी डाग, समसमान वाढ आणि ताजेपणा.",
-      credit: "KrushiVerse Realistic Microscopic Plant Archive",
+      url: "/assets/crops_stagewise-disease/vegetable_general_healthy.webp",
+      title: "निरोगी vegetable पीक (निरोगी संदर्भ • Healthy Reference)",
+      caption: "निरोगी vegetable पिकातील डागमुक्त पाने व जोमदार वाढ — healthy baseline for comparison.",
+      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा — निरोगी पिकाची सामान्य चिन्हे.",
+      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis",
       stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
+      tag: "Illustrative - Not ICAR Field Photo",
+      evidence: "illustration",
+      confidence: 0.62
     }
   ],
   general: [
-    {
-      url: "/assets/crops_stagewise-disease/tomato_blight.webp",
-      title: "पिकावरील रोग प्रादुर्भाव (दृश्य लक्षण संदर्भ)",
-      caption: "बुरशी, विषाणू किंवा रसशोषक किडींमुळे पिकाचे झालेले नुकसान.",
-      symptoms: "पानांवर डाग, वाढ खुंटणे व उत्पादनात घट.",
-      credit: "KrushiVerse Diagnostic Engine",
-      stage: "symptom",
-      tag: "दृश्य लक्षणांचे संदर्भचित्र"
-    },
-    {
-      url: "/assets/crops_stagewise-disease/general_healthy.webp",
-      title: "निरोगी पिकाची पेशी रचना व आरोग्य (मायक्रो-व्ह्यू संदर्भ)",
-      caption: "रोग-कीड लक्षणांशी तुलना करण्यासाठी निरोगी वनस्पती पेशी व पानांची सूक्ष्म रचना (वास्तववादी मायक्रो-व्ह्यू).",
-      symptoms: "समसमान वाढ, सामान्य हिरवटपणा आणि निरोगी पेशी रचना ही निरोगी पिकाची सामान्य चिन्हे आहेत.",
-      credit: "KrushiVerse Realistic Microscopic Plant Archive",
-      stage: "healthy_reference",
-      tag: "✨ निरोगी पिकाचे मायक्रो संदर्भचित्र"
-    }
+    { url: "/assets/crops_stagewise-disease/vegetable_general_healthy.webp", title: "निरोगी पिकाची पेशी रचना", caption: "निरोगी वनस्पती पेशी.", symptoms: "समसमान वाढ.", credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.60 }
   ]
 };
 
-function getImagesForQuery(query, card) {
+function calculateConfidence({ triggerStrength = 1, hasHistory = false, hasPhoto = false, isPlaceholder = false, evidence = "guidance_only" } = {}) {
+  let c = 0.5;
+  if (triggerStrength >= 2) c += 0.2;
+  else if (triggerStrength >= 1) c += 0.1;
+  if (hasHistory) c += 0.07;
+  if (hasPhoto) c += 0.15;
+  if (evidence === "field_photo") c += 0.05;
+  if (isPlaceholder || evidence === "illustration" || evidence === "guidance_only") c -= 0.18;
+  return Math.min(0.92, Math.max(0.40, Math.round(c * 100) / 100));
+}
+
+function getHealthyIllustration(cropId) {
+  const entry = CROP_DISEASE_IMAGES[cropId];
+  if (!entry) return null;
+  return entry.find((img) => img.stage === "healthy_reference") || entry[0] || null;
+}
+
+const EDUCATION_INTENTS = ["irrigation", "fertilizer", "spacing", "sowing", "cost", "water", "drip", "fertilizer", "growth", "tiller", "nutrition", "sowing", "yield"];
+const DIAGNOSIS_INTENTS = ["disease", "pest", "symptom", "blight", "mosaic", "rot", "spot", "curl", "wilt", "borer", "mildew", "rust", "रोग", "कीड", "अळी", "करपा", "माशी", "कुज", "डाग"];
+
+// v12 Strict: agronomy signals must NEVER get disease gallery
+const AGRONOMY_SIGNALS = [
+  ["पाणी", "सिंचन", "irrigation", "water", "ठिबक", "drip"],
+  ["खत", "fertilizer", "npk", "urea", "dap", "nutrition", "fertigation"],
+  ["अंतर", "spacing", "distance", "ओळ"],
+  ["लागवड", "पेरणी", "sowing", "planting", "बियाणे", "seed rate"],
+  ["खर्च", "cost"],
+  ["तास", "दिवसांनी", "interval"],
+];
+
+function detectEducationIntent(q) {
+  const low = String(q || "").toLowerCase();
+  const hasAgronomy = AGRONOMY_SIGNALS.some((group) => group.some((tok) => low.includes(tok.toLowerCase())));
+  const diseaseTokens = ["रोग", "कीड", "अळी", "माशी", "disease", "pest", "bollworm", "blight", "mosaic", "करपा", "कुज", "डाग", "ठिपका", "मुरडा", "बोकड्या"];
+  const hasDisease = diseaseTokens.some((tok) => low.includes(tok.toLowerCase()));
+  // Strict: agronomy wins even if crop name present, disease loses without explicit disease token
+  if (hasAgronomy && !hasDisease) return "education";
+  if (hasAgronomy && hasDisease) {
+    // Mixed: if agronomy phrase like "लागवड अंतर" present, prioritize agronomy
+    const agronomyStrong = ["अंतर", "spacing", "लागवड", "पेरणी", "sowing"].some((k) => low.includes(k));
+    if (agronomyStrong) return "education";
+  }
+  if (hasDisease) return "diagnosis";
+  return null;
+}
+
+function hasWordBoundary(text, token) {
+  const isDevanagari = /[\u0900-\u097F]/.test(token);
+  const esc = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pat = isDevanagari ? `(?<![\\p{L}\\p{N}])${esc}(?![\\p{L}\\p{N}])` : `\\b${esc}\\b`;
+  try { return new RegExp(pat, "iu").test(text); } catch { return String(text).toLowerCase().includes(token.toLowerCase()); }
+}
+
+function getImagesForQuery(query, card, opts = {}) {
   if (card && Array.isArray(card.images) && card.images.length > 0) {
     return card.images;
   }
   const q = String(query || "").toLowerCase();
+  const rawQuery = String(query || "");
 
-  // Pure numerical calculations or irrigation duration queries without crop/disease diagnosis
+  // v12 Strict: Education-first routing — agronomy NEVER gets disease images
+  const intent = detectEducationIntent(q);
+  if (intent === "education") {
+    let healthyOnly = null;
+    // Use word-boundary aware crop detection to avoid substring false positives
+    if (hasWordBoundary(rawQuery, "ऊस") || hasWordBoundary(rawQuery, "sugarcane")) healthyOnly = getHealthyIllustration("sugarcane");
+    else if (hasWordBoundary(rawQuery, "कापूस") || hasWordBoundary(rawQuery, "cotton")) healthyOnly = getHealthyIllustration("cotton");
+    else if (hasWordBoundary(rawQuery, "सोयाबीन") || hasWordBoundary(rawQuery, "soybean")) healthyOnly = getHealthyIllustration("soybean");
+    else if (hasWordBoundary(rawQuery, "कांदा") || hasWordBoundary(rawQuery, "onion")) healthyOnly = getHealthyIllustration("onion");
+    else if (hasWordBoundary(rawQuery, "गहू") || hasWordBoundary(rawQuery, "wheat")) healthyOnly = getHealthyIllustration("wheat");
+    else if (hasWordBoundary(rawQuery, "भात") || hasWordBoundary(rawQuery, "धान") || hasWordBoundary(rawQuery, "rice")) healthyOnly = getHealthyIllustration("rice");
+    else if (hasWordBoundary(rawQuery, "मका") || hasWordBoundary(rawQuery, "maize")) healthyOnly = getHealthyIllustration("maize");
+    else if (hasWordBoundary(rawQuery, "टोमॅटो") || hasWordBoundary(rawQuery, "tomato")) healthyOnly = getHealthyIllustration("tomato");
+    else if (hasWordBoundary(rawQuery, "द्राक्ष") || hasWordBoundary(rawQuery, "grape")) healthyOnly = getHealthyIllustration("grape");
+    else {
+      // Fallback: try last crop context if available
+      const lastCrop = opts.lastCropId;
+      if (lastCrop) healthyOnly = getHealthyIllustration(lastCrop);
+    }
+    if (healthyOnly) return [healthyOnly];
+    return [];
+  }
+
+  // v12 Strict: Disease without photo must NOT return symptom images — needs_photo
+  if (intent === "diagnosis") {
+    // If has_photo flag not set, return no image and let caller show needs_photo prompt
+    if (!opts.hasPhoto) return [];
+    // With photo, return crop-specific healthy + ask for verification (real photo flow)
+    // Currently no real symptom photos, so still return only healthy + diagnostic comparison placeholder
+    // Real symptom photos would be returned here when is_verified true
+  }
+
+  // Pure numerical calculations without crop/disease diagnosis
   const isPureDripOrFertilizerHour = (q.includes("ठिबक") || (q.includes("खत") && q.includes("npk"))) && !mentions(q, [
     "रोग", "कीड", "अळी", "माशी", "मोझॅक", "करपा", "कुज", "डाग", "ठिपका", "लागवड", "पीक", "crop", "disease", "pest"
   ]);
   if (isPureDripOrFertilizerHour) return [];
 
-  const hasDiseasePestOrCropTopic = mentions(q, [
+  // Strict: disease topic check WITHOUT agronomy terms (अंतर, लागवड, खर्च removed)
+  const hasDiseasePestTopic = mentions(q, [
     "रोग", "कीड", "अळी", "माशी", "मोझॅक", "करपा", "कुज", "डाग", "ठिपका",
     "disease", "pest", "bollworm", "whitefly", "mosaic", "blight", "rot", "spot",
-    "लागवड", "पीक", "crop", "व्यवस्थापन", "संरक्षण", "फवारणी", "बुरशीनाशक", "कीटकनाशक", "सल्ला", "औषध", "अंतर", "खर्च"
+    "मुरडा", "बोकड्या"
   ]);
+  if (hasDiseasePestTopic) {
+    // Strict: no synthetic symptom image — return empty to force needs_photo
+    return [];
+  }
 
-  if (q.includes("कापूस") || q.includes("कापस") || q.includes("cotton") || q.includes("बोंड") || q.includes("bollworm")) return CROP_DISEASE_IMAGES.cotton;
-  if (q.includes("सोयाबीन") || q.includes("soybean") || q.includes("मोझॅक") || q.includes("mosaic") || q.includes("खोडमाशी") || q.includes("पांढरी माशी")) return CROP_DISEASE_IMAGES.soybean;
-  if (q.includes("ऊस") || q.includes("sugarcane")) return CROP_DISEASE_IMAGES.sugarcane;
-  if (q.includes("भात") || q.includes("धान") || q.includes("rice") || q.includes("paddy")) return CROP_DISEASE_IMAGES.rice;
-  if (q.includes("गहू") || q.includes("wheat") || q.includes("तांबेरा") || q.includes("rust")) return CROP_DISEASE_IMAGES.wheat;
-  if (q.includes("मका") || q.includes("maize") || q.includes("corn") || q.includes("लष्करी") || q.includes("armyworm")) return CROP_DISEASE_IMAGES.maize;
-  if (q.includes("वांगी") || q.includes("brinjal") || q.includes("eggplant")) return CROP_DISEASE_IMAGES.brinjal;
-  if (q.includes("डाळिंब") || q.includes("pomegranate") || q.includes("तेल्या")) return CROP_DISEASE_IMAGES.pomegranate;
-  if (q.includes("द्राक्ष") || q.includes("grape") || q.includes("द्राक्षे") || q.includes("भुरी") || q.includes("डाउनी") || q.includes("mildew")) return CROP_DISEASE_IMAGES.grape;
-  if (q.includes("केळी") || q.includes("banana") || q.includes("सिगाटोका") || q.includes("sigatoka")) return CROP_DISEASE_IMAGES.banana;
-  if (q.includes("कांदा") || q.includes("onion") || q.includes("पात")) return CROP_DISEASE_IMAGES.onion;
-  if (q.includes("मिरची") || q.includes("chilli") || q.includes("चुरडा") || q.includes("बोकड्या") || q.includes("thrips")) return CROP_DISEASE_IMAGES.chilli;
-  if (q.includes("हरभरा") || q.includes("चना") || q.includes("gram") || q.includes("chickpea")) return CROP_DISEASE_IMAGES.gram;
-  if (q.includes("तूर") || q.includes("tur") || q.includes("अरहर") || q.includes("pigeonpea")) return CROP_DISEASE_IMAGES.tur;
-  if (q.includes("भुईमूग") || q.includes("groundnut") || q.includes("peanut") || q.includes("शेंगदाणा") || q.includes("टिक्का")) return CROP_DISEASE_IMAGES.groundnut;
-  if (q.includes("आले") || q.includes("अद्रक") || q.includes("ginger") || q.includes("कंदकुज")) return CROP_DISEASE_IMAGES.ginger;
-  if (q.includes("हळद") || q.includes("turmeric")) return CROP_DISEASE_IMAGES.turmeric;
-  if (q.includes("लसूण") || q.includes("garlic")) return CROP_DISEASE_IMAGES.garlic;
-  if (q.includes("आंबा") || q.includes("mango") || q.includes("मोहर") || q.includes("तुडतुडे")) return CROP_DISEASE_IMAGES.mango;
-  if (q.includes("सीताफळ") || q.includes("custard") || q.includes("mealybug") || q.includes("पिठ्या")) return CROP_DISEASE_IMAGES.custard_apple;
-  if (q.includes("कडधान्य") || q.includes("pulses")) return CROP_DISEASE_IMAGES.pulses;
-  if (q.includes("संत्रा") || q.includes("मोसंबी") || q.includes("लिंबू") || q.includes("citrus") || q.includes("orange") || q.includes("कॅन्कर")) return CROP_DISEASE_IMAGES.citrus;
-  if (q.includes("टोमॅटो") || q.includes("tomato") || q.includes("blight")) return CROP_DISEASE_IMAGES.tomato;
-  if (q.includes("भाजी") || q.includes("कोबी") || q.includes("फ्लॉवर") || q.includes("भेंडी") || q.includes("काकडी") || q.includes("vegetable")) return CROP_DISEASE_IMAGES.vegetable;
-
-  if (hasDiseasePestOrCropTopic) return CROP_DISEASE_IMAGES.general;
+  // Crop name alone without disease or agronomy — return healthy only, not disease
+  const hasCropName = ["कापूस","cotton","सोयाबीन","soybean","ऊस","sugarcane","भात","धान","rice","गहू","wheat","मका","maize","वांगी","brinjal","डाळिंब","pomegranate","द्राक्ष","grape","केळी","banana","कांदा","onion","मिरची","chilli","हरभरा","gram","तूर","groundnut","आले","ginger","हळद","turmeric","लसूण","garlic","आंबा","mango","सीताफळ","custard","कडधान्य","pulses","संत्रा","मोसंबी","citrus","टोमॅटो","tomato"].some(tok => hasWordBoundary(rawQuery, tok));
+  if (hasCropName) {
+    // Use word-boundary crop detection for image selection
+    if (hasWordBoundary(rawQuery, "कापूस") || hasWordBoundary(rawQuery, "cotton") || hasWordBoundary(rawQuery, "बोंड") || hasWordBoundary(rawQuery, "bollworm")) return CROP_DISEASE_IMAGES.cotton;
+    if (hasWordBoundary(rawQuery, "सोयाबीन") || hasWordBoundary(rawQuery, "soybean") || hasWordBoundary(rawQuery, "मोझॅक") || hasWordBoundary(rawQuery, "mosaic")) return CROP_DISEASE_IMAGES.soybean;
+    if (hasWordBoundary(rawQuery, "ऊस") || hasWordBoundary(rawQuery, "sugarcane")) return CROP_DISEASE_IMAGES.sugarcane;
+    if (hasWordBoundary(rawQuery, "भात") || hasWordBoundary(rawQuery, "धान") || hasWordBoundary(rawQuery, "rice") || hasWordBoundary(rawQuery, "paddy")) return CROP_DISEASE_IMAGES.rice;
+    if (hasWordBoundary(rawQuery, "गहू") || hasWordBoundary(rawQuery, "wheat") || hasWordBoundary(rawQuery, "तांबेरा") || hasWordBoundary(rawQuery, "rust")) return CROP_DISEASE_IMAGES.wheat;
+    if (hasWordBoundary(rawQuery, "मका") || hasWordBoundary(rawQuery, "maize") || hasWordBoundary(rawQuery, "corn") || hasWordBoundary(rawQuery, "लष्करी") || hasWordBoundary(rawQuery, "armyworm")) return CROP_DISEASE_IMAGES.maize;
+    if (hasWordBoundary(rawQuery, "वांगी") || hasWordBoundary(rawQuery, "brinjal")) return CROP_DISEASE_IMAGES.brinjal;
+    if (hasWordBoundary(rawQuery, "डाळिंब") || hasWordBoundary(rawQuery, "pomegranate") || hasWordBoundary(rawQuery, "तेल्या")) return CROP_DISEASE_IMAGES.pomegranate;
+    if (hasWordBoundary(rawQuery, "द्राक्ष") || hasWordBoundary(rawQuery, "grape") || hasWordBoundary(rawQuery, "भुरी") || hasWordBoundary(rawQuery, "mildew")) return CROP_DISEASE_IMAGES.grape;
+    if (hasWordBoundary(rawQuery, "केळी") || hasWordBoundary(rawQuery, "banana") || hasWordBoundary(rawQuery, "सिगाटोका")) return CROP_DISEASE_IMAGES.banana;
+    if (hasWordBoundary(rawQuery, "कांदा") || hasWordBoundary(rawQuery, "onion")) return CROP_DISEASE_IMAGES.onion;
+    if (hasWordBoundary(rawQuery, "मिरची") || hasWordBoundary(rawQuery, "chilli")) return CROP_DISEASE_IMAGES.chilli;
+    // Strict word boundary for tur/gram/rice to avoid future/price/program false positives
+    if (hasWordBoundary(rawQuery, "हरभरा") || hasWordBoundary(rawQuery, "चना") || hasWordBoundary(rawQuery, "gram") || hasWordBoundary(rawQuery, "chickpea")) return CROP_DISEASE_IMAGES.gram;
+    if (hasWordBoundary(rawQuery, "तूर") || hasWordBoundary(rawQuery, "अरहर") || (hasWordBoundary(rawQuery, "tur") && !/\b(future|culture|picture|feature|nature|mature)\b/i.test(rawQuery)) ) return CROP_DISEASE_IMAGES.tur;
+    if (hasWordBoundary(rawQuery, "भुईमूग") || hasWordBoundary(rawQuery, "groundnut")) return CROP_DISEASE_IMAGES.groundnut;
+    if (hasWordBoundary(rawQuery, "आले") || hasWordBoundary(rawQuery, "ginger")) return CROP_DISEASE_IMAGES.ginger;
+    if (hasWordBoundary(rawQuery, "हळद") || hasWordBoundary(rawQuery, "turmeric")) return CROP_DISEASE_IMAGES.turmeric;
+    if (hasWordBoundary(rawQuery, "लसूण") || hasWordBoundary(rawQuery, "garlic")) return CROP_DISEASE_IMAGES.garlic;
+    if (hasWordBoundary(rawQuery, "आंबा") || hasWordBoundary(rawQuery, "mango")) return CROP_DISEASE_IMAGES.mango;
+    if (hasWordBoundary(rawQuery, "सीताफळ") || hasWordBoundary(rawQuery, "custard")) return CROP_DISEASE_IMAGES.custard_apple;
+    if (hasWordBoundary(rawQuery, "कडधान्य") || hasWordBoundary(rawQuery, "pulses")) return CROP_DISEASE_IMAGES.pulses;
+    if (hasWordBoundary(rawQuery, "संत्रा") || hasWordBoundary(rawQuery, "मोसंबी") || hasWordBoundary(rawQuery, "citrus")) return CROP_DISEASE_IMAGES.citrus;
+    if (hasWordBoundary(rawQuery, "टोमॅटो") || hasWordBoundary(rawQuery, "tomato")) return CROP_DISEASE_IMAGES.tomato;
+    if (hasWordBoundary(rawQuery, "भाजी") || hasWordBoundary(rawQuery, "vegetable")) return CROP_DISEASE_IMAGES.vegetable;
+    // Fallback general only for broad topics without specific crop, but still healthy only per strict
+    return CROP_DISEASE_IMAGES.general;
+  }
   return [];
 }
 
-function skillChatPayload(query) {
+function isChemicalSection(section) {
+  const t = `${section.title || ""} ${section.content || ""}`.toLowerCase();
+  return t.includes("रासायनिक") || t.includes("chemical") || t.includes("insecticide") || t.includes("fungicide") || t.includes("कीटकनाशक") || t.includes("बुरशीनाशक") || t.includes("फवारणी डोस") && t.includes("gram") || t.includes("ml per") || t.includes(" प्रति 15 लिटर");
+}
+
+function canGiveChemicalAdvice(query, opts = {}) {
+  // v12 Strict: chemical ONLY after crop+target+stage+location+photo_verified
+  const qLow = String(query || "").toLowerCase();
+  const hasDisease = ["रोग","कीड","अळी","माशी","disease","pest","bollworm","blight","mosaic","करपा","कुज"].some(t=>qLow.includes(t));
+  if (!hasDisease) return true; // agronomy can give fertilizer without photo
+  // For pest/disease, require hasPhotoVerified
+  return Boolean(opts.hasPhoto && opts.cropId && opts.targetPest && opts.cropStage && opts.location);
+  // For now, strict requires hasPhoto; other fields enforced in response_schema gating
+}
+
+function gateSectionsForChemical(card, query, opts) {
+  if (!card || !Array.isArray(card.sections)) return card ? card.sections : [];
+  const qLow = String(query || "").toLowerCase();
+  const isDiseaseQuery = ["रोग","कीड","अळी","माशी","disease","pest","bollworm","blight","mosaic","करपा","मोझॅक","कुज"].some(t=>qLow.includes(t));
+  if (!isDiseaseQuery) return card.sections;
+  // v12 Strict gate: without hasPhoto, strip chemical sections and return IPM-first
+  const hasPhoto = Boolean(opts.hasPhoto);
+  if (!hasPhoto) {
+    const nonChemical = card.sections.filter(s => !isChemicalSection(s));
+    // Add gated prompt section
+    const gateSection = {
+      title: "⚠️ रासायनिक फवारणीपूर्वी आवश्यक माहिती",
+      icon: "🛡️",
+      color: "amber",
+      content: "रासायनिक फवारणीपूर्वी पिकाची अवस्था, प्रादुर्भाव %, आणि फोटो पडताळणी आवश्यक आहे.\n• **तात्पुरते IPM उपाय:** पिवळे चिकट सापळे 5/एकर, रोगट भाग काढून नष्ट करा, निंबोळी अर्क 5% प्रतिबंधात्मक फवारा.\n• **पुढील माहिती द्या:** पीक किती दिवसांचे? किती % झाडांवर लक्षणे? शेवटची फवारणी कधी? स्थान (गाव/तालुका)?\n• **फोटो अपलोड करा:** झाडाचा संपूर्ण फोटो + बाधित भाग + पानाच्या खालच्या बाजूचा फोटो (3 फोटो) — त्यानंतर अचूक औषध, PHI/REI/FRAC सह शिफारस मिळेल."
+    };
+    return [...nonChemical, gateSection];
+  }
+  // With photo, enrich chemical sections with PHI/REI/FRAC if missing (add note)
+  return card.sections.map(s => {
+    if (isChemicalSection(s) && !s.content.includes("PHI") && !s.content.includes("REI")) {
+      return { ...s, content: s.content + "\n\n• **सुरक्षा:** PHI (काढणीपूर्व अंतर) व REI (पुनः प्रवेश) लेबलवर तपासा. FRAC/IRAC गट बदलून फवारा. परागकण चेतावणी: फुलोरा अवस्थेत सकाळी 7 पूर्वी टाळा." };
+    }
+    return s;
+  });
+}
+
+function skillChatPayload(query, opts = {}) {
   const card = getSkillCard(query);
   if (!card) return null;
 
   const fullAnswer = matchSkillAnswer(query, "");
   if (!fullAnswer) return null;
 
-  const images = getImagesForQuery(query, card);
+  const qLow = String(query || "").toLowerCase();
+  const strictIntent = detectEducationIntent(qLow);
+  // v12 Strict: pass hasPhoto and lastCropId to image routing
+  let images = getImagesForQuery(query, card, { hasPhoto: Boolean(opts.hasPhoto), lastCropId: opts.lastCropId || null });
+  if (strictIntent === "education") {
+    images = images.filter((img) => img.stage === "healthy_reference");
+    if (images.length === 0) {
+      const fallback = getHealthyIllustration(opts.lastCropId || "general");
+      if (fallback) images = [fallback];
+    }
+  } else if (strictIntent === "diagnosis" && !opts.hasPhoto) {
+    // v12 Strict: disease without photo must NOT show symptom images — needs_photo prompt
+    images = [];
+  }
+
+  const gatedSections = gateSectionsForChemical(card, query, opts);
+  // Rebuild answer from gated sections when chemical is gated
+  let gatedAnswer = fullAnswer;
+  let gatedDirect = card.direct_answer;
+  if (gatedSections !== card.sections && gatedSections.length !== card.sections.length) {
+    gatedAnswer = `${card.title}\n\n${card.direct_answer}\n\n` + gatedSections.map(s=>`### ${s.icon||""} ${s.title}\n${s.content}`).join('\n\n') + `\n\n📌 ${card.reference}`;
+    // Keep direct_answer as is, but ensure gated sections reflected
+  }
+
+  // Calibrated confidence: not 0.98 for everything
+  const isPlaceholder = images.some((im) => /illustrative|krushiverse|\.svg/i.test(im.credit || "") || im.evidence === "illustration");
+  const evidence = images[0]?.evidence || (isPlaceholder ? "illustration" : "field_photo");
+  const triggerStrength = card && card.title ? 1 : 0;
+  const confidence = calculateConfidence({ triggerStrength, hasHistory: Boolean(opts.hasHistory), hasPhoto: Boolean(opts.hasPhoto), isPlaceholder, evidence });
 
   return {
-    answer: fullAnswer,
-    answer_clean: card.direct_answer,
+    answer: gatedAnswer,
+    answer_clean: gatedDirect,
     images: images,
     premium: {
       title: "🌿 AI Krushi Mitra — कृषी तज्ञ सल्ला",
-      direct_answer: card.direct_answer,
+      direct_answer: gatedDirect,
       type: "agri",
-      sections: card.sections,
+      sections: gatedSections,
       images: images,
       reference: card.reference,
-      raw_clean: fullAnswer,
+      raw_clean: gatedAnswer,
       meta: {
-        intent: "agri",
-        confidence: 0.98,
+        intent: strictIntent === "education" ? "irrigation" : "agri",
+        confidence: confidence,
         latency_ms: 10,
         latency_class: "fast",
         cache_hit: false,
@@ -1762,4 +1744,12 @@ module.exports = {
   isDegenerateNeuralAnswer,
   extractAnswerText,
   GATEWAY_VERSION,
+  getImagesForQuery,
+  calculateConfidence,
+  getHealthyIllustration,
+  detectEducationIntent,
+  hasWordBoundary,
+  isChemicalSection,
+  canGiveChemicalAdvice,
+  gateSectionsForChemical,
 };
