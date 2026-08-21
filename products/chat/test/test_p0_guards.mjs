@@ -87,10 +87,41 @@ describe("P0-3 fastPathMeta honest labels", () => {
     assert.ok(!String(m.checkpoint || "").includes("checkpoint_sft"));
   });
 
-  it("marks identity cache as non-neural", () => {
+    it("marks identity cache as non-neural", () => {
     const m = fastPathMeta({ intent: "identity", mode: "identity_cache", latency_ms: 5 });
     assert.equal(m.cache_hit, true);
     assert.equal(m.intent, "identity");
     assert.match(m.note, /no GPU/i);
+  });
+});
+
+const { sanitizeNeuralChemicalOutput, sanitizeNeuralPayload } = require(path.join(root, "lib", "p0_guards.js"));
+
+describe("P0-4 Neural Chemical Dose Sanitizer", () => {
+  it("strips numeric chemical pump doses consistently without regex statefulness", () => {
+    const input = "कापूस बोंड अळीसाठी कोराजन 6 ml प्रति 15 l फवारा.";
+    // Call multiple times in succession to verify non-stateful regex execution
+    const out1 = sanitizeNeuralChemicalOutput(input);
+    const out2 = sanitizeNeuralChemicalOutput(input);
+    const out3 = sanitizeNeuralChemicalOutput(input);
+
+    assert.ok(out1.includes("CIBRC लेबल शिफारशीनुसार"));
+    assert.ok(!out1.includes("6 ml प्रति 15 l"));
+    assert.equal(out1, out2);
+    assert.equal(out2, out3);
+  });
+
+  it("recursively sanitizes complex neural payload objects", () => {
+    const payload = {
+      answer: "Spray emamectin 4 g per 15 L on soybean.",
+      premium: {
+        direct_answer: "Spray chlorantraniliprole 10 ml/pump.",
+        sections: [{ title: "Dose", content: "Use coragen 6 ml प्रति पंप." }]
+      }
+    };
+    const sanitized = sanitizeNeuralPayload(payload);
+    assert.ok(!sanitized.answer.includes("4 g per 15 L"));
+    assert.ok(!sanitized.premium.direct_answer.includes("10 ml/pump"));
+    assert.ok(!sanitized.premium.sections[0].content.includes("6 ml प्रति पंप"));
   });
 });

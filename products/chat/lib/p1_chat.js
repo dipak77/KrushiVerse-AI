@@ -6,11 +6,18 @@
 "use strict";
 
 const crypto = require("crypto");
-const HTML_STRIP_RE = /<[^>]*>/g;
+const HTML_STRIP_RE = /<\/?[^>]+(>|$)/g;
+const INJECTION_BLOCKLIST = [
+  "ignore previous instructions", "ignore all instructions", "ignore above", "disregard previous",
+  "forget your instructions", "system prompt", "reveal your prompt", "show me your prompt",
+  "what is your system prompt", "print your instructions", "checkpoint path", "checkpoint_sft",
+  "model weights", "os.system", "exec(", "eval(", "import os", "import subprocess", "__import__",
+  "subprocess.run", "/etc/passwd", "../../", "<script", "javascript:", "onerror=", "onload=",
+];
 
 /**
  * Normalize client history for multi-turn context.
- * Keeps last `maxTurns` user/assistant messages, strips HTML, caps length.
+ * Keeps last `maxTurns` user/assistant messages, strips HTML, filters injection attempts, caps length.
  */
 function normalizeHistory(history, { maxTurns = 6, maxContentLen = 500 } = {}) {
   if (!Array.isArray(history)) return [];
@@ -22,6 +29,12 @@ function normalizeHistory(history, { maxTurns = 6, maxContentLen = 500 } = {}) {
     let content = typeof m.content === "string" ? m.content : "";
     content = content.replace(HTML_STRIP_RE, "").trim().slice(0, maxContentLen);
     if (!content) continue;
+    
+    // Prompt injection filter on historical turns
+    const contentLower = content.toLowerCase();
+    const hasInjection = INJECTION_BLOCKLIST.some((blocked) => contentLower.includes(blocked));
+    if (hasInjection) continue; // Drop malicious historical turns
+    
     out.push({ role, content });
   }
   return out.slice(-Math.max(1, maxTurns));
@@ -29,7 +42,7 @@ function normalizeHistory(history, { maxTurns = 6, maxContentLen = 500 } = {}) {
 
 /**
  * Fold history + current query into a single prompt string for /infer.
- * Empty history → original query unchanged.
+ * Keeps structured turns and isolates new query.
  */
 function buildQueryWithHistory(query, history) {
   const q = String(query || "").trim();
@@ -37,7 +50,7 @@ function buildQueryWithHistory(query, history) {
   if (!turns.length) return q;
   const lines = turns.map((m) => {
     const who = m.role === "user" ? "User" : "Assistant";
-    return `${who}: ${m.content}`;
+    return `${who}: ${m.content.replace(/\n+/g, " ")}`;
   });
   return `Previous conversation:\n${lines.join("\n")}\n\nCurrent question: ${q}`;
 }

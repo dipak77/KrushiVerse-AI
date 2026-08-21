@@ -12,10 +12,18 @@
 const express = require("express");
 const helmet = require("helmet");
 const cors = require("cors");
-const { LRUCache } = require("lru-cache");
+const LRUCacheModule = require("lru-cache");
+const LRUCache = LRUCacheModule.LRUCache || LRUCacheModule;
 const { v4: uuidv4 } = require("uuid");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
+
+// ─── STRUCTURED LOGGING (Top of file for reliable hoisting) ─────────
+function structuredLog(level, message, meta = {}) {
+  const entry = { severity: level.toUpperCase(), message, timestamp: new Date().toISOString(), trace_id: meta.requestId || "system", ...meta };
+  if (level === "error") console.error(JSON.stringify(entry));
+  else console.log(JSON.stringify(entry));
+}
 
 const { assertProductionSecrets, fastPathMeta, sanitizeNeuralChemicalOutput, sanitizeNeuralPayload } = require("./lib/p0_guards");
 const {
@@ -228,9 +236,13 @@ async function hybridRateLimiter(req, res, next) {
     }
   } else {
     const adminSecret = req.headers["x-admin-secret"];
-    if (adminSecret && adminSecret === ADMIN_SECRET) {
-      tier = "admin";
-      clientKey = "admin_secret";
+    if (adminSecret && typeof adminSecret === "string" && ADMIN_SECRET) {
+      const a = Buffer.from(adminSecret);
+      const b = Buffer.from(ADMIN_SECRET);
+      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+        tier = "admin";
+        clientKey = "admin_secret";
+      }
     }
   }
 
@@ -261,23 +273,29 @@ async function hybridRateLimiter(req, res, next) {
   res.setHeader("X-RateLimit-Limit", userLimits.minute);
   res.setHeader("X-RateLimit-Remaining", Math.max(0, userLimits.minute - minCount));
 
-  // 2. Daily Limit (Firestore for persistence)
+  // 2. Daily Limit (Firestore for persistence with concurrency-safe transaction)
   if (userLimits.day !== null) {
     const now = new Date();
     const dayKey = `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, '0')}${String(now.getUTCDate()).padStart(2, '0')}`;
+    const tomorrow = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+    const retryAfter = Math.max(60, Math.ceil((tomorrow - now) / 1000));
 
     try {
       const dayDocId = `limit_${hashedKey}_day_${dayKey}`;
       const dayDocRef = db.collection("rate_limits").doc(dayDocId);
-      const dayDoc = await dayDocRef.get();
-      let dayCount = 0;
-      if (dayDoc.exists) {
-        dayCount = dayDoc.data().count || 0;
-      }
 
-      if (dayCount >= userLimits.day) {
-        const tomorrow = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
-        const retryAfter = Math.ceil((tomorrow - now) / 1000);
+      const allowed = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(dayDocRef);
+        const dayCount = snap.exists ? (snap.data().count || 0) : 0;
+        if (dayCount >= userLimits.day) return false;
+        tx.set(dayDocRef, {
+          count: admin.firestore.FieldValue.increment(1),
+          expiresAt: new Date(now.getTime() + 25 * 60 * 60 * 1000)
+        }, { merge: true });
+        return true;
+      });
+
+      if (!allowed) {
         res.setHeader("Retry-After", String(retryAfter));
         return res.status(429).json({
           error: "Too Many Requests",
@@ -285,11 +303,6 @@ async function hybridRateLimiter(req, res, next) {
           retry_after_seconds: retryAfter
         });
       }
-
-      await dayDocRef.set({
-        count: admin.firestore.FieldValue.increment(1),
-        expiresAt: new Date(now.getTime() + 25 * 60 * 60 * 1000)
-      }, { merge: true });
     } catch (err) {
       structuredLog("error", "Firestore daily rate limit error", { clientKey, error: err.message });
       // Fail open for daily limit if Firestore is down; minute limit still protects
@@ -756,7 +769,7 @@ function getSchemeFastPath(query) {
       title: "🏛️ महाराष्ट्र शासन शासकीय कृषी योजना मार्गदर्शक",
       direct_answer: "महाराष्ट्रातील विविध कृषी योजना (उदा. नमो शेतकरी महासन्मान, पीएम किसान, ट्रॅक्टर/सिंचन अनुदान, १ रुपयात पीक विमा) साठी महाडीबीटी (mahadbt.maharashtra.gov.in) किंवा पीएम किसान (pmkisan.gov.in) पोर्टलवर ऑनलाइन अर्ज करता येतो.",
       type: "scheme",
-      sections: [{ title: "📋 प्रमुख योजना व अर्ज पोर्टल", content: "१. नमो शेतकरी योजना: ₹६,०००/वर्ष (मासिक हप्ते)\n२. महाडीबीटी सिंचन/ट्रॅक्टर: ५०%-८०% अनुदान\n३. पीक विमा: १ रुपयात पीक विमा हप्ता", color: "green", icon: "💡" }],
+      sections: [{ title: "📋 प्रमुख योजना व अर्ज पोर्टल", content: "१. नमो शेतकरी योजना: ₹६,०००/वर्ष (दर ४ महिन्यांनी ₹२,००० हप्ता)\n२. महाडीबीटी सिंचन/ट्रॅक्टर: ५०%-८०% अनुदान\n३. पीक विमा: १ रुपयात पीक विमा हप्ता", color: "green", icon: "💡" }],
       reference: "महाराष्ट्र शासन कृषी विभाग • महाडीबीटी योजना", raw_clean: "महाराष्ट्रातील कृषी योजनांसाठी mahadbt.maharashtra.gov.in किंवा pmkisan.gov.in वर ऑनलाइन अर्ज करा.",
       meta: fastPathMeta({ intent: "scheme", confidence: 0.9, latency_ms: 15, mode: "scheme_fast_path", tokens: 70, extra: { scheme_id: "general" } }),
     },
@@ -819,21 +832,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       return res.json({ ...refined, meta: { ...cached.premium?.meta, cache_hit: true }, free_tier: freeTierSnapshotFromState(uid, isAdmin, freeTierState) });
     }
 
-    // Charge only valid cache misses. Invalid requests and cache hits do not
-    // consume a user's daily model allowance.
-    if (!isAdmin) {
-      const gate = await reserveFreeTierSlot(uid);
-      freeTierState = gate;
-      if (!gate.allowed) {
-        structuredLog("warn", "Free tier limit exceeded", { requestId, uid, usage: gate.usage, limit: gate.limit, backend: gate.backend, endpoint: "/api/chat", status_code: 429 });
-        res.setHeader("Retry-After", "86400");
-        return res.status(429).json({ error: "Daily free-tier limit exceeded", message: gate.message, usage: gate.usage, limit: gate.limit, retry_after_seconds: 86400 });
-      }
-    }
-
     let { intent, confidence } = classifyIntent(query);
-    // History-aware intent: if query enriched, re-classify with enriched
-    try { const re = classifyIntent(enrichedQuery); if (re.intent !== intent) { intent = re.intent; confidence = re.confidence; } } catch {}
 
     const respondOk = (response, logEvent, extraLog = {}) => {
       structuredLog("info", logEvent, { requestId, uid, hashed_ip: hashIp(req.ip), endpoint: "/api/chat", status_code: 200, history_turns: history.length, ...extraLog });
@@ -910,6 +909,20 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     if (!forceInfer) {
       const skill = skillChatPayload(query, skillOpts);
       if (skill) { queryCache.set(cacheKey, skill); return respondOk(skill, "Phase F skill anchor", { latency_ms: skill.latency_ms || 12, model: "edge-agri-card", path: "phase_f_skill_anchor", tokens: 80 }); }
+    }
+
+    // Charge AI free-tier quota ONLY for heavy paths (farmer proxy and neural GPU infer)
+    if (!isAdmin) {
+      const gate = await reserveFreeTierSlot(uid);
+      freeTierState = gate;
+      if (!gate.allowed) {
+        structuredLog("warn", "Free tier limit exceeded", { requestId, uid, usage: gate.usage, limit: gate.limit, backend: gate.backend, endpoint: "/api/chat", status_code: 429 });
+        const now = new Date();
+        const tomorrow = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+        const retryAfterSeconds = Math.max(60, Math.ceil((tomorrow - now) / 1000));
+        res.setHeader("Retry-After", String(retryAfterSeconds));
+        return res.status(429).json({ error: "Daily free-tier limit exceeded", message: gate.message, usage: gate.usage, limit: gate.limit, retry_after_seconds: retryAfterSeconds });
+      }
     }
 
     const startProxy = Date.now();
@@ -1120,13 +1133,6 @@ function incrementUsage(uid) {
 
 function freeTierSnapshot(uid, isAdmin) {
   return freeTierSnapshotFromState(uid, isAdmin, { usage: uidDailyUsage.get(uid) || 0, backend: "memory" });
-}
-
-// ─── STRUCTURED LOGGING ─────────────────────────────────────────────
-function structuredLog(level, message, meta = {}) {
-  const entry = { severity: level.toUpperCase(), message, timestamp: new Date().toISOString(), trace_id: meta.requestId || "system", ...meta };
-  if (level === "error") console.error(JSON.stringify(entry));
-  else console.log(JSON.stringify(entry));
 }
 
 // ─── ROUTES ─────────────────────────────────────────────────────────
