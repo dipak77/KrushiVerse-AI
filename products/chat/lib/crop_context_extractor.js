@@ -69,19 +69,31 @@ function extractCropIdStrict(query) {
 function isFollowUpQuery(currentQuery, history) {
   const q = String(currentQuery || "").trim().toLowerCase();
   if (!q) return false;
-  // Strict follow-up signals: pronoun/reference, not just length
+
+  // If the query introduces a new domain (weather, scheme, identity) or names a new crop, it's not a crop follow-up
+  const hasNewDomain = [
+    "पाऊस", "हवामान", "weather", "rain", "तापमान", "forecast", "मौसम", "बारिश",
+    "योजना", "अनुदान", "scheme", "subsidy", "pm kisan", "pmfby", "नमो",
+    "who", "dipak", "harane", "diptech", "कोणी", "संस्थापक"
+  ].some((d) => q.includes(d));
+  if (hasNewDomain) return false;
+
+  const hasNewCrop = Boolean(extractCropFromUserMessage(q));
+  if (hasNewCrop) return false;
+
+  const isGreeting = ["धन्यवाद", "नमस्कार", "hello", "thanks", "thank you", "हाय", "नमस्ते"].some((g) => q === g || q === g.toLowerCase());
+  if (isGreeting) return false;
+
+  // Strict follow-up signals: reference pronouns or direct dose continuation
   const followUpSignals = [
-    "त्याचे", "त्याचा", "त्याला", "त्यासाठी", "हे", "हेच", "ह्याचे",
+    "त्याचे", "त्याचा", "त्याला", "त्यासाठी", "ह्याचे", "ह्याला", "ह्यासाठी", "यासाठी", "याचे",
     "per acre", "प्रति एकर", "प्रती एकर", "दुसरा पर्याय", "दुसरे औषध", "दुसरी फवारणी",
     "फोटो कसा", "किती दिवस", "its", "its dose", "another option", "other option",
-    "किती", // only when combined with follow-up context, but keep narrow
+    "अगला स्प्रे", "इसके लिए", "डोस किती", "फवारणी कधी", "उपाय सांगा", "डोस सांगा"
   ];
   const hasSignal = followUpSignals.some((s) => q.includes(s.toLowerCase()));
-  // Was 25 chars -> too aggressive, now 10 + signal required
   const isShort = q.length < 80;
-  // Must have signal AND be relatively short, and not be a greeting/thanks
-  const isGreeting = ["धन्यवाद", "नमस्कार", "hello", "thanks", "thank you"].some((g) => q === g || q === g.toLowerCase());
-  if (isGreeting) return false;
+
   return hasSignal && isShort;
 }
 

@@ -323,11 +323,12 @@ const IDENTITY_RE = /(?:who\s+(?:developed|built|created|made)\s*(?:you|u)?|(?:y
 
 const GREETING_RE = /(?:^\s*(?:\b(?:hi|hello|hey|yo|sup|namaste|good\s*morning|good\s*evening)\b|नमस्कार|नमस्ते|शुभ\s*प्रभात|शुभ\s*सकाळ|हॅलो|हाय)(?:[\s,.!?]|$))/i;
 
-const WEATHER_EXPLICIT_RE = /(?:weather|rain|forecast|climate|temperature|humidity|हवामान|पाऊस|तापमान|आर्द्रता|वातावरण|पावसाची|पाऊस\s*किती|weekly\s*weather|monsoon|मान्सून|गारा|ढग|हवामान\s*अंदाज|पावसाचा\s*अंदाज|आठवड्याचा\s*हवामान|आठवडा\s*हवामान)/i;
+const WEATHER_EXPLICIT_RE = /(?:weather|rain|forecast|climate|temperature|humidity|हवामान|पाऊस|तापमान|आर्द्रता|वातावरण|पावसाची|पाऊस\s*किती|weekly\s*weather|monsoon|मान्सून|गारा|ढग|हवामान\s*अंदाज|पावसाचा\s*अंदाज|आठवड्याचा\s*हवामान|आठवडा\s*हवामान|मौसम|बारिश|पूर्वानुमान|गर्मी|ठंड|बरसात|वर्षा|ओले|बादल)/i;
 
 const AGRI_DOSE_KEYWORDS = [
   "डोस", "फवारणी", "खत", "रोग", "कीड", "dose", "spray", "पाणी", "सिंचन", "ठिबक", "वाफसा", "निचरा", "थांबवा",
   "करावी", "उपाय", "नुकसान", "अळी", "बियाणे", "वाण", "water", "irrigation", "drip",
+  "खाद", "छिड़काव", "दवा", "दवाई", "सिंचाई", "इलाज", "रोकथाम", "उपचार", "कीटनाशक", "इल्ली", "कीट", "बीमारी",
 ];
 const AGRI_KEYWORDS = [
   "पिक", "पिके", "पिकांवरील", "खत", "कीड", "रोग", "फवारणी", "पेरणी", "बियाणे", "उत्पादन", "सिंचन", "माती",
@@ -335,6 +336,8 @@ const AGRI_KEYWORDS = [
   "तूर", "हरभरा", "डाळिंब", "केळी", "ऊस", "मिरची", "पाणी", "ठिबक", "वाफसा", "निचरा", "crop", "soil", "pesticide",
   "fertilizer", "agri", "farm", "cotton", "soybean", "onion", "wheat", "sugarcane", "tomato", "harvest",
   "irrigation", "spray", "dose", "water", "whitefly", "bollworm", "thrips", "aphid", "hopper",
+  "फसल", "किसान", "खेती", "कपास", "गुलाबी इल्ली", "इल्ली", "सफेद मक्खी", "गन्ना", "गेहूं", "प्याज", "टमाटर",
+  "मिर्च", "चना", "अरहर", "मूंगफली", "हल्दी", "लहसुन", "आम", "केला", "धान", "चावल", "सरसों", "अनार", "अदरक",
 ];
 const SCHEME_KEYWORDS = ["scheme", "subsidy", "yojana", "योजना", "अनुदान", "pm kisan", "pmfby", "शेततळे", "नमो"];
 
@@ -414,7 +417,7 @@ async function proxyFarmerQuery({ query, history, requestId, language = "mr" }) 
         "X-Internal-Key": INTERNAL_KEY,
       },
       body: JSON.stringify({
-        query, farm_id: "FARM_101", language, enable_web: true, use_local_llm: true, history,
+        query, farm_id: uid ? `farm_${crypto.createHash("sha256").update(uid).digest("hex").slice(0, 10)}` : undefined, language, enable_web: true, use_local_llm: true, history,
       }),
       signal: AbortSignal.timeout(55000),
     });
@@ -609,6 +612,47 @@ async function fetchWeather(city) {
 }
 
 function buildWeatherResponse(query, weatherData, loc = {}) {
+  if (loc.askCity || weatherData.askCity) {
+    const isHi = detectLanguage(query) === "hi";
+    const promptText = isHi
+      ? "सटीक मौसम, बारिश और तापमान के पूर्वानुमान के लिए कृपया अपने शहर, गाँव या ज़िले का नाम बताएं (उदा. 'नासिक मौसम', 'पुणे बारिश का अनुमान')।"
+      : "आपल्या परिसरातील अचूक हवामान, पाऊस व तापमान अंदाजासाठी कृपया आपल्या गावाचे, तालुक्याचे किंवा जिल्ह्याचे नाव सांगा (उदा. 'नाशिक हवामान', 'पुणे पावसाचा अंदाज').";
+    const titleText = isHi ? "📍 मौसम पूर्वानुमान — शहर या ज़िला बताएं" : "📍 हवामान अंदाज — शहर किंवा जिल्हा सांगा";
+    return {
+      status: "needs_context",
+      kind: "weather",
+      answer: `📍 **${titleText}**\n\n${promptText}`,
+      answer_clean: promptText,
+      premium: {
+        title: titleText,
+        direct_answer: promptText,
+        type: "weather",
+        sections: [
+          {
+            title: isHi ? "उदाहरण" : "कसे विचाराल?",
+            icon: "💡",
+            color: "blue",
+            content: isHi
+              ? "• «नासिक अगले 7 दिनों का मौसम»\n• «नागपुर में बारिश का अनुमान क्या है?»\n• «पुणे तापमान और बारिश»"
+              : "• «नाशिक पुढील ७ दिवसांचे हवामान»\n• «नागपूर पावसाचा अंदाज काय आहे?»\n• «पुणे तापमान आणि पाऊस»",
+          },
+        ],
+        meta: { ...fastPathMeta({ intent: "weather_weekly", confidence: 0.95 }), askCity: true },
+      },
+      suggestions: isHi
+        ? [
+            { id: "sug_1", label: "पुणे मौसम पूर्वानुमान", query: "पुणे मौसम पूर्वानुमान" },
+            { id: "sug_2", label: "नागपुर मौसम पूर्वानुमान", query: "नागपुर मौसम पूर्वानुमान" },
+            { id: "sug_3", label: "नासिक मौसम पूर्वानुमान", query: "नासिक मौसम पूर्वानुमान" },
+          ]
+        : [
+            { id: "sug_1", label: "पुणे हवामान अंदाज", query: "पुणे हवामान अंदाज" },
+            { id: "sug_2", label: "नागपूर हवामान अंदाज", query: "नागपूर हवामान अंदाज" },
+            { id: "sug_3", label: "नाशिक हवामान अंदाज", query: "नाशिक हवामान अंदाज" },
+          ],
+    };
+  }
+
   const days = weatherData.days || [];
   let totalRain = 0; let rainyDays = 0;
   const dayCards = days.map((d) => {
@@ -617,9 +661,6 @@ function buildWeatherResponse(query, weatherData, loc = {}) {
   }).join("\n");
 
   let answer = `🌤️ ${weatherData.city} — साप्ताहिक हवामान अंदाज (लाइव्ह)\n🌧 एकूण अंदाजित पाऊस: ${totalRain.toFixed(1)} mm · पावसाचे दिवस: ${rainyDays}/7\n\n${dayCards || "हवामान माहिती तात्पुरती अनुपलब्ध आहे."}`;
-  if (loc.askCity || weatherData.askCity) {
-    answer += "\n\n📌 शहर सांगितले नव्हते — पुणे डीफॉल्ट.\nइतर शहर: «नागपूर हवामान» / «नाशिक या आठवड्याचा पाऊस»";
-  }
 
   let farmTip = "मध्यम पाऊस — फवारणीसाठी सकाळ/संध्याकाळ कोरडी खिडकी निवडा.";
   if (totalRain >= 40) farmTip = "पाऊस जास्त दिसतो — फवारणी आधी स्थानिक अंदाज तपासा; पाणी निचरा सुनिश्चित करा.";
@@ -640,11 +681,6 @@ function buildWeatherResponse(query, weatherData, loc = {}) {
     title: `📅 ${d.date}`, content: `${d.condition}\n🌡 तापमान: ${d.min_temp}°C - ${d.max_temp}°C\n🌧 पाऊस: ${d.precipitation}mm`,
     color: Number(d.precipitation) > 10 ? "blue" : "green", icon: Number(d.precipitation) > 10 ? "🌧" : "☀️",
   }));
-  if (loc.askCity || weatherData.askCity) {
-    sections.unshift({
-      title: "📍 शहर निवड", content: "शहर न मिळाल्याने पुणे (default) वापरले.\nउदाहरण: «सोलापूर हवामान अंदाज» किंवा GPS/प्रोफाइल शहर.", color: "amber", icon: "📌",
-    });
-  }
 
   return {
     answer, answer_clean: answer,
@@ -915,10 +951,12 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     try {
       // Wrapped in Circuit Breaker to prevent thread exhaustion if Python hangs
       const result = await inferBreaker.exec(async () => {
+        const isWeatherLike = WEATHER_EXPLICIT_RE.test(query);
+        const forceNeural = req.body.force_neural === true && !isWeatherLike;
         const inferRes = await fetch(`${PYTHON_INFER_URL}/infer`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-Internal-Key": INTERNAL_KEY, "X-Request-ID": requestId },
-          body: JSON.stringify({ query: queryForInfer, history, max_tokens: maxTokens, force_neural: true }),
+          body: JSON.stringify({ query: queryForInfer, history, max_tokens: maxTokens, force_neural: forceNeural }),
           signal: AbortSignal.timeout(55000),
         });
 

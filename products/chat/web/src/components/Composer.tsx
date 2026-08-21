@@ -80,6 +80,46 @@ export function Composer({
   const activePlaceholder = placeholderProp || rotating[phIndex % rotating.length] || "Message Krushi Mitra…";
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef<any>(null);
+
+  const toggleListening = () => {
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      return;
+    }
+
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      alert(language === "hi" ? "आपका ब्राउज़र वॉइस इनपुट का समर्थन नहीं करता है।" : "तुमच्या ब्राउझरमध्ये व्हॉइस इनपुट उपलब्ध नाही.");
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRec();
+      recognition.lang = language === "hi" ? "hi-IN" : language === "en" ? "en-IN" : "mr-IN";
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => setIsListening(true);
+      recognition.onend = () => setIsListening(false);
+      recognition.onerror = () => setIsListening(false);
+      recognition.onresult = (event: any) => {
+        const transcript = event.results[0]?.[0]?.transcript;
+        if (transcript) {
+          onChange(value ? `${value} ${transcript}` : transcript);
+        }
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch {
+      setIsListening(false);
+    }
+  };
+
   return (
     <div className="composer-shell sticky bottom-0 z-30 shrink-0 border-t border-white/[0.05] bg-[#040805]/95 backdrop-blur-[32px] backdrop-saturate-[160%]">
       {/* Hyper premium fade + lime aura */}
@@ -101,22 +141,26 @@ export function Composer({
             <div className="absolute inset-0 rounded-[inherit] bg-gradient-to-b from-[#D6FF3A]/[0.06] to-transparent" />
           </div>
 
-          {/* v12 Strict: Camera hidden until vision endpoint ready — feature flag */}
-          {false && (
-            <>
-              <button
-                type="button"
-                aria-label="Upload plant photo"
-                title={language === "hi" ? "पौधे की फोटो अपलोड करें (संदर्भ)" : language === "en" ? "Upload plant photo (reference)" : "झाडाचा फोटो अपलोड करा (संदर्भ)"}
-                onClick={() => fileRef.current?.click()}
-                className="relative mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-zinc-300 transition hover:border-white/15 hover:bg-white/[0.08] hover:text-white sm:h-12 sm:w-12 disabled:opacity-40"
-                disabled={disabled || loading}
-              >
-                <span aria-hidden>📷</span>
-              </button>
-              <input ref={fileRef} type="file" accept="image/*" multiple capture="environment" className="hidden" onChange={(e) => { if (e.target.files?.length) onImageUpload?.(e.target.files); e.currentTarget.value = ""; }} />
-            </>
-          )}
+          {/* Voice input mic button */}
+          <button
+            type="button"
+            aria-label={isListening ? "Stop listening" : "Voice input"}
+            title={isListening ? "ऐकणे थांबवा" : language === "hi" ? "बोलकर पूछें" : "बोलून विचारा (Voice)"}
+            onClick={toggleListening}
+            className={cn(
+              "relative mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-all duration-300 sm:h-12 sm:w-12",
+              isListening
+                ? "border-red-500/50 bg-red-500/20 text-red-400 animate-pulse shadow-[0_0_20px_rgba(239,68,68,0.4)]"
+                : "border-white/[0.08] bg-white/[0.04] text-zinc-300 hover:border-[#D6FF3A]/40 hover:bg-[#D6FF3A]/10 hover:text-[#D6FF3A]"
+            )}
+            disabled={disabled || loading}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="22" />
+            </svg>
+          </button>
 
           <div className="relative min-w-0 flex-1">
             {!value && !placeholderProp && (

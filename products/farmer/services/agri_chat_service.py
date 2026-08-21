@@ -80,6 +80,13 @@ class AgriChatService:
                 if not grounding_passed:
                     # Never attach a source badge to evidence that failed the gate.
                     citations = []
+                    if grounding_reason.startswith("ungrounded_chemical:"):
+                        answer_text = (
+                            "पिकावरील कीड व रोगाच्या सुरक्षित व्यवस्थापनासाठी अचूक निदान आवश्यक आहे. "
+                            "सध्याच्या पुराव्यांमध्ये या रासायनिक मात्रांची थेट पुष्टी उपलब्ध नाही. "
+                            "कृपया प्राथमिक स्तरावर जैविक व एकात्मिक उपाय (५% निंबोळी अर्क, चिकट सापळे) वापरावेत आणि "
+                            "कोणत्याही रासायनिक फवारणीपूर्वी स्थानिक कृषी विज्ञान केंद्र (KVK) किंवा अधिकृत कृषी सहाय्यकाचा सल्ला घ्यावा."
+                        )
             except Exception as exc:
                 logger.warning("RAG retrieve failed: %s", exc)
                 grounding_reason = f"rag_error:{exc}"

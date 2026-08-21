@@ -40,11 +40,18 @@ async function request<T>(path: string, init?: RequestInit & { timeoutMs?: numbe
     clearTimeout(timer);
     if (!res.ok) {
       const text = await res.text().catch(() => res.statusText);
+      let parsedMsg = "";
+      try {
+        const json = JSON.parse(text);
+        parsedMsg = json.error || json.message || "";
+      } catch {
+        // raw text
+      }
       // Hyper premium error mapping with preserved status
       if (res.status === 401) throw makeError("Unauthorized (401) - Google लॉगिन पुन्हा करा", 401);
-      if (res.status === 429) throw makeError("Too many requests (429) - थोडा वेळ थांबा", 429);
-      if (res.status >= 500) throw makeError(`Server busy (${res.status}) - पुन्हा प्रयत्न करा`, res.status);
-      throw makeError(`${res.status}: ${text.slice(0, 320)}`, res.status);
+      if (res.status === 429) throw makeError(parsedMsg || "Too many requests (429) - थोडा वेळ थांबा", 429);
+      if (res.status >= 500) throw makeError(parsedMsg || `Server busy (${res.status}) - पुन्हा प्रयत्न करा`, res.status);
+      throw makeError(parsedMsg || `${res.status}: ${text.slice(0, 320)}`, res.status);
     }
     const ct = res.headers.get("content-type") || "";
     if (!ct.includes("application/json")) {
@@ -84,10 +91,12 @@ export async function postChat(query: string, history: ChatMessage[]): Promise<C
 
   function detectLanguageFromQuery(q: string): "mr" | "hi" | "en" {
     const devanagariCount = (q.match(/[\u0900-\u097F]/g) || []).length;
-    const hindiWords = ["है","हैं","का","की","के","में","से","पर","कैसे","क्या","किसने","बनाया","होता","होती","बताओ","बताइए","किसान","फसल","बीमारी","कीट","खाद","छिड़काव","सिंचाई","इलाज","रोकथाम","दवा"];
-    const marathiWords = ["आहे","आहेत","नाही","नाहीत","कोणी","बनवले","काय","कसे","कशी","पिक","पिके","शेतकरी","ऊस","कापूस","सोयाबीन","डोस","फवारणी","आळवणी","बद्दल","साठी","मध्ये","करावे","करावी","करावा","होतो","होते","दिले","द्यावे","घ्यावे","सांगा","माहिती"];
-    const hiScore = hindiWords.filter(w => q.includes(w)).length;
-    const mrScore = marathiWords.filter(w => q.includes(w)).length;
+    const hindiWords = ["है","हैं","था","थी","थे","का","की","के","में","से","पर","कैसे","क्या","किसने","बनाया","होता","होती","बताओ","बताइए","किसान","फसल","बीमारी","कीट","खाद","छिड़काव","सिंचाई","इलाज","रोकथाम","दवा","मौसम","बारिश","पूर्वानुमान","इल्ली"];
+    const marathiWords = ["आहे","आहेत","नाही","नाहीत","कोणी","बनवले","काय","कसे","कशी","पिक","पिके","शेतकरी","ऊस","कापूस","सोयाबीन","डोस","फवारणी","आळवणी","बद्दल","साठी","मध्ये","करावे","करावी","करावा","होतो","होते","दिले","द्यावे","घ्यावे","सांगा","माहिती","पाऊस","हवामान"];
+    const tokens = q.split(/[\s,?.!;:|()[\]{}<>"']+/).filter(Boolean);
+    const tokenSet = new Set(tokens);
+    const hiScore = hindiWords.filter(w => tokenSet.has(w)).length;
+    const mrScore = marathiWords.filter(w => tokenSet.has(w)).length;
     if (hiScore > mrScore) return "hi";
     if (mrScore > hiScore) return "mr";
     if (devanagariCount > 0) return "mr";

@@ -46,8 +46,26 @@ def test_greeting_and_identity_brand_router():
 def test_dose_with_rain_word_stays_agri_when_not_pure_weather():
     # Spray primary should not become weather solely due to loose words
     d = decide_route("पाऊस नंतर कापूस फवारणी डोस काय?")
-    # May be weather if pure; policy: dose + rain tip can still be agri when spray primary
     assert d.intent in ("agri", "weather")
     if "फवारणी" in "पाऊस नंतर कापूस फवारणी डोस काय?":
-        # agri preferred when dose keywords present without pure weather framing
         assert d.route in ("neural_agri", "realtime_weather")
+
+
+def test_hindi_weather_and_agri_routing():
+    w = decide_route("मेरे क्षेत्र में इस सप्ताह मौसम और बारिश का पूर्वानुमान क्या है?")
+    assert w.intent == "weather"
+    assert w.route == "realtime_weather"
+    assert w.force_neural is False
+
+    a = decide_route("कपास में गुलाबी इल्ली नियंत्रण के लिए सबसे अच्छा स्प्रे कौन सा है?")
+    assert a.intent == "agri"
+    assert a.route == "neural_agri"
+    assert a.force_neural is True
+
+
+def test_thanks_with_agri_payload_stays_agri():
+    # Mixed thanks + agri query must not be hijacked by brand router
+    d = decide_route("धन्यवाद, कापूस बोंड अळी डोस सांगा")
+    assert d.intent == "agri"
+    assert d.route == "neural_agri"
+

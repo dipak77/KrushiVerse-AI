@@ -57,11 +57,12 @@ const IDENTITY_RE = /(?:who\s+(?:developed|built|created|made)\s*(?:you|u)?|(?:y
 
 const GREETING_RE = /(?:^\s*(?:\b(?:hi|hello|hey|yo|sup|namaste|good\s*morning|good\s*evening)\b|नमस्कार|नमस्ते|शुभ\s*प्रभात|शुभ\s*सकाळ|हॅलो|हाय)(?:[\s,.!?]|$))/i;
 
-const WEATHER_EXPLICIT_RE = /(?:weather|rain|forecast|climate|temperature|humidity|हवामान|पाऊस|तापमान|आर्द्रता|वातावरण|पावसाची|पाऊस\s*किती|weekly\s*weather|monsoon|मान्सून|गारा|ढग|हवामान\s*अंदाज|पावसाचा\s*अंदाज|आठवड्याचा\s*हवामान|आठवडा\s*हवामान)/i;
+const WEATHER_EXPLICIT_RE = /(?:weather|rain|forecast|climate|temperature|humidity|हवामान|पाऊस|तापमान|आर्द्रता|वातावरण|पावसाची|पाऊस\s*किती|weekly\s*weather|monsoon|मान्सून|गारा|ढग|हवामान\s*अंदाज|पावसाचा\s*अंदाज|आठवड्याचा\s*हवामान|आठवडा\s*हवामान|मौसम|बारिश|पूर्वानुमान|गर्मी|ठंड|बरसात|वर्षा|ओले|बादल)/i;
 
 const AGRI_DOSE_KEYWORDS = [
   "डोस", "फवारणी", "खत", "रोग", "कीड", "dose", "spray", "पाणी", "सिंचन", "ठिबक", "वाफसा", "निचरा", "थांबवा",
   "करावी", "उपाय", "नुकसान", "अळी", "बियाणे", "वाण", "water", "irrigation", "drip",
+  "खाद", "छिड़काव", "दवा", "दवाई", "सिंचाई", "इलाज", "रोकथाम", "उपचार", "कीटनाशक", "इल्ली", "कीट", "बीमारी",
 ];
 const AGRI_KEYWORDS = [
   "पिक", "पिके", "पिकांवरील", "खत", "कीड", "रोग", "फवारणी", "पेरणी", "बियाणे", "उत्पादन", "सिंचन", "माती",
@@ -69,6 +70,8 @@ const AGRI_KEYWORDS = [
   "तूर", "हरभरा", "डाळिंब", "केळी", "ऊस", "मिरची", "पाणी", "ठिबक", "वाफसा", "निचरा", "crop", "soil", "pesticide",
   "fertilizer", "agri", "farm", "cotton", "soybean", "onion", "wheat", "sugarcane", "tomato", "harvest",
   "irrigation", "spray", "dose", "water", "whitefly", "bollworm", "thrips", "aphid", "hopper",
+  "फसल", "किसान", "खेती", "कपास", "गुलाबी इल्ली", "इल्ली", "सफेद मक्खी", "गन्ना", "गेहूं", "प्याज", "टमाटर",
+  "मिर्च", "चना", "अरहर", "मूंगफली", "हल्दी", "लहसुन", "आम", "केला", "धान", "चावल", "सरसों", "अनार", "अदरक",
 ];
 const SCHEME_KEYWORDS = ["scheme", "subsidy", "yojana", "योजना", "अनुदान", "pm kisan", "pmfby", "शेततळे", "नमो"];
 
@@ -304,6 +307,7 @@ describe("Intent Classifier", () => {
       "rain tomorrow",
       "weekly weather for nashik",
       "तापमान किती आहे",
+      "नासिक मौसम और बारिश का पूर्वानुमान",
     ];
     for (const q of tests) {
       const r = classifyIntent(q);
@@ -329,6 +333,7 @@ describe("Intent Classifier", () => {
       "high yield wheat",
       "कापूस बोंड अळी माहिती सांगा",
       "कापूस उत्पादन अंदाज",
+      "कपास में गुलाबी इल्ली नियंत्रण के लिए स्प्रे",
     ];
     for (const q of tests) {
       const r = classifyIntent(q);

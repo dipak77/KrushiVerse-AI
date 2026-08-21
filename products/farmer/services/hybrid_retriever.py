@@ -22,7 +22,6 @@ from core.kg.builder import KnowledgeGraphV3Builder
 from core.taxonomy.aliases import resolve_crops_smart
 
 PARSED_LAKE_DIR = REPO_ROOT / "data" / "lake" / "parsed"
-TRAINING_LAKE_DIR = REPO_ROOT / "data" / "lake" / "training"
 LOG_DIR = REPO_ROOT / "factory" / "logs"
 
 LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -42,7 +41,7 @@ class HybridRetriever:
     def _load_all_lake_documents(self) -> list[dict[str, Any]]:
         docs: list[dict[str, Any]] = []
 
-        # Load parsed lake documents
+        # Load parsed lake documents only (verified research / extension)
         if PARSED_LAKE_DIR.exists():
             for p in PARSED_LAKE_DIR.glob("*.json"):
                 try:
@@ -50,16 +49,6 @@ class HybridRetriever:
                     docs.append(data)
                 except Exception:
                     pass
-
-        # Load synthetic training records
-        synth_file = TRAINING_LAKE_DIR / "synth_pro_30k.jsonl"
-        if synth_file.exists():
-            try:
-                for line in synth_file.read_text(encoding="utf-8").splitlines():
-                    if line.strip():
-                        docs.append(json.loads(line))
-            except Exception:
-                pass
 
         return docs
 
@@ -95,15 +84,16 @@ class HybridRetriever:
         scored_docs.sort(key=lambda x: x[0], reverse=True)
         top_docs = [doc for _, doc in scored_docs[:top_k]]
 
-        # 3. Format Citations
+        # 3. Format Citations (only for verified documents with explicit source)
         citations: list[dict[str, str]] = []
         for idx, doc in enumerate(top_docs, 1):
-            src = doc.get("source") or doc.get("url") or "ICAR Whitelist Source"
-            citations.append({
-                "citation_idx": f"[{idx}]",
-                "title": doc.get("title_mr") or doc.get("title_en") or doc.get("question") or "Agri Advisory",
-                "source": src
-            })
+            src = doc.get("source") or doc.get("url") or ""
+            if src:
+                citations.append({
+                    "citation_idx": f"[{idx}]",
+                    "title": doc.get("title_mr") or doc.get("title_en") or doc.get("question") or "Agri Advisory",
+                    "source": src
+                })
 
         # 4. Factual Grounding Check
         grounding_passed = bool(top_docs)

@@ -73,7 +73,7 @@ function chatCacheKey(query, history, context = {}) {
   const q = String(query || "").trim().toLowerCase().slice(0, 2000);
   const turns = normalizeHistory(history);
   const safeContext = {};
-  for (const key of ["language", "city", "profile_city", "lat", "lon", "enable_web", "use_local_llm", "force_neural"]) {
+  for (const key of ["language", "city", "profile_city", "lat", "lon", "enable_web", "use_local_llm", "force_neural", "has_photo", "has_photo_verified", "last_crop_id", "last_pest"]) {
     if (context[key] !== undefined && context[key] !== null) {
       safeContext[key] = String(context[key]).slice(0, 120);
     }
@@ -118,18 +118,36 @@ function detectLanguage(query, preferredLang = null) {
       "माहिती", "सांगा", "पिक", "पिके", "शेतकरी", "ऊस", "कापूस", "सोयाबीन",
       "डोस", "फवारणी", "आळवणी", "सिंचन", "सापळे", "झाड", "झाडे", "झाडांना",
       "बद्दल", "साठी", "मध्ये", "करावे", "करावी", "करावा", "होतो", "होते", "दिले", "द्यावे", "घ्यावे",
-      "पातेगळ", "खोडकीड", "अळीवर", "पिकावर", "पिकात", "वाफ्यात", "नमस्कार"
+      "पातेगळ", "खोडकीड", "अळीवर", "पिकावर", "पिकात", "वाफ्यात", "नमस्कार", "लागवड", "अंतर", "पाऊस", "हवामान"
     ];
     const hindiKeywords = [
       "तुम्हें", "किसने", "बनाया", "है", "हैं", "था", "थी", "थे", "होगा", "होगी", "होंगे",
       "क्या", "कैसे", "कैसी", "कहा", "बताओ", "बताइए", "किसान", "फसल", "बीमारी", "कीट",
       "खाद", "गन्ना", "कपास", "सिंचाई", "छिड़काव", "इलाज", "रोकथाम", "दवा", "दवाई",
       "बारे में", "के लिए", "में", "का", "की", "के", "से", "पर", "कीजिए", "करना", "चाहिए",
-      "होता", "होती", "होते", "नमस्ते", "सुप्रभात", "रोकें", "उपाय"
+      "होता", "होती", "होते", "नमस्ते", "सुप्रभात", "रोकें", "उपाय", "मौसम", "बारिश", "पूर्वानुमान", "इल्ली"
     ];
 
-    let mrScore = marathiKeywords.filter((k) => q.includes(k)).length;
-    let hiScore = hindiKeywords.filter((k) => q.includes(k)).length;
+    const tokens = q.split(/[\s,?.!;:|()[\]{}<>"']+/).filter(Boolean);
+    const tokenSet = new Set(tokens);
+
+    let mrScore = 0;
+    for (const kw of marathiKeywords) {
+      if (kw.includes(" ")) {
+        if (q.includes(kw)) mrScore += 2;
+      } else if (tokenSet.has(kw)) {
+        mrScore += 1;
+      }
+    }
+
+    let hiScore = 0;
+    for (const kw of hindiKeywords) {
+      if (kw.includes(" ")) {
+        if (q.includes(kw)) hiScore += 2;
+      } else if (tokenSet.has(kw)) {
+        hiScore += 1;
+      }
+    }
 
     if (hiScore > mrScore) return "hi";
     if (mrScore > hiScore) return "mr";

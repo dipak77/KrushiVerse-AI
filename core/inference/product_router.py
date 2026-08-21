@@ -58,7 +58,8 @@ _WEATHER_CORE_RE = re.compile(
     r"(?:"
     r"\bweather\b|\bforecast\b|\bclimate\b|\brain\b|\btemperature\b|\bhumidity\b|"
     r"हवामान|पाऊस|तापमान|आर्द्रता|वातावरण|हवामान\s*अंदाज|पावसाचा\s*अंदाज|आठवड्याचा\s*हवामान|आठवडा\s*हवामान|"
-    r"पावसाची|पाऊस\s*किती|weekly\s*weather|monsoon|मान्सून|गारा|ढग"
+    r"पावसाची|पाऊस\s*किती|weekly\s*weather|monsoon|मान्सून|गारा|ढग|"
+    r"मौसम|बारिश|पूर्वानुमान|गर्मी|ठंड|बरसात|वर्षा|ओले|बादल"
     r")",
     re.I,
 )
@@ -66,24 +67,25 @@ _WEATHER_CORE_RE = re.compile(
 _AGRI_DOSE_RE = re.compile(
     r"(?:"
     r"डोस|फवारणी|खत|रोग|कीड|अळी|dose|spray|fertilizer|"
-    r"बियाणे|पेरणी|सिंचन|निंबोळी|HaNPV|ट्रायकोडर्मा|योजना|अनुदान"
+    r"बियाणे|पेरणी|सिंचन|निंबोळी|HaNPV|ट्रायकोडर्मा|योजना|अनुदान|"
+    r"खाद|छिड़काव|दवा|दवाई|सिंचाई|इलाज|रोकथाम|उपचार|कीटनाशक|इल्ली|कीट|बीमारी"
     r")",
     re.I,
 )
 
 _AGRI_CORE_RE = re.compile(
     r"(?:"
-    r"पिक|पीक|शेती|कृषी|krushi|kheti|"
-    r"खत|fertiliz|युरिया|urea|DAP|NPK|"
-    r"पाणी|सिंचन|irrigat|ठिबक|drip|"
-    r"कीड|किड|अळी|pest|रोग|disease|"
-    r"बियाणे|seed|पेरणी|sowing|लागवड|"
+    r"पिक|पीक|शेती|कृषी|krushi|kheti|फसल|किसान|खेती|"
+    r"खत|fertiliz|युरिया|urea|DAP|NPK|खाद|"
+    r"पाणी|सिंचन|irrigat|ठिबक|drip|सिंचाई|पानी|"
+    r"कीड|किड|अळी|pest|रोग|disease|कीट|इल्ली|सफेद मक्खी|बीमारी|"
+    r"बियाणे|seed|पेरणी|sowing|लागवड|बुवाई|"
     r"काढणी|harvest|साठवण|मंडी|mandi|बाजार|market|"
     r"योजना|scheme|अनुदान|subsidy|विमा|PMFBY|"
-    r"कापूस|cotton|सोयाबीन|soybean|कांदा|onion|गहू|wheat|"
-    r"भात|rice|तीळ|sesame|मूग|ऊस|sugarcane|द्राक्ष|grapes|"
-    r"टोमॅटो|tomato|डाळिंब|pomegranate|मका|maize|ज्वारी|jowar|"
-    r"बाजरी|सूर्यफूल|आले|हळद|केळी|मिरची|आंबा|भुईमूग|"
+    r"कापूस|cotton|कपास|सोयाबीन|soybean|कांदा|onion|प्याज|गहू|wheat|गेहूं|"
+    r"भात|rice|धान|चावल|तीळ|sesame|मूग|ऊस|sugarcane|गन्ना|द्राक्ष|grapes|अंगूर|"
+    r"टोमॅटो|tomato|टमाटर|डाळिंब|pomegranate|अनार|मका|maize|मक्का|ज्वारी|jowar|"
+    r"बाजरी|सूर्यफूल|आले|अदरक|हळद|हल्दी|केळी|केला|मिरची|मिर्च|आंबा|आम|भुईमूग|मूंगफली|चना|हरभरा|"
     r"किलो|ग्रॅम|मिली|ml|फवार|spray|dose|प्रमाण"
     r")",
     re.I,
@@ -131,14 +133,14 @@ def is_pure_weather_query(query: str) -> bool:
         return False
     # Finance / subsidy without explicit weather → not weather
     if _FINANCE_ONLY_RE.search(q) and not any(
-        k in q.lower() for k in ("हवामान", "weather", "पाऊस", "तापमान", "forecast")
+        k in q.lower() for k in ("हवामान", "weather", "पाऊस", "तापमान", "forecast", "मौसम", "बारिश")
     ):
         return False
     # Spray/dose primary without pure weather framing → agri
     if _AGRI_DOSE_RE.search(q):
         pure = any(
             k in q.lower()
-            for k in ("हवामान", "weather", "forecast", "आठवड", "तापमान", "पाऊस किती")
+            for k in ("हवामान", "weather", "forecast", "आठवड", "तापमान", "पाऊस किती", "मौसम", "बारिश", "पूर्वानुमान")
         )
         if not pure:
             return False
@@ -151,23 +153,27 @@ def classify_product_intent(query: str) -> ProductIntent:
     if not t:
         return "other"
 
-    if _GREET_RE.search(t) or (len(t) <= 12 and t.lower() in {"hi", "hello", "hey", "yo", "sup"}):
-        return "greeting"
-    if _THANKS_RE.search(t):
-        return "thanks"
-    if _IDENTITY_RE.search(t):
-        return "identity"
+    has_agri = bool(_AGRI_CORE_RE.search(t) or _AGRI_DOSE_RE.search(t))
+
+    if not has_agri and not _WEATHER_CORE_RE.search(t):
+        if _GREET_RE.search(t) and (len(t.split()) <= 4 or len(t) <= 12):
+            return "greeting"
+        if _THANKS_RE.search(t) and len(t.split()) <= 4:
+            return "thanks"
+        if _IDENTITY_RE.search(t):
+            return "identity"
+
     if is_pure_weather_query(t):
         return "weather"
     if _SCHEME_RE.search(t) and not _AGRI_DOSE_RE.search(t):
         # scheme alone → still agri-domain knowledge; mark scheme for telemetry
         return "scheme"
-    if _AGRI_CORE_RE.search(t) or _SCHEME_RE.search(t):
+    if has_agri or _SCHEME_RE.search(t):
         return "agri"
     # Short English smalltalk without agri → other
     if len(t.split()) <= 6 and not re.search(r"[\u0900-\u097F]{4,}", t):
         return "other"
-    # Default Marathi farmer questions often omit explicit crop words — treat as agri
+    # Default Marathi/Hindi farmer questions often omit explicit crop words — treat as agri
     if re.search(r"[\u0900-\u097F]{4,}", t):
         return "agri"
     return "other"
