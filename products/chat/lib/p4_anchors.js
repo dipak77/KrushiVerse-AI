@@ -1161,2168 +1161,436 @@ const CROP_DISEASE_IMAGES = {
   cotton: [
     {
       url: "/assets/crops_stagewise-disease/cotton_bollworm_healthy.webp",
-      title: "निरोगी कापूस बोंडअळी पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी कापूस बोंडअळी पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/cotton_bollworm_initial.webp",
-      title: "कापूस बोंडअळी — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/cotton_bollworm_initial_muse_realistic.webp",
-      title: "कापूस बोंडअळी — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/cotton_bollworm_moderate.webp",
-      title: "कापूस बोंडअळी — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/cotton_bollworm_moderate_muse_realistic.webp",
-      title: "कापूस बोंडअळी — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/cotton_bollworm_severe.webp",
-      title: "कापूस बोंडअळी — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/cotton_bollworm_severe_muse_realistic.webp",
-      title: "कापूस बोंडअळी — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/cotton_bollworm.webp",
-      title: "कापूस बोंडअळी — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   soybean: [
     {
       url: "/assets/crops_stagewise-disease/soybean_mosaic_healthy.webp",
-      title: "निरोगी सोयाबीन मोझॅक पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी सोयाबीन मोझॅक पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/soybean_mosaic_initial.webp",
-      title: "सोयाबीन मोझॅक — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/soybean_mosaic_initial_muse_realistic.webp",
-      title: "सोयाबीन मोझॅक — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/soybean_mosaic_moderate.webp",
-      title: "सोयाबीन मोझॅक — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/soybean_mosaic_moderate_muse_realistic.webp",
-      title: "सोयाबीन मोझॅक — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/soybean_mosaic_severe.webp",
-      title: "सोयाबीन मोझॅक — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/soybean_mosaic_severe_muse_realistic.webp",
-      title: "सोयाबीन मोझॅक — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/soybean_mosaic.webp",
-      title: "सोयाबीन मोझॅक — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   tomato: [
     {
       url: "/assets/crops_stagewise-disease/tomato_blight_healthy.webp",
-      title: "निरोगी टोमॅटो करपा पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी टोमॅटो करपा पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/tomato_blight_initial.webp",
-      title: "टोमॅटो करपा — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/tomato_blight_initial_muse_realistic.webp",
-      title: "टोमॅटो करपा — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/tomato_blight_moderate.webp",
-      title: "टोमॅटो करपा — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/tomato_blight_moderate_muse_realistic.webp",
-      title: "टोमॅटो करपा — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/tomato_blight_severe.webp",
-      title: "टोमॅटो करपा — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/tomato_blight_severe_muse_realistic.webp",
-      title: "टोमॅटो करपा — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/tomato_blight.webp",
-      title: "टोमॅटो करपा — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   chilli: [
     {
       url: "/assets/crops_stagewise-disease/chilli_curl_healthy.webp",
-      title: "निरोगी मिरची चुरडा पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी मिरची चुरडा पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/chilli_curl_initial.webp",
-      title: "मिरची चुरडा — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/chilli_curl_initial_muse_realistic.webp",
-      title: "मिरची चुरडा — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/chilli_curl_moderate.webp",
-      title: "मिरची चुरडा — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/chilli_curl_moderate_muse_realistic.webp",
-      title: "मिरची चुरडा — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/chilli_curl_severe.webp",
-      title: "मिरची चुरडा — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/chilli_curl_severe_muse_realistic.webp",
-      title: "मिरची चुरडा — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/chilli_curl.webp",
-      title: "मिरची चुरडा — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   onion: [
     {
       url: "/assets/crops_stagewise-disease/onion_purple_healthy.webp",
-      title: "निरोगी कांदा जांभळा करपा पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी कांदा जांभळा करपा पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/onion_purple_initial.webp",
-      title: "कांदा जांभळा करपा — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/onion_purple_initial_muse_realistic.webp",
-      title: "कांदा जांभळा करपा — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/onion_purple_moderate.webp",
-      title: "कांदा जांभळा करपा — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/onion_purple_moderate_muse_realistic.webp",
-      title: "कांदा जांभळा करपा — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/onion_purple_severe.webp",
-      title: "कांदा जांभळा करपा — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/onion_purple_severe_muse_realistic.webp",
-      title: "कांदा जांभळा करपा — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/onion_purple.webp",
-      title: "कांदा जांभळा करपा — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   sugarcane: [
     {
       url: "/assets/crops_stagewise-disease/sugarcane_borer_healthy.webp",
-      title: "निरोगी ऊस खोडकिडा पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी ऊस खोडकिडा पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/sugarcane_borer_initial.webp",
-      title: "ऊस खोडकिडा — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/sugarcane_borer_initial_muse_realistic.webp",
-      title: "ऊस खोडकिडा — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/sugarcane_borer_moderate.webp",
-      title: "ऊस खोडकिडा — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/sugarcane_borer_moderate_muse_realistic.webp",
-      title: "ऊस खोडकिडा — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/sugarcane_borer_severe.webp",
-      title: "ऊस खोडकिडा — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/sugarcane_borer_severe_muse_realistic.webp",
-      title: "ऊस खोडकिडा — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/sugarcane_borer.webp",
-      title: "ऊस खोडकिडा — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   rice: [
     {
       url: "/assets/crops_stagewise-disease/rice_blast_healthy.webp",
-      title: "निरोगी भात करपा पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी भात करपा पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/rice_blast_initial.webp",
-      title: "भात करपा — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/rice_blast_initial_muse_realistic.webp",
-      title: "भात करपा — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/rice_blast_moderate.webp",
-      title: "भात करपा — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/rice_blast_moderate_muse_realistic.webp",
-      title: "भात करपा — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/rice_blast_severe.webp",
-      title: "भात करपा — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/rice_blast_severe_muse_realistic.webp",
-      title: "भात करपा — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/rice_blast.webp",
-      title: "भात करपा — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   wheat: [
     {
       url: "/assets/crops_stagewise-disease/wheat_rust_healthy.webp",
-      title: "निरोगी गहू तांबेरा पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी गहू तांबेरा पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/wheat_rust_initial.webp",
-      title: "गहू तांबेरा — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/wheat_rust_initial_muse_realistic.webp",
-      title: "गहू तांबेरा — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/wheat_rust_moderate.webp",
-      title: "गहू तांबेरा — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/wheat_rust_moderate_muse_realistic.webp",
-      title: "गहू तांबेरा — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/wheat_rust_severe.webp",
-      title: "गहू तांबेरा — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/wheat_rust_severe_muse_realistic.webp",
-      title: "गहू तांबेरा — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/wheat_rust.webp",
-      title: "गहू तांबेरा — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   maize: [
     {
       url: "/assets/crops_stagewise-disease/maize_faw_healthy.webp",
-      title: "निरोगी मका लष्करी अळी पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी मका लष्करी अळी पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/maize_faw_initial.webp",
-      title: "मका लष्करी अळी — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/maize_faw_initial_muse_realistic.webp",
-      title: "मका लष्करी अळी — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/maize_faw_moderate.webp",
-      title: "मका लष्करी अळी — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/maize_faw_moderate_muse_realistic.webp",
-      title: "मका लष्करी अळी — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/maize_faw_severe.webp",
-      title: "मका लष्करी अळी — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/maize_faw_severe_muse_realistic.webp",
-      title: "मका लष्करी अळी — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/maize_faw.webp",
-      title: "मका लष्करी अळी — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   brinjal: [
     {
       url: "/assets/crops_stagewise-disease/brinjal_borer_healthy.webp",
-      title: "निरोगी वांगी शेंडा अळी पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी वांगी शेंडा अळी पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/brinjal_borer_initial.webp",
-      title: "वांगी शेंडा अळी — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/brinjal_borer_initial_muse_realistic.webp",
-      title: "वांगी शेंडा अळी — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/brinjal_borer_moderate.webp",
-      title: "वांगी शेंडा अळी — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/brinjal_borer_moderate_muse_realistic.webp",
-      title: "वांगी शेंडा अळी — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/brinjal_borer_severe.webp",
-      title: "वांगी शेंडा अळी — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/brinjal_borer_severe_muse_realistic.webp",
-      title: "वांगी शेंडा अळी — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/brinjal_borer.webp",
-      title: "वांगी शेंडा अळी — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   pomegranate: [
     {
       url: "/assets/crops_stagewise-disease/pomegranate_blight_healthy.webp",
-      title: "निरोगी डाळिंब तेल्या पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी डाळिंब तेल्या पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/pomegranate_blight_initial.webp",
-      title: "डाळिंब तेल्या — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/pomegranate_blight_initial_muse_realistic.webp",
-      title: "डाळिंब तेल्या — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/pomegranate_blight_moderate.webp",
-      title: "डाळिंब तेल्या — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/pomegranate_blight_moderate_muse_realistic.webp",
-      title: "डाळिंब तेल्या — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/pomegranate_blight_severe.webp",
-      title: "डाळिंब तेल्या — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/pomegranate_blight_severe_muse_realistic.webp",
-      title: "डाळिंब तेल्या — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/pomegranate_blight.webp",
-      title: "डाळिंब तेल्या — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   grape: [
     {
       url: "/assets/crops_stagewise-disease/grape_mildew_healthy.webp",
-      title: "निरोगी द्राक्ष भुरी पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी द्राक्ष भुरी पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/grape_mildew_initial.webp",
-      title: "द्राक्ष भुरी — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/grape_mildew_initial_muse_realistic.webp",
-      title: "द्राक्ष भुरी — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/grape_mildew_moderate.webp",
-      title: "द्राक्ष भुरी — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/grape_mildew_moderate_muse_realistic.webp",
-      title: "द्राक्ष भुरी — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/grape_mildew_severe.webp",
-      title: "द्राक्ष भुरी — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/grape_mildew_severe_muse_realistic.webp",
-      title: "द्राक्ष भुरी — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/grape_mildew.webp",
-      title: "द्राक्ष भुरी — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   banana: [
     {
       url: "/assets/crops_stagewise-disease/banana_sigatoka_healthy.webp",
-      title: "निरोगी केळी सिगाटोका पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी केळी सिगाटोका पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/banana_sigatoka_initial.webp",
-      title: "केळी सिगाटोका — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/banana_sigatoka_initial_muse_realistic.webp",
-      title: "केळी सिगाटोका — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/banana_sigatoka_moderate.webp",
-      title: "केळी सिगाटोका — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/banana_sigatoka_moderate_muse_realistic.webp",
-      title: "केळी सिगाटोका — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/banana_sigatoka_severe.webp",
-      title: "केळी सिगाटोका — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/banana_sigatoka_severe_muse_realistic.webp",
-      title: "केळी सिगाटोका — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/banana_sigatoka.webp",
-      title: "केळी सिगाटोका — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   gram: [
     {
       url: "/assets/crops_stagewise-disease/gram_borer_healthy.webp",
-      title: "निरोगी हरभरा घाटेअळी पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी हरभरा घाटेअळी पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/gram_borer_initial.webp",
-      title: "हरभरा घाटेअळी — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/gram_borer_initial_muse_realistic.webp",
-      title: "हरभरा घाटेअळी — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/gram_borer_moderate.webp",
-      title: "हरभरा घाटेअळी — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/gram_borer_moderate_muse_realistic.webp",
-      title: "हरभरा घाटेअळी — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/gram_borer_severe.webp",
-      title: "हरभरा घाटेअळी — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/gram_borer_severe_muse_realistic.webp",
-      title: "हरभरा घाटेअळी — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/gram_borer.webp",
-      title: "हरभरा घाटेअळी — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   tur: [
     {
       url: "/assets/crops_stagewise-disease/tur_wilt_healthy.webp",
-      title: "निरोगी तूर मर पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी तूर मर पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/tur_wilt_initial.webp",
-      title: "तूर मर — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/tur_wilt_initial_muse_realistic.webp",
-      title: "तूर मर — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/tur_wilt_moderate.webp",
-      title: "तूर मर — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/tur_wilt_moderate_muse_realistic.webp",
-      title: "तूर मर — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/tur_wilt_severe.webp",
-      title: "तूर मर — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/tur_wilt_severe_muse_realistic.webp",
-      title: "तूर मर — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/tur_wilt.webp",
-      title: "तूर मर — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   groundnut: [
     {
       url: "/assets/crops_stagewise-disease/groundnut_tikka_healthy.webp",
-      title: "निरोगी भुईमूग टिक्का पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी भुईमूग टिक्का पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/groundnut_tikka_initial.webp",
-      title: "भुईमूग टिक्का — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/groundnut_tikka_initial_muse_realistic.webp",
-      title: "भुईमूग टिक्का — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/groundnut_tikka_moderate.webp",
-      title: "भुईमूग टिक्का — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/groundnut_tikka_moderate_muse_realistic.webp",
-      title: "भुईमूग टिक्का — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/groundnut_tikka_severe.webp",
-      title: "भुईमूग टिक्का — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/groundnut_tikka_severe_muse_realistic.webp",
-      title: "भुईमूग टिक्का — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/groundnut_tikka.webp",
-      title: "भुईमूग टिक्का — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   ginger: [
     {
       url: "/assets/crops_stagewise-disease/ginger_rot_healthy.webp",
-      title: "निरोगी आले कंदकुज पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी आले कंदकुज पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/ginger_rot_initial.webp",
-      title: "आले कंदकुज — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/ginger_rot_initial_muse_realistic.webp",
-      title: "आले कंदकुज — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/ginger_rot_moderate.webp",
-      title: "आले कंदकुज — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/ginger_rot_moderate_muse_realistic.webp",
-      title: "आले कंदकुज — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/ginger_rot_severe.webp",
-      title: "आले कंदकुज — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/ginger_rot_severe_muse_realistic.webp",
-      title: "आले कंदकुज — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/ginger_rot.webp",
-      title: "आले कंदकुज — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   turmeric: [
     {
       url: "/assets/crops_stagewise-disease/turmeric_spot_healthy.webp",
-      title: "निरोगी हळद ठिपका पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी हळद ठिपका पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/turmeric_spot_initial.webp",
-      title: "हळद ठिपका — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/turmeric_spot_initial_muse_realistic.webp",
-      title: "हळद ठिपका — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/turmeric_spot_moderate.webp",
-      title: "हळद ठिपका — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/turmeric_spot_moderate_muse_realistic.webp",
-      title: "हळद ठिपका — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/turmeric_spot_severe.webp",
-      title: "हळद ठिपका — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/turmeric_spot_severe_muse_realistic.webp",
-      title: "हळद ठिपका — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/turmeric_spot.webp",
-      title: "हळद ठिपका — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   garlic: [
     {
       url: "/assets/crops_stagewise-disease/garlic_blotch_healthy.webp",
-      title: "निरोगी लसूण करपा पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी लसूण करपा पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/garlic_blotch_initial.webp",
-      title: "लसूण करपा — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/garlic_blotch_initial_muse_realistic.webp",
-      title: "लसूण करपा — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/garlic_blotch_moderate.webp",
-      title: "लसूण करपा — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/garlic_blotch_moderate_muse_realistic.webp",
-      title: "लसूण करपा — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/garlic_blotch_severe.webp",
-      title: "लसूण करपा — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/garlic_blotch_severe_muse_realistic.webp",
-      title: "लसूण करपा — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/garlic_blotch.webp",
-      title: "लसूण करपा — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   mango: [
     {
       url: "/assets/crops_stagewise-disease/mango_anthracnose_healthy.webp",
-      title: "निरोगी आंबा करपा पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी आंबा करपा पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/mango_anthracnose_initial.webp",
-      title: "आंबा करपा — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/mango_anthracnose_initial_muse_realistic.webp",
-      title: "आंबा करपा — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/mango_anthracnose_moderate.webp",
-      title: "आंबा करपा — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/mango_anthracnose_moderate_muse_realistic.webp",
-      title: "आंबा करपा — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/mango_anthracnose_severe.webp",
-      title: "आंबा करपा — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/mango_anthracnose_severe_muse_realistic.webp",
-      title: "आंबा करपा — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/mango_anthracnose.webp",
-      title: "आंबा करपा — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   custard_apple: [
     {
       url: "/assets/crops_stagewise-disease/custard_apple_mealybug_healthy.webp",
-      title: "निरोगी सीताफळ पिठ्या ढेकूण पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी सीताफळ पिठ्या ढेकूण पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/custard_apple_mealybug_initial.webp",
-      title: "सीताफळ पिठ्या ढेकूण — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/custard_apple_mealybug_initial_muse_realistic.webp",
-      title: "सीताफळ पिठ्या ढेकूण — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/custard_apple_mealybug_moderate.webp",
-      title: "सीताफळ पिठ्या ढेकूण — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/custard_apple_mealybug_moderate_muse_realistic.webp",
-      title: "सीताफळ पिठ्या ढेकूण — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/custard_apple_mealybug_severe.webp",
-      title: "सीताफळ पिठ्या ढेकूण — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/custard_apple_mealybug_severe_muse_realistic.webp",
-      title: "सीताफळ पिठ्या ढेकूण — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/custard_apple_mealybug.webp",
-      title: "सीताफळ पिठ्या ढेकूण — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   citrus: [
     {
       url: "/assets/crops_stagewise-disease/citrus_canker_healthy.webp",
-      title: "निरोगी संत्रा कॅन्कर पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी संत्रा कॅन्कर पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/citrus_canker_initial.webp",
-      title: "संत्रा कॅन्कर — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/citrus_canker_initial_muse_realistic.webp",
-      title: "संत्रा कॅन्कर — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/citrus_canker_moderate.webp",
-      title: "संत्रा कॅन्कर — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/citrus_canker_moderate_muse_realistic.webp",
-      title: "संत्रा कॅन्कर — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/citrus_canker_severe.webp",
-      title: "संत्रा कॅन्कर — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/citrus_canker_severe_muse_realistic.webp",
-      title: "संत्रा कॅन्कर — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/citrus_canker.webp",
-      title: "संत्रा कॅन्कर — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   pulses: [
     {
       url: "/assets/crops_stagewise-disease/pulses_borer_healthy.webp",
-      title: "निरोगी कडधान्य अळी पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी कडधान्य अळी पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/pulses_borer_initial.webp",
-      title: "कडधान्य अळी — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/pulses_borer_initial_muse_realistic.webp",
-      title: "कडधान्य अळी — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/pulses_borer_moderate.webp",
-      title: "कडधान्य अळी — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/pulses_borer_moderate_muse_realistic.webp",
-      title: "कडधान्य अळी — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/pulses_borer_severe.webp",
-      title: "कडधान्य अळी — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/pulses_borer_severe_muse_realistic.webp",
-      title: "कडधान्य अळी — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/pulses_borer.webp",
-      title: "कडधान्य अळी — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
   vegetable: [
     {
       url: "/assets/crops_stagewise-disease/vegetable_general_healthy.webp",
-      title: "निरोगी भाजीपाला रोग पीक (निरोगी संदर्भ • Healthy Reference)",
-      caption: "निरोगी भाजीपाला रोग पिकातील डागमुक्त पाने व जोमदार वाढ — realistic field reference.",
-      symptoms: "समसमान वाढ, डागमुक्त पाने, जोमदार हिरवटपणा.",
-      credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis (Realistic Field Style)",
-      stage: "healthy_reference",
-      tag: "Illustrative - Not ICAR Field Photo • Realistic Healthy",
-      evidence: "illustration",
-      confidence: 0.62
-    },
-    {
-      url: "/assets/crops_stagewise-disease/vegetable_general_initial.webp",
-      title: "भाजीपाला रोग — सुरुवात (Initial 5-10%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for initial stage — not field photo.",
-      symptoms: "Initial 5-10% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "initial",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
     },
     {
       url: "/assets/muse_realistic/vegetable_general_initial_muse_realistic.webp",
-      title: "भाजीपाला रोग — सुरुवात (Initial 5-10%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — initial lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic initial lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "initial",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.6
-    },
-    {
-      url: "/assets/crops_stagewise-disease/vegetable_general_moderate.webp",
-      title: "भाजीपाला रोग — मध्यम (Moderate 20-40%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for moderate stage — not field photo.",
-      symptoms: "Moderate 20-40% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "moderate",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.58
+      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/vegetable_general_moderate_muse_realistic.webp",
-      title: "भाजीपाला रोग — मध्यम (Moderate 20-40%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — moderate lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic moderate lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "moderate",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.68
-    },
-    {
-      url: "/assets/crops_stagewise-disease/vegetable_general_severe.webp",
-      title: "भाजीपाला रोग — तीव्र (Severe >60%) [Polygon Base]",
-      caption: "Polygon draw base illustrative for severe stage — not field photo.",
-      symptoms: "Severe >60% stage polygon illustration",
-      credit: "KrushiVerse — Polygon Draw Base Illustrative - Not Field Photo",
-      stage: "severe",
-      tag: "Polygon Illustrative",
-      evidence: "illustration",
-      confidence: 0.52
+      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
     {
       url: "/assets/muse_realistic/vegetable_general_severe_muse_realistic.webp",
-      title: "भाजीपाला रोग — तीव्र (Severe >60%) [Muse Realistic]",
-      caption: "Muse Realistic field photo with reference search — severe lesions, photorealistic, Maharashtra field.",
-      symptoms: "Realistic severe lesions via Muse image API with field reference — illustrative, not ICAR verified.",
-      credit: "Muse Realistic - AI Generated with Field Reference (Not ICAR Verified) — via Muse Spark image API",
-      stage: "severe",
-      tag: "Muse Realistic • Not ICAR Verified",
-      evidence: "illustration",
-      confidence: 0.55
+      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
     },
-    {
-      url: "/assets/crops_stagewise-disease/vegetable_general.webp",
-      title: "भाजीपाला रोग — मध्यम (Moderate) [Legacy Polygon Base]",
-      caption: "Legacy polygon base moderate stage.",
-      symptoms: "Moderate stage polygon",
-      credit: "KrushiVerse — Polygon Draw Base",
-      stage: "moderate",
-      tag: "Legacy Polygon",
-      evidence: "illustration",
-      confidence: 0.58
-    }
   ],
-  general: [
-    { url: "/assets/crops_stagewise-disease/vegetable_general_healthy.webp", title: "निरोगी पिकाची पेशी रचना", caption: "निरोगी वनस्पती पेशी.", symptoms: "समसमान वाढ.", credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.60 },
-    { url: "/assets/crops_stagewise-disease/vegetable_general_initial.webp", title: "सुरुवातीची लक्षणे [Polygon]", caption: "Polygon base.", symptoms: "Polygon", credit: "KrushiVerse — Polygon Draw Base", stage: "initial", tag: "Polygon Illustrative", evidence: "illustration", confidence: 0.55 },
-    { url: "/assets/muse_realistic/vegetable_general_initial_muse_realistic.webp", title: "सुरुवातीची लक्षणे [Muse Realistic]", caption: "Muse realistic.", symptoms: "Muse realistic", credit: "Muse Realistic - AI Generated with Field Reference", stage: "initial", tag: "Muse Realistic", evidence: "illustration", confidence: 0.60 },
-  ]
+  general: [{ url: "/assets/crops_stagewise-disease/vegetable_general_healthy.webp", stage: "healthy_reference", evidence: "illustration", confidence: 0.60 }]
 };
 
 function calculateConfidence({ triggerStrength = 1, hasHistory = false, hasPhoto = false, isPlaceholder = false, evidence = "guidance_only" } = {}) {
