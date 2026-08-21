@@ -929,7 +929,23 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     if (shouldProxyToFarmer(intent, { farmerUrl: FARMER_API_URL, enabled: FARMER_PROXY_ENABLED && Boolean(FARMER_API_URL) }) && !forceInfer) {
       try {
         const farmerResult = await proxyFarmerQuery({ query, history, requestId, language: req.body?.language || "mr", uid });
-        queryCache.set(cacheKey, farmerResult);
+        const userScopedCacheKey = chatCacheKey(query, history, {
+          language: req.body?.language,
+          city: req.body?.city,
+          profile_city: req.body?.profile_city,
+          lat: req.body?.lat,
+          lon: req.body?.lon,
+          enable_web: req.body?.enable_web,
+          use_local_llm: req.body?.use_local_llm,
+          force_neural: req.body?.force_neural,
+          has_photo: req.body?.has_photo || req.body?.hasPhoto,
+          has_photo_verified: req.body?.has_photo_verified || req.body?.hasPhotoVerified,
+          crop_id: req.body?.crop_id || req.body?.cropId,
+          crop_stage: req.body?.crop_stage || req.body?.cropStage,
+          target_pest: req.body?.target_pest || req.body?.targetPest,
+          uid_hash: hashUid(uid),
+        });
+        queryCache.set(userScopedCacheKey, farmerResult);
         structuredLog("info", "Farmer multi-agent proxy", { requestId, uid, hashed_ip: hashIp(req.ip), endpoint: "/api/chat", status_code: 200, intent, confidence, history_turns: history.length, latency_ms: Date.now() - req.startTime, proxy_ms: Date.now() - startProxy, model: farmerResult.premium?.meta?.model_variant || "farmer", path: "farmer_api_query" });
         return respondOk(farmerResult, "Farmer multi-agent response", { path: "farmer_api_query" });
       } catch (farmerErr) {
