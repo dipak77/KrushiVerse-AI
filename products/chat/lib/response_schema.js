@@ -204,7 +204,7 @@ function diseaseStageModule(images, language) {
     type: "stage_gallery",
     title: en ? "Crop health progression" : "पीक आरोग्याचा टप्प्यानुसार मागोवा",
     summary: en ? "Use images as comparison references. Only stages backed by an asset show an image." : "चित्रे तुलना-संदर्भ म्हणून वापरा. उपलब्ध पुरावा असलेल्या टप्प्यालाच चित्र दाखवले आहे.",
-    stages,
+    stages: stages.filter((s) => s.image),
   };
 }
 

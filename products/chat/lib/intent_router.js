@@ -5,11 +5,23 @@
 "use strict";
 
 function getHealthyIllustrationLocal(cropId) {
-  // POLICY (2026-08-21): no polygon / synthetic / PIL-drawn images.
-  // Real images are only returned when produced by a verified image-generation API or a
-  // real ICAR/SAU field photo. Until such assets exist, return null so the UI shows
-  // text guidance + an upload-photo prompt instead of a fake illustration.
-  return null;
+  // Minimal healthy lookup without circular import — mirror of p4_anchors healthy urls
+    const map = {
+    banana: "/assets/plant-diseases/banana_healthy.webp",
+    brinjal: "/assets/plant-diseases/brinjal_healthy.webp",
+    vegetable: "/assets/crops_stagewise-disease/general_healthy.webp",
+    grape: "/assets/plant-diseases/grape_healthy.webp",
+    maize: "/assets/plant-diseases/maize_healthy.webp",
+    pomegranate: "/assets/plant-diseases/pomegranate_healthy.webp",
+    rice: "/assets/plant-diseases/rice_healthy.webp",
+    sugarcane: "/assets/plant-diseases/sugarcane_healthy.webp",
+    wheat: "/assets/plant-diseases/wheat_healthy.webp",
+    citrus: "/assets/plant-diseases/citrus_healthy.webp",
+    pulses: "/assets/plant-diseases/pulses_healthy.webp",
+    general: "/assets/plant-diseases/banana_healthy.webp",
+  };
+  const url = map[cropId] || map["general"];
+  return url ? { url, stage: "healthy_reference", evidence: "illustration", confidence: 0.62, title: "Healthy Reference", tag: "Illustrative - Not ICAR Field Photo", credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis" } : null;
 }
 
 const INTENT_RULES = {

@@ -9,21 +9,39 @@ const manifestPath = path.join(__dirname, "../data/asset_manifest.json");
 const taxonomyPath = path.join(__dirname, "../data/crop_taxonomy.json");
 const webRoot = path.join(__dirname, "../web/public/assets");
 
-test("no polygon / synthetic / PIL-drawn webp images present (real-image policy)", () => {
-  // POLICY (2026-08-21): no generated polygon or synthetic placeholder images are allowed.
-  // Symptom/healthy visuals may only come from a real image-generation API or a verified ICAR field photo.
-  // The source manifest is intentionally empty until such real assets exist.
+test("restored assets are truthfully marked illustrative placeholders (real-image policy)", () => {
+  // POLICY (2026-08-21): no NEW polygon/synthetic images may be generated. The originally committed
+  // illustrative assets were restored by request; they MUST stay truthfully labelled as placeholders
+  // (is_verified=false, illustrative provenance) and must never claim to be ICAR field photos.
   const m = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  assert.equal(m.assets.length, 0, "source manifest must have no synthetic/polygon assets");
-
-  const files = [];
-  function walk(d){ for(const e of fs.readdirSync(d,{withFileTypes:true})){ const p=path.join(d,e.name); if(e.isDirectory()) walk(p); else if(p.endsWith(".webp")) files.push(p); } }
-  if (fs.existsSync(webRoot)) walk(webRoot);
-  // No image file is allowed unless it is a verified real photo with a source_url.
-  for (const f of files) {
-    assert.fail(`Unexpected generated image present under no-polygon policy: ${path.relative(webRoot, f)}`);
+  assert.ok(m.assets.length > 0, "restored original assets should be present");
+  const manifestPaths = new Set(m.assets.map((a) => a.path.replace(/^\/assets/, "")));
+  for (const a of m.assets) {
+    assert.equal(a.is_verified, false, `Restored asset must not be verified real photo: ${a.id}`);
+    assert.equal(a.is_placeholder, true, `Restored asset must be marked placeholder: ${a.id}`);
+    assert.ok(
+      ["muse_generated", "polygon_draw", "generated"].includes(a.provenance) ||
+        /Illustrative/.test(a.source || "") ||
+        /Illustrative/.test(a.watermark || ""),
+      `Restored asset must have illustrative provenance: ${a.id}`
+    );
+    assert.ok(!String(a.source).includes("ICAR Field Photo"), `Restored asset must not claim ICAR Field Photo: ${a.id}`);
+    assert.ok(!a.file.endsWith(".svg"), `Restored asset must be WebP, not SVG: ${a.id}`);
   }
-  assert.ok(true, "no synthetic/polygon images present");
+  // No orphan/unmanifested webp files under assets (catches any stray generated image).
+  const files = [];
+  function walk(d) {
+    if (!fs.existsSync(d)) return;
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (p.endsWith(".webp")) files.push("/" + path.relative(webRoot, p).replace(/\\/g, "/"));
+    }
+  }
+  walk(webRoot);
+  for (const f of files) {
+    assert.ok(manifestPaths.has(f), `Unmanifested image present (remove or add to manifest): ${f}`);
+  }
 });
 
 test("no is_verified=true + is_placeholder=true (false provenance)", () => {

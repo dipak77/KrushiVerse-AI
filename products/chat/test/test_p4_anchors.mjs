@@ -124,12 +124,14 @@ test("pest queries receive diagnostic and reference visual images", () => {
   assert.ok(withPhoto);
 });
 
-test("crop queries attach no synthetic/polygon images (real-image policy)", () => {
+test("agronomy/irrigation queries attach only healthy_reference illustrative images", () => {
   const sugarcane = skillChatPayload("ऊस पिकाला पाणी किती दिवसांनी द्यावे चिकण मातीत?");
   assert.ok(sugarcane);
-  // POLICY (2026-08-21): no generated polygon/synthetic images. Irrigation/agronomy returns no image.
-  assert.ok(Array.isArray(sugarcane.images) && sugarcane.images.length === 0, "agronomy query must not attach any generated image");
-  // Irrigation education must not contain disease stages
+  // Restored original assets allowed: if an image is attached it must be a healthy_reference
+  // illustrative placeholder — never a disease/symptom stage (those require a photo).
+  for (const img of sugarcane.images) {
+    assert.equal(img.stage, "healthy_reference", "agronomy image must be healthy_reference only");
+  }
   const hasDiseaseStage = sugarcane.images.some(i=>["initial","moderate","severe","symptom"].includes(i.stage));
   assert.equal(hasDiseaseStage, false, "irrigation query must not attach disease stages");
 });

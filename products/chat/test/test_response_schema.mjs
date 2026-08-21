@@ -61,10 +61,18 @@ test("keeps legacy fields for older clients", () => {
   assert.equal(response.suggestions.length, 3);
 });
 
-test("crop queries build no synthetic image gallery (real-image policy)", () => {
+test("crop queries show only healthy_reference illustrative images, no verified symptom gallery", () => {
   const legacy = skillChatPayload("ऊस पिकाला पाणी किती दिवसांनी द्यावे चिकण मातीत?");
   const response = refineChatResponse(legacy, { query: "ऊस पिकाला पाणी किती दिवसांनी द्यावे चिकण मातीत?", requestId: "crop-sugarcane-1", language: "mr" });
-  // No generated polygon/synthetic images are attached; UI shows text + upload-photo prompt.
-  assert.ok(response.images && response.images.length === 0, "refined response must not attach generated images");
-  assert.ok(!response.modules || !response.modules.some((m) => m.type === "stage_gallery"), "no stage gallery without real images");
+  // Restored original assets allowed: any image must be a healthy_reference illustrative placeholder.
+  for (const img of response.images || []) {
+    assert.equal(img.stage, "healthy_reference", "refined response image must be healthy_reference");
+  }
+  // Symptom/disease stages may only appear as illustrative placeholders, never as verified field photos.
+  const galleries = (response.modules || []).filter((m) => m.type === "stage_gallery");
+  for (const g of galleries) {
+    for (const st of g.stages || []) {
+      assert.ok(st.state === "healthy_reference" || (st.image && st.image.is_placeholder), "stage gallery must show only healthy/illustrative, not verified symptom");
+    }
+  }
 });

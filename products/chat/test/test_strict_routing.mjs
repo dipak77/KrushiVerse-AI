@@ -8,8 +8,9 @@ const { skillChatPayload } = require("../lib/p4_anchors.js");
 test("cotton planting spacing should be agronomy, not disease", () => {
   const res = routeIntent("कापूस लागवड अंतर किती", { last_crop_id: "cotton" });
   assert.equal(res.kind, "agronomy");
-  // POLICY (2026-08-21): agronomy returns NO generated polygon/synthetic image
-  assert.equal(res.images.length, 0, "agronomy must not attach generated image");
+  // Restored original assets allowed: agronomy may show a healthy_reference illustrative image,
+  // but never a disease/symptom stage.
+  assert.ok(res.images.every((i) => (i.stage || "healthy_reference") === "healthy_reference"), "agronomy images must be healthy_reference only");
   assert.ok(res.hide.includes("pesticide_safety"));
   // Also via skillChatPayload: planting should not attach disease gallery
   const payload = skillChatPayload("कापूस लागवड अंतर किती");
@@ -39,8 +40,8 @@ test("disease with photo should allow chemical when gated passes", () => {
   assert.equal(hasChemicalDose, true);
 });
 
-test("irrigation education should be agronomy with no generated image", () => {
+test("irrigation education should be agronomy with only healthy_reference image", () => {
   const res = routeIntent("ऊस पिकाला पाणी किती दिवसांनी द्यावे चिकण मातीत?", { last_crop_id: "sugarcane" });
   assert.equal(res.kind, "agronomy");
-  assert.equal(res.images.length, 0, "agronomy must not attach generated image");
+  assert.ok(res.images.every((i) => (i.stage || "healthy_reference") === "healthy_reference"), "agronomy images must be healthy_reference only");
 });

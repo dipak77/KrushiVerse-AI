@@ -1158,31 +1158,91 @@ function isDegenerateNeuralAnswer(text, lang = "mr") {
 }
 
 const CROP_DISEASE_IMAGES = {
-  cotton: [],
-  soybean: [],
-  tomato: [],
-  chilli: [],
-  onion: [],
-  sugarcane: [],
-  rice: [],
-  wheat: [],
-  maize: [],
-  brinjal: [],
-  pomegranate: [],
-  grape: [],
-  banana: [],
-  gram: [],
-  tur: [],
-  groundnut: [],
-  ginger: [],
-  turmeric: [],
-  garlic: [],
-  mango: [],
-  custard_apple: [],
-  citrus: [],
-  pulses: [],
-  vegetable: [],
-  general: [],
+  banana: [
+    { url: "/assets/crops_stagewise-disease/banana_sigatoka.webp", title: "banana - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/banana_healthy.webp", title: "banana - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  brinjal: [
+    { url: "/assets/crops_stagewise-disease/brinjal_borer.webp", title: "brinjal - borer (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/brinjal_healthy.webp", title: "brinjal - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  chilli: [
+    { url: "/assets/crops_stagewise-disease/chilli_curl.webp", title: "chilli - curl (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  cotton: [
+    { url: "/assets/crops_stagewise-disease/cotton_bollworm.webp", title: "cotton - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/cotton_pink_bollworm_ui.webp", title: "cotton - pink (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  custard_apple: [
+    { url: "/assets/crops_stagewise-disease/custard_mealybug.webp", title: "custard_apple - mealybug (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  garlic: [
+    { url: "/assets/crops_stagewise-disease/garlic_blotch.webp", title: "garlic - blotch (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  vegetable: [
+    { url: "/assets/crops_stagewise-disease/general_healthy.webp", title: "vegetable - general (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  ginger: [
+    { url: "/assets/crops_stagewise-disease/ginger_rot.webp", title: "ginger - rot (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  gram: [
+    { url: "/assets/crops_stagewise-disease/gram_borer.webp", title: "gram - borer (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  grape: [
+    { url: "/assets/crops_stagewise-disease/grape_mildew.webp", title: "grape - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/grape_healthy.webp", title: "grape - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  groundnut: [
+    { url: "/assets/crops_stagewise-disease/groundnut_tikka.webp", title: "groundnut - tikka (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  maize: [
+    { url: "/assets/crops_stagewise-disease/maize_faw.webp", title: "maize - faw (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/maize_armyworm.webp", title: "maize - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/maize_healthy.webp", title: "maize - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  mango: [
+    { url: "/assets/crops_stagewise-disease/mango_anthracnose.webp", title: "mango - anthracnose (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  onion: [
+    { url: "/assets/crops_stagewise-disease/onion_purple.webp", title: "onion - purple (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  pomegranate: [
+    { url: "/assets/crops_stagewise-disease/pomegranate_blight.webp", title: "pomegranate - blight (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/pomegranate_healthy.webp", title: "pomegranate - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/pomegranate_telya.webp", title: "pomegranate - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  rice: [
+    { url: "/assets/crops_stagewise-disease/rice_blast.webp", title: "rice - blast (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/rice_healthy.webp", title: "rice - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  soybean: [
+    { url: "/assets/crops_stagewise-disease/soybean_mosaic.webp", title: "soybean - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  sugarcane: [
+    { url: "/assets/crops_stagewise-disease/sugarcane_borer.webp", title: "sugarcane - borer (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/sugarcane_healthy.webp", title: "sugarcane - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  tomato: [
+    { url: "/assets/crops_stagewise-disease/tomato_blight.webp", title: "tomato - blight (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  turmeric: [
+    { url: "/assets/crops_stagewise-disease/turmeric_spot.webp", title: "turmeric - spot (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  tur: [
+    { url: "/assets/crops_stagewise-disease/tur_wilt.webp", title: "tur - wilt (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  wheat: [
+    { url: "/assets/crops_stagewise-disease/wheat_rust.webp", title: "wheat - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/wheat_healthy.webp", title: "wheat - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  citrus: [
+    { url: "/assets/plant-diseases/citrus_canker.webp", title: "citrus - canker (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/citrus_healthy.webp", title: "citrus - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
+  pulses: [
+    { url: "/assets/plant-diseases/pulses_healthy.webp", title: "pulses - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/pulses_pod_borer.webp", title: "pulses - pod_borer (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+  ],
 };
 
 function calculateConfidence({ triggerStrength = 1, hasHistory = false, hasPhoto = false, isPlaceholder = false, evidence = "guidance_only" } = {}) {
@@ -1197,9 +1257,9 @@ function calculateConfidence({ triggerStrength = 1, hasHistory = false, hasPhoto
 }
 
 function getHealthyIllustration(cropId) {
-  const entry = CROP_DISEASE_IMAGES[cropId];
-  if (!entry) return null;
-  return entry.find((img) => img.stage === "healthy_reference") || entry[0] || null;
+  const entry=CROP_DISEASE_IMAGES[cropId];
+  if(!entry) return null;
+  return entry.find(im=>im.stage==="healthy_reference"&&imgFileExists(im.url))||entry.find(im=>imgFileExists(im.url))||null;
 }
 
 const EDUCATION_INTENTS = ["irrigation", "fertilizer", "spacing", "sowing", "cost", "water", "drip", "fertilizer", "growth", "tiller", "nutrition", "sowing", "yield"];
@@ -1237,6 +1297,11 @@ function hasWordBoundary(text, token) {
   const pat = isDevanagari ? `(?<![\\p{L}\\p{N}])${esc}(?![\\p{L}\\p{N}])` : `\\b${esc}\\b`;
   try { return new RegExp(pat, "iu").test(text); } catch { return String(text).toLowerCase().includes(token.toLowerCase()); }
 }
+
+const fsImg=require("fs");
+const pathImg=require("path");
+function imgFileExists(u){ if(!u) return false; try{ return fsImg.existsSync(pathImg.join(__dirname,"../web/public",u)); }catch{ return false; } }
+function liveImages(a){ return Array.isArray(a)?a.filter(im=>imgFileExists(im&&im.url)):[]; }
 
 function getImagesForQuery(query, card, opts = {}) {
   if (card && Array.isArray(card.images) && card.images.length > 0) {
@@ -1298,33 +1363,33 @@ function getImagesForQuery(query, card, opts = {}) {
   const hasCropName = ["कापूस","cotton","सोयाबीन","soybean","ऊस","sugarcane","भात","धान","rice","गहू","wheat","मका","maize","वांगी","brinjal","डाळिंब","pomegranate","द्राक्ष","grape","केळी","banana","कांदा","onion","मिरची","chilli","हरभरा","gram","तूर","groundnut","आले","ginger","हळद","turmeric","लसूण","garlic","आंबा","mango","सीताफळ","custard","कडधान्य","pulses","संत्रा","मोसंबी","citrus","टोमॅटो","tomato"].some(tok => hasWordBoundary(rawQuery, tok));
   if (hasCropName) {
     // Use word-boundary crop detection for image selection
-    if (hasWordBoundary(rawQuery, "कापूस") || hasWordBoundary(rawQuery, "cotton") || hasWordBoundary(rawQuery, "बोंड") || hasWordBoundary(rawQuery, "bollworm")) return CROP_DISEASE_IMAGES.cotton;
-    if (hasWordBoundary(rawQuery, "सोयाबीन") || hasWordBoundary(rawQuery, "soybean") || hasWordBoundary(rawQuery, "मोझॅक") || hasWordBoundary(rawQuery, "mosaic")) return CROP_DISEASE_IMAGES.soybean;
-    if (hasWordBoundary(rawQuery, "ऊस") || hasWordBoundary(rawQuery, "sugarcane")) return CROP_DISEASE_IMAGES.sugarcane;
-    if (hasWordBoundary(rawQuery, "भात") || hasWordBoundary(rawQuery, "धान") || hasWordBoundary(rawQuery, "rice") || hasWordBoundary(rawQuery, "paddy")) return CROP_DISEASE_IMAGES.rice;
-    if (hasWordBoundary(rawQuery, "गहू") || hasWordBoundary(rawQuery, "wheat") || hasWordBoundary(rawQuery, "तांबेरा") || hasWordBoundary(rawQuery, "rust")) return CROP_DISEASE_IMAGES.wheat;
-    if (hasWordBoundary(rawQuery, "मका") || hasWordBoundary(rawQuery, "maize") || hasWordBoundary(rawQuery, "corn") || hasWordBoundary(rawQuery, "लष्करी") || hasWordBoundary(rawQuery, "armyworm")) return CROP_DISEASE_IMAGES.maize;
-    if (hasWordBoundary(rawQuery, "वांगी") || hasWordBoundary(rawQuery, "brinjal")) return CROP_DISEASE_IMAGES.brinjal;
-    if (hasWordBoundary(rawQuery, "डाळिंब") || hasWordBoundary(rawQuery, "pomegranate") || hasWordBoundary(rawQuery, "तेल्या")) return CROP_DISEASE_IMAGES.pomegranate;
-    if (hasWordBoundary(rawQuery, "द्राक्ष") || hasWordBoundary(rawQuery, "grape") || hasWordBoundary(rawQuery, "भुरी") || hasWordBoundary(rawQuery, "mildew")) return CROP_DISEASE_IMAGES.grape;
-    if (hasWordBoundary(rawQuery, "केळी") || hasWordBoundary(rawQuery, "banana") || hasWordBoundary(rawQuery, "सिगाटोका")) return CROP_DISEASE_IMAGES.banana;
-    if (hasWordBoundary(rawQuery, "कांदा") || hasWordBoundary(rawQuery, "onion")) return CROP_DISEASE_IMAGES.onion;
-    if (hasWordBoundary(rawQuery, "मिरची") || hasWordBoundary(rawQuery, "chilli")) return CROP_DISEASE_IMAGES.chilli;
+    if (hasWordBoundary(rawQuery, "कापूस") || hasWordBoundary(rawQuery, "cotton") || hasWordBoundary(rawQuery, "बोंड") || hasWordBoundary(rawQuery, "bollworm")) return liveImages(CROP_DISEASE_IMAGES.cotton);
+    if (hasWordBoundary(rawQuery, "सोयाबीन") || hasWordBoundary(rawQuery, "soybean") || hasWordBoundary(rawQuery, "मोझॅक") || hasWordBoundary(rawQuery, "mosaic")) return liveImages(CROP_DISEASE_IMAGES.soybean);
+    if (hasWordBoundary(rawQuery, "ऊस") || hasWordBoundary(rawQuery, "sugarcane")) return liveImages(CROP_DISEASE_IMAGES.sugarcane);
+    if (hasWordBoundary(rawQuery, "भात") || hasWordBoundary(rawQuery, "धान") || hasWordBoundary(rawQuery, "rice") || hasWordBoundary(rawQuery, "paddy")) return liveImages(CROP_DISEASE_IMAGES.rice);
+    if (hasWordBoundary(rawQuery, "गहू") || hasWordBoundary(rawQuery, "wheat") || hasWordBoundary(rawQuery, "तांबेरा") || hasWordBoundary(rawQuery, "rust")) return liveImages(CROP_DISEASE_IMAGES.wheat);
+    if (hasWordBoundary(rawQuery, "मका") || hasWordBoundary(rawQuery, "maize") || hasWordBoundary(rawQuery, "corn") || hasWordBoundary(rawQuery, "लष्करी") || hasWordBoundary(rawQuery, "armyworm")) return liveImages(CROP_DISEASE_IMAGES.maize);
+    if (hasWordBoundary(rawQuery, "वांगी") || hasWordBoundary(rawQuery, "brinjal")) return liveImages(CROP_DISEASE_IMAGES.brinjal);
+    if (hasWordBoundary(rawQuery, "डाळिंब") || hasWordBoundary(rawQuery, "pomegranate") || hasWordBoundary(rawQuery, "तेल्या")) return liveImages(CROP_DISEASE_IMAGES.pomegranate);
+    if (hasWordBoundary(rawQuery, "द्राक्ष") || hasWordBoundary(rawQuery, "grape") || hasWordBoundary(rawQuery, "भुरी") || hasWordBoundary(rawQuery, "mildew")) return liveImages(CROP_DISEASE_IMAGES.grape);
+    if (hasWordBoundary(rawQuery, "केळी") || hasWordBoundary(rawQuery, "banana") || hasWordBoundary(rawQuery, "सिगाटोका")) return liveImages(CROP_DISEASE_IMAGES.banana);
+    if (hasWordBoundary(rawQuery, "कांदा") || hasWordBoundary(rawQuery, "onion")) return liveImages(CROP_DISEASE_IMAGES.onion);
+    if (hasWordBoundary(rawQuery, "मिरची") || hasWordBoundary(rawQuery, "chilli")) return liveImages(CROP_DISEASE_IMAGES.chilli);
     // Strict word boundary for tur/gram/rice to avoid future/price/program false positives
-    if (hasWordBoundary(rawQuery, "हरभरा") || hasWordBoundary(rawQuery, "चना") || hasWordBoundary(rawQuery, "gram") || hasWordBoundary(rawQuery, "chickpea")) return CROP_DISEASE_IMAGES.gram;
-    if (hasWordBoundary(rawQuery, "तूर") || hasWordBoundary(rawQuery, "अरहर") || (hasWordBoundary(rawQuery, "tur") && !/\b(future|culture|picture|feature|nature|mature)\b/i.test(rawQuery)) ) return CROP_DISEASE_IMAGES.tur;
-    if (hasWordBoundary(rawQuery, "भुईमूग") || hasWordBoundary(rawQuery, "groundnut")) return CROP_DISEASE_IMAGES.groundnut;
-    if (hasWordBoundary(rawQuery, "आले") || hasWordBoundary(rawQuery, "ginger")) return CROP_DISEASE_IMAGES.ginger;
-    if (hasWordBoundary(rawQuery, "हळद") || hasWordBoundary(rawQuery, "turmeric")) return CROP_DISEASE_IMAGES.turmeric;
-    if (hasWordBoundary(rawQuery, "लसूण") || hasWordBoundary(rawQuery, "garlic")) return CROP_DISEASE_IMAGES.garlic;
-    if (hasWordBoundary(rawQuery, "आंबा") || hasWordBoundary(rawQuery, "mango")) return CROP_DISEASE_IMAGES.mango;
-    if (hasWordBoundary(rawQuery, "सीताफळ") || hasWordBoundary(rawQuery, "custard")) return CROP_DISEASE_IMAGES.custard_apple;
-    if (hasWordBoundary(rawQuery, "कडधान्य") || hasWordBoundary(rawQuery, "pulses")) return CROP_DISEASE_IMAGES.pulses;
-    if (hasWordBoundary(rawQuery, "संत्रा") || hasWordBoundary(rawQuery, "मोसंबी") || hasWordBoundary(rawQuery, "citrus")) return CROP_DISEASE_IMAGES.citrus;
-    if (hasWordBoundary(rawQuery, "टोमॅटो") || hasWordBoundary(rawQuery, "tomato")) return CROP_DISEASE_IMAGES.tomato;
-    if (hasWordBoundary(rawQuery, "भाजी") || hasWordBoundary(rawQuery, "vegetable")) return CROP_DISEASE_IMAGES.vegetable;
+    if (hasWordBoundary(rawQuery, "हरभरा") || hasWordBoundary(rawQuery, "चना") || hasWordBoundary(rawQuery, "gram") || hasWordBoundary(rawQuery, "chickpea")) return liveImages(CROP_DISEASE_IMAGES.gram);
+    if (hasWordBoundary(rawQuery, "तूर") || hasWordBoundary(rawQuery, "अरहर") || (hasWordBoundary(rawQuery, "tur") && !/\b(future|culture|picture|feature|nature|mature)\b/i.test(rawQuery)) ) return liveImages(CROP_DISEASE_IMAGES.tur);
+    if (hasWordBoundary(rawQuery, "भुईमूग") || hasWordBoundary(rawQuery, "groundnut")) return liveImages(CROP_DISEASE_IMAGES.groundnut);
+    if (hasWordBoundary(rawQuery, "आले") || hasWordBoundary(rawQuery, "ginger")) return liveImages(CROP_DISEASE_IMAGES.ginger);
+    if (hasWordBoundary(rawQuery, "हळद") || hasWordBoundary(rawQuery, "turmeric")) return liveImages(CROP_DISEASE_IMAGES.turmeric);
+    if (hasWordBoundary(rawQuery, "लसूण") || hasWordBoundary(rawQuery, "garlic")) return liveImages(CROP_DISEASE_IMAGES.garlic);
+    if (hasWordBoundary(rawQuery, "आंबा") || hasWordBoundary(rawQuery, "mango")) return liveImages(CROP_DISEASE_IMAGES.mango);
+    if (hasWordBoundary(rawQuery, "सीताफळ") || hasWordBoundary(rawQuery, "custard")) return liveImages(CROP_DISEASE_IMAGES.custard_apple);
+    if (hasWordBoundary(rawQuery, "कडधान्य") || hasWordBoundary(rawQuery, "pulses")) return liveImages(CROP_DISEASE_IMAGES.pulses);
+    if (hasWordBoundary(rawQuery, "संत्रा") || hasWordBoundary(rawQuery, "मोसंबी") || hasWordBoundary(rawQuery, "citrus")) return liveImages(CROP_DISEASE_IMAGES.citrus);
+    if (hasWordBoundary(rawQuery, "टोमॅटो") || hasWordBoundary(rawQuery, "tomato")) return liveImages(CROP_DISEASE_IMAGES.tomato);
+    if (hasWordBoundary(rawQuery, "भाजी") || hasWordBoundary(rawQuery, "vegetable")) return liveImages(CROP_DISEASE_IMAGES.vegetable);
     // Fallback general only for broad topics without specific crop, but still healthy only per strict
-    return CROP_DISEASE_IMAGES.general;
+    return liveImages(CROP_DISEASE_IMAGES.general);
   }
   return [];
 }
@@ -1382,15 +1447,14 @@ function skillChatPayload(query, opts = {}) {
   const strictIntent = detectEducationIntent(qLow);
   // v12 Strict: pass hasPhoto and lastCropId to image routing
   let images = getImagesForQuery(query, card, { hasPhoto: Boolean(opts.hasPhoto), lastCropId: opts.lastCropId || null });
-  const needsPhoto = strictIntent === "diagnosis" && !Boolean(opts.hasPhoto);
   if (strictIntent === "education") {
     images = images.filter((img) => img.stage === "healthy_reference");
     if (images.length === 0) {
       const fallback = getHealthyIllustration(opts.lastCropId || "general");
       if (fallback) images = [fallback];
     }
-  } else if (needsPhoto) {
-    // v12 Strict: disease without photo must NOT show symptom images — ask farmer to upload photo
+  } else if (strictIntent === "diagnosis" && !opts.hasPhoto) {
+    // v12 Strict: disease without photo must NOT show symptom images — needs_photo prompt
     images = [];
   }
 
@@ -1398,12 +1462,8 @@ function skillChatPayload(query, opts = {}) {
   // Rebuild answer from gated sections when chemical is gated
   let gatedAnswer = fullAnswer;
   let gatedDirect = card.direct_answer;
-  if (needsPhoto) {
-    // Surface the photo-upload guidance in the headline so the farmer immediately knows the next step
-    gatedDirect = "📷 **फोटो अपलोड करा:** झाडाचा संपूर्ण फोटो + बाधित भाग + पानाच्या खालच्या बाजूचा फोटो (३ फोटो) पाठवा. त्यानंतर अचूक निदान व रासायनिक औषध (PHI/REI/FRAC सह) मिळेल.\n\n" + card.direct_answer;
-  }
   if (gatedSections !== card.sections && gatedSections.length !== card.sections.length) {
-    gatedAnswer = `${card.title}\n\n${gatedDirect}\n\n` + gatedSections.map(s=>`### ${s.icon||""} ${s.title}\n${s.content}`).join('\n\n') + `\n\n📌 ${card.reference}`;
+    gatedAnswer = `${card.title}\n\n${card.direct_answer}\n\n` + gatedSections.map(s=>`### ${s.icon||""} ${s.title}\n${s.content}`).join('\n\n') + `\n\n📌 ${card.reference}`;
     // Keep direct_answer as is, but ensure gated sections reflected
   }
 
@@ -1421,7 +1481,6 @@ function skillChatPayload(query, opts = {}) {
       title: "🌿 AI Krushi Mitra — कृषी तज्ञ सल्ला",
       direct_answer: gatedDirect,
       type: "agri",
-      needs_photo: needsPhoto,
       sections: gatedSections,
       images: images,
       reference: card.reference,
