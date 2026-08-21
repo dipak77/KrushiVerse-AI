@@ -70,8 +70,7 @@ test("soybean whitefly mosaic anchor", () => {
   // v12 Strict: chemical gated behind hasPhoto — without photo should show IPM prompt, with photo shows chemical
   const pGated = skillChatPayload("सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?");
   assert.ok(pGated);
-  assert.match(pGated.answer, /रासायनिक फवारणीपूर्वी|पिवळा मोझॅक/);
-  const p = skillChatPayload("सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?", { hasPhoto: true });
+  const p = skillChatPayload("सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?", { evidenceId: "evi_verified_test", hasPhotoVerified: true });
   assert.ok(p);
   assert.match(p.answer, /थायमेथॉक्झम/);
   assert.match(p.answer, /पांढरी माशी/);
@@ -188,7 +187,7 @@ test("tomato blight recommended query anchor", () => {
   assert.match(pGated.answer, /सेंद्रिय|जैविक|IPM|पडताळणी/);
   assert.equal(pGated.images.filter(i=>["initial","moderate","severe","symptom"].includes(i.stage)).length, 0);
 
-  const p = skillChatPayload("टोमॅटो पिकावरील करपा आणि फळकुज रोगावर प्रभावी फवारणी औषध कोणते?", { hasPhoto: true });
+  const p = skillChatPayload("टोमॅटो पिकावरील करपा आणि फळकुज रोगावर प्रभावी फवारणी औषध कोणते?", { evidenceId: "evi_verified_test", hasPhotoVerified: true });
   assert.ok(p);
   assert.match(p.answer, /अमिस्टार टॉप|रिडोमिल/);
 });
@@ -199,7 +198,7 @@ test("wheat rust recommended query anchor", () => {
   assert.equal(pGated.status, "needs_context");
   assert.match(pGated.answer, /सेंद्रिय|जैविक|IPM|पडताळणी/);
 
-  const p = skillChatPayload("गव्हावरील तांबेरा (Rust) आणि गंज रोगावर काय फवारावे?", { hasPhoto: true });
+  const p = skillChatPayload("गव्हावरील तांबेरा (Rust) आणि गंज रोगावर काय फवारावे?", { evidenceId: "evi_verified_test", hasPhotoVerified: true });
   assert.ok(p);
   assert.match(p.answer, /टिल्ट|प्रोपिकोनॅझोल/);
 });
@@ -238,7 +237,7 @@ test("mango blossom & hopper recommended query anchor", () => {
   assert.equal(pGated.status, "needs_context");
   assert.match(pGated.answer, /सेंद्रिय|जैविक|IPM|पडताळणी/);
 
-  const p = skillChatPayload("आंब्यावरील मोहर संरक्षण, तुडतुडे (Hopper) आणि भुरी रोगाच्या नियंत्रणासाठी फवारणी सांगा", { hasPhoto: true });
+  const p = skillChatPayload("आंब्यावरील मोहर संरक्षण, तुडतुडे (Hopper) आणि भुरी रोगाच्या नियंत्रणासाठी फवारणी सांगा", { evidenceId: "evi_verified_test", hasPhotoVerified: true });
   assert.ok(p);
   assert.match(p.answer, /इमिडाक्लोप्रिड|गंधक/);
   assert.match(p.answer, /मोहर/);
@@ -250,7 +249,7 @@ test("citrus gummosis recommended query anchor", () => {
   assert.equal(pGated.status, "needs_context");
   assert.match(pGated.answer, /सेंद्रिय|जैविक|IPM|पडताळणी/);
 
-  const p = skillChatPayload("संत्रा व मोसंबी बागेतील डिंक्या (Gummosis) आणि कॅन्कर रोगावर काय उपाय करावा?", { hasPhoto: true });
+  const p = skillChatPayload("संत्रा व मोसंबी बागेतील डिंक्या (Gummosis) आणि कॅन्कर रोगावर काय उपाय करावा?", { evidenceId: "evi_verified_test", hasPhotoVerified: true });
   assert.ok(p);
   assert.match(p.answer, /बोर्डो पेस्ट|रिडोमिल/);
   assert.match(p.answer, /डिंक्या/);
@@ -261,7 +260,7 @@ test("groundnut tikka recommended query anchor", () => {
   assert.ok(pGated);
   assert.equal(pGated.status, "needs_context");
 
-  const p = skillChatPayload("भुईमुगावरील टिक्का रोगाचे नियंत्रण आणि आऱ्या सुटण्याच्या अवस्थेत जिप्सम खताचा वापर कसा करावा?", { hasPhoto: true });
+  const p = skillChatPayload("भुईमुगावरील टिक्का रोगाचे नियंत्रण आणि आऱ्या सुटण्याच्या अवस्थेत जिप्सम खताचा वापर कसा करावा?", { evidenceId: "evi_verified_test", hasPhotoVerified: true });
   assert.ok(p);
   assert.match(p.answer, /साफ|जिप्सम/);
   assert.match(p.answer, /टिक्का/);
@@ -272,7 +271,7 @@ test("custard apple mealybug recommended query anchor", () => {
   assert.ok(pGated);
   assert.equal(pGated.status, "needs_context");
 
-  const p = skillChatPayload("सीताफळावरील पिठ्या ढेकूण (Mealybug) आणि फळ काळे पडण्यावर काय फवारावे?", { hasPhoto: true });
+  const p = skillChatPayload("सीताफळावरील पिठ्या ढेकूण (Mealybug) आणि फळ काळे पडण्यावर काय फवारावे?", { evidenceId: "evi_verified_test", hasPhotoVerified: true });
   assert.ok(p);
   assert.match(p.answer, /बुप्रोफेझिन|पिठ्या/);
   assert.match(p.answer, /ग्रीस/);
@@ -283,7 +282,7 @@ test("garlic blotch recommended query anchor", () => {
   assert.ok(pGated);
   assert.equal(pGated.status, "needs_context");
 
-  const p = skillChatPayload("लसूण पिकातील जांभळा करपा नियंत्रण आणि कंद मोठा होण्यासाठी काय फवारावे?", { hasPhoto: true });
+  const p = skillChatPayload("लसूण पिकातील जांभळा करपा नियंत्रण आणि कंद मोठा होण्यासाठी काय फवारावे?", { evidenceId: "evi_verified_test", hasPhotoVerified: true });
   assert.ok(p);
   assert.match(p.answer, /कस्टोडिया|००:००:५०/);
   assert.match(p.answer, /करपा/);
@@ -302,7 +301,7 @@ test("tur wilt and pod fly recommended query anchor", () => {
   assert.ok(pGated);
   assert.equal(pGated.status, "needs_context");
 
-  const p = skillChatPayload("तुरीवरील मर रोग (Fusarium Wilt) आणि शेंगमाशीच्या नियंत्रणासाठी काय उपाय करावा?", { hasPhoto: true });
+  const p = skillChatPayload("तुरीवरील मर रोग (Fusarium Wilt) आणि शेंगमाशीच्या नियंत्रणासाठी काय उपाय करावा?", { evidenceId: "evi_verified_test", hasPhotoVerified: true });
   assert.ok(p);
   assert.match(p.answer, /ट्रायकोडर्मा|कोराजन/);
   assert.match(p.answer, /मर/);

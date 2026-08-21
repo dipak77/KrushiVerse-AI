@@ -34,7 +34,7 @@ test("disease without photo should be needs_photo, not chemical", () => {
 });
 
 test("disease with photo should allow chemical when gated passes", () => {
-  const payload = skillChatPayload("कापसावर बोंड अळी", { hasPhoto: true });
+  const payload = skillChatPayload("कापसावर बोंड अळी", { evidenceId: "evi_verified_test", hasPhotoVerified: true });
   assert.ok(payload);
   const hasChemicalDose = payload.premium.sections.some(s=> s.content && s.content.includes("इमामेक्टिन"));
   assert.equal(hasChemicalDose, true);

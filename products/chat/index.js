@@ -17,7 +17,7 @@ const { v4: uuidv4 } = require("uuid");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
 
-const { assertProductionSecrets, fastPathMeta, sanitizeNeuralChemicalOutput } = require("./lib/p0_guards");
+const { assertProductionSecrets, fastPathMeta, sanitizeNeuralChemicalOutput, sanitizeNeuralPayload } = require("./lib/p0_guards");
 const {
   normalizeHistory,
   buildQueryWithHistory,
@@ -405,7 +405,7 @@ async function fetchMarketFromFarmer(query) {
 }
 
 /** P2: multi-agent farmer /api/query */
-async function proxyFarmerQuery({ query, history, requestId, language = "mr" }) {
+async function proxyFarmerQuery({ query, history, requestId, language = "mr", uid }) {
   if (!FARMER_API_URL) throw new Error("FARMER_API_URL not set");
   const t0 = Date.now();
   try {
@@ -800,6 +800,11 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       enable_web: req.body?.enable_web,
       use_local_llm: req.body?.use_local_llm,
       force_neural: req.body?.force_neural,
+      has_photo: req.body?.has_photo || req.body?.hasPhoto,
+      has_photo_verified: req.body?.has_photo_verified || req.body?.hasPhotoVerified,
+      crop_id: req.body?.crop_id || req.body?.cropId,
+      crop_stage: req.body?.crop_stage || req.body?.cropStage,
+      target_pest: req.body?.target_pest || req.body?.targetPest,
     });
     const cached = queryCache.get(cacheKey);
     if (cached) {
@@ -910,7 +915,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     const startProxy = Date.now();
     if (shouldProxyToFarmer(intent, { farmerUrl: FARMER_API_URL, enabled: FARMER_PROXY_ENABLED && Boolean(FARMER_API_URL) }) && !forceInfer) {
       try {
-        const farmerResult = await proxyFarmerQuery({ query, history, requestId, language: req.body?.language || "mr" });
+        const farmerResult = await proxyFarmerQuery({ query, history, requestId, language: req.body?.language || "mr", uid });
         queryCache.set(cacheKey, farmerResult);
         structuredLog("info", "Farmer multi-agent proxy", { requestId, uid, hashed_ip: hashIp(req.ip), endpoint: "/api/chat", status_code: 200, intent, confidence, history_turns: history.length, latency_ms: Date.now() - req.startTime, proxy_ms: Date.now() - startProxy, model: farmerResult.premium?.meta?.model_variant || "farmer", path: "farmer_api_query" });
         return respondOk(farmerResult, "Farmer multi-agent response", { path: "farmer_api_query" });
@@ -977,9 +982,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
         if (skillFb) { queryCache.set(cacheKey, skillFb); return respondOk(skillFb, "Skill fallback after bad neural", { latency_ms: Date.now() - req.startTime, model: "edge-agri-card", path: "neural_quality_gate_fail" }); }
         finalResult = { answer: "क्षमस्व — मॉडेल प्रतिसाद अस्पष्ट आला. कृपया प्रश्न थोडक्यात पुन्हा विचारा (पीक + समस्या).", answer_clean: "क्षमस्व — मॉडेल प्रतिसाद अस्पष्ट आला. कृपया प्रश्न थोडक्यात पुन्हा विचारा.", mode: "neural_quality_rejected", neural_used: false, gateway_version: GATEWAY_VERSION };
       } else {
-        if (finalResult.answer) finalResult.answer = sanitizeNeuralChemicalOutput(finalResult.answer, query);
-        if (finalResult.answer_clean) finalResult.answer_clean = sanitizeNeuralChemicalOutput(finalResult.answer_clean, query);
-        if (finalResult.premium?.direct_answer) finalResult.premium.direct_answer = sanitizeNeuralChemicalOutput(finalResult.premium.direct_answer, query);
+        finalResult = sanitizeNeuralPayload(finalResult, query);
       }
 
       finalResult.gateway_version = GATEWAY_VERSION;

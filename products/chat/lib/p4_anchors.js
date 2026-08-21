@@ -1189,8 +1189,8 @@ function isDegenerateNeuralAnswer(text, lang = "mr") {
 
 const CROP_DISEASE_IMAGES = {
   banana: [
-    { url: "/assets/crops_stagewise-disease/banana_sigatoka.webp", title: "banana - sigatoka symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पानांवर लांबट पिवळसर-तपकिरी चट्टे आणि करपा.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
-    { url: "/assets/plant-diseases/banana_healthy.webp", title: "banana - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "निरोगी रुंद पाने, समसमान वाढ.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/banana_sigatoka.webp", title: "banana - sigatoka symptom (visual reference)", caption: "Illustrative reference image - not an ICAR field photo.", symptoms: "पानांवर लांबट पिवळसर-तपकिरी चट्टे आणि करपा.", credit: "KrushiVerse - Illustrative Reference", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/general_healthy.webp", title: "banana - healthy reference (visual reference)", caption: "Illustrative reference image - not an ICAR field photo.", symptoms: "निरोगी पाने, समसमान वाढ.", credit: "KrushiVerse - Illustrative Reference", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   brinjal: [
     { url: "/assets/crops_stagewise-disease/brinjal_borer.webp", title: "brinjal - shoot & fruit borer symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "शेंडा वाळणे व फळांवर छिद्रे.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
@@ -1200,8 +1200,7 @@ const CROP_DISEASE_IMAGES = {
     { url: "/assets/crops_stagewise-disease/chilli_curl.webp", title: "chilli - leaf curl & thrips symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पाने होडीसारखी आकसणे व चुरडा-मुरडा.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   cotton: [
-    { url: "/assets/crops_stagewise-disease/cotton_bollworm.webp", title: "cotton - bollworm symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "बोंडांवर छिद्र, पाते गळणे व आतून विष्ठा.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
-    { url: "/assets/plant-diseases/cotton_pink_bollworm_ui.webp", title: "cotton - pink bollworm (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "गुलाबी बोंड अळी व रोझेटी फुले.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/cotton_bollworm.webp", title: "cotton - bollworm symptom (visual reference)", caption: "Illustrative reference image - not an ICAR field photo.", symptoms: "बोंडांवर छिद्र, पाते गळणे व आतून विष्ठा.", credit: "KrushiVerse - Illustrative Reference", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   custard_apple: [
     { url: "/assets/crops_stagewise-disease/custard_mealybug.webp", title: "custard apple - mealybug symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "फळांवर पांढरे पिठ्या ढेकूण व काजळी.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
@@ -1473,9 +1472,52 @@ function canGiveChemicalAdvice(query, opts = {}) {
   const hasDisease = DISEASE_TOKENS.some(t => qLow.includes(t.toLowerCase()));
   if (!hasDisease) return true; // agronomy (irrigation/fertilizer) can give advice
   
-  if (!opts.hasPhoto) return false;
-  if (opts.hasPhotoVerified === false) return false;
-  return true;
+  // Strict server verification: Public chat without a verified server evidence ID never unlocks chemical doses
+  if (!opts.evidenceId || typeof opts.evidenceId !== "string" || !opts.evidenceId.startsWith("evi_verified_")) {
+    return false;
+  }
+  return Boolean(opts.hasPhotoVerified);
+}
+
+function localizeText(text, lang) {
+  if (!text || typeof text !== "string") return text;
+  if (lang === "hi") {
+    return text
+      .replace(/प्रति एकर/g, "प्रति एकड़")
+      .replace(/प्रति 15 लिटर पाणी/g, "प्रति 15 लीटर पानी")
+      .replace(/प्रति 15 लिटर पंप/g, "प्रति 15 लीटर पंप")
+      .replace(/फवारणी करावी/g, "छिड़काव करें")
+      .replace(/फवारावे/g, "छिड़काव करें")
+      .replace(/करावे/g, "करें")
+      .replace(/करावी/g, "करें")
+      .replace(/करावा/g, "करें")
+      .replace(/द्यावे/g, "दें")
+      .replace(/द्यावी/g, "दें")
+      .replace(/घ्यावे/g, "लें")
+      .replace(/घ्यावी/g, "लें")
+      .replace(/लावावेत/g, "लगाएं")
+      .replace(/लावावे/g, "लगाएं")
+      .replace(/टाळावे/g, "बचें")
+      .replace(/रासायनिक फवारणी डोस/g, "सिफारिश किए गए स्प्रे व रासायनिक डोस")
+      .replace(/एकात्मिक व जैविक कीड व्यवस्थापन/g, "जैविक एवं एकीकृत कीट प्रबंधन (IPM)")
+      .replace(/महत्त्वाची काळजी व सुरक्षा/g, "महत्वपूर्ण सावधानियां एवं सुरक्षा")
+      .replace(/जैविक व एकात्मिक व्यवस्थापन \(IPM पद्धती\)/g, "जैविक एवं एकीकृत कीट प्रबंधन (IPM)")
+      .replace(/रासायनिक फवारणीपूर्वी आवश्यक दक्षता व सुरक्षित IPM सल्ला/g, "रासायनिक छिड़काव से पूर्व आवश्यक सावधानी व सुरक्षित IPM सलाह")
+      .replace(/रासायनिक औषधांच्या सुरक्षित व परिणामकारक वापरासाठी पिकाची अचूक अवस्था व प्रादुर्भावाची प्रत्यक्ष तीव्रता तपासणे आवश्यक आहे\./g, "रासायनिक दवाओं के सुरक्षित और प्रभावी उपयोग के लिए फसल की सटीक अवस्था और प्रकोप की वास्तविक तीव्रता की जांच आवश्यक है।")
+      .replace(/तज्ञ सल्ला व पडताळणी: रासायनिक फवारणीपूर्वी स्थानिक कृषी विज्ञान केंद्र \(KVK\), कृषी सहाय्यक किंवा अधिकृत कृषी सेवा केंद्राचा सल्ला घ्यावा आणि उत्पादनाच्या अधिकृत लेबलवरील CIBRC शिफारशीनुसारच सुरक्षित वापर करावा\./g, "विशेषज्ञ सलाह: रासायनिक छिड़काव से पहले स्थानीय कृषि विज्ञान केंद्र (KVK), कृषि सहायक या अधिकृत कृषि सेवा केंद्र से सलाह लें और उत्पाद के आधिकारिक लेबल पर CIBRC सिफारिश के अनुसार ही सुरक्षित उपयोग करें।")
+      .replace(/पिकावरील कीड व रोगाच्या अचूक निदानासाठी आणि योग्य रासायनिक शिफारशीसाठी झाडाचा स्पष्ट फोटो व माहिती आवश्यक आहे\. प्राथमिक स्तरावर पिकाचे नुकसान टाळण्यासाठी सुरक्षित सेंद्रिय, जैविक व एकात्मिक \(IPM\) उपाययोजना कराव्यात\./g, "फसल पर कीट और रोग के सटीक निदान और उचित रासायनिक सिफारिश के लिए पौधे की स्पष्ट जानकारी आवश्यक है। प्राथमिक स्तर पर फसल के नुकसान से बचने के लिए सुरक्षित जैविक एवं एकीकृत (IPM) उपाय करें।");
+  }
+  if (lang === "en") {
+    return text
+      .replace(/प्रति एकर/g, "per acre")
+      .replace(/प्रति 15 लिटर पाणी/g, "per 15 liter water")
+      .replace(/प्रति 15 लिटर पंप/g, "per 15L pump")
+      .replace(/रासायनिक फवारणी डोस/g, "Recommended Chemical Spray Doses")
+      .replace(/एकात्मिक व जैविक कीड व्यवस्थापन/g, "Integrated Pest Management (IPM)")
+      .replace(/महत्त्वाची काळजी व सुरक्षा/g, "Important Precautions & Safety")
+      .replace(/रासायनिक फवारणीपूर्वी आवश्यक दक्षता व सुरक्षित IPM सल्ला/g, "Pre-spray Safety & IPM Advisory");
+  }
+  return text;
 }
 
 function gateSectionsForChemical(card, query, opts = {}) {
@@ -1521,6 +1563,7 @@ function skillChatPayload(query, opts = {}) {
   const fullAnswer = matchSkillAnswer(query, "");
   if (!fullAnswer) return null;
 
+  const lang = opts.language || "mr";
   const qLow = String(query || "").toLowerCase();
   const strictIntent = detectEducationIntent(qLow);
   const canAdviseChemical = canGiveChemicalAdvice(query, opts);
@@ -1536,7 +1579,14 @@ function skillChatPayload(query, opts = {}) {
     images = [];
   }
 
-  const gatedSections = gateSectionsForChemical(card, query, opts);
+  let gatedSections = gateSectionsForChemical(card, query, opts);
+  if (lang !== "mr") {
+    gatedSections = gatedSections.map(s => ({
+      ...s,
+      title: localizeText(s.title, lang),
+      content: localizeText(s.content, lang),
+    }));
+  }
   
   let gatedAnswer = fullAnswer;
   let gatedDirect = card.direct_answer;
@@ -1548,12 +1598,16 @@ function skillChatPayload(query, opts = {}) {
     gatedAnswer = `${card.title}\n\n${gatedDirect}\n\n` + gatedSections.map(s => `### ${s.icon || ""} ${s.title}\n${s.content}`).join('\n\n') + `\n\n📌 ${card.reference}`;
   }
 
+  if (lang !== "mr") {
+    gatedDirect = localizeText(gatedDirect, lang);
+    gatedAnswer = localizeText(gatedAnswer, lang);
+  }
+
   const isPlaceholder = images.length === 0 || images.some((im) => /illustrative|krushiverse|\.svg/i.test(im.credit || "") || im.evidence === "illustration");
   const evidence = images.length === 0 ? "guidance_only" : (images[0]?.evidence || (isPlaceholder ? "illustration" : "guidance_only"));
   const triggerStrength = card && card.title ? 1 : 0;
   const confidence = calculateConfidence({ triggerStrength, hasHistory: Boolean(opts.hasHistory), hasPhoto: Boolean(opts.hasPhoto), isPlaceholder, evidence });
 
-  const lang = opts.language || "mr";
   const titleMap = {
     mr: "🌿 AI Krushi Mitra — कृषी तज्ञ सल्ला",
     hi: "🌿 AI Krushi Mitra — कृषि विशेषज्ञ सलाह",

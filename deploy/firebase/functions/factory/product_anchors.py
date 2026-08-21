@@ -225,7 +225,6 @@ def skill_chat_payload(query: str, language: str = "mr") -> Optional[dict]:
         if any(k in q_low for k in ("कापूस", "कापस", "बोंड", "cotton", "bollworm")):
             images = [
                 {"url": "/assets/crops_stagewise-disease/cotton_bollworm.webp", "title": "कापूस बोंड अळी प्रादुर्भाव (दृश्य लक्षण संदर्भ)", "caption": "कापसाच्या पात्या व बोंडावर अळीने छिद्र पाडल्याचे व विष्ठा टाकल्याचे लक्षण.", "symptoms": "बोंडावर छिद्र, पाते गळणे व आतून अळीने खाल्लेला भाग.", "credit": "KrushiVerse - Illustrative Reference", "stage": "symptom", "tag": "दृश्य लक्षणांचे संदर्भचित्र"},
-                {"url": "/assets/plant-diseases/cotton_pink_bollworm_ui.webp", "title": "गुलाबी बोंड अळी (संदर्भचित्र)", "caption": "गुलाबी बोंड अळीमुळे बाधित पात्या व बोंडे.", "symptoms": "पात्या गळणे व रोझेटी फुले.", "credit": "KrushiVerse illustrative reference", "stage": "symptom", "tag": "✨ संदर्भचित्र"},
             ]
         elif any(k in q_low for k in ("सोयाबीन", "मोझॅक", "soybean", "mosaic", "खोडमाशी", "पांढरी माशी")):
             images = [

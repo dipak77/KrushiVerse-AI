@@ -82,15 +82,14 @@ function fastPathMeta({
 }
 
 /**
- * Deterministic pesticide dose sanitizer for neural / external responses (Issue 7).
- * Prevents hallucinated or unverified chemical pump recipes from reaching farmers.
+ * Deterministic pesticide dose sanitizer for neural / external responses.
+ * Strips unverified numeric chemical pump recipes and replaces them with
+ * verified CIBRC label verification standards across all response fields.
  */
 function sanitizeNeuralChemicalOutput(text, query = "") {
-  const t = String(text || "");
+  let t = String(text || "");
   if (!t.trim()) return t;
   
-  // Detect synthetic chemical dose patterns
-  const hasDosePattern = /(?:\d+(?:\.\d+)?\s*(?:ml|m\.l\.|gm|g|मिली|ग्रॅम|लीटर|लिटर|प्रति\s*पंप|15\s*लिटर))/i.test(t);
   const chemicalNames = [
     "coragen", "emamectin", "chlorantraniliprole", "azoxystrobin", "difenoconazole",
     "thiamethoxam", "acetamiprid", "diafenthiuron", "spinetoram", "imidacloprid",
@@ -101,14 +100,70 @@ function sanitizeNeuralChemicalOutput(text, query = "") {
   ];
   const hasChemical = chemicalNames.some(c => t.toLowerCase().includes(c.toLowerCase()));
   
-  if (hasChemical && hasDosePattern && !t.includes("लेबल शिफारशीनुसार") && !t.includes("PPE")) {
-    return `${t}\n\n⚠️ **कीटकनाशक सुरक्षा सूचना:**\n• वरील औषधांचे प्रमाण केवळ मार्गदर्शक संदर्भ आहे. फवारणीपूर्वी उत्पादनाच्या अधिकृत लेबलवरील शिफारशी (CIBRC Label Claim) व PHI (काढणीपूर्व अंतर) अवश्य तपासा.\n• फवारणी करताना हातमोजे, मास्क व संरक्षक चष्मा (PPE) वापरा. फुलोरा अवस्थेत सकाळी मधमाश्यांच्या सुरक्षेसाठी फवारणी टाळा.`;
+  // Pattern matching raw numeric chemical doses (e.g. 4 g per 15 L, 10 ml/pump, 50 ग्रॅम प्रति एकर)
+  const doseRegex = /(?:\b\d+(?:\.\d+)?(?:\s*ते\s*\d+(?:\.\d+)?)?\s*(?:ml|m\.l\.|gm|g|मिली|ग्रॅम|लीटर|लिटर|मिलीलीटर)\s*(?:प्रति|per|\/)\s*(?:15\s*(?:l|लीटर|लिटर)|पंप|pump|एकरी|एकर|acre|हेक्टर|ha|10\s*l|100\s*l))/gi;
+  
+  if (hasChemical) {
+    if (doseRegex.test(t)) {
+      t = t.replace(doseRegex, "(मात्रा: अधिकृत CIBRC लेबल शिफारशीनुसार तपासा)");
+    }
+    if (!t.includes("CIBRC") && !t.includes("लेबल शिफारशीनुसार")) {
+      t += "\n\n⚠️ **कीटकनाशक सुरक्षा सूचना (CIBRC शिफारस):**\n• रासायनिक औषधांचा वापर करताना उत्पादनाच्या अधिकृत लेबलवरील शिफारशीनुसारच (CIBRC Label Claim) अचूक डोस, PHI व REI तपासून फवारणी करावी.\n• फवारणी करताना संरक्षक किट (PPE) वापरावी व फुलोरा अवस्थेत सकाळी मधमाश्यांच्या सुरक्षेसाठी फवारणी टाळावी.";
+    }
   }
   return t;
+}
+
+/**
+ * Recursively sanitize all text fields, sections, and modules in a response payload.
+ */
+function sanitizeNeuralPayload(payload, query = "") {
+  if (!payload || typeof payload !== "object") return payload;
+
+  if (typeof payload.answer === "string") {
+    payload.answer = sanitizeNeuralChemicalOutput(payload.answer, query);
+  }
+  if (typeof payload.answer_clean === "string") {
+    payload.answer_clean = sanitizeNeuralChemicalOutput(payload.answer_clean, query);
+  }
+
+  if (payload.premium && typeof payload.premium === "object") {
+    if (typeof payload.premium.direct_answer === "string") {
+      payload.premium.direct_answer = sanitizeNeuralChemicalOutput(payload.premium.direct_answer, query);
+    }
+    if (typeof payload.premium.raw_clean === "string") {
+      payload.premium.raw_clean = sanitizeNeuralChemicalOutput(payload.premium.raw_clean, query);
+    }
+    if (Array.isArray(payload.premium.sections)) {
+      payload.premium.sections = payload.premium.sections.map((s) => ({
+        ...s,
+        content: typeof s.content === "string" ? sanitizeNeuralChemicalOutput(s.content, query) : s.content,
+      }));
+    }
+  }
+
+  if (payload.modules && typeof payload.modules === "object") {
+    if (Array.isArray(payload.modules.treatment)) {
+      payload.modules.treatment = payload.modules.treatment.map((t) => ({
+        ...t,
+        detail: typeof t.detail === "string" ? sanitizeNeuralChemicalOutput(t.detail, query) : t.detail,
+        name: typeof t.name === "string" ? sanitizeNeuralChemicalOutput(t.name, query) : t.name,
+      }));
+    }
+    if (Array.isArray(payload.modules.safety)) {
+      payload.modules.safety = payload.modules.safety.map((s) => ({
+        ...s,
+        detail: typeof s.detail === "string" ? sanitizeNeuralChemicalOutput(s.detail, query) : s.detail,
+      }));
+    }
+  }
+
+  return payload;
 }
 
 module.exports = {
   assertProductionSecrets,
   fastPathMeta,
   sanitizeNeuralChemicalOutput,
+  sanitizeNeuralPayload,
 };

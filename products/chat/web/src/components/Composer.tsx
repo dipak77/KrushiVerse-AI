@@ -37,7 +37,6 @@ export function Composer({
   enterToSend = true,
   language = "mr",
   placeholder: placeholderProp,
-  onImageUpload,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -47,7 +46,6 @@ export function Composer({
   enterToSend?: boolean;
   language?: "mr" | "hi" | "en" | "auto";
   placeholder?: string;
-  onImageUpload?: (files: FileList) => void;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const rotating = useMemo(
@@ -78,7 +76,6 @@ export function Composer({
 
   const canSend = Boolean(value.trim()) && !loading && !disabled;
   const activePlaceholder = placeholderProp || rotating[phIndex % rotating.length] || "Message Krushi Mitra…";
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
