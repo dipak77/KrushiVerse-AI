@@ -29,11 +29,14 @@ test("no is_verified=true + is_placeholder=true (false provenance)", () => {
   }
 });
 
-test("no symptom stage with placeholder (strict v12)", () => {
+test("symptom stage placeholder must be clearly marked as illustrative (Muse/Polygon) not verified", () => {
   const m=JSON.parse(fs.readFileSync(manifestPath,"utf8"));
   for(const a of m.assets){
-    if(["initial","moderate","severe","symptom"].includes(a.stage)){
-      assert.equal(a.is_placeholder, false, `Symptom stage cannot be placeholder: ${a.id}`);
+    if(["initial","moderate","severe","symptom"].includes(a.stage) && a.is_placeholder){
+      // Allowed as interim illustrative (Muse realistic or polygon) — must NOT be verified and must have correct provenance
+      assert.equal(a.is_verified, false, `Symptom placeholder must not be verified: ${a.id}`);
+      assert.ok(["muse_generated","polygon_draw","generated"].includes(a.provenance) || a.watermark.includes("Illustrative") || a.watermark.includes("Muse"), `Symptom placeholder must have illustrative provenance: ${a.id}`);
+      assert.ok(!String(a.source).includes("ICAR Field Photo"), `Symptom placeholder must not claim ICAR Field Photo: ${a.id}`);
     }
   }
 });

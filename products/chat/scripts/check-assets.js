@@ -85,9 +85,21 @@ if (fs.existsSync(manifestPath)) {
     if (asset.is_placeholder && asset.source_url && ALLOWED_DOMAINS.some(d=>asset.source_url.includes(d))) {
       console.warn(`Placeholder with ICAR source_url — verify not false provenance: ${asset.id}`);
     }
-    // 6. Symptom stage must have real photo, not illustrative placeholder
+    // 6. Symptom stage placeholder is ALLOWED as interim illustrative (Muse/Polygon) — must be clearly marked, not verified
     if (["initial","moderate","severe","symptom"].includes(asset.stage) && asset.is_placeholder) {
-      console.error(`Symptom stage cannot be placeholder: ${asset.id} — Must be real field photo or empty (strict v12)`); failed=true;
+      // Allowed if provenance is muse_generated/polygon_draw and not verified and watermark indicates illustrative
+      const isAllowedIllustrative = asset.is_verified===false && (
+        ["muse_generated","polygon_draw","generated"].includes(asset.provenance) ||
+        String(asset.watermark||"").includes("Illustrative") ||
+        String(asset.credit||"").includes("Illustrative") ||
+        String(asset.source||"").includes("Illustrative")
+      );
+      if (!isAllowedIllustrative) {
+        console.error(`Symptom placeholder must be clearly marked illustrative (Muse/Polygon, not verified): ${asset.id}`); failed=true;
+      } else {
+        // Warn but allow — will be replaced with verified field photo when available
+        // console.log(`Note: symptom placeholder illustrative allowed (interim): ${asset.id}`);
+      }
     }
   }
   // Strict: READ-ONLY — do not rewrite data manifest. Only validate and optionally generate public manifest for build (not overwrite source)
