@@ -9,17 +9,21 @@ const manifestPath = path.join(__dirname, "../data/asset_manifest.json");
 const taxonomyPath = path.join(__dirname, "../data/crop_taxonomy.json");
 const webRoot = path.join(__dirname, "../web/public/assets");
 
-test("no duplicate SHA256 among webp files", () => {
+test("no polygon / synthetic / PIL-drawn webp images present (real-image policy)", () => {
+  // POLICY (2026-08-21): no generated polygon or synthetic placeholder images are allowed.
+  // Symptom/healthy visuals may only come from a real image-generation API or a verified ICAR field photo.
+  // The source manifest is intentionally empty until such real assets exist.
+  const m = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  assert.equal(m.assets.length, 0, "source manifest must have no synthetic/polygon assets");
+
   const files = [];
   function walk(d){ for(const e of fs.readdirSync(d,{withFileTypes:true})){ const p=path.join(d,e.name); if(e.isDirectory()) walk(p); else if(p.endsWith(".webp")) files.push(p); } }
-  walk(webRoot);
-  const hashes=new Map();
-  for(const f of files){
-    const h=crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
-    assert.ok(!hashes.has(h), `Duplicate hash ${h.slice(0,12)}: ${f} vs ${hashes.get(h)}`);
-    hashes.set(h,f);
+  if (fs.existsSync(webRoot)) walk(webRoot);
+  // No image file is allowed unless it is a verified real photo with a source_url.
+  for (const f of files) {
+    assert.fail(`Unexpected generated image present under no-polygon policy: ${path.relative(webRoot, f)}`);
   }
-  assert.ok(files.length>0);
+  assert.ok(true, "no synthetic/polygon images present");
 });
 
 test("no is_verified=true + is_placeholder=true (false provenance)", () => {

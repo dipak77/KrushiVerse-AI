@@ -60,8 +60,8 @@ function classify(q) {
   return "agri_advisory";
 }
 
-function mockChat(query) {
-  const skill = skillChatPayload(query);
+function mockChat(query, opts = {}) {
+  const skill = skillChatPayload(query, opts);
   if (skill) {
     return refineChatResponse(skill, {
       query,
@@ -175,8 +175,16 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const query = String(body.query || "").trim();
       if (!query) return json(res, 400, { error: "Query required" });
+      // Accept missing auth in local review. Thread photo/crop context so the
+      // with-photo chemical path is reachable (e.g. from a vision-enabled client).
+      const opts = {
+        hasPhoto: Boolean(body.hasPhoto),
+        cropId: body.cropId || null,
+        lastCropId: body.cropId || body.lastCropId || null,
+        hasHistory: Boolean(body.hasHistory),
+      };
       // Accept missing auth in local review
-      return json(res, 200, mockChat(query));
+      return json(res, 200, mockChat(query, opts));
     }
 
     if (req.method === "GET" && path === "/api/sessions") {

@@ -1158,439 +1158,31 @@ function isDegenerateNeuralAnswer(text, lang = "mr") {
 }
 
 const CROP_DISEASE_IMAGES = {
-  cotton: [
-    {
-      url: "/assets/crops_stagewise-disease/cotton_bollworm_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/cotton_bollworm_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/cotton_bollworm_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/cotton_bollworm_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  soybean: [
-    {
-      url: "/assets/crops_stagewise-disease/soybean_mosaic_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/soybean_mosaic_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/soybean_mosaic_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/soybean_mosaic_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  tomato: [
-    {
-      url: "/assets/crops_stagewise-disease/tomato_blight_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/tomato_blight_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/tomato_blight_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/tomato_blight_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  chilli: [
-    {
-      url: "/assets/crops_stagewise-disease/chilli_curl_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/chilli_curl_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/chilli_curl_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/chilli_curl_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  onion: [
-    {
-      url: "/assets/crops_stagewise-disease/onion_purple_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/onion_purple_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/onion_purple_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/onion_purple_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  sugarcane: [
-    {
-      url: "/assets/crops_stagewise-disease/sugarcane_borer_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/sugarcane_borer_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/sugarcane_borer_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/sugarcane_borer_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  rice: [
-    {
-      url: "/assets/crops_stagewise-disease/rice_blast_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/rice_blast_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/rice_blast_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/rice_blast_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  wheat: [
-    {
-      url: "/assets/crops_stagewise-disease/wheat_rust_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/wheat_rust_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/wheat_rust_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/wheat_rust_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  maize: [
-    {
-      url: "/assets/crops_stagewise-disease/maize_faw_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/maize_faw_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/maize_faw_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/maize_faw_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  brinjal: [
-    {
-      url: "/assets/crops_stagewise-disease/brinjal_borer_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/brinjal_borer_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/brinjal_borer_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/brinjal_borer_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  pomegranate: [
-    {
-      url: "/assets/crops_stagewise-disease/pomegranate_blight_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/pomegranate_blight_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/pomegranate_blight_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/pomegranate_blight_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  grape: [
-    {
-      url: "/assets/crops_stagewise-disease/grape_mildew_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/grape_mildew_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/grape_mildew_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/grape_mildew_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  banana: [
-    {
-      url: "/assets/crops_stagewise-disease/banana_sigatoka_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/banana_sigatoka_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/banana_sigatoka_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/banana_sigatoka_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  gram: [
-    {
-      url: "/assets/crops_stagewise-disease/gram_borer_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/gram_borer_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/gram_borer_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/gram_borer_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  tur: [
-    {
-      url: "/assets/crops_stagewise-disease/tur_wilt_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/tur_wilt_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/tur_wilt_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/tur_wilt_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  groundnut: [
-    {
-      url: "/assets/crops_stagewise-disease/groundnut_tikka_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/groundnut_tikka_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/groundnut_tikka_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/groundnut_tikka_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  ginger: [
-    {
-      url: "/assets/crops_stagewise-disease/ginger_rot_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/ginger_rot_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/ginger_rot_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/ginger_rot_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  turmeric: [
-    {
-      url: "/assets/crops_stagewise-disease/turmeric_spot_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/turmeric_spot_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/turmeric_spot_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/turmeric_spot_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  garlic: [
-    {
-      url: "/assets/crops_stagewise-disease/garlic_blotch_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/garlic_blotch_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/garlic_blotch_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/garlic_blotch_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  mango: [
-    {
-      url: "/assets/crops_stagewise-disease/mango_anthracnose_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/mango_anthracnose_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/mango_anthracnose_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/mango_anthracnose_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  custard_apple: [
-    {
-      url: "/assets/crops_stagewise-disease/custard_apple_mealybug_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/custard_apple_mealybug_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/custard_apple_mealybug_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/custard_apple_mealybug_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  citrus: [
-    {
-      url: "/assets/crops_stagewise-disease/citrus_canker_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/citrus_canker_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/citrus_canker_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/citrus_canker_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  pulses: [
-    {
-      url: "/assets/crops_stagewise-disease/pulses_borer_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/pulses_borer_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/pulses_borer_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/pulses_borer_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  vegetable: [
-    {
-      url: "/assets/crops_stagewise-disease/vegetable_general_healthy.webp",
-      title: "healthy", stage: "healthy_reference", evidence: "illustration", confidence: 0.62, credit: "KrushiVerse — Illustrative", tag: "Healthy"
-    },
-    {
-      url: "/assets/muse_realistic/vegetable_general_initial_muse_realistic.webp",
-      title: "initial Muse", stage: "initial", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/vegetable_general_moderate_muse_realistic.webp",
-      title: "moderate Muse", stage: "moderate", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-    {
-      url: "/assets/muse_realistic/vegetable_general_severe_muse_realistic.webp",
-      title: "severe Muse", stage: "severe", evidence: "illustration", confidence: 0.62, credit: "Muse Realistic", tag: "Muse"
-    },
-  ],
-  general: [{ url: "/assets/crops_stagewise-disease/vegetable_general_healthy.webp", stage: "healthy_reference", evidence: "illustration", confidence: 0.60 }]
+  cotton: [],
+  soybean: [],
+  tomato: [],
+  chilli: [],
+  onion: [],
+  sugarcane: [],
+  rice: [],
+  wheat: [],
+  maize: [],
+  brinjal: [],
+  pomegranate: [],
+  grape: [],
+  banana: [],
+  gram: [],
+  tur: [],
+  groundnut: [],
+  ginger: [],
+  turmeric: [],
+  garlic: [],
+  mango: [],
+  custard_apple: [],
+  citrus: [],
+  pulses: [],
+  vegetable: [],
+  general: [],
 };
 
 function calculateConfidence({ triggerStrength = 1, hasHistory = false, hasPhoto = false, isPlaceholder = false, evidence = "guidance_only" } = {}) {
@@ -1790,14 +1382,15 @@ function skillChatPayload(query, opts = {}) {
   const strictIntent = detectEducationIntent(qLow);
   // v12 Strict: pass hasPhoto and lastCropId to image routing
   let images = getImagesForQuery(query, card, { hasPhoto: Boolean(opts.hasPhoto), lastCropId: opts.lastCropId || null });
+  const needsPhoto = strictIntent === "diagnosis" && !Boolean(opts.hasPhoto);
   if (strictIntent === "education") {
     images = images.filter((img) => img.stage === "healthy_reference");
     if (images.length === 0) {
       const fallback = getHealthyIllustration(opts.lastCropId || "general");
       if (fallback) images = [fallback];
     }
-  } else if (strictIntent === "diagnosis" && !opts.hasPhoto) {
-    // v12 Strict: disease without photo must NOT show symptom images — needs_photo prompt
+  } else if (needsPhoto) {
+    // v12 Strict: disease without photo must NOT show symptom images — ask farmer to upload photo
     images = [];
   }
 
@@ -1805,8 +1398,12 @@ function skillChatPayload(query, opts = {}) {
   // Rebuild answer from gated sections when chemical is gated
   let gatedAnswer = fullAnswer;
   let gatedDirect = card.direct_answer;
+  if (needsPhoto) {
+    // Surface the photo-upload guidance in the headline so the farmer immediately knows the next step
+    gatedDirect = "📷 **फोटो अपलोड करा:** झाडाचा संपूर्ण फोटो + बाधित भाग + पानाच्या खालच्या बाजूचा फोटो (३ फोटो) पाठवा. त्यानंतर अचूक निदान व रासायनिक औषध (PHI/REI/FRAC सह) मिळेल.\n\n" + card.direct_answer;
+  }
   if (gatedSections !== card.sections && gatedSections.length !== card.sections.length) {
-    gatedAnswer = `${card.title}\n\n${card.direct_answer}\n\n` + gatedSections.map(s=>`### ${s.icon||""} ${s.title}\n${s.content}`).join('\n\n') + `\n\n📌 ${card.reference}`;
+    gatedAnswer = `${card.title}\n\n${gatedDirect}\n\n` + gatedSections.map(s=>`### ${s.icon||""} ${s.title}\n${s.content}`).join('\n\n') + `\n\n📌 ${card.reference}`;
     // Keep direct_answer as is, but ensure gated sections reflected
   }
 
@@ -1824,6 +1421,7 @@ function skillChatPayload(query, opts = {}) {
       title: "🌿 AI Krushi Mitra — कृषी तज्ञ सल्ला",
       direct_answer: gatedDirect,
       type: "agri",
+      needs_photo: needsPhoto,
       sections: gatedSections,
       images: images,
       reference: card.reference,

@@ -61,10 +61,10 @@ test("keeps legacy fields for older clients", () => {
   assert.equal(response.suggestions.length, 3);
 });
 
-test("crop queries retain images and build stage gallery module", () => {
+test("crop queries build no synthetic image gallery (real-image policy)", () => {
   const legacy = skillChatPayload("ऊस पिकाला पाणी किती दिवसांनी द्यावे चिकण मातीत?");
   const response = refineChatResponse(legacy, { query: "ऊस पिकाला पाणी किती दिवसांनी द्यावे चिकण मातीत?", requestId: "crop-sugarcane-1", language: "mr" });
-  assert.ok(response.images && response.images.length > 0);
-  assert.ok(response.premium.images && response.premium.images.length > 0);
-  assert.ok(response.modules.some((m) => m.type === "stage_gallery"));
+  // No generated polygon/synthetic images are attached; UI shows text + upload-photo prompt.
+  assert.ok(response.images && response.images.length === 0, "refined response must not attach generated images");
+  assert.ok(!response.modules || !response.modules.some((m) => m.type === "stage_gallery"), "no stage gallery without real images");
 });

@@ -5,36 +5,11 @@
 "use strict";
 
 function getHealthyIllustrationLocal(cropId) {
-  // Minimal healthy lookup without circular import — mirror of p4_anchors healthy urls
-  const map = {
-    cotton: "/assets/crops_stagewise-disease/cotton_bollworm_healthy.webp",
-    soybean: "/assets/crops_stagewise-disease/soybean_mosaic_healthy.webp",
-    tomato: "/assets/crops_stagewise-disease/tomato_blight_healthy.webp",
-    chilli: "/assets/crops_stagewise-disease/chilli_curl_healthy.webp",
-    onion: "/assets/crops_stagewise-disease/onion_purple_healthy.webp",
-    sugarcane: "/assets/crops_stagewise-disease/sugarcane_borer_healthy.webp",
-    rice: "/assets/crops_stagewise-disease/rice_blast_healthy.webp",
-    wheat: "/assets/crops_stagewise-disease/wheat_rust_healthy.webp",
-    maize: "/assets/crops_stagewise-disease/maize_faw_healthy.webp",
-    brinjal: "/assets/crops_stagewise-disease/brinjal_borer_healthy.webp",
-    pomegranate: "/assets/crops_stagewise-disease/pomegranate_blight_healthy.webp",
-    grape: "/assets/crops_stagewise-disease/grape_mildew_healthy.webp",
-    banana: "/assets/crops_stagewise-disease/banana_sigatoka_healthy.webp",
-    gram: "/assets/crops_stagewise-disease/gram_borer_healthy.webp",
-    tur: "/assets/crops_stagewise-disease/tur_wilt_healthy.webp",
-    groundnut: "/assets/crops_stagewise-disease/groundnut_tikka_healthy.webp",
-    ginger: "/assets/crops_stagewise-disease/ginger_rot_healthy.webp",
-    turmeric: "/assets/crops_stagewise-disease/turmeric_spot_healthy.webp",
-    garlic: "/assets/crops_stagewise-disease/garlic_blotch_healthy.webp",
-    mango: "/assets/crops_stagewise-disease/mango_anthracnose_healthy.webp",
-    custard_apple: "/assets/crops_stagewise-disease/custard_apple_mealybug_healthy.webp",
-    citrus: "/assets/crops_stagewise-disease/citrus_canker_healthy.webp",
-    pulses: "/assets/crops_stagewise-disease/pulses_borer_healthy.webp",
-    vegetable: "/assets/crops_stagewise-disease/vegetable_general_healthy.webp",
-    general: "/assets/crops_stagewise-disease/vegetable_general_healthy.webp",
-  };
-  const url = map[cropId] || map["general"];
-  return url ? { url, stage: "healthy_reference", evidence: "illustration", confidence: 0.62, title: "Healthy Reference", tag: "Illustrative - Not ICAR Field Photo", credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis" } : null;
+  // POLICY (2026-08-21): no polygon / synthetic / PIL-drawn images.
+  // Real images are only returned when produced by a verified image-generation API or a
+  // real ICAR/SAU field photo. Until such assets exist, return null so the UI shows
+  // text guidance + an upload-photo prompt instead of a fake illustration.
+  return null;
 }
 
 const INTENT_RULES = {

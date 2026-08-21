@@ -72,7 +72,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_blight.jpg",
+                url="",
                 title="टोमॅटो लवकर येणारा करपा (Early Blight) (रोग लक्षण संदर्भ)",
                 caption="पानांवर मध्यभागी काळे-तपकिरी गोल वलय, पाने पिवळी पडून गळणे.",
                 symptoms="पानांवर मध्यभागी काळे-तपकिरी गोल वलय, पाने पिवळी पडून गळणे.",
@@ -80,7 +80,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_healthy.svg",
+                url="",
                 title="टोमॅटो निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -151,7 +151,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_blight.jpg",
+                url="",
                 title="टोमॅटो उशिरा येणारा करपा (Late Blight) (रोग लक्षण संदर्भ)",
                 caption="पानांच्या टोकावर ओलसर काळसर डाग, फळांवर कठीण तपकिरी चट्टे.",
                 symptoms="पानांच्या टोकावर ओलसर काळसर डाग, फळांवर कठीण तपकिरी चट्टे.",
@@ -159,7 +159,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_healthy.svg",
+                url="",
                 title="टोमॅटो निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -230,7 +230,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/chilli_curl.jpg",
+                url="",
                 title="टोमॅटो पान कुरडे / चुरडा-मुरडा (Yellow Leaf Curl Virus) (रोग लक्षण संदर्भ)",
                 caption="पाने वरच्या बाजूला आकसणे, झाडांची वाढ खुंटणे व फुले गळणे.",
                 symptoms="पाने वरच्या बाजूला आकसणे, झाडांची वाढ खुंटणे व फुले गळणे.",
@@ -238,7 +238,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_healthy.svg",
+                url="",
                 title="टोमॅटो निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -309,7 +309,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_blight.jpg",
+                url="",
                 title="बटाटा बटाटा करपा (Late Blight) (रोग लक्षण संदर्भ)",
                 caption="पानांच्या कडा काळ्या पडून वाळणे, खोडावर काळे डाग.",
                 symptoms="पानांच्या कडा काळ्या पडून वाळणे, खोडावर काळे डाग.",
@@ -317,7 +317,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="बटाटा निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -388,7 +388,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/chilli_curl.jpg",
+                url="",
                 title="मिरची मिरची कुरडे / चुरडा-मुरडा (Leaf Curl Virus) (रोग लक्षण संदर्भ)",
                 caption="पाने वरच्या किंवा खालच्या बाजूला होडीसारखी आकसणे, शेंडे वाळणे.",
                 symptoms="पाने वरच्या किंवा खालच्या बाजूला होडीसारखी आकसणे, शेंडे वाळणे.",
@@ -396,7 +396,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="मिरची निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -467,7 +467,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_blight.jpg",
+                url="",
                 title="मिरची मिरची फळ कुज व मर (Anthracnose Fruit Rot / Dieback) (रोग लक्षण संदर्भ)",
                 caption="मिरचीवर गोलाकार काळे खोलगट डाग, शेंड्याकडून फांद्या सुकणे.",
                 symptoms="मिरचीवर गोलाकार काळे खोलगट डाग, शेंड्याकडून फांद्या सुकणे.",
@@ -475,7 +475,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="मिरची निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -546,7 +546,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_blight.jpg",
+                url="",
                 title="वांगी वांगी फळ कुज व पानांवरील करपा (Phomopsis Blight) (रोग लक्षण संदर्भ)",
                 caption="फळांवर मऊ काळसर चट्टे, पाने पिवळी पडून फळांची नासाडी.",
                 symptoms="फळांवर मऊ काळसर चट्टे, पाने पिवळी पडून फळांची नासाडी.",
@@ -554,7 +554,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="वांगी निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -625,7 +625,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/soybean_mosaic.jpg",
+                url="",
                 title="भेंडी भेंडी पिवळी शिरा मोझेक (Yellow Vein Mosaic Virus) (रोग लक्षण संदर्भ)",
                 caption="पानांच्या शिरा पिवळ्या पडून जाळे तयार होणे, भेंडी लहान व पिवळसर राहणे.",
                 symptoms="पानांच्या शिरा पिवळ्या पडून जाळे तयार होणे, भेंडी लहान व पिवळसर राहणे.",
@@ -633,7 +633,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="भेंडी निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -704,7 +704,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/onion_purple.jpg",
+                url="",
                 title="कांदा कांदा जांभळा ठिपका व करपा (Purple Blotch) (रोग लक्षण संदर्भ)",
                 caption="पातीवर मध्यभागी खोल जांभळे व कडेने पिवळे डाग, पात वाळणे.",
                 symptoms="पातीवर मध्यभागी खोल जांभळे व कडेने पिवळे डाग, पात वाळणे.",
@@ -712,7 +712,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="कांदा निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -783,7 +783,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/soybean_mosaic.jpg",
+                url="",
                 title="काकडी काकडी केवडा / डाऊनी मिल्ड्यू (Downy Mildew) (रोग लक्षण संदर्भ)",
                 caption="पानांच्या वरच्या बाजूला कोनीय पिवळे चट्टे, पानांखाली पांढरी-करडी बुरशी.",
                 symptoms="पानांच्या वरच्या बाजूला कोनीय पिवळे चट्टे, पानांखाली पांढरी-करडी बुरशी.",
@@ -791,7 +791,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="काकडी निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -862,7 +862,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_blight.jpg",
+                url="",
                 title="कलिंगड कलिंगड करपा व फळ चट्टे (Anthracnose) (रोग लक्षण संदर्भ)",
                 caption="पानांवर काळे ठिपके, फळांवर खोलगट काळे चट्टे पडून फळ तडकणे.",
                 symptoms="पानांवर काळे ठिपके, फळांवर खोलगट काळे चट्टे पडून फळ तडकणे.",
@@ -870,7 +870,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="कलिंगड निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -941,7 +941,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/onion_purple.jpg",
+                url="",
                 title="गहू गहू तांबेरा (Brown / Leaf Rust) (रोग लक्षण संदर्भ)",
                 caption="पानांवर तांबूस-केशरी रंगाचे डाग, हाताला तांबडी पावडर लागणे.",
                 symptoms="पानांवर तांबूस-केशरी रंगाचे डाग, हाताला तांबडी पावडर लागणे.",
@@ -949,7 +949,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="गहू निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -1020,7 +1020,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_blight.jpg",
+                url="",
                 title="भात (धान) भात करपा / ब्लास्ट (Rice Blast) (रोग लक्षण संदर्भ)",
                 caption="पानांवर दोन्ही टोकांना टोकदार मध्यभागी राखाडी डोळ्यासारखे डाग, मानमोडी.",
                 symptoms="पानांवर दोन्ही टोकांना टोकदार मध्यभागी राखाडी डोळ्यासारखे डाग, मानमोडी.",
@@ -1028,7 +1028,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="भात (धान) निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -1099,7 +1099,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/soybean_mosaic.jpg",
+                url="",
                 title="भात (धान) भात जिवाणू करपा (Bacterial Leaf Blight - BLB) (रोग लक्षण संदर्भ)",
                 caption="पानांच्या टोकाकडून आणि कडेने पिवळट-पांढऱ्या नागमोडी पट्ट्या येऊन पान वाळणे.",
                 symptoms="पानांच्या टोकाकडून आणि कडेने पिवळट-पांढऱ्या नागमोडी पट्ट्या येऊन पान वाळणे.",
@@ -1107,7 +1107,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="भात (धान) निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -1178,7 +1178,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/onion_purple.jpg",
+                url="",
                 title="मका मका पान करपा (Turcicum Leaf Blight) (रोग लक्षण संदर्भ)",
                 caption="पानांवर सिगारच्या आकाराचे लांबट राखाडी डाग, पाने जळणे.",
                 symptoms="पानांवर सिगारच्या आकाराचे लांबट राखाडी डाग, पाने जळणे.",
@@ -1186,7 +1186,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="मका निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -1257,7 +1257,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_blight.jpg",
+                url="",
                 title="ऊस ऊस लाल कुज (Red Rot) (रोग लक्षण संदर्भ)",
                 caption="उसाचा आतील भाग लाल होऊन पांढरे आडवे पट्टे दिसणे, तिसरे-चौथे पान सुकणे.",
                 symptoms="उसाचा आतील भाग लाल होऊन पांढरे आडवे पट्टे दिसणे, तिसरे-चौथे पान सुकणे.",
@@ -1265,7 +1265,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="ऊस निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -1336,7 +1336,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/cotton_bollworm.jpg",
+                url="",
                 title="तूर तूर मर रोग (Fusarium Wilt) (रोग लक्षण संदर्भ)",
                 caption="फांद्या एका बाजूने पिवळ्या पडून पूर्ण झाड वाळणे, खोड कापल्यास आत काळी रेघ दिसणे.",
                 symptoms="फांद्या एका बाजूने पिवळ्या पडून पूर्ण झाड वाळणे, खोड कापल्यास आत काळी रेघ दिसणे.",
@@ -1344,7 +1344,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="तूर निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -1415,7 +1415,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/cotton_bollworm.jpg",
+                url="",
                 title="हरभरा (चना) हरभरा मर व मूळकुज (Wilt / Root Rot) (रोग लक्षण संदर्भ)",
                 caption="झाडांची पाने पिवळी पडून कोमेजणे, मुळे काळी पडून सडणे.",
                 symptoms="झाडांची पाने पिवळी पडून कोमेजणे, मुळे काळी पडून सडणे.",
@@ -1423,7 +1423,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="हरभरा (चना) निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -1494,7 +1494,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/soybean_mosaic.jpg",
+                url="",
                 title="मूग व उडीद मूग पिवळा मोझेक (Yellow Mosaic Virus) (रोग लक्षण संदर्भ)",
                 caption="पानांवर पिवळे-हिरवे डाग, शेंगा बारीक राहणे.",
                 symptoms="पानांवर पिवळे-हिरवे डाग, शेंगा बारीक राहणे.",
@@ -1502,7 +1502,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/soybean_healthy.svg",
+                url="",
                 title="मूग व उडीद निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -1573,7 +1573,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/soybean_mosaic.jpg",
+                url="",
                 title="सोयाबीन सोयाबीन गंज रोग (Soybean Rust) (रोग लक्षण संदर्भ)",
                 caption="पानांच्या खालच्या बाजूला तांबूस-तपकिरी पुरळ, पाने वेळेआधीच वाळून गळणे.",
                 symptoms="पानांच्या खालच्या बाजूला तांबूस-तपकिरी पुरळ, पाने वेळेआधीच वाळून गळणे.",
@@ -1581,7 +1581,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/soybean_healthy.svg",
+                url="",
                 title="सोयाबीन निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -1652,7 +1652,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/onion_purple.jpg",
+                url="",
                 title="भुईमूग भुईमूग टिक्का रोग (Tikka Leaf Spot) (रोग लक्षण संदर्भ)",
                 caption="पानांवर काळे-तपकिरी गोल ठिपके, पिवळा कडा, पाने गळणे.",
                 symptoms="पानांवर काळे-तपकिरी गोल ठिपके, पिवळा कडा, पाने गळणे.",
@@ -1660,7 +1660,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="भुईमूग निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -1731,7 +1731,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/cotton_bollworm.jpg",
+                url="",
                 title="कापूस कापूस बोंड सड (Boll Rot) (रोग लक्षण संदर्भ)",
                 caption="बोंडांवर काळे डाग, बोंडे आतून कुजून सडणे, रुई काळी पडणे.",
                 symptoms="बोंडांवर काळे डाग, बोंडे आतून कुजून सडणे, रुई काळी पडणे.",
@@ -1739,7 +1739,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/cotton_healthy.svg",
+                url="",
                 title="कापूस निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -1810,7 +1810,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/cotton_bollworm.jpg",
+                url="",
                 title="कापूस कापूस अल्टरनेरिया ठिपका व बोंड अळी (Alternaria Spot / Pink Bollworm) (रोग लक्षण संदर्भ)",
                 caption="पानांवर तपकिरी गोल डाग, बोंडांवर बारीक छिद्रे व अळीचा प्रादुर्भाव.",
                 symptoms="पानांवर तपकिरी गोल डाग, बोंडांवर बारीक छिद्रे व अळीचा प्रादुर्भाव.",
@@ -1818,7 +1818,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/cotton_healthy.svg",
+                url="",
                 title="कापूस निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -1889,7 +1889,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/onion_purple.jpg",
+                url="",
                 title="मोहरी मोहरी पांढरा गेरवा / तांबेरा (White Rust) (रोग लक्षण संदर्भ)",
                 caption="पानांच्या खालच्या बाजूला पांढरे चमकणारे फोड, शेंगा वेड्यावाकड्या होणे.",
                 symptoms="पानांच्या खालच्या बाजूला पांढरे चमकणारे फोड, शेंगा वेड्यावाकड्या होणे.",
@@ -1897,7 +1897,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="मोहरी निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -1968,7 +1968,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_blight.jpg",
+                url="",
                 title="सूर्यफूल सूर्यफूल करपा / ठिपका (Alternaria Leaf Spot) (रोग लक्षण संदर्भ)",
                 caption="पानांवर अनियमित काळे-तपकिरी डाग, पाने जळून खाली लोंबकळणे.",
                 symptoms="पानांवर अनियमित काळे-तपकिरी डाग, पाने जळून खाली लोंबकळणे.",
@@ -1976,7 +1976,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="सूर्यफूल निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -2047,7 +2047,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_blight.jpg",
+                url="",
                 title="आंबा आंबा करपा व मोहोर जळ (Anthracnose) (रोग लक्षण संदर्भ)",
                 caption="मोहोरावर काळे डाग पडून मोहोर गळणे, फळांवर अश्रूच्या आकाराचे काळे चट्टे.",
                 symptoms="मोहोरावर काळे डाग पडून मोहोर गळणे, फळांवर अश्रूच्या आकाराचे काळे चट्टे.",
@@ -2055,7 +2055,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="आंबा निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -2126,7 +2126,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/onion_purple.jpg",
+                url="",
                 title="केळी केळी सिगाटोका ठिपका (Sigatoka Leaf Spot) (रोग लक्षण संदर्भ)",
                 caption="पानांवर लांबट तपकिरी रेघा, मध्यभागी राखाडी डाग, पाने लवकर वाळणे.",
                 symptoms="पानांवर लांबट तपकिरी रेघा, मध्यभागी राखाडी डाग, पाने लवकर वाळणे.",
@@ -2134,7 +2134,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="केळी निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -2205,7 +2205,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/onion_purple.jpg",
+                url="",
                 title="द्राक्ष द्राक्ष भुरी रोग (Powdery Mildew) (रोग लक्षण संदर्भ)",
                 caption="पानांवर, घडावर व मण्यांवर पांढरी भुकटी, मणी तडकणे.",
                 symptoms="पानांवर, घडावर व मण्यांवर पांढरी भुकटी, मणी तडकणे.",
@@ -2213,7 +2213,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="द्राक्ष निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -2284,7 +2284,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_blight.jpg",
+                url="",
                 title="द्राक्ष द्राक्ष केवडा / डाऊनी मिल्ड्यू (Downy Mildew) (रोग लक्षण संदर्भ)",
                 caption="पानांवर तेलकट पिवळे डाग, घडावर करडी बुरशी येऊन घड वाळणे.",
                 symptoms="पानांवर तेलकट पिवळे डाग, घडावर करडी बुरशी येऊन घड वाळणे.",
@@ -2292,7 +2292,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="द्राक्ष निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -2363,7 +2363,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_blight.jpg",
+                url="",
                 title="पेरू पेरू करपा व फळ डाग (Anthracnose) (रोग लक्षण संदर्भ)",
                 caption="फळांवर खोलगट काळे डाग, फळांचा आकार वेडावाकडा होणे.",
                 symptoms="फळांवर खोलगट काळे डाग, फळांचा आकार वेडावाकडा होणे.",
@@ -2371,7 +2371,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="पेरू निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -2442,7 +2442,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/chilli_curl.jpg",
+                url="",
                 title="पपई पपई कुरडे व मोझेक (Leaf Curl / Ringspot Mosaic Virus) (रोग लक्षण संदर्भ)",
                 caption="पाने आकसून लहान होणे, पानांच्या देठावर आणि फळांवर हिरवी गोल वलये.",
                 symptoms="पाने आकसून लहान होणे, पानांच्या देठावर आणि फळांवर हिरवी गोल वलये.",
@@ -2450,7 +2450,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="पपई निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -2521,7 +2521,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_blight.jpg",
+                url="",
                 title="डाळिंब डाळिंब तेलकट डाग / तेल्या रोग (Bacterial Blight / Telya) (रोग लक्षण संदर्भ)",
                 caption="पानांवर त्रिकोणी काळे तेलकट डाग, फळांवर काळे डाग व खोलगट भेगा पडणे.",
                 symptoms="पानांवर त्रिकोणी काळे तेलकट डाग, फळांवर काळे डाग व खोलगट भेगा पडणे.",
@@ -2529,7 +2529,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="डाळिंब निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -2600,7 +2600,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_blight.jpg",
+                url="",
                 title="संत्रा व मोसंबी संत्रा/मोसंबी खैऱ्या रोग (Citrus Canker) (रोग लक्षण संदर्भ)",
                 caption="पानांवर व फळांवर कोरडे खरखरीत तपकिरी फोड, कडेने पिवळा वलय.",
                 symptoms="पानांवर व फळांवर कोरडे खरखरीत तपकिरी फोड, कडेने पिवळा वलय.",
@@ -2608,7 +2608,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="संत्रा व मोसंबी निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -2679,7 +2679,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_blight.jpg",
+                url="",
                 title="सफरचंद सफरचंद खरपुडी / खपली रोग (Apple Scab) (रोग लक्षण संदर्भ)",
                 caption="फळांवर मखमली ऑलिव्ह-काळे डाग, फळांची साल तडकणे व कडक होणे.",
                 symptoms="फळांवर मखमली ऑलिव्ह-काळे डाग, फळांची साल तडकणे व कडक होणे.",
@@ -2687,7 +2687,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="सफरचंद निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -2758,7 +2758,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_blight.jpg",
+                url="",
                 title="नारळ नारळ कळी कुज / शेंडा कुज (Bud Rot) (रोग लक्षण संदर्भ)",
                 caption="मध्यवर्ती कोवळी पाने पिवळी पडून कोमेजणे, गाभ्यातून दुर्गंधी येणे.",
                 symptoms="मध्यवर्ती कोवळी पाने पिवळी पडून कोमेजणे, गाभ्यातून दुर्गंधी येणे.",
@@ -2766,7 +2766,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="नारळ निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -2837,7 +2837,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/onion_purple.jpg",
+                url="",
                 title="हळद हळद ठिपका व करपा (Leaf Blotch / Colletotrichum Spot) (रोग लक्षण संदर्भ)",
                 caption="पानांवर मध्यभागी राखाडी कडेने पिवळे-तपकिरी डाग, पाने वाळणे.",
                 symptoms="पानांवर मध्यभागी राखाडी कडेने पिवळे-तपकिरी डाग, पाने वाळणे.",
@@ -2845,7 +2845,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="हळद निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -2916,7 +2916,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/tomato_blight.jpg",
+                url="",
                 title="आले (अद्रक) आले कंदकुज / मऊकुज (Rhizome Rot / Soft Rot) (रोग लक्षण संदर्भ)",
                 caption="पानांची टोके पिवळी पडून बुडातून फुटवा सहजासहजी उपटून येणे, कंदातून घाण वास.",
                 symptoms="पानांची टोके पिवळी पडून बुडातून फुटवा सहजासहजी उपटून येणे, कंदातून घाण वास.",
@@ -2924,7 +2924,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="आले (अद्रक) निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -2995,7 +2995,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/onion_purple.jpg",
+                url="",
                 title="लसूण लसूण जांभळा ठिपका व करपा (Purple Blotch) (रोग लक्षण संदर्भ)",
                 caption="पानांवर लांबट जांभळे चट्टे, टोकाकडून पात सुकणे व कांडी लहान राहणे.",
                 symptoms="पानांवर लांबट जांभळे चट्टे, टोकाकडून पात सुकणे व कांडी लहान राहणे.",
@@ -3003,7 +3003,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="लसूण निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -3074,7 +3074,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/onion_purple.jpg",
+                url="",
                 title="चहा चहा फोड रोग / ब्लिस्टर ब्लाइट (Blister Blight) (रोग लक्षण संदर्भ)",
                 caption="कोवळ्या पानांवर गोलाकार पांढरे-फुगीर फोड, पाने वाकडी होऊन तोडणी थांबणे.",
                 symptoms="कोवळ्या पानांवर गोलाकार पांढरे-फुगीर फोड, पाने वाकडी होऊन तोडणी थांबणे.",
@@ -3082,7 +3082,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="चहा निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
@@ -3153,7 +3153,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
         citation="Unverified experimental corpus record; per-claim evidence review required",
         images=[
             GroundedPlantImage(
-                url="/assets/plant-diseases/onion_purple.jpg",
+                url="",
                 title="कॉफी कॉफी तांबेरा / गेरवा रोग (Coffee Leaf Rust) (रोग लक्षण संदर्भ)",
                 caption="पानांच्या खालच्या बाजूला केशरी-पिवळे पावडरसारखे डाग, झाड निष्पर्ण होणे.",
                 symptoms="पानांच्या खालच्या बाजूला केशरी-पिवळे पावडरसारखे डाग, झाड निष्पर्ण होणे.",
@@ -3161,7 +3161,7 @@ _GRAPH_NODES: List[GroundedEntityNode] = [
                 tag="⚠️ रोग लक्षण संदर्भ"
             ),
             GroundedPlantImage(
-                url="/assets/plant-diseases/general_healthy_recovery.svg",
+                url="",
                 title="कॉफी निरोगी पीक (स्वतंत्र संदर्भ)",
                 caption="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
                 symptoms="निरोगी पिकाचे केवळ संदर्भ चित्र; उपचाराचा सिद्ध परिणाम दर्शवत नाही.",
