@@ -1,12 +1,12 @@
 {
   "version": "1.0",
-  "generated_at": "2026-08-21T06:34:49.748Z",
+  "generated_at": "2026-08-21T13:42:10.278Z",
   "notes": "Regenerated from restored original visual assets. Illustrative placeholders (is_verified=false), not ICAR field photos.",
   "assets": [
     {
-      "id": "banana_healthy_symptom",
+      "id": "stage_banana_sigatoka_symptom",
       "crop_id": "banana",
-      "condition_id": "healthy",
+      "condition_id": "sigatoka",
       "stage": "symptom",
       "file": "banana_sigatoka.webp",
       "path": "/assets/crops_stagewise-disease/banana_sigatoka.webp",
@@ -23,7 +23,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "brinjal_borer_symptom",
+      "id": "stage_brinjal_borer_symptom",
       "crop_id": "brinjal",
       "condition_id": "borer",
       "stage": "symptom",
@@ -42,7 +42,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "chilli_curl_symptom",
+      "id": "stage_chilli_curl_symptom",
       "crop_id": "chilli",
       "condition_id": "curl",
       "stage": "symptom",
@@ -61,9 +61,9 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "cotton_healthy_symptom",
+      "id": "stage_cotton_bollworm_symptom",
       "crop_id": "cotton",
-      "condition_id": "healthy",
+      "condition_id": "bollworm",
       "stage": "symptom",
       "file": "cotton_bollworm.webp",
       "path": "/assets/crops_stagewise-disease/cotton_bollworm.webp",
@@ -80,7 +80,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "custard_apple_mealybug_symptom",
+      "id": "stage_custard_apple_mealybug_symptom",
       "crop_id": "custard_apple",
       "condition_id": "mealybug",
       "stage": "symptom",
@@ -99,7 +99,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "garlic_blotch_symptom",
+      "id": "stage_garlic_blotch_symptom",
       "crop_id": "garlic",
       "condition_id": "blotch",
       "stage": "symptom",
@@ -118,9 +118,9 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "vegetable_general_healthy_reference",
+      "id": "stage_vegetable_healthy_healthy_reference",
       "crop_id": "vegetable",
-      "condition_id": "general",
+      "condition_id": "healthy",
       "stage": "healthy_reference",
       "file": "general_healthy.webp",
       "path": "/assets/crops_stagewise-disease/general_healthy.webp",
@@ -137,7 +137,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "ginger_rot_symptom",
+      "id": "stage_ginger_rot_symptom",
       "crop_id": "ginger",
       "condition_id": "rot",
       "stage": "symptom",
@@ -156,7 +156,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "gram_borer_symptom",
+      "id": "stage_gram_borer_symptom",
       "crop_id": "gram",
       "condition_id": "borer",
       "stage": "symptom",
@@ -175,9 +175,9 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "grape_healthy_symptom",
+      "id": "stage_grape_mildew_symptom",
       "crop_id": "grape",
-      "condition_id": "healthy",
+      "condition_id": "mildew",
       "stage": "symptom",
       "file": "grape_mildew.webp",
       "path": "/assets/crops_stagewise-disease/grape_mildew.webp",
@@ -194,7 +194,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "groundnut_tikka_symptom",
+      "id": "stage_groundnut_tikka_symptom",
       "crop_id": "groundnut",
       "condition_id": "tikka",
       "stage": "symptom",
@@ -213,7 +213,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "maize_faw_symptom",
+      "id": "stage_maize_faw_symptom",
       "crop_id": "maize",
       "condition_id": "faw",
       "stage": "symptom",
@@ -232,7 +232,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "mango_anthracnose_symptom",
+      "id": "stage_mango_anthracnose_symptom",
       "crop_id": "mango",
       "condition_id": "anthracnose",
       "stage": "symptom",
@@ -251,7 +251,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "onion_purple_symptom",
+      "id": "stage_onion_purple_symptom",
       "crop_id": "onion",
       "condition_id": "purple",
       "stage": "symptom",
@@ -270,7 +270,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "pomegranate_blight_symptom",
+      "id": "stage_pomegranate_blight_symptom",
       "crop_id": "pomegranate",
       "condition_id": "blight",
       "stage": "symptom",
@@ -289,7 +289,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "rice_blast_symptom",
+      "id": "stage_rice_blast_symptom",
       "crop_id": "rice",
       "condition_id": "blast",
       "stage": "symptom",
@@ -308,9 +308,9 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "soybean_healthy_symptom",
+      "id": "stage_soybean_mosaic_symptom",
       "crop_id": "soybean",
-      "condition_id": "healthy",
+      "condition_id": "mosaic",
       "stage": "symptom",
       "file": "soybean_mosaic.webp",
       "path": "/assets/crops_stagewise-disease/soybean_mosaic.webp",
@@ -327,7 +327,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "sugarcane_borer_symptom",
+      "id": "stage_sugarcane_borer_symptom",
       "crop_id": "sugarcane",
       "condition_id": "borer",
       "stage": "symptom",
@@ -346,7 +346,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "tomato_blight_symptom",
+      "id": "stage_tomato_blight_symptom",
       "crop_id": "tomato",
       "condition_id": "blight",
       "stage": "symptom",
@@ -365,7 +365,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "turmeric_spot_symptom",
+      "id": "stage_turmeric_spot_symptom",
       "crop_id": "turmeric",
       "condition_id": "spot",
       "stage": "symptom",
@@ -384,7 +384,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "tur_wilt_symptom",
+      "id": "stage_tur_wilt_symptom",
       "crop_id": "tur",
       "condition_id": "wilt",
       "stage": "symptom",
@@ -403,9 +403,9 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "wheat_healthy_symptom",
+      "id": "stage_wheat_rust_symptom",
       "crop_id": "wheat",
-      "condition_id": "healthy",
+      "condition_id": "rust",
       "stage": "symptom",
       "file": "wheat_rust.webp",
       "path": "/assets/crops_stagewise-disease/wheat_rust.webp",
@@ -422,7 +422,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "banana_healthy_healthy_reference",
+      "id": "plant_banana_healthy_healthy_reference",
       "crop_id": "banana",
       "condition_id": "healthy",
       "stage": "healthy_reference",
@@ -441,9 +441,9 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "banana_healthy_symptom",
+      "id": "plant_banana_sigatoka_symptom",
       "crop_id": "banana",
-      "condition_id": "healthy",
+      "condition_id": "sigatoka",
       "stage": "symptom",
       "file": "banana_sigatoka.webp",
       "path": "/assets/plant-diseases/banana_sigatoka.webp",
@@ -460,7 +460,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "brinjal_borer_symptom",
+      "id": "plant_brinjal_borer_symptom",
       "crop_id": "brinjal",
       "condition_id": "borer",
       "stage": "symptom",
@@ -479,7 +479,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "brinjal_healthy_healthy_reference",
+      "id": "plant_brinjal_healthy_healthy_reference",
       "crop_id": "brinjal",
       "condition_id": "healthy",
       "stage": "healthy_reference",
@@ -498,7 +498,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "chilli_curl_symptom",
+      "id": "plant_chilli_curl_symptom",
       "crop_id": "chilli",
       "condition_id": "curl",
       "stage": "symptom",
@@ -517,7 +517,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "citrus_canker_symptom",
+      "id": "plant_citrus_canker_symptom",
       "crop_id": "citrus",
       "condition_id": "canker",
       "stage": "symptom",
@@ -536,7 +536,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "citrus_healthy_healthy_reference",
+      "id": "plant_citrus_healthy_healthy_reference",
       "crop_id": "citrus",
       "condition_id": "healthy",
       "stage": "healthy_reference",
@@ -555,9 +555,9 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "cotton_healthy_symptom",
+      "id": "plant_cotton_bollworm_symptom",
       "crop_id": "cotton",
-      "condition_id": "healthy",
+      "condition_id": "bollworm",
       "stage": "symptom",
       "file": "cotton_bollworm.webp",
       "path": "/assets/plant-diseases/cotton_bollworm.webp",
@@ -574,9 +574,9 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "cotton_pink_symptom",
+      "id": "plant_cotton_bollworm_symptom_2",
       "crop_id": "cotton",
-      "condition_id": "pink",
+      "condition_id": "bollworm",
       "stage": "symptom",
       "file": "cotton_pink_bollworm_ui.webp",
       "path": "/assets/plant-diseases/cotton_pink_bollworm_ui.webp",
@@ -593,7 +593,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "grape_healthy_healthy_reference",
+      "id": "plant_grape_healthy_healthy_reference",
       "crop_id": "grape",
       "condition_id": "healthy",
       "stage": "healthy_reference",
@@ -612,9 +612,9 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "grape_healthy_symptom",
+      "id": "plant_grape_mildew_symptom",
       "crop_id": "grape",
-      "condition_id": "healthy",
+      "condition_id": "mildew",
       "stage": "symptom",
       "file": "grape_mildew.webp",
       "path": "/assets/plant-diseases/grape_mildew.webp",
@@ -631,9 +631,9 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "maize_healthy_symptom",
+      "id": "plant_maize_armyworm_symptom",
       "crop_id": "maize",
-      "condition_id": "healthy",
+      "condition_id": "armyworm",
       "stage": "symptom",
       "file": "maize_armyworm.webp",
       "path": "/assets/plant-diseases/maize_armyworm.webp",
@@ -650,7 +650,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "maize_healthy_healthy_reference",
+      "id": "plant_maize_healthy_healthy_reference",
       "crop_id": "maize",
       "condition_id": "healthy",
       "stage": "healthy_reference",
@@ -669,7 +669,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "onion_purple_symptom",
+      "id": "plant_onion_purple_symptom",
       "crop_id": "onion",
       "condition_id": "purple",
       "stage": "symptom",
@@ -688,7 +688,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "pomegranate_healthy_healthy_reference",
+      "id": "plant_pomegranate_healthy_healthy_reference",
       "crop_id": "pomegranate",
       "condition_id": "healthy",
       "stage": "healthy_reference",
@@ -707,9 +707,9 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "pomegranate_healthy_symptom",
+      "id": "plant_pomegranate_telya_symptom",
       "crop_id": "pomegranate",
-      "condition_id": "healthy",
+      "condition_id": "telya",
       "stage": "symptom",
       "file": "pomegranate_telya.webp",
       "path": "/assets/plant-diseases/pomegranate_telya.webp",
@@ -726,7 +726,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "pulses_healthy_healthy_reference",
+      "id": "plant_pulses_healthy_healthy_reference",
       "crop_id": "pulses",
       "condition_id": "healthy",
       "stage": "healthy_reference",
@@ -745,9 +745,9 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "pulses_pod_borer_symptom",
+      "id": "plant_pulses_borer_symptom",
       "crop_id": "pulses",
-      "condition_id": "pod_borer",
+      "condition_id": "borer",
       "stage": "symptom",
       "file": "pulses_pod_borer.webp",
       "path": "/assets/plant-diseases/pulses_pod_borer.webp",
@@ -764,7 +764,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "rice_blast_symptom",
+      "id": "plant_rice_blast_symptom",
       "crop_id": "rice",
       "condition_id": "blast",
       "stage": "symptom",
@@ -783,7 +783,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "rice_healthy_healthy_reference",
+      "id": "plant_rice_healthy_healthy_reference",
       "crop_id": "rice",
       "condition_id": "healthy",
       "stage": "healthy_reference",
@@ -802,9 +802,9 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "soybean_healthy_symptom",
+      "id": "plant_soybean_mosaic_symptom",
       "crop_id": "soybean",
-      "condition_id": "healthy",
+      "condition_id": "mosaic",
       "stage": "symptom",
       "file": "soybean_mosaic.webp",
       "path": "/assets/plant-diseases/soybean_mosaic.webp",
@@ -821,7 +821,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "sugarcane_borer_symptom",
+      "id": "plant_sugarcane_borer_symptom",
       "crop_id": "sugarcane",
       "condition_id": "borer",
       "stage": "symptom",
@@ -840,7 +840,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "sugarcane_healthy_healthy_reference",
+      "id": "plant_sugarcane_healthy_healthy_reference",
       "crop_id": "sugarcane",
       "condition_id": "healthy",
       "stage": "healthy_reference",
@@ -859,7 +859,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "tomato_blight_symptom",
+      "id": "plant_tomato_blight_symptom",
       "crop_id": "tomato",
       "condition_id": "blight",
       "stage": "symptom",
@@ -878,7 +878,7 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "wheat_healthy_healthy_reference",
+      "id": "plant_wheat_healthy_healthy_reference",
       "crop_id": "wheat",
       "condition_id": "healthy",
       "stage": "healthy_reference",
@@ -897,9 +897,9 @@
       "watermark": "Illustrative - Not ICAR Field Photo"
     },
     {
-      "id": "wheat_healthy_symptom",
+      "id": "plant_wheat_rust_symptom",
       "crop_id": "wheat",
-      "condition_id": "healthy",
+      "condition_id": "rust",
       "stage": "symptom",
       "file": "wheat_rust.webp",
       "path": "/assets/plant-diseases/wheat_rust.webp",

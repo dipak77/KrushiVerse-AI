@@ -837,8 +837,19 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     }
 
     const forceInfer = Boolean(req.body?.force_infer) && isAdminUser(req);
+    const skillOpts = {
+      hasPhoto: Boolean(req.body?.has_photo || req.body?.hasPhoto),
+      hasPhotoVerified: Boolean(req.body?.has_photo_verified || req.body?.hasPhotoVerified),
+      cropId: req.body?.crop_id || req.body?.cropId || null,
+      targetPest: req.body?.target_pest || req.body?.targetPest || null,
+      cropStage: req.body?.crop_stage || req.body?.cropStage || null,
+      location: req.body?.location || null,
+      language: req.body?.language || detectLanguage(query),
+      hasHistory: Boolean(history && history.length > 0),
+    };
+
     if (!forceInfer) {
-      const skill = skillChatPayload(query);
+      const skill = skillChatPayload(query, skillOpts);
       if (skill) { queryCache.set(cacheKey, skill); return respondOk(skill, "Phase F skill anchor", { latency_ms: skill.latency_ms || 12, model: "edge-agri-card", path: "phase_f_skill_anchor", tokens: 80 }); }
     }
 
@@ -860,7 +871,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     const isAgriIntent = ["agri_advisory", "scheme", "market_price"].includes(intent);
     
     if (!forceInfer && !NEURAL_DEFAULT && !isAgriIntent) {
-      const skillFallback = skillChatPayload(query);
+      const skillFallback = skillChatPayload(query, skillOpts);
       if (skillFallback) {
         queryCache.set(cacheKey, skillFallback);
         return respondOk(skillFallback, "Skill fallback (neural disabled)", {

@@ -1159,89 +1159,89 @@ function isDegenerateNeuralAnswer(text, lang = "mr") {
 
 const CROP_DISEASE_IMAGES = {
   banana: [
-    { url: "/assets/crops_stagewise-disease/banana_sigatoka.webp", title: "banana - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
-    { url: "/assets/plant-diseases/banana_healthy.webp", title: "banana - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/banana_sigatoka.webp", title: "banana - sigatoka symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पानांवर लांबट पिवळसर-तपकिरी चट्टे आणि करपा.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/banana_healthy.webp", title: "banana - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "निरोगी रुंद पाने, समसमान वाढ.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   brinjal: [
-    { url: "/assets/crops_stagewise-disease/brinjal_borer.webp", title: "brinjal - borer (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
-    { url: "/assets/plant-diseases/brinjal_healthy.webp", title: "brinjal - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/brinjal_borer.webp", title: "brinjal - shoot & fruit borer symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "शेंडा वाळणे व फळांवर छिद्रे.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/brinjal_healthy.webp", title: "brinjal - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "निरोगी पाने व समसमान फळधारणा.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   chilli: [
-    { url: "/assets/crops_stagewise-disease/chilli_curl.webp", title: "chilli - curl (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/chilli_curl.webp", title: "chilli - leaf curl & thrips symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पाने होडीसारखी आकसणे व चुरडा-मुरडा.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   cotton: [
-    { url: "/assets/crops_stagewise-disease/cotton_bollworm.webp", title: "cotton - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
-    { url: "/assets/plant-diseases/cotton_pink_bollworm_ui.webp", title: "cotton - pink (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/cotton_bollworm.webp", title: "cotton - bollworm symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "बोंडांवर छिद्र, पाते गळणे व आतून विष्ठा.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/cotton_pink_bollworm_ui.webp", title: "cotton - pink bollworm (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "गुलाबी बोंड अळी व रोझेटी फुले.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   custard_apple: [
-    { url: "/assets/crops_stagewise-disease/custard_mealybug.webp", title: "custard_apple - mealybug (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/custard_mealybug.webp", title: "custard apple - mealybug symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "फळांवर पांढरे पिठ्या ढेकूण व काजळी.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   garlic: [
-    { url: "/assets/crops_stagewise-disease/garlic_blotch.webp", title: "garlic - blotch (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/garlic_blotch.webp", title: "garlic - purple blotch symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पानांवर जांभळट तपकिरी डाग.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   vegetable: [
-    { url: "/assets/crops_stagewise-disease/general_healthy.webp", title: "vegetable - general (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/general_healthy.webp", title: "vegetable - healthy reference (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "निरोगी भाजीपाला पीक व वाढ.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   ginger: [
-    { url: "/assets/crops_stagewise-disease/ginger_rot.webp", title: "ginger - rot (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/ginger_rot.webp", title: "ginger - rhizome rot symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "गड्डा कुजणे, खोड पिवळे पडून मरणे.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   gram: [
-    { url: "/assets/crops_stagewise-disease/gram_borer.webp", title: "gram - borer (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/gram_borer.webp", title: "gram - pod borer symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "घाटे अळीने घाट्याला छिद्र पाडणे.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   grape: [
-    { url: "/assets/crops_stagewise-disease/grape_mildew.webp", title: "grape - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
-    { url: "/assets/plant-diseases/grape_healthy.webp", title: "grape - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/grape_mildew.webp", title: "grape - powdery mildew symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पानांवर व मण्यांवर पांढरट भुकटी (भुरी).", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/grape_healthy.webp", title: "grape - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "निरोगी घड व डागमुक्त पाने.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   groundnut: [
-    { url: "/assets/crops_stagewise-disease/groundnut_tikka.webp", title: "groundnut - tikka (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/groundnut_tikka.webp", title: "groundnut - tikka leaf spot symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पानांवर गोलाकार काळे-तपकिरी टिक्का डाग.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   maize: [
-    { url: "/assets/crops_stagewise-disease/maize_faw.webp", title: "maize - faw (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
-    { url: "/assets/plant-diseases/maize_armyworm.webp", title: "maize - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
-    { url: "/assets/plant-diseases/maize_healthy.webp", title: "maize - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/maize_faw.webp", title: "maize - fall armyworm symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पोंग्यात छिद्रे व मोठी विष्ठा.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/maize_armyworm.webp", title: "maize - armyworm symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पाने कुरतडलेली व पोंगा कुरतडणे.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/maize_healthy.webp", title: "maize - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "निरोगी ताठ पोंगा व हिरवी पाने.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   mango: [
-    { url: "/assets/crops_stagewise-disease/mango_anthracnose.webp", title: "mango - anthracnose (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/mango_anthracnose.webp", title: "mango - anthracnose & hopper symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "मोहर काळा पडणे व पाने गळणे.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   onion: [
-    { url: "/assets/crops_stagewise-disease/onion_purple.webp", title: "onion - purple (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/onion_purple.webp", title: "onion - purple blotch symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पातीवर लांबट जांभळे चट्टे.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   pomegranate: [
-    { url: "/assets/crops_stagewise-disease/pomegranate_blight.webp", title: "pomegranate - blight (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
-    { url: "/assets/plant-diseases/pomegranate_healthy.webp", title: "pomegranate - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
-    { url: "/assets/plant-diseases/pomegranate_telya.webp", title: "pomegranate - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/pomegranate_blight.webp", title: "pomegranate - bacterial blight symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पानांवर व फळांवर तेलकट काळे डाग.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/pomegranate_healthy.webp", title: "pomegranate - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "निरोगी चकचकीत फळे व हिरवी पाने.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/pomegranate_telya.webp", title: "pomegranate - oily spot / telya symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "फळांवर इंग्रजी 'L' किंवा 'Y' आकाराचे काळे तडे.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   rice: [
-    { url: "/assets/crops_stagewise-disease/rice_blast.webp", title: "rice - blast (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
-    { url: "/assets/plant-diseases/rice_healthy.webp", title: "rice - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/rice_blast.webp", title: "rice - blast symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पानांवर डोळ्याच्या आकाराचे करपा डाग.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/rice_healthy.webp", title: "rice - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "समसमान फुटवे व भरलेली सोनेरी लोंबी.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   soybean: [
-    { url: "/assets/crops_stagewise-disease/soybean_mosaic.webp", title: "soybean - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/soybean_mosaic.webp", title: "soybean - yellow mosaic symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पानांवर पिवळे चट्टे व पाने आकसणे.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   sugarcane: [
-    { url: "/assets/crops_stagewise-disease/sugarcane_borer.webp", title: "sugarcane - borer (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
-    { url: "/assets/plant-diseases/sugarcane_healthy.webp", title: "sugarcane - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/sugarcane_borer.webp", title: "sugarcane - borer symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पोंग्यातील मधला कोंब वाळणे (Dead heart).", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/sugarcane_healthy.webp", title: "sugarcane - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "जाड कांड्या व जोमदार हिरवे फुटवे.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   tomato: [
-    { url: "/assets/crops_stagewise-disease/tomato_blight.webp", title: "tomato - blight (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/tomato_blight.webp", title: "tomato - blight symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पानांवर गोलाकार काळे डाग व फळकुज.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   turmeric: [
-    { url: "/assets/crops_stagewise-disease/turmeric_spot.webp", title: "turmeric - spot (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/turmeric_spot.webp", title: "turmeric - leaf spot symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पानांवर तांबडे-तपकिरी ठिपके.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   tur: [
-    { url: "/assets/crops_stagewise-disease/tur_wilt.webp", title: "tur - wilt (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/tur_wilt.webp", title: "tur - wilt symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "झाड अचानक वाळणे, मुळांची काळी पडणे.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   wheat: [
-    { url: "/assets/crops_stagewise-disease/wheat_rust.webp", title: "wheat - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
-    { url: "/assets/plant-diseases/wheat_healthy.webp", title: "wheat - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/crops_stagewise-disease/wheat_rust.webp", title: "wheat - rust symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पानांवर नारिंगी/तपकिरी तांबेरा भुकटी.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/wheat_healthy.webp", title: "wheat - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "टपोरे दाणे व निरोगी सोनेरी ओंब्या.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   citrus: [
-    { url: "/assets/plant-diseases/citrus_canker.webp", title: "citrus - canker (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
-    { url: "/assets/plant-diseases/citrus_healthy.webp", title: "citrus - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/citrus_canker.webp", title: "citrus - canker symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "पानांवर व फळांवर खडबडीत खैऱ्या डाग.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/citrus_healthy.webp", title: "citrus - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "चकचकीत हिरवी पाने व डागमुक्त फळे.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
   pulses: [
-    { url: "/assets/plant-diseases/pulses_healthy.webp", title: "pulses - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
-    { url: "/assets/plant-diseases/pulses_pod_borer.webp", title: "pulses - pod_borer (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/pulses_healthy.webp", title: "pulses - healthy (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "निरोगी भरलेल्या शेंगा व हिरवी पाने.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "healthy_reference", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
+    { url: "/assets/plant-diseases/pulses_pod_borer.webp", title: "pulses - pod borer symptom (visual reference)", caption: "Restored original reference image. Illustrative only - not an ICAR-verified field photo.", symptoms: "शेंगेला गोलाकार छिद्र व आतील दाणे खाणे.", credit: "KrushiVerse - Illustrative Reference (not ICAR verified)", stage: "symptom", tag: "Illustrative - Not ICAR Field Photo", evidence: "illustration", confidence: 0.6 },
   ],
 };
 
@@ -1278,7 +1278,11 @@ const AGRONOMY_SIGNALS = [
 function detectEducationIntent(q) {
   const low = String(q || "").toLowerCase();
   const hasAgronomy = AGRONOMY_SIGNALS.some((group) => group.some((tok) => low.includes(tok.toLowerCase())));
-  const diseaseTokens = ["रोग", "कीड", "अळी", "माशी", "disease", "pest", "bollworm", "blight", "mosaic", "करपा", "कुज", "डाग", "ठिपका", "मुरडा", "बोकड्या"];
+  const diseaseTokens = [
+    "रोग", "कीड", "अळी", "माशी", "ढेकूण", "पिठ्या", "तुडतुडे", "थ्रिप्स", "तांबेरा", "मर", "चुरडा",
+    "disease", "pest", "bollworm", "blight", "mosaic", "करपा", "कुज", "डाग", "ठिपका", "मुरडा",
+    "बोकड्या", "mealybug", "hopper", "thrips", "wilt", "rust", "mildew", "canker", "gummosis"
+  ];
   const hasDisease = diseaseTokens.some((tok) => low.includes(tok.toLowerCase()));
   // Strict: agronomy wins even if crop name present, disease loses without explicit disease token
   if (hasAgronomy && !hasDisease) return "education";
@@ -1395,42 +1399,86 @@ function getImagesForQuery(query, card, opts = {}) {
 }
 
 function isChemicalSection(section) {
+  if (!section) return false;
   const t = `${section.title || ""} ${section.content || ""}`.toLowerCase();
-  return t.includes("रासायनिक") || t.includes("chemical") || t.includes("insecticide") || t.includes("fungicide") || t.includes("कीटकनाशक") || t.includes("बुरशीनाशक") || t.includes("फवारणी डोस") && t.includes("gram") || t.includes("ml per") || t.includes(" प्रति 15 लिटर");
+  
+  const titleKeywords = [
+    "रासायनिक", "chemical", "insecticide", "fungicide", "pesticide",
+    "कीटकनाशक", "बुरशीनाशक", "फवारणी डोस", "ड्रेन्चिंग", "आळवणी", "औषध",
+    "फवारणी वेळापत्रक", "फवारणी (प्रति", "डोस (प्रति", "फवारणी डोस", "आळवणी (ड्रेन्चिंग)"
+  ];
+  if (titleKeywords.some(k => (section.title || "").toLowerCase().includes(k))) {
+    if ((section.title || "").includes("जैविक") || (section.title || "").includes("सेंद्रिय") || (section.title || "").includes("बेसल डोस") || (section.title || "").includes("खत")) {
+      // Allow pure organic/bio unless synthetic chemicals are named
+    } else {
+      return true;
+    }
+  }
+
+  const chemicalActives = [
+    "इमामेक्टिन", "emamectin", "कोराजन", "coragen", "क्लोरँट्रानिलीप्रोल", "chlorantraniliprole",
+    "स्पिनेटोरम", "spinetoram", "थायमेथॉक्झम", "थायामेथॉक्झम", "thiamethoxam", "डायफेन्थियुरॉन", "diafenthiuron",
+    "अ‍ॅसिटामिप्रिड", "अॅसिटामिप्रिड", "एसिटामिप्रिड", "acetamiprid", "फिपरोनिल", "fipronil",
+    "इमिडाक्लोप्रिड", "imidacloprid", "लॅम्बडा", "lambda", "सायपरमेथ्रीन", "cypermethrin",
+    "प्रोफेनोफॉस", "profenofos", "बुप्रोफेझिन", "buprofezin", "उलाला", "फ्लोनिकॅमिड", "flonicamid",
+    "मँकोझेब", "mancozeb", "मेटालॅक्सिल", "metalaxyl", "रिडोमिल", "ridomil", "कॉपर ऑक्सिक्लोराईड", "copper oxychloride",
+    "coc 50%", "कस्टोडिया", "custodia", "अझॉक्सीस्ट्रॉबिन", "azoxystrobin", "टेबुकोनॅझोल", "tebuconazole",
+    "हेक्झाकोनॅझोल", "hexaconazole", "कार्बेन्डाझिम", "carbendazim", "साफ", "saaf", "स्ट्रेप्टोसायक्लिन", "streptocycline",
+    "कासुगामायसिन", "kasugamycin", "कॅब्रिओ", "cabrio", "नेटिव्हो", "nativio", "स्कोअर", "score",
+    "डिफेनोकोनॅझोल", "difenoconazole", "प्रोपिकोनाझोल", "propiconazole", "रोको", "थायोफिनेट", "thiophanate",
+    "प्लॅनोफिक्स", "planofix", "चमत्कार", "mepiquat", "बॅक्टेरियोमायसिन", "bacteriomycin"
+  ];
+
+  return chemicalActives.some(c => t.includes(c));
 }
+
+const DISEASE_TOKENS = [
+  "रोग", "कीड", "अळी", "माशी", "ढेकूण", "पिठ्या", "तुडतुडे", "थ्रिप्स", "तांबेरा", "मर", "चुरडा",
+  "disease", "pest", "bollworm", "blight", "mosaic", "करपा", "कुज", "डाग", "ठिपका", "मुरडा",
+  "बोकड्या", "mealybug", "hopper", "thrips", "wilt", "rust", "mildew", "canker", "gummosis", "rot", "borer"
+];
 
 function canGiveChemicalAdvice(query, opts = {}) {
-  // v12 Strict: chemical ONLY after crop+target+stage+location+photo_verified
   const qLow = String(query || "").toLowerCase();
-  const hasDisease = ["रोग","कीड","अळी","माशी","disease","pest","bollworm","blight","mosaic","करपा","कुज"].some(t=>qLow.includes(t));
-  if (!hasDisease) return true; // agronomy can give fertilizer without photo
-  // For pest/disease, require hasPhotoVerified
-  return Boolean(opts.hasPhoto && opts.cropId && opts.targetPest && opts.cropStage && opts.location);
-  // For now, strict requires hasPhoto; other fields enforced in response_schema gating
+  const hasDisease = DISEASE_TOKENS.some(t => qLow.includes(t.toLowerCase()));
+  if (!hasDisease) return true; // agronomy (irrigation/fertilizer) can give advice
+  
+  if (!opts.hasPhoto) return false;
+  if (opts.hasPhotoVerified === false) return false;
+  return true;
 }
 
-function gateSectionsForChemical(card, query, opts) {
+function gateSectionsForChemical(card, query, opts = {}) {
   if (!card || !Array.isArray(card.sections)) return card ? card.sections : [];
   const qLow = String(query || "").toLowerCase();
-  const isDiseaseQuery = ["रोग","कीड","अळी","माशी","disease","pest","bollworm","blight","mosaic","करपा","मोझॅक","कुज"].some(t=>qLow.includes(t));
+  const isDiseaseQuery = DISEASE_TOKENS.some(t => qLow.includes(t.toLowerCase()));
   if (!isDiseaseQuery) return card.sections;
-  // v12 Strict gate: without hasPhoto, strip chemical sections and return IPM-first
-  const hasPhoto = Boolean(opts.hasPhoto);
-  if (!hasPhoto) {
+  
+  const canAdviseChemical = canGiveChemicalAdvice(query, opts);
+  if (!canAdviseChemical) {
     const nonChemical = card.sections.filter(s => !isChemicalSection(s));
-    // Add gated prompt section
+    
+    let interimAdvice = "• **प्राथमिक सेंद्रिय व जैविक उपाय:** पिकातील रोगट भाग काढून नष्ट करा, ५% निंबोळी अर्क (५० मिली/१५ लिटर) फवारा किंवा ट्रायकोडर्मा/व्हर्टिसिलियम जैविक बुरशीनाशक वापरा.";
+    if (qLow.includes("कुज") || qLow.includes("मर") || qLow.includes("rot") || qLow.includes("wilt")) {
+      interimAdvice = "• **पाणी व माती व्यवस्थापन:** वाफ्यात पाणी साचू देऊ नका, पाण्याचा तात्काळ निचरा करा. रोगट झाडे मुळासकट उपटून नष्ट करा. ट्रायकोडर्मा २ किलो प्रति एकर १०० किलो शेणखतात मिसळून मुळाशी द्या.";
+    } else if (qLow.includes("अळी") || qLow.includes("बोंड") || qLow.includes("bollworm") || qLow.includes("borer")) {
+      interimAdvice = "• **सापळे व जैविक नियंत्रण:** एकरी ५ कामगंध सापळे (Pheromone traps) लावा, १०-१२ पक्षी थांबे उभारा, आणि Bt (बॅसिलस थुरिनजिएन्सिस) जैविक फवारणी करा.";
+    } else if (qLow.includes("माशी") || qLow.includes("चुरडा") || qLow.includes("थ्रिप्स") || qLow.includes("sucking")) {
+      interimAdvice = "• **चिकट सापळे व फवारणी:** प्रति एकर १५-२० पिवळे व निळे चिकट सापळे लावा. ५% निंबोळी अर्क किंवा व्हर्टिसिलियम लेकानी ५ ग्रॅम/लिटर जैविक फवारणी करा.";
+    }
+
     const gateSection = {
-      title: "⚠️ रासायनिक फवारणीपूर्वी आवश्यक माहिती",
+      title: "⚠️ रासायनिक फवारणीपूर्वी आवश्यक माहिती व फोटो पडताळणी",
       icon: "🛡️",
       color: "amber",
-      content: "रासायनिक फवारणीपूर्वी पिकाची अवस्था, प्रादुर्भाव %, आणि फोटो पडताळणी आवश्यक आहे.\n• **तात्पुरते IPM उपाय:** पिवळे चिकट सापळे 5/एकर, रोगट भाग काढून नष्ट करा, निंबोळी अर्क 5% प्रतिबंधात्मक फवारा.\n• **पुढील माहिती द्या:** पीक किती दिवसांचे? किती % झाडांवर लक्षणे? शेवटची फवारणी कधी? स्थान (गाव/तालुका)?\n• **फोटो अपलोड करा:** झाडाचा संपूर्ण फोटो + बाधित भाग + पानाच्या खालच्या बाजूचा फोटो (3 फोटो) — त्यानंतर अचूक औषध, PHI/REI/FRAC सह शिफारस मिळेल."
+      content: `रासायनिक औषधांच्या सुरक्षित व परिणामकारक वापरासाठी पिकाची अचूक अवस्था, प्रादुर्भावाची तीव्रता आणि फोटो पडताळणी आवश्यक आहे.\n${interimAdvice}\n• **पुढील माहिती द्या:** १) पीक किती दिवसांचे आहे? २) किती % झाडांवर लक्षणे दिसत आहेत? ३) शेवटची फवारणी कधी झाली होती?\n• **फोटो अपलोड करा:** झाडाचा संपूर्ण देखावा + बाधित भाग + पानाच्या खालच्या बाजूचा फोटो (३ फोटो) — त्यानंतर अचूक औषध, PHI (काढणीपूर्व अंतर), REI व FRAC गटासह शिफारस मिळेल.`
     };
     return [...nonChemical, gateSection];
   }
-  // With photo, enrich chemical sections with PHI/REI/FRAC if missing (add note)
+  
   return card.sections.map(s => {
     if (isChemicalSection(s) && !s.content.includes("PHI") && !s.content.includes("REI")) {
-      return { ...s, content: s.content + "\n\n• **सुरक्षा:** PHI (काढणीपूर्व अंतर) व REI (पुनः प्रवेश) लेबलवर तपासा. FRAC/IRAC गट बदलून फवारा. परागकण चेतावणी: फुलोरा अवस्थेत सकाळी 7 पूर्वी टाळा." };
+      return { ...s, content: s.content + "\n\n• **सुरक्षा:** PHI (काढणीपूर्व अंतर) व REI (पुनः प्रवेश) लेबलवर तपासा. FRAC/IRAC गट बदलून फवारा. परागकण चेतावणी: फुलोरा अवस्थेत सकाळी ७ पूर्वी टाळा." };
     }
     return s;
   });
@@ -1445,7 +1493,8 @@ function skillChatPayload(query, opts = {}) {
 
   const qLow = String(query || "").toLowerCase();
   const strictIntent = detectEducationIntent(qLow);
-  // v12 Strict: pass hasPhoto and lastCropId to image routing
+  const canAdviseChemical = canGiveChemicalAdvice(query, opts);
+  
   let images = getImagesForQuery(query, card, { hasPhoto: Boolean(opts.hasPhoto), lastCropId: opts.lastCropId || null });
   if (strictIntent === "education") {
     images = images.filter((img) => img.stage === "healthy_reference");
@@ -1454,31 +1503,42 @@ function skillChatPayload(query, opts = {}) {
       if (fallback) images = [fallback];
     }
   } else if (strictIntent === "diagnosis" && !opts.hasPhoto) {
-    // v12 Strict: disease without photo must NOT show symptom images — needs_photo prompt
     images = [];
   }
 
   const gatedSections = gateSectionsForChemical(card, query, opts);
-  // Rebuild answer from gated sections when chemical is gated
+  
   let gatedAnswer = fullAnswer;
   let gatedDirect = card.direct_answer;
-  if (gatedSections !== card.sections && gatedSections.length !== card.sections.length) {
-    gatedAnswer = `${card.title}\n\n${card.direct_answer}\n\n` + gatedSections.map(s=>`### ${s.icon||""} ${s.title}\n${s.content}`).join('\n\n') + `\n\n📌 ${card.reference}`;
-    // Keep direct_answer as is, but ensure gated sections reflected
+  
+  if (!canAdviseChemical && strictIntent === "diagnosis") {
+    gatedDirect = "पिकावरील कीड व रोगाच्या अचूक निदानासाठी आणि योग्य रासायनिक शिफारशीसाठी झाडाचा स्पष्ट फोटो व माहिती आवश्यक आहे. प्राथमिक स्तरावर पिकाचे नुकसान टाळण्यासाठी सुरक्षित सेंद्रिय, जैविक व एकात्मिक (IPM) उपाययोजना कराव्यात.";
+    gatedAnswer = `${card.title}\n\n${gatedDirect}\n\n` + gatedSections.map(s => `### ${s.icon || ""} ${s.title}\n${s.content}`).join('\n\n') + `\n\n📌 ${card.reference}`;
+  } else if (gatedSections !== card.sections) {
+    gatedAnswer = `${card.title}\n\n${gatedDirect}\n\n` + gatedSections.map(s => `### ${s.icon || ""} ${s.title}\n${s.content}`).join('\n\n') + `\n\n📌 ${card.reference}`;
   }
 
-  // Calibrated confidence: not 0.98 for everything
-  const isPlaceholder = images.some((im) => /illustrative|krushiverse|\.svg/i.test(im.credit || "") || im.evidence === "illustration");
-  const evidence = images[0]?.evidence || (isPlaceholder ? "illustration" : "field_photo");
+  const isPlaceholder = images.length === 0 || images.some((im) => /illustrative|krushiverse|\.svg/i.test(im.credit || "") || im.evidence === "illustration");
+  const evidence = images.length === 0 ? "guidance_only" : (images[0]?.evidence || (isPlaceholder ? "illustration" : "guidance_only"));
   const triggerStrength = card && card.title ? 1 : 0;
   const confidence = calculateConfidence({ triggerStrength, hasHistory: Boolean(opts.hasHistory), hasPhoto: Boolean(opts.hasPhoto), isPlaceholder, evidence });
+
+  const lang = opts.language || "mr";
+  const titleMap = {
+    mr: "🌿 AI Krushi Mitra — कृषी तज्ञ सल्ला",
+    hi: "🌿 AI Krushi Mitra — कृषि विशेषज्ञ सलाह",
+    en: "🌿 AI Krushi Mitra — Expert Agricultural Advisory"
+  };
 
   return {
     answer: gatedAnswer,
     answer_clean: gatedDirect,
     images: images,
+    status: (strictIntent === "diagnosis" && !canAdviseChemical) ? "needs_context" : "complete",
+    intent_kind: (strictIntent === "diagnosis" && !canAdviseChemical) ? "needs_photo" : strictIntent,
+    needs_more_evidence: (strictIntent === "diagnosis" && !canAdviseChemical),
     premium: {
-      title: "🌿 AI Krushi Mitra — कृषी तज्ञ सल्ला",
+      title: titleMap[lang] || titleMap.mr,
       direct_answer: gatedDirect,
       type: "agri",
       sections: gatedSections,
@@ -1488,6 +1548,7 @@ function skillChatPayload(query, opts = {}) {
       meta: {
         intent: strictIntent === "education" ? "irrigation" : "agri",
         confidence: confidence,
+        evidence_mode: evidence,
         latency_ms: 10,
         latency_class: "fast",
         cache_hit: false,
@@ -1502,7 +1563,7 @@ function skillChatPayload(query, opts = {}) {
     mode: "phase_f_skill_anchor",
     neural_used: false,
     gateway_version: GATEWAY_VERSION,
-    think: "Node Phase F product skill anchor (ICAR/SAU verified)",
+    think: "Node Phase F product skill anchor (Grounded agronomy card)",
   };
 }
 

@@ -30,23 +30,38 @@ function isIllustrationImage(img: PlantVisualImage): boolean {
 }
 
 function confidenceLabel(conf?: number, isIllustration?: boolean, lang?: string): string {
-  const en = lang === "en";
-  if (isIllustration) return en ? "ILLUSTRATIVE REFERENCE" : "प्रातिनिधिक संदर्भ";
-  if (conf == null) return en ? "REFERENCE ONLY" : "संदर्भासाठी";
-  if (conf >= 0.85) return en ? "HIGH CONFIDENCE" : "उच्च विश्वास";
-  if (conf >= 0.60) return en ? "MEDIUM — Verify" : "मध्यम — पडताळणी करा";
-  return en ? "LOW — Photo needed" : "कमी — फोटो आवश्यक";
+  const isEn = lang === "en";
+  const isHi = lang === "hi";
+  if (isIllustration) return isEn ? "ILLUSTRATIVE REFERENCE" : isHi ? "सांकेतिक संदर्भ" : "प्रातिनिधिक संदर्भ";
+  if (conf == null) return isEn ? "REFERENCE ONLY" : isHi ? "केवल संदर्भ" : "संदर्भासाठी";
+  if (conf >= 0.85) return isEn ? "HIGH CONFIDENCE" : isHi ? "उच्च विश्वास" : "उच्च विश्वास";
+  if (conf >= 0.60) return isEn ? "MEDIUM — Verify" : isHi ? "मध्यम — पुष्टि करें" : "मध्यम — पडताळणी करा";
+  return isEn ? "LOW — Photo needed" : isHi ? "कम — फोटो आवश्यक" : "कमी — फोटो आवश्यक";
 }
 
 function protocolLabel(isVerified: boolean, lang: string): string {
-  const en = lang === "en";
-  return isVerified ? (en ? "ICAR / SAU Research Protocol" : "ICAR / कृषी विद्यापीठ शिफारस") : (en ? "Illustrative Reference - Not Diagnostic" : "प्रातिनिधिक संदर्भ - निदान नाही");
+  const isEn = lang === "en";
+  const isHi = lang === "hi";
+  return isVerified
+    ? (isEn ? "ICAR / SAU Research Protocol" : isHi ? "ICAR / कृषि विश्वविद्यालय शिफारिश" : "ICAR / कृषी विद्यापीठ शिफारस")
+    : (isEn ? "Illustrative Reference - Not Diagnostic" : isHi ? "सांकेतिक संदर्भ - निदान नहीं" : "प्रातिनिधिक संदर्भ - निदान नाही");
 }
 
 function scrollToSection(action: string) {
-  const idMap: Record<string, string> = { management: "management", prevention: "prevention", ipm: "ipm" };
-  const targetId = idMap[action] || action;
-  const el = document.getElementById(`section-${targetId}`) || document.getElementById(targetId);
+  const act = String(action || "").toLowerCase();
+  const direct = document.getElementById(`section-${act}`) || document.getElementById(act);
+  if (direct) {
+    direct.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  // Resilient fallback query selectors for all module IDs
+  const selectorMap: Record<string, string> = {
+    management: "#section-management_options, #section-treatment_plan, [id*='management'], [id*='treatment']",
+    prevention: "#section-prevention_guidelines, #section-safety_notice, [id*='prevention'], [id*='safety']",
+    ipm: "#section-ipm_measures, #section-management_options, [id*='ipm']",
+  };
+  const selector = selectorMap[act] || `[id*="${act}"]`;
+  const el = document.querySelector(selector);
   if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 

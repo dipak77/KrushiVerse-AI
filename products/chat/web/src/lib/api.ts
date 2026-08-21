@@ -84,14 +84,17 @@ export async function postChat(query: string, history: ChatMessage[]): Promise<C
 
   function detectLanguageFromQuery(q: string): "mr" | "hi" | "en" {
     const devanagariCount = (q.match(/[\u0900-\u097F]/g) || []).length;
-    const hasHindiWords = ["है","का","कैसे","क्या","हैं","किसने","बनाया","होता","होती","बताओ","किसान","फसल","बीमारी"].some(w=>q.includes(w));
-    const hasMarathiWords = ["आहे","कोणी","बनवले","आहेत","काय","कसे","पिक","शेतकरी","रोग","खत"].some(w=>q.includes(w));
-    if (devanagariCount > 10 && hasHindiWords && !hasMarathiWords) return "hi";
-    if (devanagariCount > 5) return "mr";
+    const hindiWords = ["है","हैं","का","की","के","में","से","पर","कैसे","क्या","किसने","बनाया","होता","होती","बताओ","बताइए","किसान","फसल","बीमारी","कीट","खाद","छिड़काव","सिंचाई","इलाज","रोकथाम","दवा"];
+    const marathiWords = ["आहे","आहेत","नाही","नाहीत","कोणी","बनवले","काय","कसे","कशी","पिक","पिके","शेतकरी","ऊस","कापूस","सोयाबीन","डोस","फवारणी","आळवणी","बद्दल","साठी","मध्ये","करावे","करावी","करावा","होतो","होते","दिले","द्यावे","घ्यावे","सांगा","माहिती"];
+    const hiScore = hindiWords.filter(w => q.includes(w)).length;
+    const mrScore = marathiWords.filter(w => q.includes(w)).length;
+    if (hiScore > mrScore) return "hi";
+    if (mrScore > hiScore) return "mr";
+    if (devanagariCount > 0) return "mr";
     // Roman Hindi vs Marathi
     const lower = q.toLowerCase();
-    if (["tumhe","kisne","banaya","hai","hain","kya","kaise"].some(w=>lower.includes(w))) return "hi";
-    if (["tula","koni","banavle","ahe","kay","kase"].some(w=>lower.includes(w))) return "mr";
+    if (["tumhe","kisne","banaya","hai","hain","kya","kaise","batao","kisan","fasal","bimari"].some(w=>lower.includes(w))) return "hi";
+    if (["tula","koni","banavle","ahe","kay","kase","mahiti","sanga","shetkari","pik"].some(w=>lower.includes(w))) return "mr";
     return "en";
   }
   const language = settings.language === "auto" ? detectLanguageFromQuery(q) : settings.language === "en" ? "en" : settings.language === "hi" ? "hi" : "mr";

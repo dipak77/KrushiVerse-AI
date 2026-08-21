@@ -825,58 +825,69 @@ CROP_DISEASE_IMAGES = {
 };
 
 def _get_images_for_query(query: str) -> list:
+    import re
     q = (query or "").lower()
+    
+    # Check if education/agronomy intent
+    is_agronomy = any(k in q for k in ("पाणी", "सिंचन", "irrigation", "water", "ठिबक", "खत", "fertilizer", "npk", "dose", "अंतर", "spacing", "लागवड", "पेरणी", "sowing", "बियाणे", "खर्च", "cost", "फुटवे", "tiller", "कांडी")) and not any(k in q for k in ("रोग", "कीड", "अळी", "माशी", "मोझॅक", "करपा", "कुज", "डाग", "ठिपका", "disease", "pest", "bollworm", "whitefly", "blight", "rot", "wilt"))
+
+    matched = []
     if any(k in q for k in ("कापूस", "कापस", "बोंड", "cotton", "bollworm")):
-        return CROP_DISEASE_IMAGES["cotton"]
-    if any(k in q for k in ("सोयाबीन", "मोझॅक", "soybean", "mosaic", "खोडमाशी", "पांढरी माशी")):
-        return CROP_DISEASE_IMAGES["soybean"]
-    if any(k in q for k in ("ऊस", "sugarcane")):
-        return CROP_DISEASE_IMAGES["sugarcane"]
-    if any(k in q for k in ("भात", "धान", "rice", "paddy")):
-        return CROP_DISEASE_IMAGES["rice"]
-    if any(k in q for k in ("गहू", "wheat", "तांबेरा", "rust")):
-        return CROP_DISEASE_IMAGES["wheat"]
-    if any(k in q for k in ("मका", "maize", "corn", "लष्करी", "armyworm")):
-        return CROP_DISEASE_IMAGES["maize"]
-    if any(k in q for k in ("वांगी", "brinjal", "eggplant")):
-        return CROP_DISEASE_IMAGES["brinjal"]
-    if any(k in q for k in ("डाळिंब", "pomegranate", "तेल्या")):
-        return CROP_DISEASE_IMAGES["pomegranate"]
-    if any(k in q for k in ("द्राक्ष", "grape", "द्राक्षे", "भुरी", "डाउनी", "mildew")):
-        return CROP_DISEASE_IMAGES["grape"]
-    if any(k in q for k in ("केळी", "banana", "सिगाटोका", "sigatoka")):
-        return CROP_DISEASE_IMAGES["banana"]
-    if any(k in q for k in ("कांदा", "onion", "पात")):
-        return CROP_DISEASE_IMAGES["onion"]
-    if any(k in q for k in ("मिरची", "chilli", "चुरडा", "बोकड्या", "thrips")):
-        return CROP_DISEASE_IMAGES["chilli"]
-    if any(k in q for k in ("हरभरा", "चना", "gram", "chickpea")):
-        return CROP_DISEASE_IMAGES["gram"]
-    if any(k in q for k in ("तूर", "tur", "अरहर", "pigeonpea")):
-        return CROP_DISEASE_IMAGES["tur"]
-    if any(k in q for k in ("भुईमूग", "groundnut", "peanut", "शेंगदाणा", "टिक्का")):
-        return CROP_DISEASE_IMAGES["groundnut"]
-    if any(k in q for k in ("आले", "अद्रक", "ginger", "कंदकुज")):
-        return CROP_DISEASE_IMAGES["ginger"]
-    if any(k in q for k in ("हळद", "turmeric")):
-        return CROP_DISEASE_IMAGES["turmeric"]
-    if any(k in q for k in ("लसूण", "garlic")):
-        return CROP_DISEASE_IMAGES["garlic"]
-    if any(k in q for k in ("आंबा", "mango", "मोहर", "तुडतुडे")):
-        return CROP_DISEASE_IMAGES["mango"]
-    if any(k in q for k in ("सीताफळ", "custard", "mealybug", "पिठ्या")):
-        return CROP_DISEASE_IMAGES["custard_apple"]
-    if any(k in q for k in ("कडधान्य", "pulses")):
-        return CROP_DISEASE_IMAGES["pulses"]
-    if any(k in q for k in ("संत्रा", "मोसंबी", "लिंबू", "citrus", "orange", "कॅन्कर")):
-        return CROP_DISEASE_IMAGES["citrus"]
-    if any(k in q for k in ("टोमॅटो", "tomato", "blight")):
-        return CROP_DISEASE_IMAGES["tomato"]
-    if any(k in q for k in ("भाजी", "कोबी", "फ्लॉवर", "भेंडी", "काकडी", "vegetable")):
-        return CROP_DISEASE_IMAGES["vegetable"]
-    if any(k in q for k in ("रोग", "कीड", "अळी", "माशी", "करपा", "कुज", "डाग", "ठिपका", "फवारणी", "पीक", "लागवड", "disease", "pest", "spray", "crop", "अन्नद्रव्य", "खत")):
-        return CROP_DISEASE_IMAGES["general"]
-    return []
+        matched = CROP_DISEASE_IMAGES["cotton"]
+    elif any(k in q for k in ("सोयाबीन", "मोझॅक", "soybean", "mosaic", "खोडमाशी", "पांढरी माशी")):
+        matched = CROP_DISEASE_IMAGES["soybean"]
+    elif any(k in q for k in ("ऊस", "sugarcane")):
+        matched = CROP_DISEASE_IMAGES["sugarcane"]
+    elif any(k in q for k in ("भात", "धान", "paddy")) or (re.search(r"\brice\b", q) and not re.search(r"\bprice\b", q)):
+        matched = CROP_DISEASE_IMAGES["rice"]
+    elif any(k in q for k in ("गहू", "wheat", "तांबेरा", "rust")):
+        matched = CROP_DISEASE_IMAGES["wheat"]
+    elif any(k in q for k in ("मका", "maize", "corn", "लष्करी", "armyworm")):
+        matched = CROP_DISEASE_IMAGES["maize"]
+    elif any(k in q for k in ("वांगी", "brinjal", "eggplant")):
+        matched = CROP_DISEASE_IMAGES["brinjal"]
+    elif any(k in q for k in ("डाळिंब", "pomegranate", "तेल्या")):
+        matched = CROP_DISEASE_IMAGES["pomegranate"]
+    elif any(k in q for k in ("द्राक्ष", "grape", "द्राक्षे", "भुरी", "डाउनी", "mildew")):
+        matched = CROP_DISEASE_IMAGES["grape"]
+    elif any(k in q for k in ("केळी", "banana", "सिगाटोका", "sigatoka")):
+        matched = CROP_DISEASE_IMAGES["banana"]
+    elif any(k in q for k in ("कांदा", "onion", "पात")):
+        matched = CROP_DISEASE_IMAGES["onion"]
+    elif any(k in q for k in ("मिरची", "chilli", "चुरडा", "बोकड्या", "thrips")):
+        matched = CROP_DISEASE_IMAGES["chilli"]
+    elif any(k in q for k in ("हरभरा", "चना", "chickpea")) or (re.search(r"\bgram\b", q) and not re.search(r"\b(program|telegram)\b", q)):
+        matched = CROP_DISEASE_IMAGES["gram"]
+    elif any(k in q for k in ("तूर", "अरहर", "pigeonpea")) or (re.search(r"\btur\b", q) and not re.search(r"\b(future|picture|feature|nature)\b", q)):
+        matched = CROP_DISEASE_IMAGES["tur"]
+    elif any(k in q for k in ("भुईमूग", "groundnut", "peanut", "शेंगदाणा", "टिक्का")):
+        matched = CROP_DISEASE_IMAGES["groundnut"]
+    elif any(k in q for k in ("आले", "अद्रक", "ginger", "कंदकुज")):
+        matched = CROP_DISEASE_IMAGES["ginger"]
+    elif any(k in q for k in ("हळद", "turmeric")):
+        matched = CROP_DISEASE_IMAGES["turmeric"]
+    elif any(k in q for k in ("लसूण", "garlic")):
+        matched = CROP_DISEASE_IMAGES["garlic"]
+    elif any(k in q for k in ("आंबा", "mango", "मोहर", "तुडतुडे")):
+        matched = CROP_DISEASE_IMAGES["mango"]
+    elif any(k in q for k in ("सीताफळ", "custard", "mealybug", "पिठ्या")):
+        matched = CROP_DISEASE_IMAGES["custard_apple"]
+    elif any(k in q for k in ("कडधान्य", "pulses")):
+        matched = CROP_DISEASE_IMAGES["pulses"]
+    elif any(k in q for k in ("संत्रा", "मोसंबी", "लिंबू", "citrus", "orange", "कॅन्कर")):
+        matched = CROP_DISEASE_IMAGES["citrus"]
+    elif any(k in q for k in ("टोमॅटो", "tomato", "blight")):
+        matched = CROP_DISEASE_IMAGES["tomato"]
+    elif any(k in q for k in ("भाजी", "कोबी", "फ्लॉवर", "भेंडी", "काकडी", "vegetable")):
+        matched = CROP_DISEASE_IMAGES["vegetable"]
+    elif any(k in q for k in ("रोग", "कीड", "अळी", "माशी", "करपा", "कुज", "डाग", "ठिपका", "फवारणी", "पीक", "लागवड", "disease", "pest", "spray", "crop", "अन्नद्रव्य", "खत")):
+        matched = CROP_DISEASE_IMAGES["general"]
+
+    if is_agronomy:
+        healthy_only = [img for img in matched if img.get("stage") == "healthy_reference"]
+        return healthy_only if healthy_only else [CROP_DISEASE_IMAGES["general"][0]]
+    
+    return matched
 
 def _build_agri_payload(title: str, direct_answer: str, sections: list, reference: str, mode: str, images: Optional[list] = None) -> dict:
     resolved_images = images if images is not None else _get_images_for_query(title + " " + direct_answer)
