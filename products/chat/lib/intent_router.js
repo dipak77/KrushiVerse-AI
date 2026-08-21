@@ -5,9 +5,8 @@
 "use strict";
 
 function getHealthyIllustrationLocal(cropId) {
-  // Minimal healthy lookup without circular import — mirror of p4_anchors healthy urls
-    const map = {
-    banana: "/assets/plant-diseases/banana_healthy.webp",
+  const map = {
+    banana: "/assets/crops_stagewise-disease/general_healthy.webp",
     brinjal: "/assets/plant-diseases/brinjal_healthy.webp",
     vegetable: "/assets/crops_stagewise-disease/general_healthy.webp",
     grape: "/assets/plant-diseases/grape_healthy.webp",
@@ -18,7 +17,7 @@ function getHealthyIllustrationLocal(cropId) {
     wheat: "/assets/plant-diseases/wheat_healthy.webp",
     citrus: "/assets/plant-diseases/citrus_healthy.webp",
     pulses: "/assets/plant-diseases/pulses_healthy.webp",
-    general: "/assets/plant-diseases/banana_healthy.webp",
+    general: "/assets/crops_stagewise-disease/general_healthy.webp",
   };
   const url = map[cropId] || map["general"];
   return url ? { url, stage: "healthy_reference", evidence: "illustration", confidence: 0.62, title: "Healthy Reference", tag: "Illustrative - Not ICAR Field Photo", credit: "KrushiVerse — Illustrative Reference - AI Generated, Not Field Diagnosis" } : null;
@@ -38,7 +37,7 @@ const INTENT_RULES = {
     hide: ["disease_progression", "treatment", "pesticide_safety"],
   },
   crop_health: {
-    signals: [["रोग", "कीड", "disease", "pest", "लक्षण", "symptom", "करपा", "माशी", "अळी", "मोझॅक", "बुरशी"]],
+    signals: [["रोग", "कीड", "disease", "pest", "लक्षण", "symptom", "करपा", "माशी", "अळी", "मोझॅक", "बुरशी", "बोंड"]],
     images: "verified_symptom_only",
     needs_photo: true,
   },
@@ -58,7 +57,30 @@ function routeIntent(query, context = {}) {
   const hasPhoto = Boolean(context.has_photo);
   const cropId = context.last_crop_id || context.crop_id || null;
 
-  // Agronomy always wins: planting/spacing/irrigation/f fertilizer never disease
+  // 1. Photo verification diagnostic
+  if (hasPhoto && cropId) {
+    return {
+      kind: "diagnostic",
+      crop_id: cropId,
+      images: [], // comparison of uploaded photos
+      modules: ["possibilities_with_confidence", "evidence_needed"],
+      needs_photo: false,
+    };
+  }
+
+  // 2. Safety-first: crop_health / pest queries take priority over pure agronomy
+  if (matchesAny(qLower, INTENT_RULES.crop_health.signals)) {
+    return {
+      kind: "needs_photo",
+      crop_id: cropId,
+      images: [], // strict: no symptom image without verified photo
+      modules: ["ask_for_photo"],
+      prompt: "अचूक रोग/कीड निदानासाठी जवळच्या कृषी विज्ञान केंद्र (KVK) किंवा तालुका कृषी अधिकाऱ्यांकडे पानावरील लक्षणे दाखवून प्रत्यक्ष सल्ला घ्या.",
+      needs_photo: true,
+    };
+  }
+
+  // 3. Agronomy queries (planting/spacing/irrigation/fertilizer)
   if (matchesAny(qLower, INTENT_RULES.agronomy.signals)) {
     return {
       kind: "agronomy",
@@ -69,25 +91,7 @@ function routeIntent(query, context = {}) {
       needs_photo: false,
     };
   }
-  if (hasPhoto && cropId) {
-    return {
-      kind: "diagnostic",
-      crop_id: cropId,
-      images: [], // will be comparison of uploaded photos
-      modules: ["possibilities_with_confidence", "evidence_needed"],
-      needs_photo: false,
-    };
-  }
-  if (matchesAny(qLower, INTENT_RULES.crop_health.signals)) {
-    return {
-      kind: "needs_photo",
-      crop_id: cropId,
-      images: [], // strict: no symptom image without verified photo
-      modules: ["ask_for_photo"],
-      prompt: "या अचूक ओळखीसाठी झाडाचा आणि पानाच्या खालच्या बाजूचा फोटो द्या",
-      needs_photo: true,
-    };
-  }
+
   return { kind: "general", crop_id: cropId, images: [], modules: [], needs_photo: false };
 }
 

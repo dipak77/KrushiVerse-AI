@@ -85,10 +85,14 @@ function fastPathMeta({
  * Deterministic pesticide dose sanitizer for neural / external responses.
  * Strips unverified numeric chemical pump recipes and replaces them with
  * verified CIBRC label verification standards across all response fields.
+ * If opts.isCurated is true or provenance is curated, preserves verified CIBRC doses.
  */
-function sanitizeNeuralChemicalOutput(text, query = "") {
+function sanitizeNeuralChemicalOutput(text, query = "", opts = {}) {
   let t = String(text || "");
   if (!t.trim()) return t;
+  if (opts.isCurated === true || opts.provenance === "curated" || opts.mode === "edge-agri-card") {
+    return t;
+  }
   
   const chemicalNames = [
     "coragen", "emamectin", "chlorantraniliprole", "azoxystrobin", "difenoconazole",
@@ -106,7 +110,7 @@ function sanitizeNeuralChemicalOutput(text, query = "") {
   if (hasChemical) {
     t = t.replace(doseRegex, "(मात्रा: अधिकृत CIBRC लेबल शिफारशीनुसार तपासा)");
     if (!t.includes("CIBRC") && !t.includes("लेबल शिफारशीनुसार")) {
-      t += "\n\n⚠️ **कीटकनाशक सुरक्षा सूचना (CIBRC शिफारस):**\n• रासायनिक औषधांचा वापर करताना उत्पादनाच्या अधिकृत लेबलवरील शिफारशीनुसारच (CIBRC Label Claim) अचूक डोस, PHI व REI तपासून फवारणी करावी.\n• फवारणी करताना संरक्षक किट (PPE) वापरावी व फुलोरा अवस्थेत सकाळी मधमाश्यांच्या सुरक्षेसाठी फवारणी टाळावी.";
+      t += "\n\n⚠️ **कीटकनाशक सुरक्षा सूचना (CIBRC शिफारस):**\n• रासायनिक औषधांचा वापर करताना उत्पादनाच्या अधिकृत लेबलवरील शिफारशीनुसारच (CIBRC Label Claim) अचूक डोस, PHI व REI तपासून फवारणी करावी.\n• फवारणी करताना संरक्षक किट (PPE) वापरावी व फुलोरा अवस्थेत सकाळी मधमाश्यांच्या सुरखेसाठी फवारणी टाळावी.";
     }
   }
   return t;
@@ -115,27 +119,30 @@ function sanitizeNeuralChemicalOutput(text, query = "") {
 /**
  * Recursively sanitize all text fields, sections, and modules in a response payload.
  */
-function sanitizeNeuralPayload(payload, query = "") {
+function sanitizeNeuralPayload(payload, query = "", opts = {}) {
   if (!payload || typeof payload !== "object") return payload;
 
+  const isCurated = opts.isCurated === true || payload.provenance === "curated" || payload.mode === "edge-agri-card" || payload.path === "phase_f_skill_anchor";
+  if (isCurated) return payload;
+
   if (typeof payload.answer === "string") {
-    payload.answer = sanitizeNeuralChemicalOutput(payload.answer, query);
+    payload.answer = sanitizeNeuralChemicalOutput(payload.answer, query, opts);
   }
   if (typeof payload.answer_clean === "string") {
-    payload.answer_clean = sanitizeNeuralChemicalOutput(payload.answer_clean, query);
+    payload.answer_clean = sanitizeNeuralChemicalOutput(payload.answer_clean, query, opts);
   }
 
   if (payload.premium && typeof payload.premium === "object") {
     if (typeof payload.premium.direct_answer === "string") {
-      payload.premium.direct_answer = sanitizeNeuralChemicalOutput(payload.premium.direct_answer, query);
+      payload.premium.direct_answer = sanitizeNeuralChemicalOutput(payload.premium.direct_answer, query, opts);
     }
     if (typeof payload.premium.raw_clean === "string") {
-      payload.premium.raw_clean = sanitizeNeuralChemicalOutput(payload.premium.raw_clean, query);
+      payload.premium.raw_clean = sanitizeNeuralChemicalOutput(payload.premium.raw_clean, query, opts);
     }
     if (Array.isArray(payload.premium.sections)) {
       payload.premium.sections = payload.premium.sections.map((s) => ({
         ...s,
-        content: typeof s.content === "string" ? sanitizeNeuralChemicalOutput(s.content, query) : s.content,
+        content: typeof s.content === "string" ? sanitizeNeuralChemicalOutput(s.content, query, opts) : s.content,
       }));
     }
   }
@@ -144,14 +151,14 @@ function sanitizeNeuralPayload(payload, query = "") {
     if (Array.isArray(payload.modules.treatment)) {
       payload.modules.treatment = payload.modules.treatment.map((t) => ({
         ...t,
-        detail: typeof t.detail === "string" ? sanitizeNeuralChemicalOutput(t.detail, query) : t.detail,
-        name: typeof t.name === "string" ? sanitizeNeuralChemicalOutput(t.name, query) : t.name,
+        detail: typeof t.detail === "string" ? sanitizeNeuralChemicalOutput(t.detail, query, opts) : t.detail,
+        name: typeof t.name === "string" ? sanitizeNeuralChemicalOutput(t.name, query, opts) : t.name,
       }));
     }
     if (Array.isArray(payload.modules.safety)) {
       payload.modules.safety = payload.modules.safety.map((s) => ({
         ...s,
-        detail: typeof s.detail === "string" ? sanitizeNeuralChemicalOutput(s.detail, query) : s.detail,
+        detail: typeof s.detail === "string" ? sanitizeNeuralChemicalOutput(s.detail, query, opts) : s.detail,
       }));
     }
   }

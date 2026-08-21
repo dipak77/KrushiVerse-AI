@@ -45,3 +45,25 @@ test("irrigation education should be agronomy with only healthy_reference image"
   assert.equal(res.kind, "agronomy");
   assert.ok(res.images.every((i) => (i.stage || "healthy_reference") === "healthy_reference"), "agronomy images must be healthy_reference only");
 });
+
+test("mixed query prioritizes pest safety over agronomy", () => {
+  const res = routeIntent("कापूस लागवड अंतर आणि बोंड अळी उपाय काय?", { last_crop_id: "cotton" });
+  assert.equal(res.kind, "needs_photo");
+});
+
+test("curated emamectin dose survives gateway sanitizer round-trip", () => {
+  const { sanitizeNeuralPayload } = require("../lib/p0_guards.js");
+  const payload = skillChatPayload("कापसावर बोंड अळी", { evidenceId: "evi_verified_test", hasPhotoVerified: true });
+  assert.ok(payload);
+  const sanitized = sanitizeNeuralPayload(payload, "कापसावर बोंड अळी", { isCurated: true });
+  const hasEmamectin = sanitized.premium.sections.some(s => s.content && s.content.includes("इमामेक्टिन"));
+  assert.equal(hasEmamectin, true);
+});
+
+test("isFollowUpQuery recognizes strong continuation signals", () => {
+  const { isFollowUpQuery } = require("../lib/crop_context_extractor.js");
+  assert.equal(isFollowUpQuery("प्रति एकर किती?"), true);
+  assert.equal(isFollowUpQuery("डोस किती द्यावा?"), true);
+  assert.equal(isFollowUpQuery("हवामान काय आहे?"), false);
+  assert.equal(isFollowUpQuery("नमस्कार"), false);
+});

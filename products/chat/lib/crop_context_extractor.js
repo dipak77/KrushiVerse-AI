@@ -8,53 +8,45 @@
 
 const CROP_TAXONOMY = require("../data/crop_taxonomy.json");
 
-// Build regex patterns with word boundaries for each crop
-// Taxonomy entries have mr/en/hi arrays — expand to patterns
-const CROP_PATTERNS = CROP_TAXONOMY.map((entry) => {
+function escapeRegExp(string) {
+  return String(string).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// Build precompiled regex patterns with Unicode lookaround boundaries for each crop
+const COMPILED_CROP_PATTERNS = CROP_TAXONOMY.map((entry) => {
   const tokens = [...(entry.mr || []), ...(entry.en || []), ...(entry.hi || []), ...(entry.aliases || [])];
-  // Create \b bounded patterns, escaping regex chars
-  const escaped = tokens.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  // Marathi/Hindi tokens need unicode word boundary via lookaround
-  const patterns = escaped.map((tok) => {
-    // For Devanagari, \b doesn't work reliably, use unicode aware
-    // Use (^|[^\\p{L}\\p{N}])tok(?=[^\\p{L}\\p{N}]|$) with u flag
-    const isDevanagari = /[\u0900-\u097F]/.test(tok);
-    if (isDevanagari) {
-      return `(?<![\\p{L}\\p{N}])${tok}(?![\\p{L}\\p{N}])`;
-    }
-    return `\\b${tok}\\b`;
+  
+  const compiledPatterns = tokens.map((tok) => {
+    const escaped = escapeRegExp(tok);
+    return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "iu");
   });
-  // Negative patterns to avoid substring false positives
-  const negatives = [];
-  if (entry.id === "rice") negatives.push("\\bprice\\b", "\\bsacrifice\\b", "\\bpriced\\b");
-  if (entry.id === "tur") negatives.push("\\bfuture\\b", "\\bculture\\b", "\\bpicture\\b", "\\bfeature\\b", "\\bnature\\b", "\\bmature\\b", "\\bsuture\\b");
-  if (entry.id === "gram") negatives.push("\\bprogram\\b", "\\bgrams\\b", "\\binstagram\\b", "\\bdiagram\\b");
-  if (entry.id === "maize") negatives.push("\\bamazing\\b");
+
+  const negativeStrings = [];
+  if (entry.id === "rice") negativeStrings.push("price", "sacrifice", "priced");
+  if (entry.id === "tur") negativeStrings.push("future", "culture", "picture", "feature", "nature", "mature", "suture");
+  if (entry.id === "gram") negativeStrings.push("program", "grams", "instagram", "diagram");
+  if (entry.id === "maize") negativeStrings.push("amazing");
+
+  const compiledNegatives = negativeStrings.map((neg) => {
+    const escaped = escapeRegExp(neg);
+    return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "iu");
+  });
+
   return {
     id: entry.id,
-    patterns,
-    negatives,
+    patterns: compiledPatterns,
+    negatives: compiledNegatives,
   };
 });
 
 function extractCropFromUserMessage(message) {
   const text = String(message || "");
   if (!text.trim()) return null;
-  for (const crop of CROP_PATTERNS) {
-    for (const pat of crop.patterns) {
-      let re;
-      try {
-        re = new RegExp(pat, "iu");
-      } catch {
-        continue;
-      }
+  for (const crop of COMPILED_CROP_PATTERNS) {
+    for (const re of crop.patterns) {
       if (re.test(text)) {
-        // Check negatives
-        const isNegative = crop.negatives.some((np) => {
-          try {
-            return new RegExp(np, "iu").test(text);
-          } catch { return false; }
-        });
+        // Check precompiled negatives
+        const isNegative = crop.negatives.some((negRe) => negRe.test(text));
         if (!isNegative) return crop.id;
       }
     }
@@ -66,38 +58,34 @@ function extractCropIdStrict(query) {
   return extractCropFromUserMessage(query);
 }
 
+const STRONG_FOLLOWUP_RE = /(?:प्रति\s*(?:एकर|पंप|हेक्टर|गुंठा|झाड)|डोस\s*किती|फवारणी\s*कधी|कधी\s*(?:द्यावे|करावी)|उपाय\s*काय|खत\s*व्यवस्थापन|कसे\s*वापरावे|per\s*acre|how\s*much|dose\s*timing|how\s*to\s*spray)/iu;
+const FOLLOWUP_SIGNALS_RE = /(?:त्याचे|त्याचा|त्याला|त्यासाठी|ह्याचे|ह्याला|ह्यासाठी|यासाठी|याचे|दुसरा\s*पर्याय|दुसरे\s*औषध|दुसरी\s*फवारणी|फोटो\s*कसा|किती\s*दिवस|its|its\s*dose|another\s*option|other\s*option|अगला\s*स्प्रे|इसके\s*लिए|डोस\s*सांगा|उपाय\s*सांगा)/iu;
+const NEW_DOMAIN_RE = /(?:पाऊस|हवामान|weather|rain|तापमान|forecast|मौसम|बारिश|योजना|अनुदान|scheme|subsidy|pm\s*kisan|pmfby|नमो|who|dipak|harane|diptech|कोणी|संस्थापक)/iu;
+const GREETING_RE = /^(?:धन्यवाद|नमस्कार|hello|thanks|thank\s*you|हाय|नमस्ते|good\s*morning)[\s,?.!]*$/iu;
+
 function isFollowUpQuery(currentQuery, history) {
-  const q = String(currentQuery || "").trim().toLowerCase();
+  const q = String(currentQuery || "").trim();
   if (!q) return false;
 
-  // If the query introduces a new domain (weather, scheme, identity) or names a new crop, it's not a crop follow-up
-  const hasNewDomain = [
-    "पाऊस", "हवामान", "weather", "rain", "तापमान", "forecast", "मौसम", "बारिश",
-    "योजना", "अनुदान", "scheme", "subsidy", "pm kisan", "pmfby", "नमो",
-    "who", "dipak", "harane", "diptech", "कोणी", "संस्थापक"
-  ].some((d) => q.includes(d));
-  if (hasNewDomain) return false;
+  // 1. If query introduces a new domain, not a crop follow-up
+  if (NEW_DOMAIN_RE.test(q)) return false;
 
-  const hasNewCrop = Boolean(extractCropFromUserMessage(q));
-  if (hasNewCrop) return false;
+  // 2. If query names a new crop, not a continuation
+  if (Boolean(extractCropFromUserMessage(q))) return false;
 
-  const isGreeting = ["धन्यवाद", "नमस्कार", "hello", "thanks", "thank you", "हाय", "नमस्ते"].some((g) => q === g || q === g.toLowerCase());
-  if (isGreeting) return false;
+  // 3. Pure greetings are not follow-ups
+  if (GREETING_RE.test(q)) return false;
 
-  // Strict follow-up signals: reference pronouns or direct dose continuation
-  const followUpSignals = [
-    "त्याचे", "त्याचा", "त्याला", "त्यासाठी", "ह्याचे", "ह्याला", "ह्यासाठी", "यासाठी", "याचे",
-    "per acre", "प्रति एकर", "प्रती एकर", "दुसरा पर्याय", "दुसरे औषध", "दुसरी फवारणी",
-    "फोटो कसा", "किती दिवस", "its", "its dose", "another option", "other option",
-    "अगला स्प्रे", "इसके लिए", "डोस किती", "फवारणी कधी", "उपाय सांगा", "डोस सांगा"
-  ];
-  const hasSignal = followUpSignals.some((s) => q.includes(s.toLowerCase()));
-  const isShort = q.length < 80;
+  // 4. Strong agricultural continuation signals (e.g. "प्रति एकर किती?", "डोस किती?")
+  if (STRONG_FOLLOWUP_RE.test(q)) return true;
 
-  return hasSignal && isShort;
+  // 5. Reference pronouns / continuation markers within bounded length
+  if (FOLLOWUP_SIGNALS_RE.test(q) && q.length <= 140) return true;
+
+  return false;
 }
 
-const PEST_PATTERNS = [
+const RAW_PEST_DATA = [
   { id: "bollworm", tokens: ["बोंड अळी", "बोंडअळी", "गुलाबी बोंड अळी", "bollworm", "pink bollworm"] },
   { id: "whitefly", tokens: ["पांढरी माशी", "पांढरीमाशी", "whitefly", "white fly"] },
   { id: "thrips", tokens: ["थ्रिप्स", "बोकड्या", "चूराडा", "thrips"] },
@@ -116,12 +104,20 @@ const PEST_PATTERNS = [
   { id: "gummosis", tokens: ["डिंक्या", "gummosis", "gumming"] },
 ];
 
+const COMPILED_PEST_PATTERNS = RAW_PEST_DATA.map((p) => ({
+  id: p.id,
+  tokens: p.tokens.map((tok) => ({
+    label: tok,
+    re: new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(tok)}(?![\\p{L}\\p{N}])`, "iu"),
+  })),
+}));
+
 function extractPestFromUserMessage(message) {
-  const text = String(message || "").toLowerCase();
+  const text = String(message || "");
   if (!text.trim()) return null;
-  for (const pest of PEST_PATTERNS) {
-    for (const tok of pest.tokens) {
-      if (text.includes(tok.toLowerCase())) return { id: pest.id, label: tok };
+  for (const pest of COMPILED_PEST_PATTERNS) {
+    for (const item of pest.tokens) {
+      if (item.re.test(text)) return { id: pest.id, label: item.label };
     }
   }
   return null;
@@ -169,8 +165,8 @@ function getStructuredContext(history, currentQuery) {
 }
 
 module.exports = {
-  CROP_PATTERNS,
-  PEST_PATTERNS,
+  CROP_PATTERNS: COMPILED_CROP_PATTERNS,
+  PEST_PATTERNS: RAW_PEST_DATA,
   extractCropFromUserMessage,
   extractCropIdStrict,
   extractPestFromUserMessage,
