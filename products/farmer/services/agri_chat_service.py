@@ -65,6 +65,18 @@ class AgriChatService:
                 grounding_reason = str(rag_res.get("grounding_reason") or "")
                 kg_nodes = int(rag_res.get("kg_nodes_count") or 0)
                 retrieved = rag_res.get("retrieved_documents") or []
+                
+                # Verify that neural chemical advice is grounded in retrieved docs
+                answer_text = neural.get("answer") or ""
+                chemical_keywords = ["coragen", "emamectin", "chlorantraniliprole", "azoxystrobin", "difenoconazole", "thiamethoxam", "acetamiprid", "कोराजन", "इमामेक्टिन", "क्लोरँट्रानिलीप्रोल", "अझॉक्सिस्ट्रोबिन", "थायमेथॉक्झम", "अ‍ॅसिटामिप्रिड"]
+                retrieved_corpus = " ".join([d.get("content_mr", "") + " " + d.get("answer", "") for d in retrieved]).lower()
+                
+                for chem in chemical_keywords:
+                    if chem in answer_text.lower() and chem not in retrieved_corpus:
+                        grounding_passed = False
+                        grounding_reason = f"ungrounded_chemical:{chem}"
+                        break
+
                 if not grounding_passed:
                     # Never attach a source badge to evidence that failed the gate.
                     citations = []
@@ -80,7 +92,7 @@ class AgriChatService:
             f"{c.get('citation_idx', '')} {c.get('source', '')}".strip() for c in citations
         ).strip()
         answer_text = neural.get("answer") or ""
-        if citations_str and decision.route == "neural_agri":
+        if citations_str and decision.route == "neural_agri" and grounding_passed:
             answer_with_cite = f"{answer_text}\n\n**प्रमाणित स्रोत:** {citations_str}"
         else:
             answer_with_cite = answer_text

@@ -57,7 +57,7 @@ _IDENTITY_RE = re.compile(
 _WEATHER_CORE_RE = re.compile(
     r"(?:"
     r"\bweather\b|\bforecast\b|\bclimate\b|\brain\b|\btemperature\b|\bhumidity\b|"
-    r"हवामान|पाऊस|तापमान|आर्द्रता|वातावरण|अंदाज|आठवड्याचा|आठवडा\s*हवामान|"
+    r"हवामान|पाऊस|तापमान|आर्द्रता|वातावरण|हवामान\s*अंदाज|पावसाचा\s*अंदाज|आठवड्याचा\s*हवामान|आठवडा\s*हवामान|"
     r"पावसाची|पाऊस\s*किती|weekly\s*weather|monsoon|मान्सून|गारा|ढग"
     r")",
     re.I,

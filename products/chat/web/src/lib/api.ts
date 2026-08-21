@@ -99,8 +99,8 @@ export async function postChat(query: string, history: ChatMessage[]): Promise<C
   }
   const language = settings.language === "auto" ? detectLanguageFromQuery(q) : settings.language === "en" ? "en" : settings.language === "hi" ? "hi" : "mr";
   const profileCity = getProfileCity();
-  const looksWeather = /हवामान|पाऊस|weather|rain|forecast|तापमान|अंदाज|आठवड/i.test(q);
-  const loc = looksWeather ? await ensureUserLocation(5000) : null;
+  const looksWeather = /हवामान|पाऊस|weather|rain|forecast|तापमान|आर्द्रता/i.test(q);
+  const loc = looksWeather ? await ensureUserLocation(5000) : await ensureUserLocation(1500).catch(() => null);
 
   return request<ChatResponse>("/api/chat", {
     method: "POST",

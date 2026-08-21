@@ -14,21 +14,22 @@ const RESPONSE_SCHEMA_VERSION = "2.0";
 const DISEASE_TERMS = [
   "disease", "pest", "blight", "mosaic", "virus", "fungus", "bollworm", "whitefly",
   "रोग", "कीड", "अळी", "करपा", "मोझॅक", "माशी", "कुज", "डाग", "ठिपका",
+  "रोकथाम", "बीमारी", "कीट", "मक्खी", "इलाज", "उपचार", "कीटनाशक", "फफूंद",
 ];
 const FERTILIZER_TERMS = [
   "fertilizer", "fertigation", "nutrient", "npk", "urea", "dap", "mop",
-  "खत", "अन्नद्रव्य", "युरिया", "सल्फर", "सूक्ष्म अन्नद्रव्य",
+  "खत", "अन्नद्रव्य", "युरिया", "सल्फर", "सूक्ष्म अन्नद्रव्य", "खाद", "उर्वरक", "पोषण",
 ];
-const IRRIGATION_TERMS = ["irrigation", "water", "drip", "सिंचन", "पाणी", "ठिबक"];
+const IRRIGATION_TERMS = ["irrigation", "water", "drip", "सिंचन", "पाणी", "ठिबक", "सिंचाई", "पानी"];
 
 const CROP_NAMES = [
-  ["cotton", "कापूस"], ["soybean", "सोयाबीन"], ["tomato", "टोमॅटो"],
-  ["chilli", "मिरची"], ["onion", "कांदा"], ["sugarcane", "ऊस"],
-  ["pomegranate", "डाळिंब"], ["grape", "द्राक्ष"], ["banana", "केळी"],
-  ["ginger", "आले"], ["gram", "हरभरा"], ["maize", "मका"],
-  ["wheat", "गहू"], ["tur", "तूर"], ["groundnut", "भुईमूग"],
-  ["turmeric", "हळद"], ["garlic", "लसूण"], ["mango", "आंबा"],
-  ["custard", "सीताफळ"], ["citrus", "संत्रा"], ["mosambi", "मोसंबी"],
+  ["cotton", "कापूस", "कपास"], ["soybean", "सोयाबीन"], ["tomato", "टोमॅटो", "टमाटर"],
+  ["chilli", "मिरची", "मिर्च"], ["onion", "कांदा", "प्याज"], ["sugarcane", "ऊस", "गन्ना"],
+  ["pomegranate", "डाळिंब", "अनार"], ["grape", "द्राक्ष", "अंगूर"], ["banana", "केळी", "केला"],
+  ["ginger", "आले", "अदरक"], ["gram", "हरभरा", "चना"], ["maize", "मका", "मक्का"],
+  ["wheat", "गहू", "गेहूं"], ["tur", "तूर", "अरहर"], ["groundnut", "भुईमूग", "मूंगफली"],
+  ["turmeric", "हळद", "हल्दी"], ["garlic", "लसूण", "लहसुन"], ["mango", "आंबा", "आम"],
+  ["custard", "सीताफळ", "सीताफल"], ["citrus", "संत्रा", "संतरा"], ["mosambi", "मोसंबी", "मौसमी"],
 ];
 
 function text(value, max = 6000) {
@@ -37,6 +38,19 @@ function text(value, max = 6000) {
 
 function stripLeadingIcon(value) {
   return text(value, 240).replace(/^[^\p{L}\p{N}]+/u, "").trim();
+}
+
+function detectLanguageInternal(q) {
+  const queryStr = String(q || "").trim();
+  const devanagariCount = (queryStr.match(/[\u0900-\u097F]/g) || []).length;
+  if (devanagariCount === 0) return "en";
+  const hindiWords = ["है", "हैं", "का", "की", "के", "में", "से", "पर", "कैसे", "क्या", "किसने", "बनाया", "होता", "होती", "बताओ", "बताइए", "किसान", "फसल", "बीमारी", "कीट", "खाद", "छिड़काव", "सिंचाई", "इलाज", "रोकथाम", "दवा"];
+  const marathiWords = ["आहे", "आहेत", "नाही", "नाहीत", "कोणी", "बनवले", "काय", "कसे", "कशी", "पिक", "पिके", "शेतकरी", "ऊस", "कापूस", "सोयाबीन", "डोस", "फवारणी", "आळवणी", "बद्दल", "साठी", "मध्ये", "करावे", "करावी", "करावा", "होतो", "होते", "दिले", "द्यावे", "घ्यावे", "सांगा", "माहिती"];
+  const hiScore = hindiWords.filter((w) => queryStr.includes(w)).length;
+  const mrScore = marathiWords.filter((w) => queryStr.includes(w)).length;
+  if (hiScore > mrScore) return "hi";
+  if (mrScore > hiScore) return "mr";
+  return "mr";
 }
 
 function hasAny(value, terms) {
@@ -89,8 +103,8 @@ function inferCrop(query, response = {}) {
   const explicit = text(response.crop || response.premium?.meta?.crop, 80);
   if (explicit) return explicit;
   const low = text(query).toLowerCase();
-  for (const [en, mr] of CROP_NAMES) {
-    if (low.includes(en) || low.includes(mr)) return mr;
+  for (const names of CROP_NAMES) {
+    if (names.some((name) => low.includes(name))) return names[1];
   }
   return null;
 }
@@ -148,62 +162,63 @@ function normalizeImage(image, index) {
 function diseaseStageModule(images, language) {
   const visuals = (images || []).map(normalizeImage).filter((image) => image && image.url);
   if (!visuals.length) return null;
-  const en = language === "en";
+  const isEn = language === "en";
+  const isHi = language === "hi";
 
   const byState = (state) => visuals.find((v) => v.stage === state);
   const healthy = byState("healthy_reference");
   const early = byState("early_symptom");
   const established = byState("established_symptom");
   const severe = byState("severe_symptom");
-  // Fallback: if only 1 symptom image provided (legacy), use it as established
-  const fallbackSymptom = visuals.find((v) => v.stage !== "healthy_reference");
 
   const stages = [
     {
       id: "healthy_baseline",
-      label: en ? "Healthy baseline" : "निरोगी संदर्भ",
+      label: isEn ? "Healthy baseline" : isHi ? "स्वस्थ संदर्भ" : "निरोगी संदर्भ",
       sequence: 1,
       state: "healthy_reference",
       evidence: healthy?.evidence || "guidance_only",
       image: healthy || undefined,
-      signs: healthy?.symptoms ? [healthy.symptoms] : [en ? "Compare colour, new growth, and uniformity with unaffected plants." : "निरोगी झाडांशी रंग, नवीन वाढ आणि एकसमानता तुलना करा."],
+      signs: healthy?.symptoms ? [healthy.symptoms] : [isEn ? "Compare colour, new growth, and uniformity with unaffected plants." : isHi ? "स्वस्थ पौधों से रंग, नई वृद्धि और एकरूपता की तुलना करें।" : "निरोगी झाडांशी रंग, नवीन वाढ आणि एकसमानता तुलना करा."],
     },
     {
       id: "early_warning",
-      label: en ? "Early warning" : "सुरुवातीची चिन्हे (Initial 5-10%)",
+      label: isEn ? "Early warning" : isHi ? "शुरुआती लक्षण (Initial 5-10%)" : "सुरुवातीची चिन्हे (Initial 5-10%)",
       sequence: 2,
       state: "early_symptom",
       evidence: early?.evidence || "guidance_only",
       image: early || undefined,
-      signs: early?.symptoms ? [early.symptoms] : en
+      signs: early?.symptoms ? [early.symptoms] : isEn
         ? ["Inspect newly affected leaves and mark the first plants showing change.", "Photograph the same plants again after 24-48 hours."]
+        : isHi
+        ? ["नई प्रभावित पत्तियों की जांच करें और प्रभावित पौधों को चिह्नित करें।", "उन्हीं पौधों की 24-48 घंटों के बाद दोबारा फोटो लें।"]
         : ["नव्याने बाधित पाने तपासा आणि सुरुवातीची झाडे खूण करून ठेवा.", "त्याच झाडांचे २४-४८ तासांनी पुन्हा फोटो घ्या."],
     },
     {
       id: "visible_symptoms",
-      label: en ? "Visible symptoms" : "स्पष्ट लक्षणे (Moderate 20-40%)",
+      label: isEn ? "Visible symptoms" : isHi ? "स्पष्ट लक्षण (Moderate 20-40%)" : "स्पष्ट लक्षणे (Moderate 20-40%)",
       sequence: 3,
       state: "established_symptom",
-      evidence: (established || fallbackSymptom)?.evidence || "guidance_only",
-      image: established || fallbackSymptom || undefined,
-      signs: (established || fallbackSymptom)?.symptoms ? [(established || fallbackSymptom).symptoms] : [en ? "Compare the affected plant with a healthy plant from the same field." : "बाधित झाडाची त्याच शेतातील निरोगी झाडाशी तुलना करा."],
+      evidence: established?.evidence || "guidance_only",
+      image: established || undefined,
+      signs: established?.symptoms ? [established.symptoms] : [isEn ? "Compare the affected plant with a healthy plant from the same field." : isHi ? "प्रभावित पौधे की उसी खेत के स्वस्थ पौधे से तुलना करें।" : "बाधित झाडाची त्याच शेतातील निरोगी झाडाशी तुलना करा."],
     },
     {
       id: "severe_or_spreading",
-      label: en ? "Severe or spreading" : "तीव्र किंवा पसरत असलेली लक्षणे (Severe >60%)",
+      label: isEn ? "Severe or spreading" : isHi ? "तीव्र या फैलते लक्षण (Severe >60%)" : "तीव्र किंवा पसरत असलेली लक्षणे (Severe >60%)",
       sequence: 4,
       state: "severe_symptom",
       evidence: severe?.evidence || "guidance_only",
       image: severe || undefined,
-      signs: severe?.symptoms ? [severe.symptoms] : [en ? "Escalate when symptoms spread quickly, affect new growth, or appear across multiple field sections." : "लक्षणे वेगाने पसरल्यास, नवीन वाढ बाधित झाल्यास किंवा अनेक भागांत दिसल्यास तज्ञांकडे जा."],
+      signs: severe?.symptoms ? [severe.symptoms] : [isEn ? "Escalate when symptoms spread quickly, affect new growth, or appear across multiple field sections." : isHi ? "लक्षण तेजी से फैलने पर कृषि विशेषज्ञ से संपर्क करें।" : "लक्षणे वेगाने पसरल्यास, नवीन वाढ बाधित झाल्यास किंवा अनेक भागांत दिसल्यास तज्ञांकडे जा."],
     },
   ];
 
   return {
     id: "disease_progression",
     type: "stage_gallery",
-    title: en ? "Crop health progression" : "पीक आरोग्याचा टप्प्यानुसार मागोवा",
-    summary: en ? "Use images as comparison references. Only stages backed by an asset show an image." : "चित्रे तुलना-संदर्भ म्हणून वापरा. उपलब्ध पुरावा असलेल्या टप्प्यालाच चित्र दाखवले आहे.",
+    title: isEn ? "Crop health progression" : isHi ? "फसल स्वास्थ्य चरणवार प्रगति" : "पीक आरोग्याचा टप्प्यानुसार मागोवा",
+    summary: isEn ? "Use images as comparison references. Only stages backed by an asset show an image." : isHi ? "तस्वीरें तुलना संदर्भ के रूप में उपयोग करें। केवल उपलब्ध साक्ष्य वाले चरण ही चित्र दिखाएंगे।" : "चित्रे तुलना-संदर्भ म्हणून वापरा. उपलब्ध पुरावा असलेल्या टप्प्यालाच चित्र दाखवले आहे.",
     stages: stages.filter((s) => s.image),
   };
 }
@@ -218,42 +233,45 @@ function classifyTreatmentSection(section) {
 
 function legacySectionModules(sections, kind, language) {
   const safeSections = Array.isArray(sections) ? sections.slice(0, 10) : [];
-  if (!safeSections.length) return [];
-  const en = language === "en";
+  const isEn = language === "en";
+  const isHi = language === "hi";
 
   if (kind === "crop_disease") {
     const treatmentItems = [];
     const safetyItems = [];
     safeSections.forEach((section, sectionIndex) => {
       const category = classifyTreatmentSection(section);
-      const target = category === "safety" ? safetyItems : treatmentItems;
-      splitItems(section.content).forEach((item, itemIndex) => target.push({
-        ...item,
-        id: `${category}_${sectionIndex + 1}_${itemIndex + 1}`,
-        category,
-        label: stripLeadingIcon(section.title) || "Management option",
-      }));
+      splitItems(section.content).forEach((item, itemIndex) => {
+        const payload = {
+          ...item,
+          id: `treatment_${sectionIndex + 1}_${itemIndex + 1}`,
+          label: stripLeadingIcon(section.title) || (category === "chemical" ? "Chemical Option" : "Cultural / IPM"),
+          category,
+        };
+        if (category === "safety") safetyItems.push(payload);
+        else treatmentItems.push(payload);
+      });
     });
     const modules = [];
     if (treatmentItems.length) modules.push({
-      id: "management_options",
+      id: "treatment_options",
       type: "treatment_options",
-      title: en ? "Management options" : "व्यवस्थापनाचे पर्याय",
-      summary: en ? "Start with field sanitation and monitoring. Use a pesticide only when the crop, target and formulation match the label." : "शेत स्वच्छता व निरीक्षणापासून सुरुवात करा. पीक, लक्ष्य आणि फॉर्म्युलेशन लेबलशी जुळल्यावरच कीटकनाशक वापरा.",
+      title: isEn ? "Management options" : isHi ? "प्रबंधन के विकल्प" : "व्यवस्थापनाचे पर्याय",
+      summary: isEn ? "Start with field sanitation and monitoring. Use a pesticide only when the crop, target and formulation match the label." : isHi ? "खेत की स्वच्छता और निगरानी से शुरुआत करें। लेबल पर अनुशंसित होने पर ही कीटनाशक का प्रयोग करें।" : "शेत स्वच्छता व निरीक्षणापासून सुरुवात करा. पीक, लक्ष्य आणि फॉर्म्युलेशन लेबलशी जुळल्यावरच कीटकनाशक वापरा.",
       items: treatmentItems.slice(0, 14),
     });
     modules.push({
       id: "nutrition_support",
       type: "nutrition_plan",
-      title: en ? "Nutrition during crop stress" : "पीक ताणातील अन्नद्रव्य व्यवस्थापन",
-      summary: en ? "Fertilizer does not cure an infection or pest attack. Keep nutrition supportive and based on crop stage and soil status." : "खतामुळे रोग किंवा कीड बरी होत नाही. अन्नद्रव्य नियोजन पीक अवस्था आणि मातीच्या स्थितीनुसार पूरक ठेवा.",
+      title: isEn ? "Nutrition during crop stress" : isHi ? "फसल तनाव के दौरान पोषण प्रबंधन" : "पीक ताणातील अन्नद्रव्य व्यवस्थापन",
+      summary: isEn ? "Fertilizer does not cure an infection or pest attack. Keep nutrition supportive and based on crop stage and soil status." : isHi ? "उर्वरक संक्रमण या कीट को ठीक नहीं करता। पोषण को फसल अवस्था के अनुसार संतुलित रखें।" : "खतामुळे रोग किंवा कीड बरी होत नाही. अन्नद्रव्य नियोजन पीक अवस्था आणि मातीच्या स्थितीनुसार पूरक ठेवा.",
       items: [
-        { id: "nutrition_1", timing: en ? "Now" : "आत्ता", detail: en ? "Avoid an unplanned high-nitrogen dose; lush growth can worsen some pest and disease pressure." : "नियोजन नसलेला जास्त नत्राचा डोस टाळा; कोवळी वाढ काही रोग-कीड दबाव वाढवू शकते." },
-        { id: "nutrition_2", timing: en ? "After diagnosis" : "निदानानंतर", detail: en ? "Continue only the crop-stage fertilizer schedule supported by a soil test or local university recommendation." : "माती परीक्षण किंवा स्थानिक विद्यापीठ शिफारशीवर आधारित पीक-अवस्थेचे खत वेळापत्रकच सुरू ठेवा." },
-        { id: "nutrition_3", timing: en ? "Recovery check" : "सुधारणा तपासणी", detail: en ? "Judge recovery from healthy new growth and reduced spread, not from old damaged leaves becoming green again." : "जुनी खराब पाने पुन्हा हिरवी होण्याऐवजी निरोगी नवीन वाढ आणि कमी झालेला प्रसार यावर सुधारणा मोजा." },
+        { id: "nutrition_1", timing: isEn ? "Now" : isHi ? "अभी" : "आत्ता", detail: isEn ? "Avoid an unplanned high-nitrogen dose; lush growth can worsen some pest and disease pressure." : isHi ? "अत्यधिक नाइट्रोजन का प्रयोग न करें; अत्यधिक कोमल वृद्धि कीटों को बढ़ा सकती है।" : "नियोजन नसलेला जास्त नत्राचा डोस टाळा; कोवळी वाढ काही रोग-कीड दबाव वाढवू शकते." },
+        { id: "nutrition_2", timing: isEn ? "After diagnosis" : isHi ? "निदान के बाद" : "निदानानंतर", detail: isEn ? "Continue only the crop-stage fertilizer schedule supported by a soil test or local university recommendation." : isHi ? "मिट्टी परीक्षण या विश्वविद्यालय की सिफारिश के आधार पर ही उर्वरक दें।" : "माती परीक्षण किंवा स्थानिक विद्यापीठ शिफारशीवर आधारित पीक-अवस्थेचे खत वेळापत्रकच सुरू ठेवा." },
+        { id: "nutrition_3", timing: isEn ? "Recovery check" : isHi ? "सुधार जांच" : "सुधारणा तपासणी", detail: isEn ? "Judge recovery from healthy new growth and reduced spread, not from old damaged leaves becoming green again." : isHi ? "पुरानी पत्तियों के हरे होने की बजाय नई स्वस्थ वृद्धि से सुधार का आकलन करें।" : "जुनी खराब पाने पुन्हा हिरवी होण्याऐवजी निरोगी नवीन वाढ आणि कमी झालेला प्रसार यावर सुधारणा मोजा." },
       ],
     });
-    if (safetyItems.length) modules.push({ id: "field_safety", type: "checklist", title: en ? "Safety and field checks" : "सुरक्षा आणि शेत तपासणी", items: safetyItems.slice(0, 8) });
+    if (safetyItems.length) modules.push({ id: "field_safety", type: "checklist", title: isEn ? "Safety and field checks" : isHi ? "सुरक्षा और खेत की जांच" : "सुरक्षा आणि शेत तपासणी", items: safetyItems.slice(0, 8) });
     return modules;
   }
 
@@ -271,11 +289,11 @@ function legacySectionModules(sections, kind, language) {
     const modules = [{
       id: "fertilizer_inputs",
       type: "input_requirements",
-      title: en ? "Inputs needed for an exact dose" : "अचूक मात्रेसाठी आवश्यक माहिती",
-      items: (en ? ["Crop and variety", "Growth stage or days after sowing", "Area and unit", "Soil-test N-P-K and pH", "Irrigation method"] : ["पीक आणि वाण", "वाढीची अवस्था किंवा पेरणीनंतरचे दिवस", "क्षेत्र आणि एकक", "माती परीक्षणातील N-P-K आणि pH", "सिंचन पद्धत"]).map((detail, index) => ({ id: `input_${index + 1}`, detail })),
+      title: isEn ? "Inputs needed for an exact dose" : isHi ? "सटीक मात्रा के लिए आवश्यक जानकारी" : "अचूक मात्रेसाठी आवश्यक माहिती",
+      items: (isEn ? ["Crop and variety", "Growth stage or days after sowing", "Area and unit", "Soil-test N-P-K and pH", "Irrigation method"] : isHi ? ["फसल और किस्म", "वृद्धि चरण या बुवाई के दिन", "क्षेत्रफल और इकाई", "मिट्टी परीक्षण N-P-K और pH", "सिंचाई विधि"] : ["पीक आणि वाण", "वाढीची अवस्था किंवा पेरणीनंतरचे दिवस", "क्षेत्र आणि एकक", "माती परीक्षणातील N-P-K आणि pH", "सिंचन पद्धत"]).map((detail, index) => ({ id: `input_${index + 1}`, detail })),
     }];
-    if (recommendationItems.length) modules.push({ id: "fertilizer_plan", type: "nutrition_plan", title: en ? "Stage-aware nutrition plan" : "टप्प्यानुसार अन्नद्रव्य योजना", items: recommendationItems.slice(0, 14) });
-    if (safeguardItems.length) modules.push({ id: "fertilizer_safety", type: "checklist", title: en ? "Application safeguards" : "वापरातील काळजी", items: safeguardItems.slice(0, 8) });
+    if (recommendationItems.length) modules.push({ id: "fertilizer_plan", type: "nutrition_plan", title: isEn ? "Stage-aware nutrition plan" : isHi ? "चरणवार पोषण योजना" : "टप्प्यानुसार अन्नद्रव्य योजना", items: recommendationItems.slice(0, 14) });
+    if (safeguardItems.length) modules.push({ id: "fertilizer_safety", type: "checklist", title: isEn ? "Application safeguards" : isHi ? "उपयोग सावधानियां" : "वापरातील काळजी", items: safeguardItems.slice(0, 8) });
     return modules;
   }
 
@@ -290,15 +308,16 @@ function legacySectionModules(sections, kind, language) {
 
 function actionPlanModule(kind, language) {
   if (kind !== "crop_disease") return null;
-  const en = language === "en";
+  const isEn = language === "en";
+  const isHi = language === "hi";
   return {
     id: "next_actions",
     type: "action_plan",
-    title: en ? "What to do next" : "पुढे काय करावे",
+    title: isEn ? "What to do next" : isHi ? "आगे क्या करें" : "पुढे काय करावे",
     items: [
-      { id: "action_1", timing: en ? "Now" : "आत्ता", detail: en ? "Inspect both affected and healthy plants; record crop age, affected area, recent rain and products already applied." : "बाधित व निरोगी दोन्ही झाडे तपासा; पीक वय, बाधित क्षेत्र, अलीकडील पाऊस आणि वापरलेली उत्पादने नोंदवा." },
-      { id: "action_2", timing: en ? "Within 24 hours" : "२४ तासांत", detail: en ? "Isolate or remove badly affected material only when the suspected problem and local recommendation support it." : "संशयित समस्या आणि स्थानिक शिफारस योग्य असल्यासच तीव्र बाधित भाग वेगळा करा किंवा काढा." },
-      { id: "action_3", timing: en ? "After 48-72 hours" : "४८-७२ तासांनी", detail: en ? "Recheck spread on marked plants. Escalate if new growth is affected or incidence continues to rise." : "खूण केलेल्या झाडांवरील प्रसार पुन्हा तपासा. नवीन वाढ बाधित होत असल्यास किंवा प्रादुर्भाव वाढत असल्यास तज्ञांकडे जा." },
+      { id: "action_1", timing: isEn ? "Now" : isHi ? "अभी" : "आत्ता", detail: isEn ? "Inspect both affected and healthy plants; record crop age, affected area, recent rain and products already applied." : isHi ? "प्रभावित और स्वस्थ दोनों पौधों की जांच करें; फसल की आयु, प्रभावित क्षेत्र और पहले किए गए छिड़काव को नोट करें।" : "बाधित व निरोगी दोन्ही झाडे तपासा; पीक वय, बाधित क्षेत्र, अलीकडील पाऊस आणि वापरलेली उत्पादने नोंदवा." },
+      { id: "action_2", timing: isEn ? "Within 24 hours" : isHi ? "24 घंटों में" : "२४ तासांत", detail: isEn ? "Isolate or remove badly affected material only when the suspected problem and local recommendation support it." : isHi ? "गंभीर रूप से प्रभावित पौधों को अलग करें या नष्ट करें।" : "संशयित समस्या आणि स्थानिक शिफारस योग्य असल्यासच तीव्र बाधित भाग वेगळा करा किंवा काढा." },
+      { id: "action_3", timing: isEn ? "After 48-72 hours" : isHi ? "48-72 घंटों बाद" : "४८-७२ तासांनी", detail: isEn ? "Recheck spread on marked plants. Escalate if new growth is affected or incidence continues to rise." : isHi ? "चिह्नित पौधों पर फैलाव की पुन: जांच करें। यदि नई पत्तियां प्रभावित हों तो विशेषज्ञ से सलाह लें।" : "खूण केलेल्या झाडांवरील प्रसार पुन्हा तपासा. नवीन वाढ बाधित होत असल्यास किंवा प्रादुर्भाव वाढत असल्यास तज्ञांकडे जा." },
     ],
   };
 }
@@ -321,7 +340,7 @@ function normalizeSources(response = {}) {
 }
 
 function localizedSuggestions(kind, crop, language) {
-  const cropLabel = crop || (language === "en" ? "this crop" : "या पिकाचे");
+  const cropLabel = crop || (language === "en" ? "this crop" : language === "hi" ? "इस फसल का" : "या पिकाचे");
   const english = {
     crop_disease: ["What photos are needed to confirm this?", `Build a 7-day monitoring plan for ${cropLabel}`, "Which treatments require label verification?"],
     fertilizer: ["Calculate this for my acreage", "Adjust this using my soil-test values", "Create a stage-wise fertigation schedule"],
@@ -366,7 +385,7 @@ function refineChatResponse(response = {}, context = {}) {
   const { think: _privateReasoning, ...publicResponse } = safeResponse;
   const premium = safeResponse.premium && typeof safeResponse.premium === "object" ? safeResponse.premium : {};
   const query = text(context.query || safeResponse.query || safeResponse.user_query, 2000);
-  const language = text(context.language || safeResponse.language, 12) || (/^[\x00-\x7F\s\p{P}]+$/u.test(query) ? "en" : "mr");
+  const language = text(context.language || safeResponse.language, 12) || detectLanguageInternal(query);
   const kind = inferResponseKind(safeResponse, query, context.intent);
   const crop = inferCrop(query, safeResponse);
   const answer = text(safeResponse.answer || safeResponse.answer_clean || premium.direct_answer, 12000);

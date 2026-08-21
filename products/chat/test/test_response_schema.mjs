@@ -76,3 +76,19 @@ test("crop queries show only healthy_reference illustrative images, no verified 
     }
   }
 });
+
+test("supports full Hindi localization in schema modules and suggestions", () => {
+  const response = refineChatResponse(
+    { answer: "कपास में सफेद मक्खी की रोकथाम के लिए जैविक उपाय करें।", premium: { type: "crop_disease" } },
+    { query: "कपास में सफेद मक्खी की रोकथाम कैसे करें?", requestId: "hi-test-1", language: "hi" }
+  );
+
+  assert.equal(response.language, "hi");
+  assert.equal(response.kind, "crop_disease");
+  const actionPlan = response.modules.find((m) => m.type === "action_plan");
+  assert.ok(actionPlan);
+  assert.equal(actionPlan.title, "आगे क्या करें");
+  assert.equal(actionPlan.items[0].timing, "अभी");
+  assert.match(response.safety.notices.join(" "), /लेबल|PPE/);
+  assert.ok(response.suggestions.some((s) => s.label.includes("निगरानी") || s.label.includes("फोटो")));
+});

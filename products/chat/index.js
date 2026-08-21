@@ -17,7 +17,7 @@ const { v4: uuidv4 } = require("uuid");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
 
-const { assertProductionSecrets, fastPathMeta } = require("./lib/p0_guards");
+const { assertProductionSecrets, fastPathMeta, sanitizeNeuralChemicalOutput } = require("./lib/p0_guards");
 const {
   normalizeHistory,
   buildQueryWithHistory,
@@ -319,19 +319,12 @@ const INJECTION_BLOCKLIST = [
 const HTML_STRIP_RE = /<\/?[^>]+(>|$)/g;
 
 // ─── INTENT CLASSIFIER ──────────────────────────────────────────────
-const IDENTITY_KEYWORDS = [
-  "who developed", "who built", "who created", "who made", "you developed", "developed you", "built you", "created you",
-  "founder", "dipak harane", "dipak", "diptech", "about company", "about diptech", "about ai krushi", "developer",
-  "कोणी बनवले", "संस्थापक", "तुम्हाला कोणी", "तुला कोणी", "कोणी विकसित", "निर्माता", "माहिती सांगा",
-  "किसने बनाया", "तुम्हें किसने", "किसने विकसित", "निर्माता कौन", "डेवलपर"
-];
-const GREETING_KEYWORDS = [
-  "hello", "hi", "namaste", "नमस्कार", "हॅलो", "हाय", "good morning", "good evening", "शुभ", "सुप्रभात",
-];
-const WEATHER_KEYWORDS = [
-  "weather", "rain", "temperature", "forecast", "climate", "हवामान", "पाऊस", "तापमान", "अंदाज", "आठवड्याचा",
-  "आठवडा हवामान", "पावसाची", "पाऊस किती", "weekly weather",
-];
+const IDENTITY_RE = /(?:who\s+(?:developed|built|created|made)\s*(?:you|u)?|(?:you|u)\s+(?:developed|built|created|made)|who\s+are\s+you|about\s+(?:you|company|diptech|ai\s*krushi)|founder|ceo|creator|developer|dipak\s*harane|\bdipak\b|\bharane\b|\bdiptech\b|दीपक|हरणे|कोणी\s*बनवले|संस्थापक|तुम्हाला\s*कोणी|तुझे\s*नाव|तुझं\s*नाव|तुम्हें\s*किसने|किसने\s*बनाया|निर्माता\s*कोण)/i;
+
+const GREETING_RE = /(?:^\s*(?:\b(?:hi|hello|hey|yo|sup|namaste|good\s*morning|good\s*evening)\b|नमस्कार|नमस्ते|शुभ\s*प्रभात|शुभ\s*सकाळ|हॅलो|हाय)(?:[\s,.!?]|$))/i;
+
+const WEATHER_EXPLICIT_RE = /(?:weather|rain|forecast|climate|temperature|humidity|हवामान|पाऊस|तापमान|आर्द्रता|वातावरण|पावसाची|पाऊस\s*किती|weekly\s*weather|monsoon|मान्सून|गारा|ढग|हवामान\s*अंदाज|पावसाचा\s*अंदाज|आठवड्याचा\s*हवामान|आठवडा\s*हवामान)/i;
+
 const AGRI_DOSE_KEYWORDS = [
   "डोस", "फवारणी", "खत", "रोग", "कीड", "dose", "spray", "पाणी", "सिंचन", "ठिबक", "वाफसा", "निचरा", "थांबवा",
   "करावी", "उपाय", "नुकसान", "अळी", "बियाणे", "वाण", "water", "irrigation", "drip",
@@ -341,20 +334,45 @@ const AGRI_KEYWORDS = [
   "शेत", "शेतकरी", "बोंड", "अळी", "कापूस", "सोयाबीन", "टोमॅटो", "कांदा", "गहू", "भात", "द्राक्ष", "मका",
   "तूर", "हरभरा", "डाळिंब", "केळी", "ऊस", "मिरची", "पाणी", "ठिबक", "वाफसा", "निचरा", "crop", "soil", "pesticide",
   "fertilizer", "agri", "farm", "cotton", "soybean", "onion", "wheat", "sugarcane", "tomato", "harvest",
-  "irrigation", "spray", "dose", "water",
+  "irrigation", "spray", "dose", "water", "whitefly", "bollworm", "thrips", "aphid", "hopper",
 ];
 const SCHEME_KEYWORDS = ["scheme", "subsidy", "yojana", "योजना", "अनुदान", "pm kisan", "pmfby", "शेततळे", "नमो"];
 
 function classifyIntentBase(query) {
-  const q = query.trim().toLowerCase();
-  if (IDENTITY_KEYWORDS.some((k) => q.includes(k))) return { intent: "identity", confidence: 0.99 };
-  if (WEATHER_KEYWORDS.some((k) => q.includes(k))) {
+  const q = String(query || "").trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+
+  // 1. Pure greeting: short message starting with greeting word and no agri payload
+  const hasAgriSignal = AGRI_KEYWORDS.some((k) => q.includes(k)) || AGRI_DOSE_KEYWORDS.some((k) => q.includes(k));
+  if (GREETING_RE.test(q) && words.length <= 4 && !hasAgriSignal) {
+    return { intent: "greeting", confidence: 0.95 };
+  }
+
+  // 2. Agri & Crop Dose questions must NOT be intercepted by identity
+  if (hasAgriSignal && !IDENTITY_RE.test(q)) {
+    // If it mentions explicit weather and dose, route as agri_advisory
+    if (WEATHER_EXPLICIT_RE.test(q) && AGRI_DOSE_KEYWORDS.some((k) => q.includes(k))) {
+      return { intent: "agri_advisory", confidence: 0.92 };
+    }
+  }
+
+  // 3. Identity check (creator/founder)
+  if (IDENTITY_RE.test(q) && !hasAgriSignal) {
+    return { intent: "identity", confidence: 0.99 };
+  }
+
+  // 4. Explicit weather
+  if (WEATHER_EXPLICIT_RE.test(q)) {
     if (AGRI_DOSE_KEYWORDS.some((k) => q.includes(k))) return { intent: "agri_advisory", confidence: 0.90 };
     return { intent: "weather_weekly", confidence: 0.95 };
   }
-  if (GREETING_KEYWORDS.some((k) => q.includes(k))) return { intent: "greeting", confidence: 0.90 };
+
+  // 5. Government schemes
   if (SCHEME_KEYWORDS.some((k) => q.includes(k))) return { intent: "scheme", confidence: 0.88 };
-  if (AGRI_KEYWORDS.some((k) => q.includes(k))) return { intent: "agri_advisory", confidence: 0.85 };
+
+  // 6. Agricultural advisory
+  if (hasAgriSignal) return { intent: "agri_advisory", confidence: 0.85 };
+
   return { intent: "general", confidence: 0.75 };
 }
 
@@ -920,6 +938,10 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
         const skillFb = skillChatPayload(query);
         if (skillFb) { queryCache.set(cacheKey, skillFb); return respondOk(skillFb, "Skill fallback after bad neural", { latency_ms: Date.now() - req.startTime, model: "edge-agri-card", path: "neural_quality_gate_fail" }); }
         finalResult = { answer: "क्षमस्व — मॉडेल प्रतिसाद अस्पष्ट आला. कृपया प्रश्न थोडक्यात पुन्हा विचारा (पीक + समस्या).", answer_clean: "क्षमस्व — मॉडेल प्रतिसाद अस्पष्ट आला. कृपया प्रश्न थोडक्यात पुन्हा विचारा.", mode: "neural_quality_rejected", neural_used: false, gateway_version: GATEWAY_VERSION };
+      } else {
+        if (finalResult.answer) finalResult.answer = sanitizeNeuralChemicalOutput(finalResult.answer, query);
+        if (finalResult.answer_clean) finalResult.answer_clean = sanitizeNeuralChemicalOutput(finalResult.answer_clean, query);
+        if (finalResult.premium?.direct_answer) finalResult.premium.direct_answer = sanitizeNeuralChemicalOutput(finalResult.premium.direct_answer, query);
       }
 
       finalResult.gateway_version = GATEWAY_VERSION;

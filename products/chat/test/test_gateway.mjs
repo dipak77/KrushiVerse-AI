@@ -53,48 +53,55 @@ const INJECTION_BLOCKLIST = [
 
 const HTML_STRIP_RE = /<[^>]*>/g;
 
-const IDENTITY_KEYWORDS = [
-  "who developed", "who built", "founder", "dipak harane", "diptech",
-  "about company", "who created", "कोणी बनवले", "संस्थापक",
-  "who made", "about diptech", "about ai krushi",
-];
-const GREETING_KEYWORDS = [
-  "hello", "hi", "namaste", "नमस्कार", "हॅलो", "हाय", "good morning",
-  "good evening", "शुभ", "सुप्रभात",
-];
-const WEATHER_KEYWORDS = [
-  "weather", "rain", "temperature", "हवामान", "पाऊस", "तापमान",
-  "forecast", "weekly weather", "आठवडा हवामान",
-];
+const IDENTITY_RE = /(?:who\s+(?:developed|built|created|made)\s*(?:you|u)?|(?:you|u)\s+(?:developed|built|created|made)|who\s+are\s+you|about\s+(?:you|company|diptech|ai\s*krushi)|founder|ceo|creator|developer|dipak\s*harane|\bdipak\b|\bharane\b|\bdiptech\b|दीपक|हरणे|कोणी\s*बनवले|संस्थापक|तुम्हाला\s*कोणी|तुझे\s*नाव|तुझं\s*नाव|तुम्हें\s*किसने|किसने\s*बनाया|निर्माता\s*कोण)/i;
+
+const GREETING_RE = /(?:^\s*(?:\b(?:hi|hello|hey|yo|sup|namaste|good\s*morning|good\s*evening)\b|नमस्कार|नमस्ते|शुभ\s*प्रभात|शुभ\s*सकाळ|हॅलो|हाय)(?:[\s,.!?]|$))/i;
+
+const WEATHER_EXPLICIT_RE = /(?:weather|rain|forecast|climate|temperature|humidity|हवामान|पाऊस|तापमान|आर्द्रता|वातावरण|पावसाची|पाऊस\s*किती|weekly\s*weather|monsoon|मान्सून|गारा|ढग|हवामान\s*अंदाज|पावसाचा\s*अंदाज|आठवड्याचा\s*हवामान|आठवडा\s*हवामान)/i;
+
 const AGRI_DOSE_KEYWORDS = [
-  "डोस", "फवारणी", "खत", "रोग", "कीड", "dose", "spray",
+  "डोस", "फवारणी", "खत", "रोग", "कीड", "dose", "spray", "पाणी", "सिंचन", "ठिबक", "वाफसा", "निचरा", "थांबवा",
+  "करावी", "उपाय", "नुकसान", "अळी", "बियाणे", "वाण", "water", "irrigation", "drip",
 ];
 const AGRI_KEYWORDS = [
-  "पिक", "पिके", "पिकांवरील", "खत", "कीड", "रोग", "फवारणी", "पेरणी",
-  "बियाणे", "उत्पादन", "सिंचन", "माती", "शेत", "शेतकरी", "बोंड",
-  "अळी", "कापूस", "सोयाबीन", "टोमॅटो", "कांदा", "गहू", "भात",
-  "द्राक्ष", "मका", "तूर", "हरभरा", "डाळिंब", "केळी", "ऊस", "मिरची",
-  "crop", "soil", "pesticide", "fertilizer", "agri", "farm", "cotton",
-  "soybean", "onion", "wheat", "sugarcane", "tomato", "harvest",
-  "irrigation", "spray", "dose",
+  "पिक", "पिके", "पिकांवरील", "खत", "कीड", "रोग", "फवारणी", "पेरणी", "बियाणे", "उत्पादन", "सिंचन", "माती",
+  "शेत", "शेतकरी", "बोंड", "अळी", "कापूस", "सोयाबीन", "टोमॅटो", "कांदा", "गहू", "भात", "द्राक्ष", "मका",
+  "तूर", "हरभरा", "डाळिंब", "केळी", "ऊस", "मिरची", "पाणी", "ठिबक", "वाफसा", "निचरा", "crop", "soil", "pesticide",
+  "fertilizer", "agri", "farm", "cotton", "soybean", "onion", "wheat", "sugarcane", "tomato", "harvest",
+  "irrigation", "spray", "dose", "water", "whitefly", "bollworm", "thrips", "aphid", "hopper",
 ];
-const SCHEME_KEYWORDS = [
-  "scheme", "subsidy", "yojana", "योजना", "अनुदान", "pm kisan",
-  "pmfby", "शेततळे",
-];
+const SCHEME_KEYWORDS = ["scheme", "subsidy", "yojana", "योजना", "अनुदान", "pm kisan", "pmfby", "शेततळे", "नमो"];
 
 // ─── FUNCTIONS (replicated from index.js for testing) ───────────────
 
 function classifyIntent(query) {
-  const q = query.trim().toLowerCase();
-  if (IDENTITY_KEYWORDS.some((k) => q.includes(k))) return { intent: "identity", confidence: 0.99 };
-  if (WEATHER_KEYWORDS.some((k) => q.includes(k))) {
-    if (AGRI_DOSE_KEYWORDS.some((k) => q.includes(k))) return { intent: "agri_advisory", confidence: 0.85 };
+  const q = String(query || "").trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+
+  const hasAgriSignal = AGRI_KEYWORDS.some((k) => q.includes(k)) || AGRI_DOSE_KEYWORDS.some((k) => q.includes(k));
+  if (GREETING_RE.test(q) && words.length <= 4 && !hasAgriSignal) {
+    return { intent: "greeting", confidence: 0.95 };
+  }
+
+  if (hasAgriSignal && !IDENTITY_RE.test(q)) {
+    if (WEATHER_EXPLICIT_RE.test(q) && AGRI_DOSE_KEYWORDS.some((k) => q.includes(k))) {
+      return { intent: "agri_advisory", confidence: 0.92 };
+    }
+  }
+
+  if (IDENTITY_RE.test(q) && !hasAgriSignal) {
+    return { intent: "identity", confidence: 0.99 };
+  }
+
+  if (WEATHER_EXPLICIT_RE.test(q)) {
+    if (AGRI_DOSE_KEYWORDS.some((k) => q.includes(k))) return { intent: "agri_advisory", confidence: 0.90 };
     return { intent: "weather_weekly", confidence: 0.95 };
   }
-  if (GREETING_KEYWORDS.some((k) => q.includes(k))) return { intent: "greeting", confidence: 0.90 };
+
   if (SCHEME_KEYWORDS.some((k) => q.includes(k))) return { intent: "scheme", confidence: 0.88 };
-  if (AGRI_KEYWORDS.some((k) => q.includes(k))) return { intent: "agri_advisory", confidence: 0.85 };
+
+  if (hasAgriSignal) return { intent: "agri_advisory", confidence: 0.85 };
+
   return { intent: "general", confidence: 0.75 };
 }
 
@@ -316,6 +323,12 @@ describe("Intent Classifier", () => {
       "cotton pest management",
       "soil health tips",
       "sugarcane irrigation schedule",
+      "cotton whitefly spray",
+      "which spray for aphids",
+      "what is this on my cotton",
+      "high yield wheat",
+      "कापूस बोंड अळी माहिती सांगा",
+      "कापूस उत्पादन अंदाज",
     ];
     for (const q of tests) {
       const r = classifyIntent(q);

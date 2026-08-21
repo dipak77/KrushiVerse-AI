@@ -81,7 +81,34 @@ function fastPathMeta({
   };
 }
 
+/**
+ * Deterministic pesticide dose sanitizer for neural / external responses (Issue 7).
+ * Prevents hallucinated or unverified chemical pump recipes from reaching farmers.
+ */
+function sanitizeNeuralChemicalOutput(text, query = "") {
+  const t = String(text || "");
+  if (!t.trim()) return t;
+  
+  // Detect synthetic chemical dose patterns
+  const hasDosePattern = /(?:\d+(?:\.\d+)?\s*(?:ml|m\.l\.|gm|g|मिली|ग्रॅम|लीटर|लिटर|प्रति\s*पंप|15\s*लिटर))/i.test(t);
+  const chemicalNames = [
+    "coragen", "emamectin", "chlorantraniliprole", "azoxystrobin", "difenoconazole",
+    "thiamethoxam", "acetamiprid", "diafenthiuron", "spinetoram", "imidacloprid",
+    "mancozeb", "carbendazim", "metalaxyl", "ridomil", "saaf", "confidor",
+    "कोराजन", "इमामेक्टिन", "क्लोरँट्रानिलीप्रोल", "अझॉक्सिस्ट्रोबिन", "डायफेनोकोनॅझोल",
+    "थायमेथॉक्झम", "अ‍ॅसिटामिप्रिड", "डायफेन्थियुरॉन", "स्पिनेटोरम", "इमिडाक्लोप्रिड",
+    "मँकोझेब", "कार्बेन्डाझिम", "मेटालॅक्सिल", "रिडोमिल", "साफ", "कॉनफिडॉर"
+  ];
+  const hasChemical = chemicalNames.some(c => t.toLowerCase().includes(c.toLowerCase()));
+  
+  if (hasChemical && hasDosePattern && !t.includes("लेबल शिफारशीनुसार") && !t.includes("PPE")) {
+    return `${t}\n\n⚠️ **कीटकनाशक सुरक्षा सूचना:**\n• वरील औषधांचे प्रमाण केवळ मार्गदर्शक संदर्भ आहे. फवारणीपूर्वी उत्पादनाच्या अधिकृत लेबलवरील शिफारशी (CIBRC Label Claim) व PHI (काढणीपूर्व अंतर) अवश्य तपासा.\n• फवारणी करताना हातमोजे, मास्क व संरक्षक चष्मा (PPE) वापरा. फुलोरा अवस्थेत सकाळी मधमाश्यांच्या सुरक्षेसाठी फवारणी टाळा.`;
+  }
+  return t;
+}
+
 module.exports = {
   assertProductionSecrets,
   fastPathMeta,
+  sanitizeNeuralChemicalOutput,
 };

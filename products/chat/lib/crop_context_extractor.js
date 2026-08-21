@@ -85,6 +85,46 @@ function isFollowUpQuery(currentQuery, history) {
   return hasSignal && isShort;
 }
 
+const PEST_PATTERNS = [
+  { id: "bollworm", tokens: ["बोंड अळी", "बोंडअळी", "गुलाबी बोंड अळी", "bollworm", "pink bollworm"] },
+  { id: "whitefly", tokens: ["पांढरी माशी", "पांढरीमाशी", "whitefly", "white fly"] },
+  { id: "thrips", tokens: ["थ्रिप्स", "बोकड्या", "चूराडा", "thrips"] },
+  { id: "aphid", tokens: ["मावा", "aphid", "aphids"] },
+  { id: "hopper", tokens: ["तुडतुडे", "hopper", "jassid", "leafhopper"] },
+  { id: "stem_borer", tokens: ["खोडकिडा", "खोडकीड", "stem borer", "borer"] },
+  { id: "armyworm", tokens: ["लष्करी अळी", "armyworm", "fall armyworm"] },
+  { id: "mealybug", tokens: ["पिठ्या ढेकूण", "मिलीबग", "mealybug", "mealy bug"] },
+  { id: "blight", tokens: ["करपा", "अल्टरनेरिया", "blight", "early blight", "late blight"] },
+  { id: "rust", tokens: ["तांबेरा", "rust", "leaf rust"] },
+  { id: "wilt", tokens: ["मर", "फ्युजॅरियम", "wilt", "fusarium"] },
+  { id: "powdery_mildew", tokens: ["भुरी", "powdery mildew", "mildew"] },
+  { id: "downy_mildew", tokens: ["केवडा", "downy mildew"] },
+  { id: "mosaic", tokens: ["मोझॅक", "पिवळा मोझॅक", "mosaic", "yellow mosaic"] },
+  { id: "canker", tokens: ["खैऱ्या", "कँकर", "canker", "citrus canker"] },
+  { id: "gummosis", tokens: ["डिंक्या", "gummosis", "gumming"] },
+];
+
+function extractPestFromUserMessage(message) {
+  const text = String(message || "").toLowerCase();
+  if (!text.trim()) return null;
+  for (const pest of PEST_PATTERNS) {
+    for (const tok of pest.tokens) {
+      if (text.includes(tok.toLowerCase())) return { id: pest.id, label: tok };
+    }
+  }
+  return null;
+}
+
+function getLastPestFromHistoryStrict(history, maxLookback = 2) {
+  if (!Array.isArray(history)) return null;
+  const userMessages = history.filter((h) => h && h.role === "user").slice(-maxLookback);
+  for (let i = userMessages.length - 1; i >= 0; i--) {
+    const pest = extractPestFromUserMessage(userMessages[i].content);
+    if (pest) return pest;
+  }
+  return null;
+}
+
 function getLastCropFromHistoryStrict(history, maxLookback = 2) {
   if (!Array.isArray(history)) return null;
   const userMessages = history.filter((h) => h && h.role === "user").slice(-maxLookback);
@@ -96,27 +136,33 @@ function getLastCropFromHistoryStrict(history, maxLookback = 2) {
 }
 
 function getStructuredContext(history, currentQuery) {
-  const lastUserMessages = Array.isArray(history) ? history.filter((h) => h.role === "user").slice(-2) : [];
   const lastCrop = getLastCropFromHistoryStrict(history);
+  const lastPest = getLastPestFromHistoryStrict(history);
   const followUp = isFollowUpQuery(currentQuery, history);
   const hasCropInCurrent = Boolean(extractCropFromUserMessage(currentQuery));
+  const hasPestInCurrent = Boolean(extractPestFromUserMessage(currentQuery));
   let enriched = String(currentQuery || "").trim();
-  if (followUp && lastCrop && !hasCropInCurrent) {
+  if (followUp && !hasCropInCurrent && lastCrop) {
     enriched = `${lastCrop} ${enriched}`.trim();
   }
   return {
     last_crop_id: lastCrop || null,
+    last_pest: lastPest || null,
     is_follow_up: followUp,
     enriched_query: enriched,
     original_query: String(currentQuery || "").trim(),
     has_crop_in_current: hasCropInCurrent,
+    has_pest_in_current: hasPestInCurrent,
   };
 }
 
 module.exports = {
   CROP_PATTERNS,
+  PEST_PATTERNS,
   extractCropFromUserMessage,
   extractCropIdStrict,
+  extractPestFromUserMessage,
+  getLastPestFromHistoryStrict,
   isFollowUpQuery,
   getLastCropFromHistoryStrict,
   getStructuredContext,
