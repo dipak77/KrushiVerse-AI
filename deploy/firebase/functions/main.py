@@ -20,6 +20,15 @@ for p in [ROOT, PARENT, PARENT.parent, PARENT.parent.parent]:
     if sp not in sys.path:
         sys.path.insert(0, sp)
 
+# Allow the shared real-CV leaf_analyzer (Node gateway + Python edge reuse it)
+_VISION_DIR = str(PARENT.parent.parent / "products" / "chat" / "vision")
+if _VISION_DIR not in sys.path:
+    sys.path.insert(0, _VISION_DIR)
+try:
+    from leaf_analyzer import analyze_leaf_image  # Real OpenCV feature extraction
+except Exception:  # pragma: no cover - analyzer optional in some runtimes
+    analyze_leaf_image = None
+
 # Avoid double init on warm start
 try:
     initialize_app()

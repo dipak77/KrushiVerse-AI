@@ -60,7 +60,7 @@ const {
   extractAnswerText,
   GATEWAY_VERSION,
 } = require("./lib/p4_anchors");
-const { analyzeCropVision } = require("./lib/vision_engine");
+const { analyzeCropVision, analyzeCropVisionAuto } = require("./lib/vision_engine");
 const { refineChatResponse } = require("./lib/response_schema");
 
 // ─── CONFIG ──────────────────────────────────────────────────────────
@@ -917,22 +917,23 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
 
     // ─── AI VISION LEAF PHOTO DIAGNOSIS PATH (HIGHEST PRIORITY) ────────
     if (hasPhoto && validatedImage.valid) {
-      const visionResult = analyzeCropVision(req.body?.image_base64, query, {
+      const visionResult = await analyzeCropVisionAuto(req.body?.image_base64, query, {
         language: req.body?.language || detectLanguage(query),
         cropId: req.body?.crop_id || req.body?.cropId || null,
         history,
-        imageHash,
+        hash: imageHash,
       });
       if (visionResult) {
         // Vision results are per-image; cache key already includes imageHash+uid so safe
         queryCache.set(cacheKey, visionResult);
         return respondOk(visionResult, "AI Vision Crop Disease Diagnosis", {
           latency_ms: 22,
-          model: "KrushiVision-Hybrid-CNN-Otsu-v14",
+          model: "KrushiVision-Heuristic-v1",
           diagnosed_crop: visionResult.crop_id,
           diagnosed_disease: visionResult.disease_id,
           confidence: visionResult.confidence_score,
           severity_pct: visionResult.severity_percentage,
+          photo_quality: visionResult.photo_quality,
           tokens: 220,
           image_hash: imageHash,
         });
@@ -1163,6 +1164,15 @@ app.post("/api/vision/upload", verifyAppCheck, verifyFirebaseAuth, hybridRateLim
         // Simplified: not critical for heuristic; leave null if not VP8L
       }
     } catch {}
+
+    // Real CV feature extraction for audit + downstream advisory (graceful)
+    let visionFeatures = null;
+    try {
+      const vf = require("./lib/vision_features");
+      visionFeatures = await vf.getVisionFeatures(validated.buffer.toString("base64"), { hash: validated.hash });
+    } catch (e) {
+      structuredLog("warn", "Vision feature extraction skipped", { requestId, error: e.message });
+    }
     const storagePath = `vision/${uid}/${validated.hash}.webp`;
     let imageUrl = null;
     let stored = false;
@@ -1193,7 +1203,9 @@ app.post("/api/vision/upload", verifyAppCheck, verifyFirebaseAuth, hybridRateLim
         imageUrl,
         hash: validated.hash,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        passedScan: true, // basic magic/dimensions passed; leaf/blur/OOD deferred to versioned model
+        passedScan: true, // basic magic/dimensions passed
+        vision_features: visionFeatures || null, // real CV: vegetation/lesion/blur
+        photo_quality: visionFeatures ? (visionFeatures.quality_flags && visionFeatures.quality_flags.length ? "poor" : "ok") : null,
       }, { merge: true });
     } catch (e) {
       structuredLog("warn", "Vision audit write failed", { requestId, error: e.message });
@@ -1208,6 +1220,8 @@ app.post("/api/vision/upload", verifyAppCheck, verifyFirebaseAuth, hybridRateLim
       storagePath: stored ? storagePath : null,
       imageUrl,
       passedScan: true,
+      vision_features: visionFeatures || null,
+      photo_quality: visionFeatures ? (visionFeatures.quality_flags && visionFeatures.quality_flags.length ? "poor" : "ok") : null,
       message: "Image validated and stored — you can now send it with your question for diagnosis.",
     });
   } catch (err) {

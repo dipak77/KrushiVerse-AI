@@ -1,0 +1,205 @@
+"""
+leaf_analyzer.py — Real Computer-Vision leaf/plant feature extractor for KrushiVerse-AI.
+
+This module performs GENUINE image analysis (no random hashes, no fabricated
+diagnosis). It measures content-derived plant-health signals that a farmer photo
+actually contains:
+
+  * blur_score        — Laplacian variance (focus quality)
+  * brightness        — mean luminance (exposure)
+  * vegetation_ratio  — fraction of leaf-green pixels via ExG (2G - R - B)
+  * lesion_coverage   — fraction of necrotic/brown pixels inside the leaf mask
+
+These signals drive quality gating ("send a clearer photo") and a REAL severity
+estimate. The module deliberately does NOT name a disease with false confidence
+and does NOT emit chemical doses — those remain advisory/IPM only, pending a
+versioned, label-verified model.
+
+Usage:
+  python leaf_analyzer.py <image_path>            # reads a file
+  echo "<base64>" | python leaf_analyzer.py       # reads base64 from stdin
+  python leaf_analyzer.py --json <image_path>     # pretty JSON
+
+Output (stdout, single JSON line):
+  {
+    "ok": true,
+    "width": int, "height": int,
+    "blur_score": float, "blur_flag": bool,
+    "brightness": float, "exposure_flag": "ok"|"dark"|"bright",
+    "vegetation_ratio": float (0..1), "is_plant": bool,
+    "lesion_coverage_pct": float (0..100),
+    "quality_flags": [str,...],
+    "advisory_level": "good"|"retake",
+    "features_hash": hex,
+    "model": "KrushiVision-FeatureExtractor-v1"
+  }
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import io
+import json
+import sys
+
+import cv2
+import numpy as np
+
+
+# ─── Tunable thresholds (documented for agronomy review) ──────────────────────
+BLUR_THRESHOLD = 90.0        # Laplacian variance below this => "blurry"
+DARK_THRESHOLD = 42.0        # mean luminance below => "too dark"
+BRIGHT_THRESHOLD = 225.0     # mean luminance above => "overexposed"
+EXG_VEG_THRESHOLD = 25.0     # ExG above this => leaf-green pixel
+VEGETATION_RATIO_MIN = 0.12  # below this => not enough plant material
+LESION_EXG_CEIL = -5.0       # inside leaf mask, ExG below this => necrotic
+LESION_BROWN_RB = 18.0       # R - G above this (and R>B) => brown lesion
+
+
+def _decode_bytes(raw: bytes) -> np.ndarray | None:
+    """Decode image bytes (JPEG/PNG/WebP) to an RGB uint8 array, or None."""
+    arr = np.frombuffer(raw, dtype=np.uint8)
+    if arr.size == 0:
+        return None
+    bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    if bgr is None:
+        return None
+    return cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+
+
+def _read_input(path_arg: str | None) -> bytes | None:
+    if path_arg and path_arg != "-":
+        try:
+            with open(path_arg, "rb") as fh:
+                return fh.read()
+        except OSError:
+            return None
+    # stdin: if it looks like base64 (no newlines / binary), decode it
+    data = sys.stdin.buffer.read()
+    if not data:
+        return None
+    # Heuristic: if the first bytes are valid image magic, treat as raw bytes
+    if data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n" or data[:4] == b"RIFF":
+        return data
+    # Otherwise treat as base64 text (strip whitespace)
+    text = data.decode("utf-8", "ignore")
+    text = "".join(text.split())
+    if not text:
+        return None
+    try:
+        return base64.b64decode(text, validate=True)
+    except Exception:
+        try:
+            return base64.b64decode(text)
+        except Exception:
+            return None
+
+
+def analyze_leaf_image(raw: bytes) -> dict:
+    img = _decode_bytes(raw)
+    if img is None:
+        return {
+            "ok": False,
+            "error": "decode_failed",
+            "model": "KrushiVision-FeatureExtractor-v1",
+        }
+
+    h, w = img.shape[:2]
+    # Work on a capped resolution for speed & stable thresholds
+    max_dim = 1024
+    scale = min(1.0, max_dim / max(w, h))
+    if scale < 1.0:
+        img = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+        h, w = img.shape[:2]
+
+    # ── Focus / blur ────────────────────────────────────────────────────────
+    gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
+    lap_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+    blur_flag = lap_var < BLUR_THRESHOLD
+
+    # ── Exposure ───────────────────────────────────────────────────────────
+    brightness = float(gray.mean())
+    if brightness < DARK_THRESHOLD:
+        exposure_flag = "dark"
+    elif brightness > BRIGHT_THRESHOLD:
+        exposure_flag = "bright"
+    else:
+        exposure_flag = "ok"
+
+    # ── Vegetation (ExG) ────────────────────────────────────────────────────
+    # ExG suppresses soil/sky/plastic and highlights chlorophyll-green leaf.
+    r = img[:, :, 0].astype(np.float32)
+    g = img[:, :, 1].astype(np.float32)
+    b = img[:, :, 2].astype(np.float32)
+    exg = 2.0 * g - r - b
+    veg_mask = exg > EXG_VEG_THRESHOLD
+    vegetation_ratio = float(veg_mask.mean())
+    is_plant = vegetation_ratio >= VEGETATION_RATIO_MIN
+
+    # ── Necrosis / lesion coverage (inside leaf mask only) ──────────────────
+    lesion_coverage_pct = 0.0
+    if veg_mask.any():
+        # Brown/necrotic leaf tissue: warmer than green and low ExG
+        brown = (r > g + LESION_BROWN_RB) & (r > b) & (exg < LESION_EXG_CEIL)
+        lesion_coverage_pct = float(100.0 * brown[veg_mask].mean())
+
+    # ── Quality flags & advisory ────────────────────────────────────────────
+    quality_flags: list[str] = []
+    if blur_flag:
+        quality_flags.append("blurry")
+    if exposure_flag == "dark":
+        quality_flags.append("too_dark")
+    elif exposure_flag == "bright":
+        quality_flags.append("overexposed")
+    if not is_plant:
+        quality_flags.append("no_plant_detected")
+    elif lesion_coverage_pct < 1.0:
+        # Plant present but essentially no necrosis detected
+        quality_flags.append("no_visible_lesion")
+
+    advisory_level = "good" if (is_plant and not blur_flag and exposure_flag == "ok") else "retake"
+
+    # Stable hash of the feature vector (for caching / dedup)
+    feat_vec = f"{w}x{h}|{lap_var:.1f}|{brightness:.1f}|{vegetation_ratio:.4f}|{lesion_coverage_pct:.2f}"
+    features_hash = hashlib.sha256(feat_vec.encode("utf-8")).hexdigest()[:16]
+
+    return {
+        "ok": True,
+        "width": int(w),
+        "height": int(h),
+        "blur_score": round(lap_var, 2),
+        "blur_flag": bool(blur_flag),
+        "brightness": round(brightness, 2),
+        "exposure_flag": exposure_flag,
+        "vegetation_ratio": round(vegetation_ratio, 4),
+        "is_plant": bool(is_plant),
+        "lesion_coverage_pct": round(lesion_coverage_pct, 2),
+        "quality_flags": quality_flags,
+        "advisory_level": advisory_level,
+        "features_hash": features_hash,
+        "model": "KrushiVision-FeatureExtractor-v1",
+    }
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    path_arg = None
+    pretty = False
+    for a in args:
+        if a == "--json":
+            pretty = True
+        elif not a.startswith("-"):
+            path_arg = a
+    raw = _read_input(path_arg)
+    if raw is None:
+        out = {"ok": False, "error": "no_input", "model": "KrushiVision-FeatureExtractor-v1"}
+        print(json.dumps(out, ensure_ascii=False, indent=2 if pretty else None))
+        return 1
+    result = analyze_leaf_image(raw)
+    print(json.dumps(result, ensure_ascii=False, indent=2 if pretty else None))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
