@@ -249,40 +249,46 @@ export function performClientVisionAnalysis(
     ? `🔬 **Offline photo scan (not server-verified):** The uploaded foliage shows possible **${diseaseName}** on **${cropName}** (offline heuristic: ${confPct}%, severity ${sevPct}% — please retry upload for server-verified diagnosis). See IPM guidance below.`
     : `🔬 **ऑफलाइन फोटो स्कॅन (सर्व्हर-सत्यापित नाही):** अपलोड फोटोमध्ये **${cropName}** वर **${diseaseName}** ची संभाव्य लक्षणे दिसत आहेत. (ऑफलाइन अंदाज: ${confPct}%, तीव्रता ${sevPct}% — अचूक निदानासाठी फोटो पुन्हा अपलोड करा). खालील IPM सूचना पहा.`;
 
+  const needsMorePhotosContent = lang === "hi"
+    ? `• **3 फ़ोटो भेजें:** पूरा पौधा, प्रभावित पत्ती क्लोज़-अप, पत्ती की निचली सतह\n• साफ़ एक पत्ती, अच्छी रोशनी, फोकस — धुंधली/अंधेरी फ़ोटो से बचें\n• **रासायनिक डोस अभी नहीं** — मॉडल पुष्टि + फसल अवस्था के बाद ही लेबल-सत्यापित डोस\n• जिला KVK से संपर्क करें`
+    : lang === "en"
+    ? `• **Send 3 photos:** whole plant, affected close-up, leaf underside\n• One leaf, good light, in focus — avoid blurry/dark shots\n• **No chemical dose yet** — verified dose after model + stage + label check\n• Contact district KVK`
+    : `• **3 फोटो पाठवा:** संपूर्ण झाड, बाधित पानाचा क्लोज-अप, पानाची खालची बाजू\n• एक पान, चांगला प्रकाश — अंधुक फोटो टाळा\n• **रासायनिक डोस सध्या नाही** — पडताळणीनंतरच लेबल-सत्यापित डोस\n• जिल्हा KVK शी संपर्क साधा`;
+
   const sections = [
     {
-      title: lang === "hi" ? "🔬 AI विजन फोटो विश्लेषण व रोग निदान (Diagnosis Metrics)" : lang === "en" ? "🔬 AI Vision Diagnosis & Severity Metrics" : "🔬 AI व्हिजन फोटो विश्लेषण व रोग निदान (Diagnosis Metrics)",
+      title: lang === "hi" ? "🔬 हीउरिस्टिक स्कैन — अस्थायी अनुमान" : lang === "en" ? "🔬 Heuristic Scan — Provisional" : "🔬 हीउरिस्टिक स्कॅन — तात्पुरता अंदाज",
       icon: "🔬",
-      color: "emerald",
+      color: "amber",
       content: lang === "hi"
-        ? `• **पहचाना गया रोग:** ${diseaseName}\n• **लक्षित फसल:** ${cropName}\n• **AI मॉडल सटीकता (Confidence):** **${confPct}%**\n• **लक्षण तीव्रता (Severity):** **${sevPct}%** बाधित भाग (${spots} धब्बे डिटेक्ट)\n• **जोखिम स्तर (Risk Level):** **${risk}**\n• **आवश्यक कार्यवाही:** **${urgency}**`
+        ? `• **संभावित रोग:** ${diseaseName}\n• **लक्षित फसल:** ${cropName}\n• **हीउरिस्टिक स्कोर (image hash):** **${confPct}%** (निश्चित नहीं)\n• **अनुमानित तीव्रता:** **${sevPct}%** (~${spots} heuristic)\n• **जोखिम:** **${risk}**\n• **कार्यवाही:** **${urgency}** — पहले 3 फ़ोटो से पुष्टि लें`
         : lang === "en"
-        ? `• **Identified Disease / Pest:** ${diseaseName}\n• **Target Crop:** ${cropName}\n• **AI Confidence Score:** **${confPct}%**\n• **Estimated Severity:** **${sevPct}%** foliage affected (~${spots} lesion spots detected)\n• **Risk Assessment:** **${risk}**\n• **Action Window:** **${urgency}**`
-        : `• **ओळखलेला रोग / कीड:** ${diseaseName}\n• **लक्षित पीक:** ${cropName}\n• **AI मॉडेल अचूकता (Confidence):** **${confPct}%**\n• **प्रादुर्भाव तीव्रता (Severity):** **${sevPct}%** बाधित पानक्षेत्र (~${spots} ठिपके/लक्षणे डिटेक्ट)\n• **धोक्याची पातळी (Risk Level):** **${risk}**\n• **आवश्यक कार्यवाही:** **${urgency}**`
+        ? `• **Possible condition:** ${diseaseName}\n• **Target crop:** ${cropName}\n• **Heuristic score (image hash):** **${confPct}%** (not definitive)\n• **Est. severity:** **${sevPct}%** (~${spots} heuristic)\n• **Risk:** **${risk}**\n• **Action:** **${urgency}** — verify with 3 photos`
+        : `• **संभाव्य रोग:** ${diseaseName}\n• **लक्षित पीक:** ${cropName}\n• **हीउरिस्टिक स्कोर (image hash):** **${confPct}%** (नक्की नाही)\n• **अंदाजित तीव्रता:** **${sevPct}%** (~${spots} heuristic)\n• **धोका:** **${risk}**\n• **कृती:** **${urgency}** — आधी 3 फोटोंनी पडताळा`
     },
     {
-      title: lang === "hi" ? "🌿 पहचाने गए लक्षण व क्षति विवरण (Symptoms)" : lang === "en" ? "🌿 Detected Visual Symptoms" : "🌿 ओळखलेली दृश्य लक्षणे व नुकसान तपशील (Symptoms)",
+      title: lang === "hi" ? "🌿 संभावित लक्षण (हीउरिस्टिक)" : lang === "en" ? "🌿 Possible Symptoms (heuristic)" : "🌿 संभाव्य लक्षणे (हीउरिस्टिक)",
       icon: "🌿",
       color: "lime",
-      content: symptoms
+      content: symptoms + (lang === "hi" ? "\n\n> सामान्य फसल जानकारी, फोटो की सीधी माप नहीं।" : lang === "en" ? "\n\n> General crop info, not a direct photo measurement." : "\n\n> सामान्य माहिती, थेट फोटो मोजणी नाही.")
     },
     {
-      title: lang === "hi" ? "🛡️ जैविक एवं एकीकृत कीट प्रबंधन (IPM Strategy)" : lang === "en" ? "🛡️ Integrated Pest Management (IPM Strategy)" : "🛡️ जैविक व एकात्मिक कीड व्यवस्थापन (IPM Strategy)",
+      title: lang === "hi" ? "🛡️ जैविक/सांस्कृतिक IPM — बिना रसायन" : lang === "en" ? "🛡️ Cultural/Biological IPM — no chemical yet" : "🛡️ जैविक/सांस्कृतिक IPM — रसायनाशिवाय",
       icon: "🛡️",
       color: "blue",
       content: ipm
     },
     {
-      title: lang === "hi" ? "🧪 अनुशंसित स्प्रे व रासायनिक डोस (ICAR Spray Doses)" : lang === "en" ? "🧪 Recommended ICAR / CIBRC Spray Measures" : "🧪 शिफारस केलेले फवारणी डोस (ICAR Spray Doses)",
-      icon: "🧪",
+      title: lang === "hi" ? "📸 अगला कदम — 3 फ़ोटो और सत्यापन" : lang === "en" ? "📸 Next steps — 3 photos & verification" : "📸 पुढील पाऊल — 3 फोटो व पडताळणी",
+      icon: "📸",
       color: "purple",
-      content: chemical
+      content: needsMorePhotosContent
     },
     {
-      title: lang === "hi" ? "⚠️ महत्वपूर्ण सावधानियां, PHI व विशेषज्ञ सलाह (Safety)" : lang === "en" ? "⚠️ Safety Precautions & PHI Guidelines" : "⚠️ महत्त्वाची काळजी, PHI व तज्ञ सल्ला (Safety)",
+      title: lang === "hi" ? "⚠️ सावधानी व विशेषज्ञ सलाह" : lang === "en" ? "⚠️ Safety & Expert Referral" : "⚠️ काळजी व तज्ञ सल्ला",
       icon: "⚠️",
       color: "amber",
-      content: safety
+      content: safety + (lang === "hi" ? "\n\n• **रासायनिक डोस हीउरिस्टिक से नहीं दिया गया** — पुष्टि के बाद ही लेबल+PHI/REI।" : lang === "en" ? "\n\n• **No chemical dose from heuristic** — verified dose with label+PHI/REI only after confirmation." : "\n\n• **हीउरिस्टिकमधून डोस नाही** — पडताळणीनंतरच लेबल+PHI/REI।")
     }
   ];
 
@@ -291,19 +297,19 @@ export function performClientVisionAnalysis(
     `### ${sections[2].icon} ${sections[2].title}\n${sections[2].content}\n\n` +
     `### ${sections[3].icon} ${sections[3].title}\n${sections[3].content}\n\n` +
     `### ${sections[4].icon} ${sections[4].title}\n${sections[4].content}\n\n` +
-    `📌 *संदर्भ: भारतीय कृषी संशोधन परिषद (ICAR), महात्मा फुले कृषी विद्यापीठ (MPKV) व CIBRC अधिकृत मार्गदर्शक तत्त्वे.*`;
+    `📌 *संदर्भ (हीउरिस्टिक): ICAR सामान्य IPM — निश्चित निदानासाठी 3 फोटो व KVK पडताळणी आवश्यक.*`;
 
   return {
     schema_version: "2.0",
     response_id: `resp_vis_${Date.now()}`,
-    status: "complete",
+    status: "needs_more_photos",
     kind: "crop_disease",
     language: lang,
     answer: `${directAnswer}\n\n${fullMarkdownAnswer}`,
     answer_clean: directAnswer,
     images: refImages as any,
     premium: {
-      title: lang === "hi" ? `🔬 AI विजन रोग निदान — ${cropName}` : lang === "en" ? `🔬 AI Vision Diagnosis — ${cropName}` : `🔬 AI व्हिजन रोग निदान — ${cropName}`,
+      title: lang === "hi" ? `🔬 हीउरिस्टिक स्कैन — ${cropName} (पुष्टि शेष)` : lang === "en" ? `🔬 Heuristic Scan — ${cropName} (needs verification)` : `🔬 हीउरिस्टिक स्कॅन — ${cropName} (पडताळणी बाकी)`,
       direct_answer: directAnswer,
       type: "agri",
       sections: sections,
@@ -311,14 +317,14 @@ export function performClientVisionAnalysis(
       reference: "KrushiVerse Offline Fallback — Illustrative only, not ICAR field diagnosis. Please retry upload for server-verified result.",
       raw_clean: fullMarkdownAnswer,
       meta: {
-        intent: "vision_crop_diagnosis",
+        intent: "vision_heuristic",
         confidence: confScore,
         evidence_mode: "offline_heuristic_illustration",
         latency_ms: 20,
         latency_class: "fast",
         cache_hit: false,
         device: "client-offline-fallback",
-        mode: "ai_vision_diagnosis_offline",
+        mode: "vision_heuristic_needs_photos",
         neural: false,
         model_name: "KrushiVision-Offline-Heuristic",
         gateway_version: "2.0.0",
@@ -326,6 +332,7 @@ export function performClientVisionAnalysis(
         diagnosed_disease: kb.disease_id,
         severity_pct: parseFloat(sevPct),
         lesion_spots: spots,
+        needs_more_photos: true,
       } as any,
     },
     summary: {

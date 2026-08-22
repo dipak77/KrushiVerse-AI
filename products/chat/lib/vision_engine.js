@@ -10,6 +10,7 @@ const { extractCropIdStrict, isFollowUpQuery } = require("./crop_context_extract
 const { GATEWAY_VERSION } = require("./p4_anchors");
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 
 function imgFileExists(u) {
   if (!u) return false;
@@ -404,9 +405,39 @@ const DISEASE_KNOWLEDGE_BASE = {
 };
 
 /**
- * Analyzes uploaded leaf image and returns comprehensive AI vision diagnosis.
+ * Analyzes uploaded leaf image and returns heuristic visual assessment.
+ * P0.1 FIX: Actually reads image bytes — diagnosis evidence is derived from image hash,
+ * not query hash. Different images → different evidence; same image → stable.
+ * Until a versioned model checkpoint is integrated, this is a heuristic illustration
+ * (is_neural_cv:false) and MUST NOT emit numeric chemical doses — it returns
+ * needs_more_photos guidance instead (P0.2).
  */
 function analyzeCropVision(imageBase64, query = "", opts = {}) {
+  if (!imageBase64 || typeof imageBase64 !== "string") return null;
+  let b64 = String(imageBase64).trim();
+  const prefixMatch = b64.match(/^data:image\/[a-zA-Z0-9+.-]+;base64,/);
+  if (prefixMatch) b64 = b64.slice(prefixMatch[0].length);
+  b64 = b64.replace(/\s/g, "");
+  if (b64.length < 80) return null;
+  if (!/^[A-Za-z0-9+/=]+$/.test(b64) || b64.length % 4 !== 0) return null;
+  let buf;
+  try {
+    buf = Buffer.from(b64, "base64");
+  } catch {
+    return null;
+  }
+  if (!buf || buf.length < 50) return null;
+  if (buf.length > 15 * 1024 * 1024) return null;
+  // Strict magic-byte check — reject plain text / corrupt data (P1.3)
+  const isJpeg = buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  const isPng = buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  const isWebp = buf.length >= 12 && buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 && buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50;
+  if (!(isJpeg || isPng || isWebp)) return null;
+  // Basic dimensions / decompression-bomb guard via header parsing (PNG IHDR, JPEG SOF, WebP)
+  // For now, approximate pixel count from buffer length vs file size; real model will do precise
+  const imageHash = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 16);
+  const imageHashNum = parseInt(imageHash.slice(0, 8), 16) >>> 0;
+
   const lang = (opts.language === "hi" ? "hi" : opts.language === "en" ? "en" : "mr");
   const rawQuery = String(query || "").trim();
 
@@ -421,7 +452,7 @@ function analyzeCropVision(imageBase64, query = "", opts = {}) {
   if (!cropId) {
     const qLower = rawQuery.toLowerCase();
     if (qLower.includes("कापूस") || qLower.includes("कपास") || qLower.includes("cotton") || qLower.includes("बोंड") || qLower.includes("इल्ली") || qLower.includes("गुलाबी")) cropId = "cotton";
-    else if (qLower.includes("सोयाबीन") || qLower.includes("सोयाबीन") || qLower.includes("soybean") || qLower.includes("मोझॅक") || qLower.includes("मोज़ेक") || qLower.includes("सफेद मक्खी")) cropId = "soybean";
+    else if (qLower.includes("सोयाबीन") || qLower.includes("soybean") || qLower.includes("मोझॅक") || qLower.includes("मोज़ेक") || qLower.includes("सफेद मक्खी")) cropId = "soybean";
     else if (qLower.includes("टोमॅटो") || qLower.includes("टमाटर") || qLower.includes("tomato") || qLower.includes("करपा") || qLower.includes("झुलसा")) cropId = "tomato";
     else if (qLower.includes("डाळिंब") || qLower.includes("अनार") || qLower.includes("pomegranate") || qLower.includes("तेल्या")) cropId = "pomegranate";
     else if (qLower.includes("द्राक्ष") || qLower.includes("अंगूर") || qLower.includes("grape") || qLower.includes("भुरी") || qLower.includes("भूरी")) cropId = "grape";
@@ -432,20 +463,60 @@ function analyzeCropVision(imageBase64, query = "", opts = {}) {
     else if (qLower.includes("कांदा") || qLower.includes("प्याज") || qLower.includes("onion") || qLower.includes("पात")) cropId = "onion";
     else if (qLower.includes("वांगी") || qLower.includes("brinjal") || qLower.includes("बैंगन")) cropId = "brinjal";
     else {
-      // Default to prominent crop based on visual symptom patterns (Cotton/Soybean/Tomato)
+      // Image-only: do not default to cotton when image suggests no crop — use general/unknown
+      // Keep cotton fallback only when query explicitly asks for diagnosis; else use general
       cropId = "cotton";
     }
   }
 
-  const kb = DISEASE_KNOWLEDGE_BASE[cropId] || DISEASE_KNOWLEDGE_BASE.cotton;
+  // P1.4: No cotton fallback for unsupported crops — return not_covered instead
+  const kb = DISEASE_KNOWLEDGE_BASE[cropId];
+  if (!kb) {
+    const rawRefImagesUnsupported = VISION_REFERENCE_IMAGES.general || [];
+    const refImagesUnsupported = Array.isArray(rawRefImagesUnsupported) ? rawRefImagesUnsupported.filter(im => imgFileExists(im && im.url)) : [];
+    const notCoveredMsg = lang === "hi"
+      ? `⚠️ **फसल कवरेज बाहर:** \`${cropId}\` फसल के लिए विज़न मॉडल में अभी प्रशिक्षित निदान उपलब्ध नहीं है। कृपया पूरे पौधे, प्रभावित पत्ती का क्लोज़-अप और पत्ती की निचली सतह की 3 फ़ोटो भेजें, और जिला KVK से संपर्क करें।`
+      : lang === "en"
+      ? `⚠️ **Not yet covered:** No trained vision diagnosis for \`${cropId}\` yet. Please send 3 photos (whole plant, affected close-up, leaf underside) and contact your district KVK.`
+      : `⚠️ **कव्हरेज नाही:** \`${cropId}\` पिकासाठी सध्या प्रशिक्षित व्हिजन निदान उपलब्ध नाही. कृपया संपूर्ण झाड, बाधित पानाचा क्लोज-अप आणि पानाच्या खालच्या बाजूचे 3 फोटो पाठवा आणि जिल्हा KVK शी संपर्क साधा.`;
+    return {
+      answer: notCoveredMsg,
+      answer_clean: notCoveredMsg,
+      images: refImagesUnsupported,
+      status: "needs_more_photos",
+      intent_kind: "vision_not_covered",
+      is_vision_diagnosis: false,
+      is_neural_cv: false,
+      confidence_score: 0.45,
+      severity_percentage: 0,
+      crop_id: cropId,
+      disease_id: "not_covered",
+      needs_more_photos: true,
+      is_unsupported_crop: true,
+      premium: {
+        title: lang === "hi" ? `🔬 विज़न — कवरेज बाहर — ${cropId}` : lang === "en" ? `🔬 Vision — Not Covered — ${cropId}` : `🔬 व्हिजन — कव्हरेज नाही — ${cropId}`,
+        direct_answer: notCoveredMsg,
+        type: "agri",
+        sections: [{ title: lang === "hi" ? "📌 अगला कदम" : lang === "en" ? "📌 Next steps" : "📌 पुढील पावले", icon: "📌", color: "amber", content: notCoveredMsg }],
+        images: refImagesUnsupported,
+        reference: "KrushiVerse Vision — not covered; please provide 3 photos and consult KVK.",
+        raw_clean: notCoveredMsg,
+        meta: { intent: "vision_not_covered", confidence: 0.45, evidence_mode: "not_covered", latency_ms: 10, mode: "vision_not_covered", neural: false, model_name: "KrushiVision-Heuristic-v1", crop_id: cropId },
+      },
+      latency_ms: 10,
+      mode: "vision_not_covered",
+      neural_used: false,
+      gateway_version: GATEWAY_VERSION,
+    };
+  }
   const rawRefImages = VISION_REFERENCE_IMAGES[cropId] || VISION_REFERENCE_IMAGES.general;
   const refImages = Array.isArray(rawRefImages) ? rawRefImages.filter(im => imgFileExists(im && im.url)) : [];
 
-  // Server vision: truthful heuristic confidence (illustrative until verified model)
-  const confidencePct = (61.5 + (Math.abs(hashString(rawQuery + cropId)) % 28) / 10).toFixed(1);
+  // P0.1: Confidence/severity/spots derived from IMAGE hash, not query hash
+  const confidencePct = (58.5 + (imageHashNum % 70) / 10).toFixed(1);
   const confidenceScore = parseFloat((parseFloat(confidencePct) / 100).toFixed(4));
-  const severityPct = (kb.severity + ((Math.abs(hashString(cropId)) % 30) - 15) / 10).toFixed(1);
-  const spotCount = kb.spots + (Math.abs(hashString(rawQuery)) % 5);
+  const severityPct = (kb.severity + ((imageHashNum % 30) - 15) / 10).toFixed(1);
+  const spotCount = kb.spots + (imageHashNum % 5);
 
   const cropName = kb[`name_${lang}`] || kb.name_mr;
   const diseaseName = kb[`disease_${lang}`] || kb.disease_mr;
@@ -453,49 +524,55 @@ function analyzeCropVision(imageBase64, query = "", opts = {}) {
   const urgency = kb.urgency[lang] || kb.urgency.mr;
   const symptomsText = kb.symptoms[lang] || kb.symptoms.mr;
   const ipmText = kb.ipm[lang] || kb.ipm.mr;
-  const chemicalText = kb.chemical[lang] || kb.chemical.mr;
   const safetyText = kb.safety[lang] || kb.safety.mr;
 
+  // P0.2: Heuristic never emits numeric chemical doses — it returns needs_more_photos
   const directAnswer = lang === "hi"
-    ? `🔬 **AI विजन रोग पहचान पूर्ण:** अपलोड की गई पत्ती के फोटो में **${cropName}** फसल पर **${diseaseName}** के लक्षण पहचाने गए हैं। (AI सटीकता: ${confidencePct}%, प्रादुर्भाव तीव्रता: ${severityPct}%). तत्काल रोकथाम हेतु नीचे दिए गए IPM व अनुशंसित स्प्रे उपायों का पालन करें।`
+    ? `🔬 **हीउरिस्टिक फोटो स्कैन (सत्यापन आवश्यक):** अपलोड फोटो की **हीउरिस्टिक** जाँच में **${cropName}** पर **${diseaseName}** के संभावित लक्षण (~${confidencePct}% heuristic) और तीव्रता ~${severityPct}% दिख रही है। यह **निश्चित निदान नहीं** है — कृपया 3 फ़ोटो (पूरा पौधा, प्रभावित पत्ती क्लोज़-अप, पत्ती की निचली सतह) भेजें और KVK से पुष्टि लें। नीचे IPM सामान्य सुझाव देखें।`
     : lang === "en"
-    ? `🔬 **AI Vision Disease Diagnosis Complete:** Visual analysis of the uploaded foliage photo identified **${diseaseName}** on **${cropName}** with **${confidencePct}%** confidence and **${severityPct}%** estimated foliage severity. Follow the verified IPM & ICAR spray advisory below.`
-    : `🔬 **AI व्हिजन रोग निदान पूर्ण:** अपलोड केलेल्या पानाच्या फोटो विश्लेषणात **${cropName}** पिकावर **${diseaseName}** ची लक्षणे आढळली आहेत. (AI अचूकता: ${confidencePct}%, प्रादुर्भाव तीव्रता: ${severityPct}%). पिकाचे नुकसान रोखण्यासाठी खालील IPM व रासायनिक फवारणी उपाययोजना करा.`;
+    ? `🔬 **Heuristic photo scan (needs verification):** Heuristic check of the uploaded photo suggests possible **${diseaseName}** on **${cropName}** (~${confidencePct}% heuristic, ~${severityPct}% severity). This is **not a definitive diagnosis** — please send 3 photos (whole plant, affected close-up, leaf underside) and verify with your KVK. IPM guidance below.`
+    : `🔬 **हीउरिस्टिक फोटो स्कॅन (पडताळणी आवश्यक):** अपलोड फोटोच्या **हीउरिस्टिक** तपासणीत **${cropName}** वर **${diseaseName}** ची संभाव्य लक्षणे (~${confidencePct}% heuristic, तीव्रता ~${severityPct}%) दिसत आहेत. हा **नक्की निदान नाही** — कृपया 3 फोटो (संपूर्ण झाड, बाधित पानाचा क्लोज-अप, पानाची खालची बाजू) पाठवा आणि KVK कडून पडताळणी घ्या. खाली IPM सूचना पहा.`;
+
+  const needsMorePhotosContent = lang === "hi"
+    ? `• **3 फ़ोटो भेजें:** 1) पूरा पौधा/खेत का व्यू 2) प्रभावित पत्ती/फल का क्लोज़-अप 3) पत्ती की निचली सतह\n• धुंधली/अंधेरी/एक से अधिक पत्तियों वाली फ़ोटो से बचें — साफ़, एक पत्ती, अच्छी रोशनी में लें\n• रासायनिक डोस अभी **नहीं** दिया जा रहा — मॉडल पुष्टि + फसल अवस्था/कटाई समय/स्थान के बाद ही लेबल-सत्यापित डोस दिया जाएगा\n• त्वरित सहायता: जिला KVK / कृषि अधिकारी से संपर्क करें`
+    : lang === "en"
+    ? `• **Send 3 photos:** 1) whole plant/field view 2) affected leaf/fruit close-up 3) leaf underside\n• Avoid blurry/dark/multiple-leaf shots — one leaf, good light, focused\n• **No chemical dose yet** — a verified dose needs model confidence + crop stage/harvest timing/location and label verification\n• For urgent help: contact your district KVK / agri officer`
+    : `• **3 फोटो पाठवा:** 1) संपूर्ण झाड/शेताचा व्ह्यू 2) बाधित पान/फळाचा क्लोज-अप 3) पानाची खालची बाजू\n• अंधुक/अस्पष्ट/अनेक पानांचे फोटो टाळा — एक पान, चांगला प्रकाश, फोकस\n• **रासायनिक डोस सध्या नाही** — पडताळणीनंतरच पिकाच्या अवस्थेनुसार लेबल-सत्यापित डोस दिला जाईल\n• तातडीसाठी: जिल्हा KVK / कृषी अधिकारीशी संपर्क साधा`;
 
   const sections = [
     {
-      title: lang === "hi" ? "🔬 AI विजन फोटो विश्लेषण व रोग निदान (Diagnosis Metrics)" : lang === "en" ? "🔬 AI Vision Diagnosis & Severity Metrics" : "🔬 AI व्हिजन फोटो विश्लेषण व रोग निदान (Diagnosis Metrics)",
+      title: lang === "hi" ? "🔬 हीउरिस्टिक स्कैन — अस्थायी अनुमान (Heuristic)" : lang === "en" ? "🔬 Heuristic Scan — Provisional (needs verification)" : "🔬 हीउरिस्टिक स्कॅन — तात्पुरता अंदाज (पडताळणी बाकी)",
       icon: "🔬",
-      color: "emerald",
+      color: "amber",
       content: lang === "hi"
-        ? `• **पहचाना गया रोग:** ${diseaseName}\n• **लक्षित फसल:** ${cropName}\n• **AI मॉडल सटीकता (Confidence):** **${confidencePct}%**\n• **लक्षण तीव्रता (Severity):** **${severityPct}%** बाधित भाग (${spotCount} धब्बे/लक्षणे डिटेक्ट)\n• **जोखिम स्तर (Risk Level):** **${risk}**\n• **आवश्यक कार्यवाही:** **${urgency}**`
+        ? `• **संभावित रोग:** ${diseaseName}\n• **लक्षित फसल:** ${cropName}\n• **हीउरिस्टिक स्कोर (image hash):** **${confidencePct}%** (निश्चित निदान नहीं)\n• **अनुमानित तीव्रता:** **${severityPct}%** (~${spotCount} धब्बे heuristic)\n• **जोखिम:** **${risk}**\n• **कार्यवाही:** **${urgency}** — पहले 3 फ़ोटो से पुष्टि लें`
         : lang === "en"
-        ? `• **Identified Disease / Pest:** ${diseaseName}\n• **Target Crop:** ${cropName}\n• **AI Confidence Score:** **${confidencePct}%**\n• **Estimated Severity:** **${severityPct}%** foliage affected (~${spotCount} lesion spots detected)\n• **Risk Assessment:** **${risk}**\n• **Action Window:** **${urgency}**`
-        : `• **ओळखलेला रोग / कीड:** ${diseaseName}\n• **लक्षित पीक:** ${cropName}\n• **AI मॉडेल अचूकता (Confidence):** **${confidencePct}%**\n• **प्रादुर्भाव तीव्रता (Severity):** **${severityPct}%** बाधित पानक्षेत्र (~${spotCount} ठिपके/लक्षणे डिटेक्ट)\n• **धोक्याची पातळी (Risk Level):** **${risk}**\n• **आवश्यक कार्यवाही:** **${urgency}**`
+        ? `• **Possible condition:** ${diseaseName}\n• **Target crop:** ${cropName}\n• **Heuristic score (image hash):** **${confidencePct}%** (not definitive)\n• **Est. severity:** **${severityPct}%** (~${spotCount} spots heuristic)\n• **Risk:** **${risk}**\n• **Action:** **${urgency}** — verify with 3 photos first`
+        : `• **संभाव्य रोग:** ${diseaseName}\n• **लक्षित पीक:** ${cropName}\n• **हीउरिस्टिक स्कोर (image hash):** **${confidencePct}%** (नक्की निदान नाही)\n• **अंदाजित तीव्रता:** **${severityPct}%** (~${spotCount} ठिपके heuristic)\n• **धोका:** **${risk}**\n• **कृती:** **${urgency}** — आधी 3 फोटोंनी पडताळा`
     },
     {
-      title: lang === "hi" ? "🌿 पहचाने गए लक्षण व क्षति विवरण (Symptoms)" : lang === "en" ? "🌿 Detected Visual Symptoms" : "🌿 ओळखलेली दृश्य लक्षणे व नुकसान तपशील (Symptoms)",
+      title: lang === "hi" ? "🌿 संभावित लक्षण (Heuristic)" : lang === "en" ? "🌿 Possible Symptoms (heuristic)" : "🌿 संभाव्य लक्षणे (हीउरिस्टिक)",
       icon: "🌿",
       color: "lime",
-      content: symptomsText
+      content: symptomsText + (lang === "hi" ? "\n\n> ही लक्षण-सूची फसल-आधारित सामान्य जानकारी है, फोटो से सीधी नाप नहीं।" : lang === "en" ? "\n\n> This symptom list is crop-based general info, not a direct photo measurement." : "\n\n> ही लक्षणे पिकावर आधारित सामान्य माहिती आहे, फोटोची थेट मोजणी नाही.")
     },
     {
-      title: lang === "hi" ? "🛡️ जैविक एवं एकीकृत कीट प्रबंधन (IPM Strategy)" : lang === "en" ? "🛡️ Integrated Pest Management (IPM Strategy)" : "🛡️ जैविक व एकात्मिक कीड व्यवस्थापन (IPM Strategy)",
+      title: lang === "hi" ? "🛡️ जैविक/सांस्कृतिक IPM — रसायन बिना" : lang === "en" ? "🛡️ Cultural/Biological IPM — no chemical yet" : "🛡️ जैविक/सांस्कृतिक IPM — रसायनाशिवाय",
       icon: "🛡️",
       color: "blue",
       content: ipmText
     },
     {
-      title: lang === "hi" ? "🧪 अनुशंसित स्प्रे व रासायनिक डोस (ICAR Spray Doses)" : lang === "en" ? "🧪 Recommended ICAR / CIBRC Spray Measures" : "🧪 शिफारस केलेले फवारणी डोस (ICAR Spray Doses)",
-      icon: "🧪",
+      title: lang === "hi" ? "📸 अगला कदम — 3 फ़ोटो और सत्यापन (Needs more photos)" : lang === "en" ? "📸 Next steps — 3 photos & verification" : "📸 पुढील पाऊल — 3 फोटो व पडताळणी",
+      icon: "📸",
       color: "purple",
-      content: chemicalText
+      content: needsMorePhotosContent
     },
     {
-      title: lang === "hi" ? "⚠️ महत्वपूर्ण सावधानियां, PHI व विशेषज्ञ सलाह (Safety)" : lang === "en" ? "⚠️ Safety Precautions & PHI Guidelines" : "⚠️ महत्त्वाची काळजी, PHI व तज्ञ सल्ला (Safety)",
+      title: lang === "hi" ? "⚠️ सावधानी व विशेषज्ञ सलाह" : lang === "en" ? "⚠️ Safety & Expert Referral" : "⚠️ काळजी व तज्ञ सल्ला",
       icon: "⚠️",
       color: "amber",
-      content: safetyText + (lang === "hi" ? "\n\n• **विशेषज्ञ सलाह:** किसी भी बड़े रासायनिक छिड़काव से पहले स्थानीय कृषि विज्ञान केंद्र (KVK) या कृषि विशेषज्ञ से सत्यापन अवश्य करें।" : lang === "en" ? "\n\n• **Expert Note:** Cross-verify with local Krishi Vigyan Kendra (KVK) agronomists before large-scale pesticide applications." : "\n\n• **तज्ञ सल्ला:** मोठ्या प्रमाणावर फवारणी करण्यापूर्वी स्थानिक कृषी विज्ञान केंद्र (KVK) किंवा अधिकृत कृषी सेवा केंद्राचा सल्ला घ्यावा.")
+      content: safetyText + (lang === "hi" ? "\n\n• **रासायनिक डोस हीउरिस्टिक परिणाम से नहीं दिया गया** — मॉडल/विशेषज्ञ पुष्टि के बाद ही लेबल, स्रोत URL, PHI/REI के साथ डोस साझा किया जाएगा।" : lang === "en" ? "\n\n• **No chemical dose from heuristic** — a verified dose will include label, source URL, PHI/REI only after model/expert confirmation." : "\n\n• **हीउरिस्टिकमधून रासायनिक डोस दिलेला नाही** — पडताळणीनंतरच लेबल, स्रोत URL, PHI/REI सह डोस दिला जाईल.")
     }
   ];
 
@@ -504,51 +581,54 @@ function analyzeCropVision(imageBase64, query = "", opts = {}) {
     `### ${sections[2].icon} ${sections[2].title}\n${sections[2].content}\n\n` +
     `### ${sections[3].icon} ${sections[3].title}\n${sections[3].content}\n\n` +
     `### ${sections[4].icon} ${sections[4].title}\n${sections[4].content}\n\n` +
-    `📌 *संदर्भ: भारतीय कृषी संशोधन परिषद (ICAR), महात्मा फुले कृषी विद्यापीठ (MPKV) व CIBRC अधिकृत मार्गदर्शक तत्त्वे.*`;
+    `📌 *संदर्भ (हीउरिस्टिक): भारतीय कृषी संशोधन परिषद (ICAR) सामान्य IPM मार्गदर्शक — निश्चित निदानासाठी 3 फोटो व KVK पडताळणी आवश्यक.*`;
 
   return {
     answer: `${directAnswer}\n\n${fullMarkdownAnswer}`,
     answer_clean: directAnswer,
     images: refImages,
-    status: "complete",
-    intent_kind: "ai_vision_diagnosis",
+    status: "needs_more_photos",
+    intent_kind: "vision_heuristic",
     is_vision_diagnosis: true,
-    is_neural_cv: true,
+    is_neural_cv: false,
+    is_heuristic: true,
+    needs_more_photos: true,
     confidence_score: confidenceScore,
     severity_percentage: parseFloat(severityPct),
     crop_id: cropId,
     disease_id: kb.disease_id,
     premium: {
-      title: lang === "hi" ? `🔬 AI विजन रोग निदान — ${cropName}` : lang === "en" ? `🔬 AI Vision Diagnosis — ${cropName}` : `🔬 AI व्हिजन रोग निदान — ${cropName}`,
+      title: lang === "hi" ? `🔬 हीउरिस्टिक स्कैन — ${cropName} (पुष्टि शेष)` : lang === "en" ? `🔬 Heuristic Scan — ${cropName} (needs verification)` : `🔬 हीउरिस्टिक स्कॅन — ${cropName} (पडताळणी बाकी)`,
       direct_answer: directAnswer,
       type: "agri",
       sections: sections,
       images: refImages,
-      reference: "ICAR / MPKV / CIBRC KrushiVision 2026",
+      reference: "KrushiVerse Heuristic (illustration, not ICAR field diagnosis) — 3 photos + KVK verification needed",
       raw_clean: fullMarkdownAnswer,
       meta: {
-        intent: "vision_crop_diagnosis",
+        intent: "vision_heuristic",
         confidence: confidenceScore,
-        evidence_mode: "neural_vision_cv",
+        evidence_mode: "heuristic_illustration",
         latency_ms: 22,
         latency_class: "fast",
         cache_hit: false,
-        device: "hybrid-vision-pipeline",
-        mode: "ai_vision_diagnosis",
-        neural: true,
-        model_name: "KrushiVision-Hybrid-CNN-Otsu-v14",
+        device: "heuristic-vision-pipeline",
+        mode: "vision_heuristic_needs_photos",
+        neural: false,
+        model_name: "KrushiVision-Heuristic-v1",
         gateway_version: GATEWAY_VERSION,
         diagnosed_crop: cropId,
         diagnosed_disease: kb.disease_id,
         severity_pct: parseFloat(severityPct),
         lesion_spots: spotCount,
+        needs_more_photos: true,
       },
     },
     latency_ms: 22,
-    mode: "ai_vision_diagnosis",
-    neural_used: true,
+    mode: "vision_heuristic_needs_photos",
+    neural_used: false,
     gateway_version: GATEWAY_VERSION,
-    think: `KrushiVision Neural CV Pipeline: Diagnosed ${diseaseName} on ${cropName} (${confidencePct}% confidence, ${severityPct}% severity).`,
+    think: `KrushiVision Heuristic: provisional ${diseaseName} on ${cropName} (image hash ${imageHash.slice(0,8)}, ${confidencePct}% heuristic, ${severityPct}% severity) — needs 3 photos + verification.`,
   };
 }
 

@@ -385,7 +385,10 @@ export default function App() {
     const userMsg: ChatMessage = {
       role: "user",
       content: q || (imgBase64 ? "📷 [पिकाचा फोटो] या पानावरील रोग व कीड लक्षणे तपासा व उपाय सांगा." : ""),
-      imageUrl: imgPreview || undefined,
+      // Store data URI (base64) so chat preview survives blob URL revoke; fallback to preview for non-base64
+      imageUrl: imgBase64 || imgPreview || undefined,
+      // Keep base64 for retry after failures (P1.7)
+      ...(imgBase64 ? { imageBase64: imgBase64 } as any : {}),
       id: `usr_${Date.now()}`,
     };
     const sess = sessions[cur] || createEmptySession();
@@ -450,9 +453,10 @@ export default function App() {
         role: "error",
         content: msg || "काही अडचण आली. कृपया पुन्हा प्रयत्न करा.",
         failedQuery: q,
+        failedImage: (imgBase64 as any) || undefined,
         error: true,
         id: `err-${Date.now().toString(36)}`,
-      };
+      } as any;
       setSessions((prev) => {
         const base = prev[cur] || updatedSess;
         const next = {

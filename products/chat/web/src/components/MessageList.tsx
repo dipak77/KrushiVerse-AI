@@ -16,7 +16,7 @@ export function MessageList({
 }: {
   messages: ChatMessage[];
   loading: boolean;
-  onSend: (q: string) => void;
+  onSend: (q: string, imgBase64?: string | null) => void;
   showFollowUps?: boolean;
   showReasoning?: boolean;
   compact?: boolean;
@@ -57,7 +57,7 @@ export function MessageList({
                       {m.failedQuery && (
                         <button
                           type="button"
-                          onClick={() => onSend(m.failedQuery!)}
+                          onClick={() => onSend(m.failedQuery!, (m as any).failedImage || null)}
                           className="btn-lime mt-3 inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[12px] font-bold text-black shadow-md transition hover:scale-105 active:scale-95"
                         >
                           <span>🔄</span>
