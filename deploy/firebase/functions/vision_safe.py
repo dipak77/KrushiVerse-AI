@@ -72,6 +72,69 @@ CROP_TEMPLATES = {
             "en": "• PHI 3 days."
         },
     },
+    "pomegranate": {
+        "names": {"mr": "डाळिंब (Pomegranate)", "hi": "अनार (Pomegranate)", "en": "Pomegranate"},
+        "disease": {"mr": "तेल्या रोग (Bacterial Blight)", "hi": "अनार तेल्या रोग", "en": "Bacterial Blight (Telya)"},
+        "symptoms": {"mr": "पानांवर व फळांवर काळे तेलकट डाग व 'L' आकाराचे तडे.", "hi": "पत्तियों और फलों पर काले तैलीय धब्बे।", "en": "Oily dark spots with L/Y cracks on fruit."},
+        "ipm": {"mr": "• बाधित फांद्या जाळून टाका.\n• बोर्डो पेस्ट १०% लावा.", "hi": "• रोगग्रस्त टहनियों को नष्ट करें।", "en": "• Burn infected twigs.\n• Bordeaux paste 10%."},
+        "safety": {"mr": "• कॉपर उन्हात फवारू नका.", "hi": "• तेज धूप में कॉपर न छिड़कें।", "en": "• Avoid copper in direct sun."},
+    },
+    "grape": {
+        "names": {"mr": "द्राक्ष (Grape)", "hi": "अंगूर (Grape)", "en": "Grape"},
+        "disease": {"mr": "पावडरी मिल्ड्यू (भुरी)", "hi": "भूरी रोग", "en": "Powdery Mildew"},
+        "symptoms": {"mr": "पानांवर पांढरट भुकटीचे थर.", "hi": "पत्तियों पर सफेद चूर्ण।", "en": "White powdery patches on leaves."},
+        "ipm": {"mr": "• कॅनोपी मॅनेजमेंट करा.\n• गंधक ३० ग्रॅम/पंप.", "hi": "• छंटाई करें।", "en": "• Canopy management.\n• Sulfur 30g/pump."},
+        "safety": {"mr": "• PHI पाळावे.", "hi": "• PHI का पालन करें।", "en": "• Follow PHI."},
+    },
+    "sugarcane": {
+        "names": {"mr": "ऊस (Sugarcane)", "hi": "गन्ना (Sugarcane)", "en": "Sugarcane"},
+        "disease": {"mr": "तांबडा कुजव्या (Red Rot)", "hi": "लाल सड़न", "en": "Red Rot"},
+        "symptoms": {"mr": "पानांवर लाल चट्टे, पोंगा वाळणे.", "hi": "पत्तियों पर लाल धब्बे।", "en": "Red lesions on midrib, dead heart."},
+        "ipm": {"mr": "• बेणे प्रक्रिया करा.", "hi": "• बीज उपचार करें।", "en": "• Sette treatment."},
+        "safety": {"mr": "• पाणी साचू देऊ नका.", "hi": "• पानी न जमा होने दें।", "en": "• Avoid waterlogging."},
+    },
+    "wheat": {
+        "names": {"mr": "गहू (Wheat)", "hi": "गेहूं (Wheat)", "en": "Wheat"},
+        "disease": {"mr": "तांबेरा (Rust)", "hi": "रतुआ", "en": "Rust"},
+        "symptoms": {"mr": "पानांवर नारिंगी भुकटी.", "hi": "पत्तियों पर नारंगी धब्बे।", "en": "Orange pustules on leaves."},
+        "ipm": {"mr": "• नत्र अतिवापर टाळा.", "hi": "• नाइट्रोजन कम करें।", "en": "• Avoid excess N."},
+        "safety": {"mr": "• लवकर फवारणी करा.", "hi": "• जल्दी छिड़काव करें।", "en": "• Spray early."},
+    },
+    "rice": {
+        "names": {"mr": "भात (Rice)", "hi": "धान (Rice)", "en": "Rice"},
+        "disease": {"mr": "कडा करपा (Blast)", "hi": "ब्लास्ट", "en": "Blast"},
+        "symptoms": {"mr": "पानांवर डोळ्याच्या आकाराचे डाग.", "hi": "आंख के आकार के धब्बे।", "en": "Spindle lesions on leaves."},
+        "ipm": {"mr": "• नत्र विभागून द्या.", "hi": "• यूरिया बांट कर दें।", "en": "• Split nitrogen."},
+        "safety": {"mr": "• लोंबी वेळी फवारणी.", "hi": "• बाली पर छिड़काव।", "en": "• Spray at panicle emergence."},
+    },
+    "chilli": {
+        "names": {"mr": "मिरची (Chilli)", "hi": "मिर्च (Chilli)", "en": "Chilli"},
+        "disease": {"mr": "चुरडा-मुरडा (Leaf Curl)", "hi": "मरोड़िया", "en": "Leaf Curl"},
+        "symptoms": {"mr": "पाने होडीसारखी आकसणे.", "hi": "पत्तियां मुड़ना।", "en": "Leaf curling."},
+        "ipm": {"mr": "• पिवळे सापळे २५/एकर.", "hi": "• पीले ट्रैप २५।", "en": "• Yellow traps 25/acre."},
+        "safety": {"mr": "• PHI ५ दिवस.", "hi": "• PHI 5 दिन।", "en": "• PHI 5 days."},
+    },
+    "onion": {
+        "names": {"mr": "कांदा (Onion)", "hi": "प्याज (Onion)", "en": "Onion"},
+        "disease": {"mr": "जांभळा करपा (Purple Blotch)", "hi": "बैंगनी धब्बा", "en": "Purple Blotch"},
+        "symptoms": {"mr": "पातीवर जांभळट चट्टे.", "hi": "पत्तियों पर बैंगनी धब्बे।", "en": "Purple lesions on leaves."},
+        "ipm": {"mr": "• निळे सापळे २०/एकर.", "hi": "• नीले ट्रैप २०।", "en": "• Blue traps 20/acre."},
+        "safety": {"mr": "• सिलिकॉन स्टिकर वापरा.", "hi": "• सिलिकॉन स्टिकर।", "en": "• Use spreader."},
+    },
+    "brinjal": {
+        "names": {"mr": "वांगी (Brinjal)", "hi": "बैंगन (Brinjal)", "en": "Brinjal"},
+        "disease": {"mr": "शेंडा व फळ पोखरणारी अळी", "hi": "तना व फल छेदक", "en": "Shoot & Fruit Borer"},
+        "symptoms": {"mr": "शेंडा वाळणे, फळावर छिद्रे.", "hi": "तना सूखना, फल में छेद।", "en": "Shoot withering, holes in fruit."},
+        "ipm": {"mr": "• शेंडे काढून नष्ट करा.", "hi": "• प्रभावित टहनियाँ हटाएं।", "en": "• Remove affected shoots."},
+        "safety": {"mr": "• PHI ५ दिवस.", "hi": "• PHI 5 दिन।", "en": "• PHI 5 days."},
+    },
+    "general": {
+        "names": {"mr": "पीक (General)", "hi": "फसल (General)", "en": "Crop (General)"},
+        "disease": {"mr": "अज्ञात / कव्हरेज नाही", "hi": "अज्ञात", "en": "Unknown"},
+        "symptoms": {"mr": "पिकाचे नाव सांगा.", "hi": "फसल का नाम बताएं।", "en": "Please provide crop name."},
+        "ipm": {"mr": "• पिकाचे नाव आणि 3 फोटो पाठवा.", "hi": "• फसल का नाम और 3 फ़ोटो भेजें।", "en": "• Send crop name and 3 photos."},
+        "safety": {"mr": "• रासायनिक नाही.", "hi": "• रसायन नहीं।", "en": "• No chemical yet."},
+    },
 }
 
 DEFAULT_CROP = "cotton"
@@ -81,23 +144,88 @@ def detect_crop_id(q, explicit=None):
         c = explicit.strip().lower()
         if c in CROP_TEMPLATES:
             return c
+        # normalize aliases
+        alias_map = {"paddy":"rice","arhar":"tur","chickpea":"gram","jowar":"sorghum","pearl millet":"bajra","rai":"mustard","batata":"potato","corn":"maize","eggplant":"brinjal"}
+        if c in alias_map and alias_map[c] in CROP_TEMPLATES:
+            return alias_map[c]
     ql = (q or "").lower()
     if any(k in ql for k in ("सोयाबीन", "soybean", "मोझॅक", "mosaic")): return "soybean"
     if any(k in ql for k in ("टोमॅटो", "tomato", "करपा", "blight")): return "tomato"
     if any(k in ql for k in ("डाळिंब", "pomegranate", "तेल्या", "telya")): return "pomegranate"
     if any(k in ql for k in ("द्राक्ष", "grape", "भुरी", "mildew")): return "grape"
-    if any(k in ql for k in ("ऊस", "sugarcane", "खोडकीड", "red rot")): return "sugarcane"
-    if any(k in ql for k in ("कापूस", "cotton", "बोंड", "bollworm")): return "cotton"
-    return DEFAULT_CROP
+    if any(k in ql for k in ("ऊस", "sugarcane", "गन्ना", "खोडकीड", "red rot")): return "sugarcane"
+    if any(k in ql for k in ("गहू", "wheat", "गेहूं", "तांबेरा", "rust")): return "wheat"
+    if any(k in ql for k in ("भात", "rice", "धान", "paddy", "blast")): return "rice"
+    if any(k in ql for k in ("मिरची", "chilli", "मिर्च", "चुरडा", "मरोड़िया")): return "chilli"
+    if any(k in ql for k in ("कांदा", "onion", "प्याज", "purple")): return "onion"
+    if any(k in ql for k in ("वांगी", "brinjal", "बैंगन", "eggplant")): return "brinjal"
+    if any(k in ql for k in ("केळी", "banana", "केला", "sigatoka")): return "banana"
+    if any(k in ql for k in ("मका", "maize", "corn", "armyworm")): return "maize"
+    if any(k in ql for k in ("भुईमूग", "groundnut", "peanut", "मूंगफली", "tikka")): return "groundnut"
+    if any(k in ql for k in ("आले", "ginger", "अदरक")): return "ginger"
+    if any(k in ql for k in ("हळद", "turmeric", "हल्दी")): return "turmeric"
+    if any(k in ql for k in ("लसूण", "garlic", "लहसुन")): return "garlic"
+    if any(k in ql for k in ("आंबा", "mango", "आम")): return "mango"
+    if any(k in ql for k in ("सीताफळ", "custard", "annona")): return "custard_apple"
+    if any(k in ql for k in ("संत्रा", "citrus", "orange", "मोसंबी", "संतरा")): return "citrus"
+    if any(k in ql for k in ("ज्वारी", "sorghum", "jowar")): return "sorghum"
+    if any(k in ql for k in ("बाजरी", "bajra", "pearl millet")): return "bajra"
+    if any(k in ql for k in ("मोहरी", "mustard", "सरसों")): return "mustard"
+    if any(k in ql for k in ("बटाटा", "potato", "आलू")): return "potato"
+    if any(k in ql for k in ("हरभरा", "gram", "chickpea", "चना")): return "gram"
+    if any(k in ql for k in ("तूर", "tur", "pigeonpea", "अरहर")): return "tur"
+    if any(k in ql for k in ("कापूस", "cotton", "कपास", "बोंड", "bollworm")): return "cotton"
+    # image-only without hint → general (ask for crop), not fake cotton
+    return "general"
 
 def build_vision_payload(ctx, ref_images_getter=None):
     """Build safe heuristic payload. ctx has .query, .lang, .raw dict."""
     q = ctx.query or ""
     explicit = ctx.raw.get("crop_id") or ctx.raw.get("cropId")
     crop_id = detect_crop_id(q, explicit)
-    # Fallback to cotton template for unknown crops (graceful, not_covered handled in Node; edge keeps cotton advisory)
-    tmpl = CROP_TEMPLATES.get(crop_id, CROP_TEMPLATES[DEFAULT_CROP])
     lang = ctx.lang if ctx.lang in ("mr","hi","en") else "mr"
+    # P1.4: No cotton fallback for unsupported crops — return not_covered instead
+    if crop_id not in CROP_TEMPLATES:
+        # Not yet covered — honest, no fake diagnosis, no chemical
+        ref_imgs = []
+        if ref_images_getter:
+            try: ref_imgs = ref_images_getter("general") or []
+            except Exception: ref_imgs = []
+        msg = {
+            "hi": f"⚠️ **फसल कवरेज बाहर:** `{crop_id}` फसल के लिए विज़न मॉडल में अभी प्रशिक्षित निदान उपलब्ध नहीं है। 3 फ़ोटो भेजें और KVK से संपर्क करें।",
+            "en": f"⚠️ **Not yet covered:** No trained vision diagnosis for `{crop_id}` yet. Please send 3 photos and contact KVK.",
+            "mr": f"⚠️ **कव्हरेज नाही:** `{crop_id}` पिकासाठी सध्या प्रशिक्षित निदान नाही. 3 फोटो पाठवा आणि KVK शी संपर्क साधा."
+        }[lang]
+        return {
+            "answer": msg,
+            "answer_clean": msg,
+            "images": ref_imgs,
+            "status": "needs_more_photos",
+            "kind": "crop_disease",
+            "is_vision_diagnosis": False,
+            "confidence_score": 0.45,
+            "severity_percentage": 0,
+            "crop_id": crop_id,
+            "disease_id": "not_covered",
+            "photo_quality": "ok",
+            "quality_flags": [],
+            "needs_more_photos": True,
+            "is_unsupported_crop": True,
+            "premium": {
+                "title": {"hi": f"🔬 विज़न — कवरेज बाहर — {crop_id}", "en": f"🔬 Vision — Not Covered — {crop_id}", "mr": f"🔬 व्हिजन — कव्हरेज नाही — {crop_id}"}[lang],
+                "direct_answer": msg,
+                "type": "crop_disease",
+                "sections": [{"title": {"hi": "📌 अगला कदम", "en": "📌 Next steps", "mr": "📌 पुढील पावले"}[lang], "icon": "📌", "color": "amber", "content": msg}],
+                "images": ref_imgs,
+                "reference": "KrushiVerse Vision — not covered; please provide 3 photos and consult KVK.",
+                "raw_clean": msg,
+                "meta": {"intent": "vision_not_covered", "confidence": 0.45, "evidence_mode": "not_covered", "latency_ms": 10, "mode": "vision_not_covered", "neural": False, "model_name": "KrushiVision-Heuristic-v1"}
+            },
+            "latency_ms": 10,
+            "mode": "vision_not_covered",
+            "neural_used": False,
+        }
+    tmpl = CROP_TEMPLATES[crop_id]
 
     # Real CV features
     feat = None
@@ -175,6 +303,8 @@ def build_vision_payload(ctx, ref_images_getter=None):
         "is_vision_diagnosis": True,
         "confidence_score": round(conf / 100.0, 4),
         "severity_percentage": round(severity, 1),
+        "crop_id": crop_id,
+        "disease_id": f"{crop_id}_heuristic",
         "photo_quality": "poor" if quality_reasons else "ok",
         "quality_flags": quality_reasons,
         "needs_more_photos": True,

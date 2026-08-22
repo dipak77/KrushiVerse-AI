@@ -35,45 +35,72 @@ function imageHashOf(imageBase64) {
   }
 }
 
-function spawnAnalyzer(b64) {
-  return new Promise((resolve) => {
-    const py = process.env.PYTHON_EXECUTABLE || "python";
-    let stdout = "";
-    let stderr = "";
-    let done = false;
-    const finish = (val) => {
-      if (done) return;
-      done = true;
-      resolve(val);
-    };
-    let child;
-    try {
-      child = spawn(py, [ANALYZER_PATH], { windowsHide: true, timeout: 8000 });
-    } catch (e) {
+const MAX_B64_LEN = Math.ceil((15 * 1024 * 1024) / 3) * 4 + 1024; // 15MB image → ~20MB b64
+const CACHE_TTL_MS = 10 * 60 * 1000;
+
+function spawnWithCandidate(b64, candidates, idx, resolve) {
+  if (idx >= candidates.length) return resolve(null);
+  const py = candidates[idx];
+  let stdout = "";
+  let stderr = "";
+  let done = false;
+  let killTimer = null;
+  const finish = (val) => {
+    if (done) return;
+    done = true;
+    if (killTimer) clearTimeout(killTimer);
+    resolve(val);
+  };
+  let child;
+  try {
+    child = spawn(py, [ANALYZER_PATH], { windowsHide: true });
+  } catch (e) {
+    return spawnWithCandidate(b64, candidates, idx + 1, resolve);
+  }
+  killTimer = setTimeout(() => {
+    try { child.kill("SIGKILL"); } catch {}
+    finish(null);
+  }, 8000);
+  child.stdout.on("data", (d) => (stdout += d.toString()));
+  child.stderr.on("data", (d) => (stderr += d.toString()));
+  child.on("error", (err) => {
+    if (err && err.code === "ENOENT" && idx + 1 < candidates.length) {
+      clearTimeout(killTimer);
+      spawnWithCandidate(b64, candidates, idx + 1, resolve);
+    } else {
+      finish(null);
+    }
+  });
+  child.on("close", () => {
+    clearTimeout(killTimer);
+    if (!stdout.trim()) {
+      if (stderr.trim()) process.stderr.write(`[vision_features] analyzer (${py}): ${stderr.trim().slice(0, 200)}\n`);
+      // If python not found, try next candidate
+      if (stderr.includes("No such file") || stderr.includes("not found")) {
+        return spawnWithCandidate(b64, candidates, idx + 1, resolve);
+      }
       return finish(null);
     }
-    child.stdout.on("data", (d) => (stdout += d.toString()));
-    child.stderr.on("data", (d) => (stderr += d.toString()));
-    child.on("error", () => finish(null));
-    child.on("close", () => {
-      if (!stdout.trim()) {
-        if (stderr.trim()) process.stderr.write(`[vision_features] analyzer: ${stderr.trim().slice(0, 200)}\n`);
-        return finish(null);
-      }
-      try {
-        const parsed = JSON.parse(stdout.trim().split("\n").pop());
-        finish(parsed && parsed.ok ? parsed : null);
-      } catch {
-        finish(null);
-      }
-    });
     try {
-      child.stdin.write(b64);
-      child.stdin.end();
+      const parsed = JSON.parse(stdout.trim().split("\n").pop());
+      finish(parsed && parsed.ok ? parsed : null);
     } catch {
       finish(null);
     }
   });
+  try {
+    if (b64.length > MAX_B64_LEN) return finish(null);
+    child.stdin.write(b64);
+    child.stdin.end();
+  } catch {
+    finish(null);
+  }
+}
+
+function spawnAnalyzer(b64) {
+  if (b64.length > MAX_B64_LEN) return Promise.resolve(null);
+  const candidates = [process.env.PYTHON_EXECUTABLE, "python", "python3", "py"].filter(Boolean);
+  return new Promise((resolve) => spawnWithCandidate(b64, candidates, 0, resolve));
 }
 
 async function fetchProvider(b64, providerUrl) {
@@ -102,7 +129,10 @@ async function fetchProvider(b64, providerUrl) {
  */
 async function getVisionFeatures(imageBase64, opts = {}) {
   const hash = opts.hash || imageHashOf(imageBase64);
-  if (_cache.has(hash)) return _cache.get(hash);
+  const now = Date.now();
+  const cached = _cache.get(hash);
+  if (cached && now - cached.ts < CACHE_TTL_MS) return cached.value;
+  if (cached) _cache.delete(hash);
   if (_inflight.has(hash)) return _inflight.get(hash);
 
   const b64 = (() => {
@@ -112,13 +142,18 @@ async function getVisionFeatures(imageBase64, opts = {}) {
     return s.replace(/\s/g, "");
   })();
   if (!b64) return null;
+  if (b64.length > MAX_B64_LEN) return null;
 
   const providerUrl = VISION_PROVIDER_URL;
   const p = (providerUrl ? fetchProvider(b64, providerUrl) : spawnAnalyzer(b64)).then((feat) => {
     _inflight.delete(hash);
     if (feat) {
-      _cache.set(hash, feat);
+      _cache.set(hash, { value: feat, ts: Date.now() });
       if (_cache.size > 500) _cache.delete(_cache.keys().next().value);
+      // periodic TTL sweep
+      if (_cache.size % 50 === 0) {
+        for (const [k, v] of _cache) if (Date.now() - v.ts > CACHE_TTL_MS) _cache.delete(k);
+      }
     }
     return feat;
   });

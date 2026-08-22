@@ -57,13 +57,96 @@ LESION_EXG_CEIL = -5.0       # inside leaf mask, ExG below this => necrotic
 LESION_BROWN_RB = 18.0       # R - G above this (and R>B) => brown lesion
 
 
+MAX_PIXELS = 50 * 1000 * 1000  # decompression-bomb guard
+
+def _parse_dimensions(raw: bytes) -> tuple[int, int] | None:
+    """Fast header parse for decompression-bomb guard (no full decode)."""
+    try:
+        if len(raw) >= 24 and raw[:8] == b"\x89PNG\r\n\x1a\n":
+            w = int.from_bytes(raw[16:20], "big"); h = int.from_bytes(raw[20:24], "big")
+            return (w, h)
+        if len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+            # VP8 keyframe at 26-29 little-endian (1 + width/height-1), VP8L at 21-24
+            if len(raw) >= 30 and raw[12:16] == b"VP8 ":
+                w = int.from_bytes(raw[26:28], "little") & 0x3FFF
+                h = int.from_bytes(raw[28:30], "little") & 0x3FFF
+                return (w+1, h+1)
+            if len(raw) >= 25 and raw[12:16] == b"VP8L":
+                b = raw[21:25]
+                w = 1 + (((b[1] & 0x3F) << 8) | b[0])
+                h = 1 + (((b[3] & 0x0F) << 10) | (b[2] << 2) | ((b[1] & 0xC0) >> 6))
+                return (w, h)
+        if len(raw) >= 4 and raw[:2] == b"\xff\xd8":
+            # JPEG SOF scan for dimensions
+            i = 2
+            while i + 9 < len(raw):
+                if raw[i] != 0xFF: break
+                marker = raw[i+1]
+                if marker == 0xD9: break
+                if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+                    if i + 9 < len(raw):
+                        h = int.from_bytes(raw[i+5:i+7], "big"); w = int.from_bytes(raw[i+7:i+9], "big")
+                        return (w, h)
+                length = int.from_bytes(raw[i+2:i+4], "big")
+                if length < 2: break
+                i += 2 + length
+    except Exception:
+        return None
+    return None
+
 def _decode_bytes(raw: bytes) -> np.ndarray | None:
-    """Decode image bytes (JPEG/PNG/WebP) to an RGB uint8 array, or None."""
+    """Decode image bytes to RGB uint8, handling EXIF orientation and alpha."""
+    # Decompression-bomb guard before full decode
+    dims = _parse_dimensions(raw)
+    if dims and dims[0] * dims[1] > MAX_PIXELS:
+        return None
+    # Prefer PIL for EXIF + alpha handling (more correct than cv2)
+    try:
+        from PIL import Image, ImageOps
+        im = Image.open(io.BytesIO(raw))
+        # EXIF orientation
+        try:
+            im = ImageOps.exif_transpose(im)
+        except Exception:
+            pass
+        # Composite alpha onto white
+        if im.mode in ("RGBA", "LA"):
+            bg = Image.new("RGB", im.size, (255, 255, 255))
+            bg.paste(im, mask=im.split()[-1])
+            im = bg
+        elif im.mode == "P":
+            im = im.convert("RGBA")
+            bg = Image.new("RGB", im.size, (255, 255, 255))
+            bg.paste(im, mask=im.split()[-1])
+            im = bg
+        elif im.mode != "RGB":
+            im = im.convert("RGB")
+        # Guard after decode too
+        if im.size[0] * im.size[1] > MAX_PIXELS:
+            return None
+        return np.array(im)
+    except Exception:
+        pass
+    # Fallback cv2
     arr = np.frombuffer(raw, dtype=np.uint8)
     if arr.size == 0:
         return None
-    bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    # Try unchanged to detect alpha, then composite
+    bgr = cv2.imdecode(arr, cv2.IMREAD_UNCHANGED)
     if bgr is None:
+        return None
+    if bgr.ndim == 3 and bgr.shape[2] == 4:
+        # BGRA → BGR on white
+        b, g, r, a = cv2.split(bgr)
+        alpha = a.astype(float) / 255.0
+        # white background
+        b = (b.astype(float) * alpha + 255 * (1 - alpha)).astype(np.uint8)
+        g = (g.astype(float) * alpha + 255 * (1 - alpha)).astype(np.uint8)
+        r = (r.astype(float) * alpha + 255 * (1 - alpha)).astype(np.uint8)
+        bgr = cv2.merge([b, g, r])
+    elif bgr.ndim == 2:
+        bgr = cv2.cvtColor(bgr, cv2.COLOR_GRAY2BGR)
+    if bgr.shape[0] * bgr.shape[1] > MAX_PIXELS:
         return None
     return cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
 

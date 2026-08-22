@@ -198,6 +198,35 @@ const DISEASE_METADATA: Record<string, {
     safety_mr: "• कॉपरयुक्त फवारणी उन्हाच्या वेळी करू नये; पाने होरपळू शकतात.\n• फवारणीसाठी निर्जंतुक पाणी वापरावे.",
     safety_hi: "• तेज धूप में कॉपर का छिड़काव न करें।",
     safety_en: "• Avoid spraying copper compounds under intense direct sunlight to prevent phytotoxicity."
+  },
+  general: {
+    name_mr: "पीक (General)",
+    name_hi: "फसल (General)",
+    name_en: "Crop (General)",
+    disease_id: "not_covered",
+    disease_mr: "अज्ञात / कव्हरेज नाही",
+    disease_hi: "अज्ञात / कवरेज नहीं",
+    disease_en: "Unknown / Not Covered",
+    severity: 0,
+    spots: 0,
+    risk_mr: "अज्ञात",
+    risk_hi: "अज्ञात",
+    risk_en: "Unknown",
+    urgency_mr: "कृपया पिकाचे नाव आणि 3 फोटो पाठवा",
+    urgency_hi: "कृपया फसल का नाम और 3 फ़ोटो भेजें",
+    urgency_en: "Please send crop name and 3 photos",
+    symptoms_mr: "पिकाचे नाव अज्ञात असल्याने विशिष्ट लक्षणे देता येत नाहीत. कृपया पिकाचे नाव सांगा.",
+    symptoms_hi: "फसल का नाम अज्ञात है, लक्षण नहीं बता सकते।",
+    symptoms_en: "Cannot provide specific symptoms without crop name.",
+    ipm_mr: "• पिकाचे नाव सांगा आणि 3 फोटो पाठवा.\n• स्वच्छ एक पान, चांगला प्रकाश.",
+    ipm_hi: "• फसल का नाम बताएं और 3 फ़ोटो भेजें।",
+    ipm_en: "• Please provide crop name and 3 photos (whole plant, close-up, underside).",
+    chemical_mr: "",
+    chemical_hi: "",
+    chemical_en: "",
+    safety_mr: "• रासायनिक डोस सध्या नाही.",
+    safety_hi: "• रासायनिक डोस नहीं।",
+    safety_en: "• No chemical dose yet."
   }
 };
 
@@ -216,17 +245,38 @@ export function performClientVisionAnalysis(
   lang: "mr" | "hi" | "en" = "mr"
 ): ChatResponse {
   const qLow = String(query || "").toLowerCase();
-  let cropId = "cotton";
-  if (qLow.includes("सोयाबीन") || qLow.includes("soybean") || qLow.includes("मोझॅक")) cropId = "soybean";
-  else if (qLow.includes("टोमॅटो") || qLow.includes("tomato") || qLow.includes("करपा")) cropId = "tomato";
-  else if (qLow.includes("डाळिंब") || qLow.includes("pomegranate") || qLow.includes("तेल्या")) cropId = "pomegranate";
-  else if (qLow.includes("कापूस") || qLow.includes("cotton") || qLow.includes("बोंड")) cropId = "cotton";
-  else {
-    cropId = "cotton";
-  }
+  let cropId: string = "general";
+  // 28-crop detection (matches products/chat/data/crop_taxonomy.json)
+  if (qLow.includes("सोयाबीन") || qLow.includes("soybean") || qLow.includes("मोझॅक") || qLow.includes("mosaic")) cropId = "soybean";
+  else if (qLow.includes("टोमॅटो") || qLow.includes("tomato") || qLow.includes("करपा") || qLow.includes("blight")) cropId = "tomato";
+  else if (qLow.includes("डाळिंब") || qLow.includes("pomegranate") || qLow.includes("तेल्या") || qLow.includes("telya")) cropId = "pomegranate";
+  else if (qLow.includes("द्राक्ष") || qLow.includes("grape") || qLow.includes("भुरी") || qLow.includes("mildew")) cropId = "grape";
+  else if (qLow.includes("ऊस") || qLow.includes("sugarcane") || qLow.includes("गन्ना") || qLow.includes("खोडकीड")) cropId = "sugarcane";
+  else if (qLow.includes("गहू") || qLow.includes("wheat") || qLow.includes("तांबेरा") || qLow.includes("rust")) cropId = "wheat";
+  else if (qLow.includes("भात") || qLow.includes("rice") || qLow.includes("धान") || qLow.includes("blast")) cropId = "rice";
+  else if (qLow.includes("मिरची") || qLow.includes("chilli") || qLow.includes("मिर्च") || qLow.includes("चुरडा")) cropId = "chilli";
+  else if (qLow.includes("कांदा") || qLow.includes("onion") || qLow.includes("प्याज") || qLow.includes("purple")) cropId = "onion";
+  else if (qLow.includes("वांगी") || qLow.includes("brinjal") || qLow.includes("बैंगन")) cropId = "brinjal";
+  else if (qLow.includes("केळी") || qLow.includes("banana") || qLow.includes("केला") || qLow.includes("sigatoka")) cropId = "banana";
+  else if (qLow.includes("मका") || qLow.includes("maize") || qLow.includes("corn") || qLow.includes("फॉल आर्मी")) cropId = "maize";
+  else if (qLow.includes("भुईमूग") || qLow.includes("groundnut") || qLow.includes("peanut") || qLow.includes("मूंगफली")) cropId = "groundnut";
+  else if (qLow.includes("आले") || qLow.includes("ginger") || qLow.includes("अदरक")) cropId = "ginger";
+  else if (qLow.includes("हळद") || qLow.includes("turmeric") || qLow.includes("हल्दी")) cropId = "turmeric";
+  else if (qLow.includes("लसूण") || qLow.includes("garlic") || qLow.includes("लहसुन")) cropId = "garlic";
+  else if (qLow.includes("आंबा") || qLow.includes("mango") || qLow.includes("आम")) cropId = "mango";
+  else if (qLow.includes("सीताफळ") || qLow.includes("custard") || qLow.includes("annona")) cropId = "custard_apple";
+  else if (qLow.includes("संत्रा") || qLow.includes("citrus") || qLow.includes("orange") || qLow.includes("मोसंबी")) cropId = "citrus";
+  else if (qLow.includes("ज्वारी") || qLow.includes("sorghum") || qLow.includes("jowar")) cropId = "sorghum";
+  else if (qLow.includes("बाजरी") || qLow.includes("bajra") || qLow.includes("pearl millet")) cropId = "bajra";
+  else if (qLow.includes("मोहरी") || qLow.includes("mustard") || qLow.includes("सरसों")) cropId = "mustard";
+  else if (qLow.includes("बटाटा") || qLow.includes("potato") || qLow.includes("आलू")) cropId = "potato";
+  else if (qLow.includes("हरभरा") || qLow.includes("gram") || qLow.includes("chickpea") || qLow.includes("चना")) cropId = "gram";
+  else if (qLow.includes("तूर") || qLow.includes("tur") || qLow.includes("pigeonpea") || qLow.includes("अरहर")) cropId = "tur";
+  else if (qLow.includes("कापूस") || qLow.includes("cotton") || qLow.includes("कपास") || qLow.includes("बोंड")) cropId = "cotton";
+  // else stays as "general" (initialized) — image-only asks for crop name, not fake cotton
 
-  const kb = DISEASE_METADATA[cropId] || DISEASE_METADATA.cotton;
-  const refImages = VISION_REFERENCE_IMAGES[cropId] || VISION_REFERENCE_IMAGES.cotton;
+  const kb = (DISEASE_METADATA as any)[cropId] || DISEASE_METADATA.general;
+  const refImages = (VISION_REFERENCE_IMAGES as any)[cropId] || VISION_REFERENCE_IMAGES.general;
 
   // Offline fallback: truthful low confidence, illustration only (never 94% field_photo)
   const confPct = (57.5 + (Math.abs(hashStr(query + cropId)) % 18) / 10).toFixed(1);
@@ -346,8 +396,8 @@ export function performClientVisionAnalysis(
       urgency: "inspect_promptly"
     },
     latency_ms: 20,
-    mode: "ai_vision_diagnosis",
-    neural_used: true,
+    mode: "vision_heuristic_needs_photos",
+    neural_used: false,
     gateway_version: "2.0.0",
   } as unknown as ChatResponse;
 }
