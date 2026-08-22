@@ -146,11 +146,13 @@ def _is_rate_limited(req: https_fn.Request) -> bool:
 # --- Core Helpers ---
 def _parse_chat_body(req: https_fn.Request) -> Tuple[Optional[Dict], str]:
     path = (req.path or "").split("?")[0].rstrip("/") or "/"
-    # Accept /api/chat, /chat, and bare / (when behind hosting rewrite or direct call)
-    if req.method != "POST" or path not in ("/api/chat", "/chat", "/", "/api"):
-        # Also accept any path ending with /chat (e.g., versioned prefix)
-        if not path.endswith("/chat"):
-            return None, ""
+    # Must be a POST; reject GET/OPTIONS/etc regardless of path (keeps preflight/safe methods out)
+    if req.method != "POST":
+        return None, ""
+    # Accept /api/chat, /chat, and bare / (when behind hosting rewrite or direct call),
+    # plus any versioned prefix ending in /chat
+    if path not in ("/api/chat", "/chat", "/", "/api") and not path.endswith("/chat"):
+        return None, ""
     raw = None
     try: raw = req.get_json(silent=True)
     except Exception: pass
