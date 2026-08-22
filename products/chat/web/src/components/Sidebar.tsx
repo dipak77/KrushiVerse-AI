@@ -19,6 +19,7 @@ export function Sidebar({
   user,
   onLogin,
   onLogout,
+  onSwitchAccount,
   onSettings,
   onHelp,
   onRenameSession,
@@ -39,6 +40,7 @@ export function Sidebar({
   user: UserInfo | null;
   onLogin: () => void;
   onLogout: () => void;
+  onSwitchAccount?: () => void;
   onSettings: () => void;
   onHelp: () => void;
   onRenameSession: (id: string) => void;
@@ -230,7 +232,7 @@ export function Sidebar({
               </>
             )}
           </button>
-          <UserMenu open={userMenuOpen} onClose={() => setUserMenuOpen(false)} user={user} onSettings={onSettings} onHelp={onHelp} onLogin={onLogin} onLogout={onLogout} />
+          <UserMenu open={userMenuOpen} onClose={() => setUserMenuOpen(false)} user={user} onSettings={onSettings} onHelp={onHelp} onLogin={onLogin} onLogout={onLogout} onSwitchAccount={onSwitchAccount} />
         </div>
       </aside>
 

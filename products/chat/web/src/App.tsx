@@ -189,12 +189,15 @@ export default function App() {
                     const s = createEmptySession();
                     return { [s.id]: s };
                   })();
-            setSessions(next);
-            if (settings.saveHistory) saveLocalSessions(next, u.uid);
-            const sorted = Object.values(next).sort(
-              (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
-            );
-            setCur(sorted[0]!.id);
+            const savedCur = localStorage.getItem(`krushi_cur_${u.uid}`);
+            if (savedCur && next[savedCur]) {
+              setCur(savedCur);
+            } else {
+              const sorted = Object.values(next).sort(
+                (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
+              );
+              setCur(sorted[0]!.id);
+            }
           } else {
             // Cloud unavailable or offline - use this user's local cache
             const next =
@@ -205,10 +208,15 @@ export default function App() {
                     return { [s.id]: s };
                   })();
             setSessions(next);
-            const sorted = Object.values(next).sort(
-              (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
-            );
-            setCur(sorted[0]!.id);
+            const savedCur = localStorage.getItem(`krushi_cur_${u.uid}`);
+            if (savedCur && next[savedCur]) {
+              setCur(savedCur);
+            } else {
+              const sorted = Object.values(next).sort(
+                (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
+              );
+              setCur(sorted[0]!.id);
+            }
           }
         } else {
           // Logged out / unauthenticated
@@ -242,6 +250,15 @@ export default function App() {
     [cur, settings.saveHistory, user]
   );
 
+  const selectSession = useCallback((id: string) => {
+    setCur(id);
+    setSidebarOpen(false);
+    try {
+      const uidKey = user?.uid || "guest";
+      localStorage.setItem(`krushi_cur_${uidKey}`, id);
+    } catch {}
+  }, [user]);
+
   const current = sessions[cur];
   const messages = current?.messages || [];
   const showOverview = messages.length === 0 && !loading;
@@ -266,6 +283,10 @@ export default function App() {
       return next;
     });
     setCur(s.id);
+    try {
+      const uidKey = user?.uid || "guest";
+      localStorage.setItem(`krushi_cur_${uidKey}`, s.id);
+    } catch {}
     setSidebarOpen(false);
     setError(null);
   };
@@ -527,16 +548,14 @@ export default function App() {
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
         sessions={filtered}
         currentId={cur}
-        onSelect={(id) => {
-          setCur(id);
-          setSidebarOpen(false);
-        }}
+        onSelect={selectSession}
         onNew={handleNew}
         search={search}
         onSearch={setSearch}
         user={user}
         onLogin={() => setShowLoginGate(true)}
         onLogout={() => void handleLogout()}
+        onSwitchAccount={() => void handleLogin()}
         onSettings={() => {
           setSettingsTab("general");
           setSettingsOpen(true);
