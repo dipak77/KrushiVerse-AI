@@ -7,6 +7,7 @@ export interface ChatMessage {
   error?: boolean;
   failedQuery?: string;
   id?: string;
+  imageUrl?: string;
 }
 
 export interface Session {

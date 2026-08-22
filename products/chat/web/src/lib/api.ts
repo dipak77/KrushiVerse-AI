@@ -76,9 +76,16 @@ export async function fetchHealth(): Promise<{ ok?: boolean; service?: string } 
 
 export { isLocalReviewMode };
 
-export async function postChat(query: string, history: ChatMessage[]): Promise<ChatResponse> {
-  const q = safeText(query, 2000);
-  if (!q) throw new Error("Empty query");
+export async function postChat(
+  query: string,
+  history: ChatMessage[],
+  imageBase64?: string | null
+): Promise<ChatResponse> {
+  let q = safeText(query, 2000);
+  if (!q && !imageBase64) throw new Error("Empty query");
+  if (!q && imageBase64) {
+    q = "पिकावरील रोग व कीड फोटो विश्लेषण करा (Analyze crop photo)";
+  }
   if (q.length > 2000) throw new Error("प्रश्न खूप लांब (max 2000 chars)");
 
   const authHeaders = isLocalReviewMode() ? { Authorization: "Bearer local-review" } : await getAuthHeaders();
@@ -86,7 +93,9 @@ export async function postChat(query: string, history: ChatMessage[]): Promise<C
 
   const settings = loadSettings();
   const recent = history.slice(-MAX_HISTORY_TURNS).map(m => ({
-    role: m.role, content: safeText(m.content, 500)
+    role: m.role,
+    content: safeText(m.content, 500),
+    ...(m.imageUrl ? { imageUrl: m.imageUrl } : {})
   })).filter(m => m.content);
 
   function detectLanguageFromQuery(q: string): "mr" | "hi" | "en" {
@@ -128,6 +137,9 @@ export async function postChat(query: string, history: ChatMessage[]): Promise<C
       enable_web: settings.webSearchDefault,
       use_local_llm: settings.localLlmDefault,
       force_neural: settings.localLlmDefault,
+      has_photo: Boolean(imageBase64),
+      has_photo_verified: Boolean(imageBase64),
+      image_base64: imageBase64 || undefined,
       ...(loc ? { lat: loc.lat, lon: loc.lon, accuracy: loc.accuracy } : {}),
       ...(profileCity ? { city: profileCity, profile_city: profileCity } : {}),
     }),

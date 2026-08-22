@@ -33,7 +33,7 @@ import {
 import { Sidebar } from "./components/Sidebar";
 import { Overview } from "./components/Overview";
 import { MessageList } from "./components/MessageList";
-import { Composer } from "./components/Composer";
+import { Composer, type AttachedImageData } from "./components/Composer";
 import { SettingsModal } from "./components/settings/SettingsModal";
 import { LoginPage } from "./components/LoginPage";
 import { ThinkingBar } from "./components/ThinkingBar";
@@ -350,6 +350,8 @@ export default function App() {
     if (settings.saveHistory) saveLocalSessions(fresh, user?.uid);
   };
 
+  const [attachedImage, setAttachedImage] = useState<AttachedImageData | null>(null);
+
   const exportChats = () => {
     const blob = new Blob([JSON.stringify(sessions, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -360,9 +362,11 @@ export default function App() {
     URL.revokeObjectURL(url);
   };
 
-  const send = async (forced?: string) => {
+  const send = async (forced?: string, forcedImage?: string) => {
     const q = (forced ?? input).trim();
-    if (!q || loading || !cur) return;
+    const imgBase64 = forcedImage ?? attachedImage?.base64 ?? null;
+    const imgPreview = attachedImage?.preview ?? null;
+    if ((!q && !imgBase64) || loading || !cur) return;
 
     if (!isLocalReviewMode() && !localGuest) {
       try {
@@ -378,13 +382,18 @@ export default function App() {
       }
     }
 
-    const userMsg: ChatMessage = { role: "user", content: q };
+    const userMsg: ChatMessage = {
+      role: "user",
+      content: q || (imgBase64 ? "📷 [पिकाचा फोटो] या पानावरील रोग व कीड लक्षणे तपासा व उपाय सांगा." : ""),
+      imageUrl: imgPreview || undefined,
+      id: `usr_${Date.now()}`,
+    };
     const sess = sessions[cur] || createEmptySession();
     const prior = sess.messages || [];
     const updatedMsgs = [...prior, userMsg];
     const title =
       prior.length === 0
-        ? titleFromMessages([{ role: "user", content: q }])
+        ? titleFromMessages([{ role: "user", content: q || "पिकाचा फोटो" }])
         : displaySessionTitle(sess);
     const updatedSess: Session = {
       ...sess,
@@ -400,11 +409,12 @@ export default function App() {
       return next;
     });
     if (!forced) setInput("");
+    setAttachedImage(null);
     setLoading(true);
     setError(null);
 
     try {
-      const data = await postChat(q, prior);
+      const data = await postChat(q, prior, imgBase64);
       if (data.free_tier) setFreeTier(data.free_tier);
       const bot: ChatMessage = {
         role: "assistant",
@@ -708,6 +718,8 @@ export default function App() {
           value={input}
           onChange={setInput}
           onSend={() => void send()}
+          attachedImage={attachedImage}
+          onAttachImage={setAttachedImage}
           loading={loading}
           enterToSend={settings.enterToSend}
           language={settings.language}

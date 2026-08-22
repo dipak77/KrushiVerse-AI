@@ -41,6 +41,11 @@ export function MessageList({
               {m.role === "user" ? (
                 <div className="group relative overflow-hidden rounded-[20px] rounded-br-[6px] border border-[#D6FF3A]/10 bg-gradient-to-br from-[#1a2e22] via-[#14241b] to-[#0f1a13] px-4 py-3 text-[14.5px] leading-relaxed text-zinc-50 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.4),inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-xl transition-all hover:border-[#D6FF3A]/20 hover:shadow-[0_8px_32px_-8px_rgba(0,0,0,0.5),0_0_20px_-8px_rgba(214,255,58,0.2)] sm:px-5 sm:py-3.5 sm:text-[15px]">
                   <div className="absolute inset-0 bg-gradient-to-br from-white/[0.06] to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+                  {m.imageUrl && (
+                    <div className="mb-2.5 overflow-hidden rounded-[14px] border border-white/15 bg-black/40 shadow-inner">
+                      <img src={m.imageUrl} alt="Uploaded sample" className="max-h-64 w-auto rounded-[14px] object-cover ring-1 ring-white/10" />
+                    </div>
+                  )}
                   <div className="relative whitespace-pre-wrap break-words font-[450] tracking-tight">{m.content}</div>
                 </div>
               ) : m.role === "error" ? (

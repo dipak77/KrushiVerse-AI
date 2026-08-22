@@ -193,8 +193,8 @@ app.use(
   })
 );
 
-// Reduced to 2mb to prevent memory exhaustion DoS (text APIs don't need 10MB)
-app.use(express.json({ limit: "2mb" }));
+// Support image uploads and Base64 payloads up to 15MB
+app.use(express.json({ limit: "15mb" }));
 
 // ─── REQUEST ID MIDDLEWARE & TRACE PROPAGATION ──────────────────────
 app.use((req, res, next) => {
@@ -895,9 +895,12 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     }
 
     const forceInfer = Boolean(req.body?.force_infer) && isAdminUser(req);
+    const hasPhoto = Boolean(req.body?.has_photo || req.body?.hasPhoto || req.body?.image_base64);
+    const hasPhotoVerified = Boolean(req.body?.has_photo_verified || req.body?.hasPhotoVerified || req.body?.image_base64);
     const skillOpts = {
-      hasPhoto: Boolean(req.body?.has_photo || req.body?.hasPhoto),
-      hasPhotoVerified: Boolean(req.body?.has_photo_verified || req.body?.hasPhotoVerified),
+      hasPhoto,
+      hasPhotoVerified,
+      imageBase64: req.body?.image_base64 || null,
       cropId: req.body?.crop_id || req.body?.cropId || null,
       targetPest: req.body?.target_pest || req.body?.targetPest || null,
       cropStage: req.body?.crop_stage || req.body?.cropStage || null,
