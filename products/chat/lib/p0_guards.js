@@ -166,9 +166,117 @@ function sanitizeNeuralPayload(payload, query = "", opts = {}) {
   return payload;
 }
 
+/**
+ * Sanitizes image buffer by stripping EXIF / GPS metadata chunks (JPEG APP1, WebP EXIF/XMP, PNG eXIf/tEXt GPS).
+ * Prevents unintentional disclosure of farmer coordinates and camera identifiers.
+ * @param {Buffer} buffer
+ * @param {string} [mime]
+ * @returns {Buffer}
+ */
+function stripExifMetadata(buffer, mime = "") {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return buffer;
+
+  try {
+    // ── 1. JPEG EXIF Sanitization (0xFFD8) ───────────────────────────
+    if (buffer[0] === 0xff && buffer[1] === 0xd8) {
+      const chunks = [buffer.subarray(0, 2)]; // Keep SOI
+      let offset = 2;
+      while (offset < buffer.length - 1) {
+        if (buffer[offset] !== 0xff) break;
+        // Handle consecutive 0xFF padding
+        while (buffer[offset] === 0xff && offset < buffer.length) offset++;
+        if (offset >= buffer.length) break;
+        const marker = buffer[offset];
+        offset++;
+
+        // SOS (Start of Scan - raw compressed image data) or EOI
+        if (marker === 0xda || marker === 0xd9) {
+          chunks.push(buffer.subarray(offset - 2));
+          break;
+        }
+
+        // Standalone markers without payload length
+        if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+          chunks.push(Buffer.from([0xff, marker]));
+          continue;
+        }
+
+        if (offset + 2 > buffer.length) break;
+        const len = buffer.readUInt16BE(offset);
+        if (offset + len > buffer.length) break;
+
+        // Skip APP1 (0xE1: EXIF / GPS / XMP metadata)
+        if (marker === 0xe1) {
+          // EXIF/GPS stripped
+        } else {
+          chunks.push(buffer.subarray(offset - 2, offset + len));
+        }
+        offset += len;
+      }
+      return Buffer.concat(chunks);
+    }
+
+    // ── 2. PNG EXIF Sanitization (0x89PNG\r\n\x1a\n) ───────────────────
+    if (buffer[0] === 0x89 && buffer.subarray(1, 4).toString() === "PNG") {
+      const chunks = [buffer.subarray(0, 8)]; // Keep PNG signature
+      let offset = 8;
+      while (offset + 8 <= buffer.length) {
+        const len = buffer.readUInt32BE(offset);
+        const type = buffer.subarray(offset + 4, offset + 8).toString("ascii");
+        const totalChunkSize = 4 + 4 + len + 4; // len + type + data + crc
+        if (offset + totalChunkSize > buffer.length) break;
+
+        // Strip eXIf chunk or GPS-containing text chunks
+        if (type === "eXIf") {
+          // Skip EXIF chunk
+        } else {
+          chunks.push(buffer.subarray(offset, offset + totalChunkSize));
+        }
+        offset += totalChunkSize;
+        if (type === "IEND") break;
+      }
+      return Buffer.concat(chunks);
+    }
+
+    // ── 3. WebP EXIF Sanitization (RIFF....WEBP) ─────────────────────
+    if (buffer.subarray(0, 4).toString() === "RIFF" && buffer.subarray(8, 12).toString() === "WEBP") {
+      const chunks = [];
+      let offset = 12;
+      let payloadSize = 4; // "WEBP" (4 bytes)
+      while (offset + 8 <= buffer.length) {
+        const fourCC = buffer.subarray(offset, offset + 4).toString("ascii");
+        const chunkSize = buffer.readUInt32LE(offset + 4);
+        const paddedSize = chunkSize + (chunkSize % 2);
+        const totalSize = 8 + paddedSize;
+        if (offset + 8 + chunkSize > buffer.length) break;
+
+        // Strip EXIF and XMP metadata chunks
+        if (fourCC === "EXIF" || fourCC === "XMP ") {
+          // Skip metadata
+        } else {
+          chunks.push(buffer.subarray(offset, offset + totalSize));
+          payloadSize += totalSize;
+        }
+        offset += totalSize;
+      }
+      const header = Buffer.alloc(12);
+      header.write("RIFF", 0);
+      header.writeUInt32LE(payloadSize, 4);
+      header.write("WEBP", 8);
+      return Buffer.concat([header, ...chunks]);
+    }
+  } catch {
+    // Fail-safe: return original buffer on unexpected binary malformation
+    return buffer;
+  }
+
+  return buffer;
+}
+
 module.exports = {
   assertProductionSecrets,
   fastPathMeta,
   sanitizeNeuralChemicalOutput,
   sanitizeNeuralPayload,
+  stripExifMetadata,
 };

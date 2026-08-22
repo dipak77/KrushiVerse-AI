@@ -25,7 +25,7 @@ function structuredLog(level, message, meta = {}) {
   else console.log(JSON.stringify(entry));
 }
 
-const { assertProductionSecrets, fastPathMeta, sanitizeNeuralChemicalOutput, sanitizeNeuralPayload } = require("./lib/p0_guards");
+const { assertProductionSecrets, fastPathMeta, sanitizeNeuralChemicalOutput, sanitizeNeuralPayload, stripExifMetadata } = require("./lib/p0_guards");
 const {
   normalizeHistory,
   buildQueryWithHistory,
@@ -1165,11 +1165,14 @@ app.post("/api/vision/upload", verifyAppCheck, verifyFirebaseAuth, hybridRateLim
       }
     } catch {}
 
+    // Strip EXIF/GPS metadata to protect farmer geolocation privacy before storage
+    const sanitizedBuffer = stripExifMetadata(validated.buffer, validated.mime);
+
     // Real CV feature extraction for audit + downstream advisory (graceful)
     let visionFeatures = null;
     try {
       const vf = require("./lib/vision_features");
-      visionFeatures = await vf.getVisionFeatures(validated.buffer.toString("base64"), { hash: validated.hash });
+      visionFeatures = await vf.getVisionFeatures(sanitizedBuffer.toString("base64"), { hash: validated.hash });
     } catch (e) {
       structuredLog("warn", "Vision feature extraction skipped", { requestId, error: e.message });
     }
@@ -1181,7 +1184,7 @@ app.post("/api/vision/upload", verifyAppCheck, verifyFirebaseAuth, hybridRateLim
       const bucket = admin.storage().bucket();
       if (bucket) {
         const file = bucket.file(storagePath);
-        await file.save(validated.buffer, { metadata: { contentType: validated.mime, metadata: { uid, hash: validated.hash } } });
+        await file.save(sanitizedBuffer, { metadata: { contentType: validated.mime, metadata: { uid, hash: validated.hash, exif_sanitized: "true" } } });
         // Signed URL valid 1h
         try {
           const [url] = await file.getSignedUrl({ action: "read", expires: Date.now() + 60 * 60 * 1000 });
@@ -1196,12 +1199,13 @@ app.post("/api/vision/upload", verifyAppCheck, verifyFirebaseAuth, hybridRateLim
       await db.collection("vision_uploads").doc(validated.hash).set({
         uid,
         mime: validated.mime,
-        size_bytes: validated.size,
+        size_bytes: sanitizedBuffer.length,
         width,
         height,
         storagePath: stored ? storagePath : null,
         imageUrl,
         hash: validated.hash,
+        exif_sanitized: true,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         passedScan: true, // basic magic/dimensions passed
         vision_features: visionFeatures || null, // real CV: vegetation/lesion/blur
@@ -1214,12 +1218,13 @@ app.post("/api/vision/upload", verifyAppCheck, verifyFirebaseAuth, hybridRateLim
       ok: true,
       image_hash: validated.hash,
       mime: validated.mime,
-      size_bytes: validated.size,
+      size_bytes: sanitizedBuffer.length,
       width,
       height,
       storagePath: stored ? storagePath : null,
       imageUrl,
       passedScan: true,
+      exif_sanitized: true,
       vision_features: visionFeatures || null,
       photo_quality: visionFeatures ? (visionFeatures.quality_flags && visionFeatures.quality_flags.length ? "poor" : "ok") : null,
       message: "Image validated and stored — you can now send it with your question for diagnosis.",

@@ -95,7 +95,7 @@ describe("P0-3 fastPathMeta honest labels", () => {
   });
 });
 
-const { sanitizeNeuralChemicalOutput, sanitizeNeuralPayload } = require(path.join(root, "lib", "p0_guards.js"));
+const { sanitizeNeuralChemicalOutput, sanitizeNeuralPayload, stripExifMetadata } = require(path.join(root, "lib", "p0_guards.js"));
 
 describe("P0-4 Neural Chemical Dose Sanitizer", () => {
   it("strips numeric chemical pump doses consistently without regex statefulness", () => {
@@ -125,3 +125,40 @@ describe("P0-4 Neural Chemical Dose Sanitizer", () => {
     assert.ok(!sanitized.premium.sections[0].content.includes("6 ml प्रति पंप"));
   });
 });
+
+describe("P0-5 Image EXIF / Geolocation Sanitizer", () => {
+  it("strips JPEG APP1 (EXIF / GPS) segment from image buffer", () => {
+    // Construct JPEG with SOI (0xFFD8) + APP1 EXIF (0xFFE1) with mock GPS + SOS (0xFFDA)
+    const exifData = Buffer.from("Exif\0\0GPS:18.5204,73.8567", "ascii");
+    const app1Len = 2 + exifData.length;
+    const app1Header = Buffer.alloc(4);
+    app1Header[0] = 0xff;
+    app1Header[1] = 0xe1;
+    app1Header.writeUInt16BE(app1Len, 2);
+
+    const jpegBuffer = Buffer.concat([
+      Buffer.from([0xff, 0xd8]), // SOI
+      app1Header,
+      exifData,
+      Buffer.from([0xff, 0xda, 0x00, 0x0c, 0x03, 0x01, 0x00]), // SOS header
+      Buffer.from("raw-image-scan-data"),
+      Buffer.from([0xff, 0xd9]), // EOI
+    ]);
+
+    assert.ok(jpegBuffer.includes("GPS:18.5204,73.8567"));
+    const cleaned = stripExifMetadata(jpegBuffer, "image/jpeg");
+    assert.ok(!cleaned.includes("GPS:18.5204,73.8567"));
+    assert.equal(cleaned[0], 0xff);
+    assert.equal(cleaned[1], 0xd8);
+    assert.ok(cleaned.includes("raw-image-scan-data"));
+  });
+
+  it("handles non-JPEG or short buffers safely without error", () => {
+    const smallBuf = Buffer.from([1, 2, 3]);
+    assert.equal(stripExifMetadata(smallBuf), smallBuf);
+
+    const plainBuf = Buffer.from("not-an-image-data-string");
+    assert.equal(stripExifMetadata(plainBuf).toString(), "not-an-image-data-string");
+  });
+});
+
