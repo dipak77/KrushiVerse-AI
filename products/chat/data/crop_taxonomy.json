@@ -1,26 +1,568 @@
 [
-  { "id": "cotton", "mr": ["कापूस", "कापस"], "en": ["cotton"], "hi": ["कपास"], "has_visual": true, "has_market": true, "has_scheme": false, "aliases": ["cotton", "kapus"] },
-  { "id": "soybean", "mr": ["सोयाबीन"], "en": ["soybean"], "hi": ["सोयाबीन", "सोयाबिन"], "has_visual": true, "has_market": true, "has_scheme": false },
-  { "id": "sugarcane", "mr": ["ऊस"], "en": ["sugarcane", "cane"], "hi": ["गन्ना"], "has_visual": true, "has_market": false, "has_scheme": false },
-  { "id": "rice", "mr": ["भात", "धान"], "en": ["rice", "paddy"], "hi": ["धान", "चावल"], "has_visual": true, "has_market": true, "has_scheme": false },
-  { "id": "wheat", "mr": ["गहू"], "en": ["wheat"], "hi": ["गेहूं"], "has_visual": true, "has_market": true, "has_scheme": false },
-  { "id": "maize", "mr": ["मका"], "en": ["maize", "corn"], "hi": ["मक्का"], "has_visual": true, "has_market": true, "has_scheme": false },
-  { "id": "tomato", "mr": ["टोमॅटो"], "en": ["tomato"], "hi": ["टमाटर"], "has_visual": true, "has_market": true, "has_scheme": false },
-  { "id": "chilli", "mr": ["मिरची"], "en": ["chilli", "chili"], "hi": ["मिर्च"], "has_visual": true, "has_market": true, "has_scheme": false },
-  { "id": "onion", "mr": ["कांदा"], "en": ["onion"], "hi": ["प्याज"], "has_visual": true, "has_market": true, "has_scheme": false },
-  { "id": "brinjal", "mr": ["वांगी"], "en": ["brinjal", "eggplant"], "hi": ["बैंगन"], "has_visual": true, "has_market": false, "has_scheme": false },
-  { "id": "pomegranate", "mr": ["डाळिंब"], "en": ["pomegranate"], "hi": ["अनार"], "has_visual": true, "has_market": false, "has_scheme": false },
-  { "id": "grape", "mr": ["द्राक्ष"], "en": ["grape"], "hi": ["अंगूर"], "has_visual": true, "has_market": false, "has_scheme": false },
-  { "id": "banana", "mr": ["केळी"], "en": ["banana"], "hi": ["केला"], "has_visual": true, "has_market": false, "has_scheme": false },
-  { "id": "gram", "mr": ["हरभरा"], "en": ["gram", "chickpea"], "hi": ["चना"], "has_visual": true, "has_market": true, "has_scheme": false },
-  { "id": "tur", "mr": ["तूर"], "en": ["tur", "pigeonpea", "arhar"], "hi": ["अरहर", "तूर"], "has_visual": true, "has_market": true, "has_scheme": false },
-  { "id": "groundnut", "mr": ["भुईमूग"], "en": ["groundnut", "peanut"], "hi": ["मूंगफली"], "has_visual": true, "has_market": true, "has_scheme": false },
-  { "id": "ginger", "mr": ["आले", "अद्रक"], "en": ["ginger"], "hi": ["अदरक"], "has_visual": true, "has_market": false, "has_scheme": false },
-  { "id": "turmeric", "mr": ["हळद"], "en": ["turmeric"], "hi": ["हल्दी"], "has_visual": true, "has_market": false, "has_scheme": false },
-  { "id": "garlic", "mr": ["लसूण"], "en": ["garlic"], "hi": ["लहसुन"], "has_visual": true, "has_market": true, "has_scheme": false },
-  { "id": "mango", "mr": ["आंबा"], "en": ["mango"], "hi": ["आम"], "has_visual": true, "has_market": false, "has_scheme": false },
-  { "id": "custard_apple", "mr": ["सीताफळ"], "en": ["custard apple", "custard", "annona"], "hi": ["सीताफल"], "has_visual": true, "has_market": false, "has_scheme": false },
-  { "id": "citrus", "mr": ["संत्रा", "मोसंबी", "लिंबू"], "en": ["citrus", "orange", "mosambi", "lemon"], "hi": ["संतरा", "मौसंबी", "नींबू"], "has_visual": true, "has_market": false, "has_scheme": false },
-  { "id": "pulses", "mr": ["कडधान्य", "डाळी"], "en": ["pulses"], "hi": ["दाल"], "has_visual": true, "has_market": true, "has_scheme": false },
-  { "id": "vegetable", "mr": ["भाजी", "भाज्या"], "en": ["vegetable"], "hi": ["सब्जी"], "has_visual": true, "has_market": false, "has_scheme": false }
+  {
+    "id": "bajra",
+    "mr": [
+      "बाजरी"
+    ],
+    "en": [
+      "bajra",
+      "pearl millet"
+    ],
+    "hi": [
+      "बाजरा"
+    ],
+    "has_visual": false,
+    "has_market": true,
+    "has_scheme": false,
+    "aliases": [
+      "bajra",
+      "pearl millet"
+    ],
+    "vision_coverage": "none"
+  },
+  {
+    "id": "banana",
+    "mr": [
+      "केळी"
+    ],
+    "en": [
+      "banana"
+    ],
+    "hi": [
+      "केला"
+    ],
+    "has_visual": true,
+    "has_market": false,
+    "has_scheme": false,
+    "vision_coverage": "partial",
+    "aliases": [
+      "banana"
+    ]
+  },
+  {
+    "id": "brinjal",
+    "mr": [
+      "वांगी"
+    ],
+    "en": [
+      "brinjal",
+      "eggplant"
+    ],
+    "hi": [
+      "बैंगन"
+    ],
+    "has_visual": true,
+    "has_market": false,
+    "has_scheme": false,
+    "vision_coverage": "full",
+    "aliases": [
+      "brinjal"
+    ]
+  },
+  {
+    "id": "chilli",
+    "mr": [
+      "मिरची"
+    ],
+    "en": [
+      "chilli",
+      "chili"
+    ],
+    "hi": [
+      "मिर्च"
+    ],
+    "has_visual": true,
+    "has_market": true,
+    "has_scheme": false,
+    "vision_coverage": "full",
+    "aliases": [
+      "chilli"
+    ]
+  },
+  {
+    "id": "citrus",
+    "mr": [
+      "संत्रा",
+      "मोसंबी",
+      "लिंबू"
+    ],
+    "en": [
+      "citrus",
+      "orange",
+      "mosambi",
+      "lemon"
+    ],
+    "hi": [
+      "संतरा",
+      "मौसंबी",
+      "नींबू"
+    ],
+    "has_visual": true,
+    "has_market": false,
+    "has_scheme": false,
+    "vision_coverage": "none",
+    "aliases": [
+      "citrus"
+    ]
+  },
+  {
+    "id": "cotton",
+    "mr": [
+      "कापूस",
+      "कापस"
+    ],
+    "en": [
+      "cotton"
+    ],
+    "hi": [
+      "कपास"
+    ],
+    "has_visual": true,
+    "has_market": true,
+    "has_scheme": false,
+    "aliases": [
+      "cotton",
+      "kapus"
+    ],
+    "vision_coverage": "full"
+  },
+  {
+    "id": "custard_apple",
+    "mr": [
+      "सीताफळ"
+    ],
+    "en": [
+      "custard apple",
+      "custard",
+      "annona"
+    ],
+    "hi": [
+      "सीताफल"
+    ],
+    "has_visual": true,
+    "has_market": false,
+    "has_scheme": false,
+    "vision_coverage": "none",
+    "aliases": [
+      "custard_apple"
+    ]
+  },
+  {
+    "id": "garlic",
+    "mr": [
+      "लसूण"
+    ],
+    "en": [
+      "garlic"
+    ],
+    "hi": [
+      "लहसुन"
+    ],
+    "has_visual": true,
+    "has_market": true,
+    "has_scheme": false,
+    "vision_coverage": "none",
+    "aliases": [
+      "garlic"
+    ]
+  },
+  {
+    "id": "ginger",
+    "mr": [
+      "आले",
+      "अद्रक"
+    ],
+    "en": [
+      "ginger"
+    ],
+    "hi": [
+      "अदरक"
+    ],
+    "has_visual": true,
+    "has_market": false,
+    "has_scheme": false,
+    "vision_coverage": "none",
+    "aliases": [
+      "ginger"
+    ]
+  },
+  {
+    "id": "gram",
+    "mr": [
+      "हरभरा"
+    ],
+    "en": [
+      "gram",
+      "chickpea"
+    ],
+    "hi": [
+      "चना"
+    ],
+    "has_visual": true,
+    "has_market": true,
+    "has_scheme": false,
+    "vision_coverage": "none",
+    "aliases": [
+      "gram"
+    ]
+  },
+  {
+    "id": "grape",
+    "mr": [
+      "द्राक्ष"
+    ],
+    "en": [
+      "grape"
+    ],
+    "hi": [
+      "अंगूर"
+    ],
+    "has_visual": true,
+    "has_market": false,
+    "has_scheme": false,
+    "vision_coverage": "full",
+    "aliases": [
+      "grape"
+    ]
+  },
+  {
+    "id": "groundnut",
+    "mr": [
+      "भुईमूग"
+    ],
+    "en": [
+      "groundnut",
+      "peanut"
+    ],
+    "hi": [
+      "मूंगफली"
+    ],
+    "has_visual": true,
+    "has_market": true,
+    "has_scheme": false,
+    "vision_coverage": "partial",
+    "aliases": [
+      "groundnut"
+    ]
+  },
+  {
+    "id": "maize",
+    "mr": [
+      "मका"
+    ],
+    "en": [
+      "maize",
+      "corn"
+    ],
+    "hi": [
+      "मक्का"
+    ],
+    "has_visual": true,
+    "has_market": true,
+    "has_scheme": false,
+    "vision_coverage": "partial",
+    "aliases": [
+      "maize"
+    ]
+  },
+  {
+    "id": "mango",
+    "mr": [
+      "आंबा"
+    ],
+    "en": [
+      "mango"
+    ],
+    "hi": [
+      "आम"
+    ],
+    "has_visual": true,
+    "has_market": false,
+    "has_scheme": false,
+    "vision_coverage": "partial",
+    "aliases": [
+      "mango"
+    ]
+  },
+  {
+    "id": "mustard",
+    "mr": [
+      "मोहरी",
+      "मोहरी"
+    ],
+    "en": [
+      "mustard"
+    ],
+    "hi": [
+      "सरसों"
+    ],
+    "has_visual": false,
+    "has_market": true,
+    "has_scheme": false,
+    "aliases": [
+      "mustard",
+      "rai"
+    ],
+    "vision_coverage": "none"
+  },
+  {
+    "id": "onion",
+    "mr": [
+      "कांदा"
+    ],
+    "en": [
+      "onion"
+    ],
+    "hi": [
+      "प्याज"
+    ],
+    "has_visual": true,
+    "has_market": true,
+    "has_scheme": false,
+    "vision_coverage": "full",
+    "aliases": [
+      "onion"
+    ]
+  },
+  {
+    "id": "pomegranate",
+    "mr": [
+      "डाळिंब"
+    ],
+    "en": [
+      "pomegranate"
+    ],
+    "hi": [
+      "अनार"
+    ],
+    "has_visual": true,
+    "has_market": false,
+    "has_scheme": false,
+    "vision_coverage": "full",
+    "aliases": [
+      "pomegranate"
+    ]
+  },
+  {
+    "id": "potato",
+    "mr": [
+      "बटाटा"
+    ],
+    "en": [
+      "potato"
+    ],
+    "hi": [
+      "आलू"
+    ],
+    "has_visual": false,
+    "has_market": true,
+    "has_scheme": false,
+    "aliases": [
+      "potato",
+      "batata"
+    ],
+    "vision_coverage": "none"
+  },
+  {
+    "id": "pulses",
+    "mr": [
+      "कडधान्य",
+      "डाळी"
+    ],
+    "en": [
+      "pulses"
+    ],
+    "hi": [
+      "दाल"
+    ],
+    "has_visual": true,
+    "has_market": true,
+    "has_scheme": false,
+    "vision_coverage": "none",
+    "aliases": [
+      "pulses"
+    ]
+  },
+  {
+    "id": "rice",
+    "mr": [
+      "भात",
+      "धान"
+    ],
+    "en": [
+      "rice",
+      "paddy"
+    ],
+    "hi": [
+      "धान",
+      "चावल"
+    ],
+    "has_visual": true,
+    "has_market": true,
+    "has_scheme": false,
+    "vision_coverage": "full",
+    "aliases": [
+      "rice"
+    ]
+  },
+  {
+    "id": "sorghum",
+    "mr": [
+      "ज्वारी"
+    ],
+    "en": [
+      "sorghum",
+      "jowar"
+    ],
+    "hi": [
+      "ज्वार"
+    ],
+    "has_visual": false,
+    "has_market": true,
+    "has_scheme": false,
+    "aliases": [
+      "jowar",
+      "sorghum"
+    ],
+    "vision_coverage": "none"
+  },
+  {
+    "id": "soybean",
+    "mr": [
+      "सोयाबीन"
+    ],
+    "en": [
+      "soybean"
+    ],
+    "hi": [
+      "सोयाबीन",
+      "सोयाबिन"
+    ],
+    "has_visual": true,
+    "has_market": true,
+    "has_scheme": false,
+    "vision_coverage": "full",
+    "aliases": [
+      "soybean"
+    ]
+  },
+  {
+    "id": "sugarcane",
+    "mr": [
+      "ऊस"
+    ],
+    "en": [
+      "sugarcane",
+      "cane"
+    ],
+    "hi": [
+      "गन्ना"
+    ],
+    "has_visual": true,
+    "has_market": false,
+    "has_scheme": false,
+    "vision_coverage": "full",
+    "aliases": [
+      "sugarcane"
+    ]
+  },
+  {
+    "id": "tomato",
+    "mr": [
+      "टोमॅटो"
+    ],
+    "en": [
+      "tomato"
+    ],
+    "hi": [
+      "टमाटर"
+    ],
+    "has_visual": true,
+    "has_market": true,
+    "has_scheme": false,
+    "vision_coverage": "full",
+    "aliases": [
+      "tomato"
+    ]
+  },
+  {
+    "id": "tur",
+    "mr": [
+      "तूर"
+    ],
+    "en": [
+      "tur",
+      "pigeonpea",
+      "arhar"
+    ],
+    "hi": [
+      "अरहर",
+      "तूर"
+    ],
+    "has_visual": true,
+    "has_market": true,
+    "has_scheme": false,
+    "vision_coverage": "none",
+    "aliases": [
+      "tur"
+    ]
+  },
+  {
+    "id": "turmeric",
+    "mr": [
+      "हळद"
+    ],
+    "en": [
+      "turmeric"
+    ],
+    "hi": [
+      "हल्दी"
+    ],
+    "has_visual": true,
+    "has_market": false,
+    "has_scheme": false,
+    "vision_coverage": "none",
+    "aliases": [
+      "turmeric"
+    ]
+  },
+  {
+    "id": "vegetable",
+    "mr": [
+      "भाजी",
+      "भाज्या"
+    ],
+    "en": [
+      "vegetable"
+    ],
+    "hi": [
+      "सब्जी"
+    ],
+    "has_visual": true,
+    "has_market": false,
+    "has_scheme": false,
+    "vision_coverage": "none",
+    "aliases": [
+      "vegetable"
+    ]
+  },
+  {
+    "id": "wheat",
+    "mr": [
+      "गहू"
+    ],
+    "en": [
+      "wheat"
+    ],
+    "hi": [
+      "गेहूं"
+    ],
+    "has_visual": true,
+    "has_market": true,
+    "has_scheme": false,
+    "vision_coverage": "full",
+    "aliases": [
+      "wheat"
+    ]
+  }
 ]

@@ -138,11 +138,14 @@ def analyze_leaf_image(raw: bytes) -> dict:
     is_plant = vegetation_ratio >= VEGETATION_RATIO_MIN
 
     # ── Necrosis / lesion coverage (inside leaf mask only) ──────────────────
-    lesion_coverage_pct = 0.0
-    if veg_mask.any():
-        # Brown/necrotic leaf tissue: warmer than green and low ExG
-        brown = (r > g + LESION_BROWN_RB) & (r > b) & (exg < LESION_EXG_CEIL)
-        lesion_coverage_pct = float(100.0 * brown[veg_mask].mean())
+    # Brown/necrotic leaf tissue: warmer than green and low ExG (brown vs green)
+    brown = (r > g + LESION_BROWN_RB) & (r > b) & (exg < LESION_EXG_CEIL)
+    # Leaf area = green vegetation OR brown necrotic tissue (both are leaf)
+    leaf_mask = veg_mask | brown
+    if leaf_mask.any():
+        lesion_coverage_pct = float(100.0 * brown[leaf_mask].mean())
+    else:
+        lesion_coverage_pct = 0.0
 
     # ── Quality flags & advisory ────────────────────────────────────────────
     quality_flags: list[str] = []

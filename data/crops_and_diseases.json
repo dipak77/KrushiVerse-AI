@@ -1,7 +1,195 @@
 {
   "crops": [
     {
-      "crop_id": "c1",
+      "crop_id": "bajra",
+      "name_en": "Bajra (Pearl Millet)",
+      "name_mr": "बाजरी",
+      "scientific_name": "Pennisetum glaucum",
+      "season": "Kharif",
+      "ideal_soil": [
+        "Sandy Loam",
+        "Light Soil"
+      ],
+      "ideal_temp_c": {
+        "min": 20,
+        "max": 35
+      },
+      "ideal_rainfall_mm": {
+        "min": 300,
+        "max": 600
+      },
+      "duration_days": 85,
+      "growth_stages": [
+        "Germination",
+        "Tillering",
+        "Flowering",
+        "Grain Filling",
+        "Maturity"
+      ],
+      "major_pests": [
+        "Shoot Fly",
+        "White Grub"
+      ],
+      "major_diseases": [
+        "Downy Mildew",
+        "Ergot"
+      ],
+      "source": "ICAR-AICRP Millet open advisory",
+      "aliases": [
+        "c19"
+      ]
+    },
+    {
+      "crop_id": "banana",
+      "name_en": "Banana",
+      "name_mr": "केळी",
+      "scientific_name": "Musa spp.",
+      "season": "Year-round",
+      "ideal_soil": [
+        "Deep Loam",
+        "Alluvial"
+      ],
+      "ideal_temp_c": {
+        "min": 20,
+        "max": 35
+      },
+      "ideal_rainfall_mm": {
+        "min": 1000,
+        "max": 2000
+      },
+      "duration_days": 365,
+      "growth_stages": [
+        "Planting",
+        "Vegetative",
+        "Shooting",
+        "Bunch Development",
+        "Harvest"
+      ],
+      "major_pests": [
+        "Nematodes",
+        "Aphids"
+      ],
+      "major_diseases": [
+        "Panama Wilt",
+        "Sigatoka",
+        "Bunchy Top"
+      ],
+      "source": "ICAR-NRCB open advisory",
+      "aliases": [
+        "c14"
+      ]
+    },
+    {
+      "crop_id": "brinjal",
+      "name_en": "Brinjal",
+      "name_mr": "वांगी",
+      "scientific_name": "Solanum melongena",
+      "season": "Kharif/Rabi",
+      "ideal_soil": [
+        "Well-drained Loam"
+      ],
+      "ideal_temp_c": {
+        "min": 18,
+        "max": 32
+      },
+      "ideal_rainfall_mm": {
+        "min": 500,
+        "max": 900
+      },
+      "duration_days": 120,
+      "growth_stages": [
+        "Sowing",
+        "Vegetative",
+        "Flowering",
+        "Harvest"
+      ],
+      "major_pests": [],
+      "major_diseases": [],
+      "source": "ICAR-IIHR open advisory"
+    },
+    {
+      "crop_id": "chilli",
+      "name_en": "Chilli",
+      "name_mr": "मिरची",
+      "scientific_name": "Capsicum annuum",
+      "season": "Kharif / Rabi",
+      "ideal_soil": [
+        "Well-drained Loam"
+      ],
+      "ideal_temp_c": {
+        "min": 18,
+        "max": 32
+      },
+      "ideal_rainfall_mm": {
+        "min": 500,
+        "max": 800
+      },
+      "duration_days": 150,
+      "growth_stages": [
+        "Nursery",
+        "Transplanting",
+        "Vegetative",
+        "Flowering",
+        "Fruiting",
+        "Harvest"
+      ],
+      "major_pests": [
+        "Thrips",
+        "Mites",
+        "Aphids"
+      ],
+      "major_diseases": [
+        "Dieback",
+        "Leaf Curl",
+        "Anthracnose"
+      ],
+      "source": "ICAR-IIVR open advisory",
+      "aliases": [
+        "c17"
+      ]
+    },
+    {
+      "crop_id": "citrus",
+      "name_en": "Orange (Nagpur Santra)",
+      "name_mr": "संत्रा",
+      "scientific_name": "Citrus reticulata",
+      "season": "Perennial",
+      "ideal_soil": [
+        "Well-drained Loam",
+        "Medium Black Soil"
+      ],
+      "ideal_temp_c": {
+        "min": 15,
+        "max": 35
+      },
+      "ideal_rainfall_mm": {
+        "min": 600,
+        "max": 1200
+      },
+      "duration_days": 240,
+      "growth_stages": [
+        "Vegetative",
+        "Flowering",
+        "Fruit Set",
+        "Fruit Development",
+        "Harvest"
+      ],
+      "major_pests": [
+        "Citrus Psylla",
+        "Leaf Miner"
+      ],
+      "major_diseases": [
+        "Citrus Canker",
+        "Greening",
+        "Phytophthora"
+      ],
+      "source": "ICAR-CCRI open advisory",
+      "aliases": [
+        "c22"
+      ]
+    },
+    {
+      "crop_id": "cotton",
       "name_en": "Cotton",
       "name_mr": "कापूस",
       "scientific_name": "Gossypium hirsutum",
@@ -38,124 +226,336 @@
         "Fungous Wilt",
         "Leaf Curl"
       ],
-      "source": "ICAR-CICR open advisory"
+      "source": "ICAR-CICR open advisory",
+      "aliases": [
+        "c1"
+      ]
     },
     {
-      "crop_id": "c2",
-      "name_en": "Soybean",
-      "name_mr": "सोयाबीन",
-      "scientific_name": "Glycine max",
+      "crop_id": "custard_apple",
+      "name_en": "Custard Apple",
+      "name_mr": "सीताफळ",
+      "scientific_name": "Annona squamosa",
       "season": "Kharif",
       "ideal_soil": [
-        "Well-drained Loam",
-        "Black Soil"
+        "Well-drained Sandy Loam"
       ],
       "ideal_temp_c": {
         "min": 18,
         "max": 32
       },
       "ideal_rainfall_mm": {
-        "min": 600,
-        "max": 800
+        "min": 500,
+        "max": 900
       },
-      "duration_days": 100,
+      "duration_days": 120,
+      "growth_stages": [
+        "Sowing",
+        "Vegetative",
+        "Flowering",
+        "Harvest"
+      ],
+      "major_pests": [],
+      "major_diseases": [],
+      "source": "ICAR-IIHR open advisory"
+    },
+    {
+      "crop_id": "garlic",
+      "name_en": "Garlic",
+      "name_mr": "लसूण",
+      "scientific_name": "Allium sativum",
+      "season": "Rabi",
+      "ideal_soil": [
+        "Well-drained Loam"
+      ],
+      "ideal_temp_c": {
+        "min": 18,
+        "max": 32
+      },
+      "ideal_rainfall_mm": {
+        "min": 500,
+        "max": 900
+      },
+      "duration_days": 120,
+      "growth_stages": [
+        "Sowing",
+        "Vegetative",
+        "Flowering",
+        "Harvest"
+      ],
+      "major_pests": [],
+      "major_diseases": [],
+      "source": "ICAR-DOGR open advisory"
+    },
+    {
+      "crop_id": "ginger",
+      "name_en": "Ginger",
+      "name_mr": "आले",
+      "scientific_name": "Zingiber officinale",
+      "season": "Kharif",
+      "ideal_soil": [
+        "Well-drained Sandy Loam"
+      ],
+      "ideal_temp_c": {
+        "min": 18,
+        "max": 32
+      },
+      "ideal_rainfall_mm": {
+        "min": 500,
+        "max": 900
+      },
+      "duration_days": 120,
+      "growth_stages": [
+        "Sowing",
+        "Vegetative",
+        "Flowering",
+        "Harvest"
+      ],
+      "major_pests": [],
+      "major_diseases": [],
+      "source": "ICAR-IISR open advisory"
+    },
+    {
+      "crop_id": "gram",
+      "name_en": "Gram (Chickpea)",
+      "name_mr": "हरभरा",
+      "scientific_name": "Cicer arietinum",
+      "season": "Rabi",
+      "ideal_soil": [
+        "Well-drained Loam",
+        "Black Soil"
+      ],
+      "ideal_temp_c": {
+        "min": 15,
+        "max": 30
+      },
+      "ideal_rainfall_mm": {
+        "min": 300,
+        "max": 500
+      },
+      "duration_days": 110,
       "growth_stages": [
         "Germination",
         "Vegetative",
         "Flowering",
-        "Pod Initiation",
-        "Pod Filling",
+        "Podding",
         "Maturity"
       ],
       "major_pests": [
-        "Girdle Beetle",
-        "Stem Fly",
-        "Tobacco Caterpillar"
+        "Pod Borer"
       ],
       "major_diseases": [
-        "Yellow Mosaic Virus",
-        "Rust",
-        "Collar Rot"
+        "Wilt",
+        "Ascochyta Blight"
       ],
-      "source": "ICAR-IISR open advisory"
+      "source": "ICAR-IIPR open advisory",
+      "aliases": [
+        "c10"
+      ]
     },
     {
-      "crop_id": "c3",
-      "name_en": "Sugarcane",
-      "name_mr": "ऊस",
-      "scientific_name": "Saccharum officinarum",
-      "season": "Perennial",
+      "crop_id": "grape",
+      "name_en": "Grapes",
+      "name_mr": "द्राक्ष",
+      "scientific_name": "Vitis vinifera",
+      "season": "Horticulture",
       "ideal_soil": [
-        "Deep Loamy Soil",
-        "Heavy Black Soil"
+        "Well-drained Sandy Loam"
+      ],
+      "ideal_temp_c": {
+        "min": 15,
+        "max": 35
+      },
+      "ideal_rainfall_mm": {
+        "min": 500,
+        "max": 800
+      },
+      "duration_days": 150,
+      "growth_stages": [
+        "Pruning",
+        "Bud Burst",
+        "Flowering",
+        "Berry Set",
+        "Veraison",
+        "Harvest"
+      ],
+      "major_pests": [
+        "Mealy Bug",
+        "Thrips",
+        "Mites"
+      ],
+      "major_diseases": [
+        "Downy Mildew",
+        "Powdery Mildew",
+        "Anthracnose"
+      ],
+      "source": "ICAR-NRCG open advisory",
+      "aliases": [
+        "c13"
+      ]
+    },
+    {
+      "crop_id": "groundnut",
+      "name_en": "Groundnut",
+      "name_mr": "भुईमूग",
+      "scientific_name": "Arachis hypogaea",
+      "season": "Kharif / Summer",
+      "ideal_soil": [
+        "Sandy Loam",
+        "Red Soil"
       ],
       "ideal_temp_c": {
         "min": 20,
-        "max": 38
+        "max": 35
       },
       "ideal_rainfall_mm": {
-        "min": 1200,
-        "max": 1500
+        "min": 500,
+        "max": 750
       },
-      "duration_days": 365,
+      "duration_days": 115,
       "growth_stages": [
         "Germination",
-        "Formative",
-        "Grand Growth",
+        "Vegetative",
+        "Flowering",
+        "Pegging",
+        "Pod Development",
         "Maturity"
       ],
       "major_pests": [
-        "Early Shoot Borer",
-        "Woolly Aphid",
-        "White Grub"
+        "Leaf Miner",
+        "Aphids"
       ],
       "major_diseases": [
-        "Red Rot",
-        "Smut",
-        "Wilt"
+        "Tikra Leaf Spot",
+        "Rust",
+        "Collar Rot"
       ],
-      "source": "ICAR-SBI open advisory"
+      "source": "ICAR-DGR open advisory",
+      "aliases": [
+        "c11"
+      ]
     },
     {
-      "crop_id": "c4",
-      "name_en": "Pomegranate",
-      "name_mr": "डाळिंब",
-      "scientific_name": "Punica granatum",
-      "season": "Bahar (Ambe, Mrig, Hasta)",
+      "crop_id": "maize",
+      "name_en": "Maize",
+      "name_mr": "मका",
+      "scientific_name": "Zea mays",
+      "season": "Kharif / Rabi",
       "ideal_soil": [
-        "Light Loamy Soil",
-        "Medium Black Soil"
+        "Well-drained Loam"
+      ],
+      "ideal_temp_c": {
+        "min": 18,
+        "max": 32
+      },
+      "ideal_rainfall_mm": {
+        "min": 500,
+        "max": 800
+      },
+      "duration_days": 100,
+      "growth_stages": [
+        "Emergence",
+        "Vegetative",
+        "Tasseling",
+        "Silking",
+        "Grain Filling",
+        "Maturity"
+      ],
+      "major_pests": [
+        "Fall Armyworm",
+        "Stem Borer"
+      ],
+      "major_diseases": [
+        "Turcicum Leaf Blight",
+        "Downy Mildew"
+      ],
+      "source": "ICAR-IIMR open advisory",
+      "aliases": [
+        "c8"
+      ]
+    },
+    {
+      "crop_id": "mango",
+      "name_en": "Mango",
+      "name_mr": "आंबा",
+      "scientific_name": "Mangifera indica",
+      "season": "Perennial",
+      "ideal_soil": [
+        "Well-drained Loam",
+        "Red Soil"
       ],
       "ideal_temp_c": {
         "min": 15,
         "max": 38
       },
       "ideal_rainfall_mm": {
-        "min": 500,
-        "max": 750
+        "min": 750,
+        "max": 1500
       },
-      "duration_days": 180,
+      "duration_days": 120,
       "growth_stages": [
-        "Bahar Treatment",
+        "Vegetative",
         "Flowering",
         "Fruit Set",
         "Fruit Development",
         "Harvest"
       ],
       "major_pests": [
-        "Thrips",
-        "Fruit Borer",
+        "Hopper",
+        "Fruit Fly",
         "Mealy Bug"
       ],
       "major_diseases": [
-        "Bacterial Blight (Telyat)",
-        "Wilt",
-        "Anthracnose"
+        "Powdery Mildew",
+        "Anthracnose",
+        "Sooty Mould"
       ],
-      "source": "ICAR-NRCP open advisory"
+      "source": "ICAR-CISH open advisory",
+      "aliases": [
+        "c15"
+      ]
     },
     {
-      "crop_id": "c5",
+      "crop_id": "mustard",
+      "name_en": "Mustard",
+      "name_mr": "मोहरी",
+      "scientific_name": "Brassica juncea",
+      "season": "Rabi",
+      "ideal_soil": [
+        "Loam",
+        "Sandy Loam"
+      ],
+      "ideal_temp_c": {
+        "min": 10,
+        "max": 25
+      },
+      "ideal_rainfall_mm": {
+        "min": 300,
+        "max": 500
+      },
+      "duration_days": 110,
+      "growth_stages": [
+        "Germination",
+        "Rosette",
+        "Flowering",
+        "Pod Filling",
+        "Maturity"
+      ],
+      "major_pests": [
+        "Aphids",
+        "Sawfly"
+      ],
+      "major_diseases": [
+        "White Rust",
+        "Alternaria Blight"
+      ],
+      "source": "ICAR-DRMR open advisory",
+      "aliases": [
+        "c20"
+      ]
+    },
+    {
+      "crop_id": "onion",
       "name_en": "Onion",
       "name_mr": "कांदा",
       "scientific_name": "Allium cepa",
@@ -190,10 +590,122 @@
         "Stemphylium Blight",
         "Downy Mildew"
       ],
-      "source": "ICAR-DOGR open advisory"
+      "source": "ICAR-DOGR open advisory",
+      "aliases": [
+        "c5"
+      ]
     },
     {
-      "crop_id": "c6",
+      "crop_id": "pomegranate",
+      "name_en": "Pomegranate",
+      "name_mr": "डाळिंब",
+      "scientific_name": "Punica granatum",
+      "season": "Bahar (Ambe, Mrig, Hasta)",
+      "ideal_soil": [
+        "Light Loamy Soil",
+        "Medium Black Soil"
+      ],
+      "ideal_temp_c": {
+        "min": 15,
+        "max": 38
+      },
+      "ideal_rainfall_mm": {
+        "min": 500,
+        "max": 750
+      },
+      "duration_days": 180,
+      "growth_stages": [
+        "Bahar Treatment",
+        "Flowering",
+        "Fruit Set",
+        "Fruit Development",
+        "Harvest"
+      ],
+      "major_pests": [
+        "Thrips",
+        "Fruit Borer",
+        "Mealy Bug"
+      ],
+      "major_diseases": [
+        "Bacterial Blight (Telyat)",
+        "Wilt",
+        "Anthracnose"
+      ],
+      "source": "ICAR-NRCP open advisory",
+      "aliases": [
+        "c4"
+      ]
+    },
+    {
+      "crop_id": "potato",
+      "name_en": "Potato",
+      "name_mr": "बटाटा",
+      "scientific_name": "Solanum tuberosum",
+      "season": "Rabi",
+      "ideal_soil": [
+        "Sandy Loam",
+        "Well-drained Loam"
+      ],
+      "ideal_temp_c": {
+        "min": 15,
+        "max": 25
+      },
+      "ideal_rainfall_mm": {
+        "min": 400,
+        "max": 600
+      },
+      "duration_days": 100,
+      "growth_stages": [
+        "Planting",
+        "Sprouting",
+        "Tuber Initiation",
+        "Tuber Bulking",
+        "Maturity"
+      ],
+      "major_pests": [
+        "Aphids",
+        "Cutworm"
+      ],
+      "major_diseases": [
+        "Late Blight",
+        "Early Blight",
+        "Black Scurf"
+      ],
+      "source": "ICAR-CPRI open advisory",
+      "aliases": [
+        "c21"
+      ]
+    },
+    {
+      "crop_id": "pulses",
+      "name_en": "Pulses",
+      "name_mr": "कडधान्य",
+      "scientific_name": "Various",
+      "season": "Rabi/Kharif",
+      "ideal_soil": [
+        "Well-drained Loam"
+      ],
+      "ideal_temp_c": {
+        "min": 18,
+        "max": 32
+      },
+      "ideal_rainfall_mm": {
+        "min": 500,
+        "max": 900
+      },
+      "duration_days": 120,
+      "growth_stages": [
+        "Sowing",
+        "Vegetative",
+        "Flowering",
+        "Harvest"
+      ],
+      "major_pests": [],
+      "major_diseases": [],
+      "source": "ICAR-IIPR open advisory"
+    },
+    {
+      "crop_id": "rice",
       "name_en": "Rice",
       "name_mr": "तांदूळ / भात",
       "scientific_name": "Oryza sativa",
@@ -230,342 +742,134 @@
         "Bacterial Leaf Blight",
         "Sheath Blight"
       ],
-      "source": "ICAR-NRRI open advisory"
+      "source": "ICAR-NRRI open advisory",
+      "aliases": [
+        "c6"
+      ]
     },
     {
-      "crop_id": "c7",
-      "name_en": "Wheat",
-      "name_mr": "गहू",
-      "scientific_name": "Triticum aestivum",
-      "season": "Rabi",
-      "ideal_soil": [
-        "Loam",
-        "Clay Loam"
-      ],
-      "ideal_temp_c": {
-        "min": 10,
-        "max": 25
-      },
-      "ideal_rainfall_mm": {
-        "min": 400,
-        "max": 700
-      },
-      "duration_days": 120,
-      "growth_stages": [
-        "Germination",
-        "Crown Root",
-        "Tillering",
-        "Jointing",
-        "Heading",
-        "Grain Filling",
-        "Maturity"
-      ],
-      "major_pests": [
-        "Aphids",
-        "Termites"
-      ],
-      "major_diseases": [
-        "Rust",
-        "Karnal Bunt",
-        "Powdery Mildew"
-      ],
-      "source": "ICAR-IIWBR open advisory"
-    },
-    {
-      "crop_id": "c8",
-      "name_en": "Maize",
-      "name_mr": "मका",
-      "scientific_name": "Zea mays",
+      "crop_id": "sorghum",
+      "name_en": "Sorghum (Jowar)",
+      "name_mr": "ज्वारी",
+      "scientific_name": "Sorghum bicolor",
       "season": "Kharif / Rabi",
       "ideal_soil": [
-        "Well-drained Loam"
-      ],
-      "ideal_temp_c": {
-        "min": 18,
-        "max": 32
-      },
-      "ideal_rainfall_mm": {
-        "min": 500,
-        "max": 800
-      },
-      "duration_days": 100,
-      "growth_stages": [
-        "Emergence",
-        "Vegetative",
-        "Tasseling",
-        "Silking",
-        "Grain Filling",
-        "Maturity"
-      ],
-      "major_pests": [
-        "Fall Armyworm",
-        "Stem Borer"
-      ],
-      "major_diseases": [
-        "Turcicum Leaf Blight",
-        "Downy Mildew"
-      ],
-      "source": "ICAR-IIMR open advisory"
-    },
-    {
-      "crop_id": "c9",
-      "name_en": "Tur (Pigeon Pea)",
-      "name_mr": "तूर",
-      "scientific_name": "Cajanus cajan",
-      "season": "Kharif",
-      "ideal_soil": [
-        "Medium Black Soil",
-        "Red Soil"
+        "Black Soil",
+        "Light Soil"
       ],
       "ideal_temp_c": {
         "min": 20,
         "max": 35
       },
       "ideal_rainfall_mm": {
-        "min": 600,
-        "max": 1000
-      },
-      "duration_days": 160,
-      "growth_stages": [
-        "Germination",
-        "Vegetative",
-        "Flowering",
-        "Pod Formation",
-        "Maturity"
-      ],
-      "major_pests": [
-        "Pod Borer",
-        "Pod Fly"
-      ],
-      "major_diseases": [
-        "Wilt",
-        "Sterility Mosaic"
-      ],
-      "source": "ICAR-IIPR open advisory"
-    },
-    {
-      "crop_id": "c10",
-      "name_en": "Gram (Chickpea)",
-      "name_mr": "हरभरा",
-      "scientific_name": "Cicer arietinum",
-      "season": "Rabi",
-      "ideal_soil": [
-        "Well-drained Loam",
-        "Black Soil"
-      ],
-      "ideal_temp_c": {
-        "min": 15,
-        "max": 30
-      },
-      "ideal_rainfall_mm": {
-        "min": 300,
-        "max": 500
+        "min": 400,
+        "max": 700
       },
       "duration_days": 110,
       "growth_stages": [
         "Germination",
         "Vegetative",
         "Flowering",
-        "Podding",
+        "Grain Filling",
         "Maturity"
       ],
       "major_pests": [
-        "Pod Borer"
+        "Shoot Fly",
+        "Stem Borer"
       ],
       "major_diseases": [
-        "Wilt",
-        "Ascochyta Blight"
+        "Grain Mould",
+        "Downy Mildew"
       ],
-      "source": "ICAR-IIPR open advisory"
+      "source": "ICAR-IIMR open advisory",
+      "aliases": [
+        "c18"
+      ]
     },
     {
-      "crop_id": "c11",
-      "name_en": "Groundnut",
-      "name_mr": "भुईमूग",
-      "scientific_name": "Arachis hypogaea",
-      "season": "Kharif / Summer",
+      "crop_id": "soybean",
+      "name_en": "Soybean",
+      "name_mr": "सोयाबीन",
+      "scientific_name": "Glycine max",
+      "season": "Kharif",
       "ideal_soil": [
-        "Sandy Loam",
-        "Red Soil"
+        "Well-drained Loam",
+        "Black Soil"
       ],
       "ideal_temp_c": {
-        "min": 20,
-        "max": 35
+        "min": 18,
+        "max": 32
       },
       "ideal_rainfall_mm": {
-        "min": 500,
-        "max": 750
+        "min": 600,
+        "max": 800
       },
-      "duration_days": 115,
+      "duration_days": 100,
       "growth_stages": [
         "Germination",
         "Vegetative",
         "Flowering",
-        "Pegging",
-        "Pod Development",
+        "Pod Initiation",
+        "Pod Filling",
         "Maturity"
       ],
       "major_pests": [
-        "Leaf Miner",
-        "Aphids"
+        "Girdle Beetle",
+        "Stem Fly",
+        "Tobacco Caterpillar"
       ],
       "major_diseases": [
-        "Tikra Leaf Spot",
+        "Yellow Mosaic Virus",
         "Rust",
         "Collar Rot"
       ],
-      "source": "ICAR-DGR open advisory"
+      "source": "ICAR-IISR open advisory",
+      "aliases": [
+        "c2"
+      ]
     },
     {
-      "crop_id": "c12",
-      "name_en": "Turmeric",
-      "name_mr": "हळद",
-      "scientific_name": "Curcuma longa",
-      "season": "Kharif",
-      "ideal_soil": [
-        "Well-drained Loam",
-        "Red Loam"
-      ],
-      "ideal_temp_c": {
-        "min": 20,
-        "max": 35
-      },
-      "ideal_rainfall_mm": {
-        "min": 1000,
-        "max": 1500
-      },
-      "duration_days": 240,
-      "growth_stages": [
-        "Sprouting",
-        "Vegetative",
-        "Rhizome Development",
-        "Maturity"
-      ],
-      "major_pests": [
-        "Shoot Borer",
-        "Rhizome Scale"
-      ],
-      "major_diseases": [
-        "Rhizome Rot",
-        "Leaf Blotch"
-      ],
-      "source": "ICAR-IISR open advisory"
-    },
-    {
-      "crop_id": "c13",
-      "name_en": "Grapes",
-      "name_mr": "द्राक्ष",
-      "scientific_name": "Vitis vinifera",
-      "season": "Horticulture",
-      "ideal_soil": [
-        "Well-drained Sandy Loam"
-      ],
-      "ideal_temp_c": {
-        "min": 15,
-        "max": 35
-      },
-      "ideal_rainfall_mm": {
-        "min": 500,
-        "max": 800
-      },
-      "duration_days": 150,
-      "growth_stages": [
-        "Pruning",
-        "Bud Burst",
-        "Flowering",
-        "Berry Set",
-        "Veraison",
-        "Harvest"
-      ],
-      "major_pests": [
-        "Mealy Bug",
-        "Thrips",
-        "Mites"
-      ],
-      "major_diseases": [
-        "Downy Mildew",
-        "Powdery Mildew",
-        "Anthracnose"
-      ],
-      "source": "ICAR-NRCG open advisory"
-    },
-    {
-      "crop_id": "c14",
-      "name_en": "Banana",
-      "name_mr": "केळी",
-      "scientific_name": "Musa spp.",
-      "season": "Year-round",
-      "ideal_soil": [
-        "Deep Loam",
-        "Alluvial"
-      ],
-      "ideal_temp_c": {
-        "min": 20,
-        "max": 35
-      },
-      "ideal_rainfall_mm": {
-        "min": 1000,
-        "max": 2000
-      },
-      "duration_days": 365,
-      "growth_stages": [
-        "Planting",
-        "Vegetative",
-        "Shooting",
-        "Bunch Development",
-        "Harvest"
-      ],
-      "major_pests": [
-        "Nematodes",
-        "Aphids"
-      ],
-      "major_diseases": [
-        "Panama Wilt",
-        "Sigatoka",
-        "Bunchy Top"
-      ],
-      "source": "ICAR-NRCB open advisory"
-    },
-    {
-      "crop_id": "c15",
-      "name_en": "Mango",
-      "name_mr": "आंबा",
-      "scientific_name": "Mangifera indica",
+      "crop_id": "sugarcane",
+      "name_en": "Sugarcane",
+      "name_mr": "ऊस",
+      "scientific_name": "Saccharum officinarum",
       "season": "Perennial",
       "ideal_soil": [
-        "Well-drained Loam",
-        "Red Soil"
+        "Deep Loamy Soil",
+        "Heavy Black Soil"
       ],
       "ideal_temp_c": {
-        "min": 15,
+        "min": 20,
         "max": 38
       },
       "ideal_rainfall_mm": {
-        "min": 750,
+        "min": 1200,
         "max": 1500
       },
-      "duration_days": 120,
+      "duration_days": 365,
       "growth_stages": [
-        "Vegetative",
-        "Flowering",
-        "Fruit Set",
-        "Fruit Development",
-        "Harvest"
+        "Germination",
+        "Formative",
+        "Grand Growth",
+        "Maturity"
       ],
       "major_pests": [
-        "Hopper",
-        "Fruit Fly",
-        "Mealy Bug"
+        "Early Shoot Borer",
+        "Woolly Aphid",
+        "White Grub"
       ],
       "major_diseases": [
-        "Powdery Mildew",
-        "Anthracnose",
-        "Sooty Mould"
+        "Red Rot",
+        "Smut",
+        "Wilt"
       ],
-      "source": "ICAR-CISH open advisory"
+      "source": "ICAR-SBI open advisory",
+      "aliases": [
+        "c3"
+      ]
     },
     {
-      "crop_id": "c16",
+      "crop_id": "tomato",
       "name_en": "Tomato",
       "name_mr": "टोमॅटो",
       "scientific_name": "Solanum lycopersicum",
@@ -601,14 +905,94 @@
         "Late Blight",
         "Leaf Curl Virus"
       ],
-      "source": "ICAR-IIVR open advisory"
+      "source": "ICAR-IIVR open advisory",
+      "aliases": [
+        "c16"
+      ]
     },
     {
-      "crop_id": "c17",
-      "name_en": "Chilli",
-      "name_mr": "मिरची",
-      "scientific_name": "Capsicum annuum",
-      "season": "Kharif / Rabi",
+      "crop_id": "tur",
+      "name_en": "Tur (Pigeon Pea)",
+      "name_mr": "तूर",
+      "scientific_name": "Cajanus cajan",
+      "season": "Kharif",
+      "ideal_soil": [
+        "Medium Black Soil",
+        "Red Soil"
+      ],
+      "ideal_temp_c": {
+        "min": 20,
+        "max": 35
+      },
+      "ideal_rainfall_mm": {
+        "min": 600,
+        "max": 1000
+      },
+      "duration_days": 160,
+      "growth_stages": [
+        "Germination",
+        "Vegetative",
+        "Flowering",
+        "Pod Formation",
+        "Maturity"
+      ],
+      "major_pests": [
+        "Pod Borer",
+        "Pod Fly"
+      ],
+      "major_diseases": [
+        "Wilt",
+        "Sterility Mosaic"
+      ],
+      "source": "ICAR-IIPR open advisory",
+      "aliases": [
+        "c9"
+      ]
+    },
+    {
+      "crop_id": "turmeric",
+      "name_en": "Turmeric",
+      "name_mr": "हळद",
+      "scientific_name": "Curcuma longa",
+      "season": "Kharif",
+      "ideal_soil": [
+        "Well-drained Loam",
+        "Red Loam"
+      ],
+      "ideal_temp_c": {
+        "min": 20,
+        "max": 35
+      },
+      "ideal_rainfall_mm": {
+        "min": 1000,
+        "max": 1500
+      },
+      "duration_days": 240,
+      "growth_stages": [
+        "Sprouting",
+        "Vegetative",
+        "Rhizome Development",
+        "Maturity"
+      ],
+      "major_pests": [
+        "Shoot Borer",
+        "Rhizome Scale"
+      ],
+      "major_diseases": [
+        "Rhizome Rot",
+        "Leaf Blotch"
+      ],
+      "source": "ICAR-IISR open advisory",
+      "aliases": [
+        "c12"
+      ]
+    },
+    {
+      "crop_id": "vegetable",
+      "name_en": "Vegetable",
+      "name_mr": "भाजीपाला",
+      "scientific_name": "Various",
+      "season": "Year-round",
       "ideal_soil": [
         "Well-drained Loam"
       ],
@@ -618,210 +1002,60 @@
       },
       "ideal_rainfall_mm": {
         "min": 500,
-        "max": 800
+        "max": 900
       },
-      "duration_days": 150,
+      "duration_days": 120,
       "growth_stages": [
-        "Nursery",
-        "Transplanting",
+        "Sowing",
         "Vegetative",
         "Flowering",
-        "Fruiting",
         "Harvest"
       ],
-      "major_pests": [
-        "Thrips",
-        "Mites",
-        "Aphids"
-      ],
-      "major_diseases": [
-        "Dieback",
-        "Leaf Curl",
-        "Anthracnose"
-      ],
+      "major_pests": [],
+      "major_diseases": [],
       "source": "ICAR-IIVR open advisory"
     },
     {
-      "crop_id": "c18",
-      "name_en": "Sorghum (Jowar)",
-      "name_mr": "ज्वारी",
-      "scientific_name": "Sorghum bicolor",
-      "season": "Kharif / Rabi",
-      "ideal_soil": [
-        "Black Soil",
-        "Light Soil"
-      ],
-      "ideal_temp_c": {
-        "min": 20,
-        "max": 35
-      },
-      "ideal_rainfall_mm": {
-        "min": 400,
-        "max": 700
-      },
-      "duration_days": 110,
-      "growth_stages": [
-        "Germination",
-        "Vegetative",
-        "Flowering",
-        "Grain Filling",
-        "Maturity"
-      ],
-      "major_pests": [
-        "Shoot Fly",
-        "Stem Borer"
-      ],
-      "major_diseases": [
-        "Grain Mould",
-        "Downy Mildew"
-      ],
-      "source": "ICAR-IIMR open advisory"
-    },
-    {
-      "crop_id": "c19",
-      "name_en": "Bajra (Pearl Millet)",
-      "name_mr": "बाजरी",
-      "scientific_name": "Pennisetum glaucum",
-      "season": "Kharif",
-      "ideal_soil": [
-        "Sandy Loam",
-        "Light Soil"
-      ],
-      "ideal_temp_c": {
-        "min": 20,
-        "max": 35
-      },
-      "ideal_rainfall_mm": {
-        "min": 300,
-        "max": 600
-      },
-      "duration_days": 85,
-      "growth_stages": [
-        "Germination",
-        "Tillering",
-        "Flowering",
-        "Grain Filling",
-        "Maturity"
-      ],
-      "major_pests": [
-        "Shoot Fly",
-        "White Grub"
-      ],
-      "major_diseases": [
-        "Downy Mildew",
-        "Ergot"
-      ],
-      "source": "ICAR-AICRP Millet open advisory"
-    },
-    {
-      "crop_id": "c20",
-      "name_en": "Mustard",
-      "name_mr": "मोहरी",
-      "scientific_name": "Brassica juncea",
+      "crop_id": "wheat",
+      "name_en": "Wheat",
+      "name_mr": "गहू",
+      "scientific_name": "Triticum aestivum",
       "season": "Rabi",
       "ideal_soil": [
         "Loam",
-        "Sandy Loam"
+        "Clay Loam"
       ],
       "ideal_temp_c": {
         "min": 10,
         "max": 25
       },
       "ideal_rainfall_mm": {
-        "min": 300,
-        "max": 500
+        "min": 400,
+        "max": 700
       },
-      "duration_days": 110,
+      "duration_days": 120,
       "growth_stages": [
         "Germination",
-        "Rosette",
-        "Flowering",
-        "Pod Filling",
+        "Crown Root",
+        "Tillering",
+        "Jointing",
+        "Heading",
+        "Grain Filling",
         "Maturity"
       ],
       "major_pests": [
         "Aphids",
-        "Sawfly"
+        "Termites"
       ],
       "major_diseases": [
-        "White Rust",
-        "Alternaria Blight"
+        "Rust",
+        "Karnal Bunt",
+        "Powdery Mildew"
       ],
-      "source": "ICAR-DRMR open advisory"
-    },
-    {
-      "crop_id": "c21",
-      "name_en": "Potato",
-      "name_mr": "बटाटा",
-      "scientific_name": "Solanum tuberosum",
-      "season": "Rabi",
-      "ideal_soil": [
-        "Sandy Loam",
-        "Well-drained Loam"
-      ],
-      "ideal_temp_c": {
-        "min": 15,
-        "max": 25
-      },
-      "ideal_rainfall_mm": {
-        "min": 400,
-        "max": 600
-      },
-      "duration_days": 100,
-      "growth_stages": [
-        "Planting",
-        "Sprouting",
-        "Tuber Initiation",
-        "Tuber Bulking",
-        "Maturity"
-      ],
-      "major_pests": [
-        "Aphids",
-        "Cutworm"
-      ],
-      "major_diseases": [
-        "Late Blight",
-        "Early Blight",
-        "Black Scurf"
-      ],
-      "source": "ICAR-CPRI open advisory"
-    },
-    {
-      "crop_id": "c22",
-      "name_en": "Orange (Nagpur Santra)",
-      "name_mr": "संत्रा",
-      "scientific_name": "Citrus reticulata",
-      "season": "Perennial",
-      "ideal_soil": [
-        "Well-drained Loam",
-        "Medium Black Soil"
-      ],
-      "ideal_temp_c": {
-        "min": 15,
-        "max": 35
-      },
-      "ideal_rainfall_mm": {
-        "min": 600,
-        "max": 1200
-      },
-      "duration_days": 240,
-      "growth_stages": [
-        "Vegetative",
-        "Flowering",
-        "Fruit Set",
-        "Fruit Development",
-        "Harvest"
-      ],
-      "major_pests": [
-        "Citrus Psylla",
-        "Leaf Miner"
-      ],
-      "major_diseases": [
-        "Citrus Canker",
-        "Greening",
-        "Phytophthora"
-      ],
-      "source": "ICAR-CCRI open advisory"
+      "source": "ICAR-IIWBR open advisory",
+      "aliases": [
+        "c7"
+      ]
     }
   ],
   "diseases_and_pests": [
@@ -837,7 +1071,8 @@
       "organic_control_mr": "फेरोमोन सापळे (५/एकर), निंबोळी तेल ५ मि.ली/लिटर, गुलाबी फुले नष्ट करा.",
       "chemical_control_en": "Emamectin benzoate 5% SG @ 0.5g/L or Spinosad as per label.",
       "chemical_control_mr": "इमामेक्टिन बेंझोएट ५% SG ०.५ ग्रॅम/लिटर किंवा स्पिनोसॅड लेबलनुसार.",
-      "source": "ICAR-CICR IPM package"
+      "source": "ICAR-CICR IPM package",
+      "crop_id": "cotton"
     },
     {
       "id": "d2",
@@ -851,7 +1086,8 @@
       "organic_control_mr": "स्ट्रेप्टोसायक्लीन ०.५ ग्रॅम + कॉपर ऑक्सिक्लोराईड २ ग्रॅम/लिटर; बाधित भाग काढा.",
       "chemical_control_en": "Copper hydroxide / Bordeaux mixture rotations under expert advice.",
       "chemical_control_mr": "कॉपर हायड्रॉक्साईड / बोर्डो मिश्रण तज्ञ सल्ल्यानुसार.",
-      "source": "ICAR-NRCP package of practices"
+      "source": "ICAR-NRCP package of practices",
+      "crop_id": "pomegranate"
     },
     {
       "id": "d21",
@@ -865,7 +1101,8 @@
       "organic_control_mr": "रोगग्रस्त रोपे उपटून प्लास्टिक पिशवीत भरून शेताबाहेर जाळा; पिवळे चिकट सापळे ५०/एकर वापरा; निंबोळी अर्क ५% फवारा.",
       "chemical_control_en": "Vector Whitefly control: Imidacloprid 17.8% SL @ 0.3 ml/L or Acetamiprid 20% SP @ 0.5 g/L.",
       "chemical_control_mr": "पांढरी माशी (Whitefly) वाहक नियंत्रणासाठी इमिडाक्लोप्रिड १७.८% SL ०.३ मिली/लिटर किंवा ॲसिटामिप्रीड ०.५ ग्रॅम/लिटर पाण्यात फवारा.",
-      "source": "ICAR-IIVR chilli IPM package"
+      "source": "ICAR-IIVR chilli IPM package",
+      "crop_id": "chilli"
     },
     {
       "id": "d3",
@@ -879,7 +1116,8 @@
       "organic_control_mr": "प्रतिकारक जाती; पांढरी माशी नियंत्रण; निंबोळी तेल.",
       "chemical_control_en": "Manage whitefly vectors with recommended insecticides early.",
       "chemical_control_mr": "पांढरी माशी वाहकांचे शिफारसकृत कीटकनाशकांनी नियंत्रण.",
-      "source": "ICAR-IISR YMV advisory"
+      "source": "ICAR-IISR YMV advisory",
+      "crop_id": "soybean"
     },
     {
       "id": "d4",
@@ -893,7 +1131,8 @@
       "organic_control_mr": "वरून पाणी टाळा; कॉपर बुरशीनाशके; योग्य अंतर.",
       "chemical_control_en": "Mancozeb 2.5g/L or Propiconazole as per label.",
       "chemical_control_mr": "मॅन्कोझेब २.५ ग्रॅम/लिटर किंवा प्रोपिकोनाझोल.",
-      "source": "ICAR-DOGR disease guide"
+      "source": "ICAR-DOGR disease guide",
+      "crop_id": "onion"
     },
     {
       "id": "d5",
@@ -907,7 +1146,8 @@
       "organic_control_mr": "प्रतिकारक जाती; संतुलित नत्र; सिलिकॉन.",
       "chemical_control_en": "Tricyclazole 0.6g/L or Isoprothiolane per recommendation.",
       "chemical_control_mr": "ट्रायसायक्लाझोल ०.६ ग्रॅम/लिटर.",
-      "source": "ICAR-NRRI blast IPM"
+      "source": "ICAR-NRRI blast IPM",
+      "crop_id": "rice"
     },
     {
       "id": "d6",
@@ -921,7 +1161,8 @@
       "organic_control_mr": "प्रतिकारक जाती; वेळेवर पेरणी.",
       "chemical_control_en": "Propiconazole 1ml/L at first pustules.",
       "chemical_control_mr": "प्रोपिकोनाझोल १ मि.ली/लिटर.",
-      "source": "ICAR-IIWBR rust alert"
+      "source": "ICAR-IIWBR rust alert",
+      "crop_id": "wheat"
     },
     {
       "id": "d7",
@@ -935,7 +1176,8 @@
       "organic_control_mr": "हाताने अळ्या; फेरोमोन; निंबोळी; ट्रायकोग्रामा.",
       "chemical_control_en": "Emamectin benzoate or Spinetoram in whorl as per advisory.",
       "chemical_control_mr": "इमामेक्टिन/स्पिनेटोरॅम गाभ्यात.",
-      "source": "ICAR FAW contingency plan"
+      "source": "ICAR FAW contingency plan",
+      "crop_id": "maize"
     },
     {
       "id": "d8",
@@ -949,7 +1191,8 @@
       "organic_control_mr": "NPV; पक्षी बसाव; फेरोमोन.",
       "chemical_control_en": "Indoxacarb or Emamectin as per ETL.",
       "chemical_control_mr": "इंडोक्साकार्ब/इमामेक्टिन ETL नुसार.",
-      "source": "ICAR-IIPR IPM"
+      "source": "ICAR-IIPR IPM",
+      "crop_id": "tur"
     },
     {
       "id": "d9",
@@ -963,7 +1206,8 @@
       "organic_control_mr": "पाने व्यवस्थापन; कॉपर प्रतिबंधक.",
       "chemical_control_en": "Metalaxyl+Mancozeb or Dimethomorph rotations.",
       "chemical_control_mr": "मेटालॅक्सिल+मॅन्कोझेब.",
-      "source": "ICAR-NRCG spray schedule"
+      "source": "ICAR-NRCG spray schedule",
+      "crop_id": "grape"
     },
     {
       "id": "d10",
@@ -977,7 +1221,8 @@
       "organic_control_mr": "निरोगी रोपे; पांढरी माशी जाळी.",
       "chemical_control_en": "Vector management with imidacloprid/spiromesifen carefully.",
       "chemical_control_mr": "पांढरी माशी वाहक नियंत्रण.",
-      "source": "ICAR-IIVR virus management"
+      "source": "ICAR-IIVR virus management",
+      "crop_id": "tomato"
     },
     {
       "id": "d11",
@@ -991,7 +1236,8 @@
       "organic_control_mr": "निरोगी रोपे; बाधित झाडे काढा.",
       "chemical_control_en": "Psylla vector sprays as per citrus schedule.",
       "chemical_control_mr": "सायला वाहक फवारणी.",
-      "source": "ICAR-CCRI HLB guide"
+      "source": "ICAR-CCRI HLB guide",
+      "crop_id": "citrus"
     },
     {
       "id": "d12",
@@ -1005,7 +1251,8 @@
       "organic_control_mr": "निरोगी बेणे; प्रतिकारक जाती.",
       "chemical_control_en": "Sett treatment with fungicide before planting.",
       "chemical_control_mr": "लागवडीपूर्वी बेणे प्रक्रिया.",
-      "source": "ICAR-SBI red rot package"
+      "source": "ICAR-SBI red rot package",
+      "crop_id": "sugarcane"
     },
     {
       "id": "d13",
@@ -1019,7 +1266,8 @@
       "organic_control_mr": "प्रतिकारक जाती; वरून पाणी टाळा.",
       "chemical_control_en": "Mancozeb preventive; Cymoxanil+Mancozeb curative.",
       "chemical_control_mr": "मॅन्कोझेब / सायमोक्सॅनिल.",
-      "source": "ICAR-CPRI late blight alert"
+      "source": "ICAR-CPRI late blight alert",
+      "crop_id": "potato"
     },
     {
       "id": "d14",
@@ -1033,7 +1281,8 @@
       "organic_control_mr": "निळे सापळे; निंबोळी तेल.",
       "chemical_control_en": "Spinosad or Fipronil as per ETL and label.",
       "chemical_control_mr": "स्पिनोसॅड/फिप्रोनील ETL नुसार.",
-      "source": "ICAR-IIVR chilli IPM"
+      "source": "ICAR-IIVR chilli IPM",
+      "crop_id": "chilli"
     },
     {
       "id": "d15",
@@ -1047,7 +1296,8 @@
       "organic_control_mr": "जास्त नत्र टाळा; छाटणी; निंबोळी.",
       "chemical_control_en": "Imidacloprid or Lambda-cyhalothrin at panicle stage carefully.",
       "chemical_control_mr": "मंजरी अवस्थेत शिफारसकृत कीटकनाशक.",
-      "source": "ICAR-CISH mango package"
+      "source": "ICAR-CISH mango package",
+      "crop_id": "mango"
     },
     {
       "id": "d16",
@@ -1061,7 +1311,8 @@
       "organic_control_mr": "जुनी पाने काढा; अंतर; निचरा.",
       "chemical_control_en": "Propiconazole / Mancozeb rotations.",
       "chemical_control_mr": "प्रोपिकोनाझोल/मॅन्कोझेब.",
-      "source": "ICAR-NRCB leaf spot guide"
+      "source": "ICAR-NRCB leaf spot guide",
+      "crop_id": "banana"
     },
     {
       "id": "d17",
@@ -1075,7 +1326,8 @@
       "organic_control_mr": "लवकर पेरणी; लेडीबर्ड; निंबोळी.",
       "chemical_control_en": "Dimethoate or Imidacloprid at ETL.",
       "chemical_control_mr": "डायमेथोएट/इमिडाक्लोप्रिड ETL.",
-      "source": "ICAR-DRMR IPM"
+      "source": "ICAR-DRMR IPM",
+      "crop_id": "mustard"
     },
     {
       "id": "d18",
@@ -1089,7 +1341,8 @@
       "organic_control_mr": "पीक फेरपालट; प्रतिकारक जाती.",
       "chemical_control_en": "Carbendazim+Mancozeb 2g/L.",
       "chemical_control_mr": "कार्बेन्डाझिम+मॅन्कोझेब २ ग्रॅम/लिटर.",
-      "source": "ICAR-DGR package"
+      "source": "ICAR-DGR package",
+      "crop_id": "groundnut"
     },
     {
       "id": "d19",
@@ -1103,7 +1356,8 @@
       "organic_control_mr": "चांगला निचरा; ट्रायकोडर्मा बेणे प्रक्रिया.",
       "chemical_control_en": "Metalaxyl sett dip before planting.",
       "chemical_control_mr": "मेटालॅक्सिल बेणे बुडवा.",
-      "source": "ICAR-IISR turmeric PoP"
+      "source": "ICAR-IISR turmeric PoP",
+      "crop_id": "turmeric"
     },
     {
       "id": "d20",
@@ -1117,7 +1371,8 @@
       "organic_control_mr": "लवकर पेरणी; बीजप्रक्रिया.",
       "chemical_control_en": "Imidacloprid seed treatment as recommended.",
       "chemical_control_mr": "इमिडाक्लोप्रिड बीजप्रक्रिया.",
-      "source": "ICAR sorghum IPM"
+      "source": "ICAR sorghum IPM",
+      "crop_id": "sorghum"
     },
     {
       "id": "d_grapes_powdery_mildew_bhuri_",
@@ -1131,7 +1386,8 @@
       "organic_control_mr": "बाधित पानांची छाटणी करून जाळा; निंबोळी तेल ५ मि.ली/लिटर किंवा पोटॅशियम बायकार्बोनेट ५ ग्रॅम/लिटर फवारा.",
       "chemical_control_en": "गंधक (Sulphur 80% WP) २ ग्रॅम/लिटर (१० लिटर पाण्यात २० ग्रॅम) किंवा मायक्लोब्युटॅनिल ०.४ ग्रॅम/लिटर सकाळी फवारा.",
       "chemical_control_mr": "गंधक (Sulphur 80% WP) २ ग्रॅम/लिटर (१० लिटर पाण्यात २० ग्रॅम) किंवा मायक्लोब्युटॅनिल ०.४ ग्रॅम/लिटर सकाळी फवारा.",
-      "source": "ICAR-NRCG Grapes IPM"
+      "source": "ICAR-NRCG Grapes IPM",
+      "crop_id": "grape"
     },
     {
       "id": "d_grapes_downy_mildew_kewda_",
@@ -1145,7 +1401,8 @@
       "organic_control_mr": "बोर्डो मिश्रण १% (१० लिटर पाण्यात १०० ग्रॅम) किंवा कॉपर ऑक्सिक्लोराईड २.५ ग्रॅम/लिटर फवारा.",
       "chemical_control_en": "मॅन्कोझेब २ ग्रॅम/लिटर किंवा मेतालॅक्सिल + मॅन्कोझेब २ ग्रॅम/लिटर (१० लिटर पाण्यात २० ग्रॅम) फवारा.",
       "chemical_control_mr": "मॅन्कोझेब २ ग्रॅम/लिटर किंवा मेतालॅक्सिल + मॅन्कोझेब २ ग्रॅम/लिटर (१० लिटर पाण्यात २० ग्रॅम) फवारा.",
-      "source": "ICAR-NRCG Grapes IPM"
+      "source": "ICAR-NRCG Grapes IPM",
+      "crop_id": "grape"
     },
     {
       "id": "d_grapes_anthracnose_black_spot_karpa_",
@@ -1159,7 +1416,8 @@
       "organic_control_mr": "संक्रमित भागाची छाटणी करून नष्ट करा; निंबोळी अर्क ५% फवारा.",
       "chemical_control_en": "कॉपर हायड्रॉक्साईड २ ग्रॅम/लिटर किंवा कार्बेन्डाझिम १ ग्रॅम/लिटर (१० लिटर पाण्यात १० ग्रॅम) फवारा.",
       "chemical_control_mr": "कॉपर हायड्रॉक्साईड २ ग्रॅम/लिटर किंवा कार्बेन्डाझिम १ ग्रॅम/लिटर (१० लिटर पाण्यात १० ग्रॅम) फवारा.",
-      "source": "ICAR-NRCG Grapes IPM"
+      "source": "ICAR-NRCG Grapes IPM",
+      "crop_id": "grape"
     },
     {
       "id": "d_pomegranate_wilt_mar_",
@@ -1173,7 +1431,8 @@
       "organic_control_mr": "ट्रायकोडेर्मा व्हिरिडी ५० ग्रॅम प्रति झाड शेणखतात मिसळून मुळांशी द्या.",
       "chemical_control_en": "कार्बेन्डाझिम २ ग्रॅम + प्रोपिकॉनाझोल १ मिली/लिटर पाण्याचा ड्रेचिंग (मुळांशी ओतणे) करा.",
       "chemical_control_mr": "कार्बेन्डाझिम २ ग्रॅम + प्रोपिकॉनाझोल १ मिली/लिटर पाण्याचा ड्रेचिंग (मुळांशी ओतणे) करा.",
-      "source": "ICAR-NRCP Pomegranate IPM"
+      "source": "ICAR-NRCP Pomegranate IPM",
+      "crop_id": "pomegranate"
     },
     {
       "id": "d_pomegranate_fruit_rot_anthracnose",
@@ -1187,7 +1446,8 @@
       "organic_control_mr": "बाधित फळे काढून प्लास्टिक पिशवीत भरून शेताबाहेर नष्ट करा.",
       "chemical_control_en": "मॅन्कोझेब २.५ ग्रॅम/लिटर किंवा अझॉक्सिस्ट्रॉबिन १ मिली/लिटर (१० लिटर पाण्यात १० मिली) फवारा.",
       "chemical_control_mr": "मॅन्कोझेब २.५ ग्रॅम/लिटर किंवा अझॉक्सिस्ट्रॉबिन १ मिली/लिटर (१० लिटर पाण्यात १० मिली) फवारा.",
-      "source": "ICAR-NRCP Pomegranate IPM"
+      "source": "ICAR-NRCP Pomegranate IPM",
+      "crop_id": "pomegranate"
     },
     {
       "id": "d_chilli_thrips_fulside_",
@@ -1201,7 +1461,8 @@
       "organic_control_mr": "निळ्या चिकट सापळे ५०/एकर लावा; निंबोळी तेल ५ मिली/लिटर फवारा.",
       "chemical_control_en": "फिप्रोनिल ५% SC २ मिली/लिटर किंवा स्पिनोसॅड ०.५ मिली/लिटर (१० लिटर पाण्यात ५ मिली) फवारा.",
       "chemical_control_mr": "फिप्रोनिल ५% SC २ मिली/लिटर किंवा स्पिनोसॅड ०.५ मिली/लिटर (१० लिटर पाण्यात ५ मिली) फवारा.",
-      "source": "ICAR-IIVR Chilli IPM"
+      "source": "ICAR-IIVR Chilli IPM",
+      "crop_id": "chilli"
     },
     {
       "id": "d_chilli_powdery_mildew",
@@ -1215,7 +1476,8 @@
       "organic_control_mr": "सेंद्रिय गंधक फवारणी किंवा निंबोळी अर्क ५% फवारा.",
       "chemical_control_en": "पाणकळ गंधक (Sulphur 80% WP) २.५ ग्रॅम/लिटर (१० लिटर पाण्यात २५ ग्रॅम) फवारा.",
       "chemical_control_mr": "पाणकळ गंधक (Sulphur 80% WP) २.५ ग्रॅम/लिटर (१० लिटर पाण्यात २५ ग्रॅम) फवारा.",
-      "source": "ICAR-IIVR Chilli IPM"
+      "source": "ICAR-IIVR Chilli IPM",
+      "crop_id": "chilli"
     },
     {
       "id": "d_cotton_whitefly_leaf_curl_virus",
@@ -1229,7 +1491,8 @@
       "organic_control_mr": "पिवळे चिकट सापळे ५०/एकर; रोगग्रस्त झाडे उपटून नष्ट करा.",
       "chemical_control_en": "इमिडाक्लोप्रिड १७.८% SL ०.३ मिली/लिटर किंवा ॲसिटामिप्रीड ०.५ ग्रॅम/लिटर (१० लिटर पाण्यात ५ ग्रॅम) फवारा.",
       "chemical_control_mr": "इमिडाक्लोप्रिड १७.८% SL ०.३ मिली/लिटर किंवा ॲसिटामिप्रीड ०.५ ग्रॅम/लिटर (१० लिटर पाण्यात ५ ग्रॅम) फवारा.",
-      "source": "ICAR-CICR Cotton IPM"
+      "source": "ICAR-CICR Cotton IPM",
+      "crop_id": "cotton"
     },
     {
       "id": "d_tomato_late_blight_ushira_karpa_",
@@ -1243,7 +1506,8 @@
       "organic_control_mr": "कॉपर ऑक्सिक्लोराईड २.५ ग्रॅम/लिटर फवारा; शेतात पाणी साचू देऊ नका.",
       "chemical_control_en": "मँकोझेब २ ग्रॅम/लिटर किंवा सायमोक्सानिल + मँकोझेब २ ग्रॅम/लिटर (१० लिटर पाण्यात २० ग्रॅम) फवारा.",
       "chemical_control_mr": "मँकोझेब २ ग्रॅम/लिटर किंवा सायमोक्सानिल + मँकोझेब २ ग्रॅम/लिटर (१० लिटर पाण्यात २० ग्रॅम) फवारा.",
-      "source": "ICAR-IIHR Tomato IPM"
+      "source": "ICAR-IIHR Tomato IPM",
+      "crop_id": "tomato"
     },
     {
       "id": "d_tomato_leaf_curl_virus_tolcv_",
@@ -1257,7 +1521,8 @@
       "organic_control_mr": "रोगग्रस्त झाडे उपटून जाळा; पिवळे सापळे ५०/एकर वापरा.",
       "chemical_control_en": "पांढरी माशी नियंत्रणासाठी इमिडाक्लोप्रिड ०.३ मिली/लिटर किंवा थायामेथॉक्साम ०.३ ग्रॅम/लिटर फवारा.",
       "chemical_control_mr": "पांढरी माशी नियंत्रणासाठी इमिडाक्लोप्रिड ०.३ मिली/लिटर किंवा थायामेथॉक्साम ०.३ ग्रॅम/लिटर फवारा.",
-      "source": "ICAR-IIHR Tomato IPM"
+      "source": "ICAR-IIHR Tomato IPM",
+      "crop_id": "tomato"
     },
     {
       "id": "d_soybean_rust_tambera_",
@@ -1271,7 +1536,8 @@
       "organic_control_mr": "प्रतिकारक जाती वापरा; ट्रायकोडेर्मा ५ ग्रॅम/लिटर फवारा.",
       "chemical_control_en": "हेक्साकोनाझोल १ मिली/लिटर किंवा प्रोपिकॉनाझोल १ मिली/लिटर (१० लिटर पाण्यात १० मिली) फवारा.",
       "chemical_control_mr": "हेक्साकोनाझोल १ मिली/लिटर किंवा प्रोपिकॉनाझोल १ मिली/लिटर (१० लिटर पाण्यात १० मिली) फवारा.",
-      "source": "ICAR-IISR Soybean IPM"
+      "source": "ICAR-IISR Soybean IPM",
+      "crop_id": "soybean"
     },
     {
       "id": "d_soybean_girdle_beetle_chakri_bhunga_",
@@ -1285,7 +1551,8 @@
       "organic_control_mr": "बाधित वाळलेल्या फांद्या तोडून नष्ट करा.",
       "chemical_control_en": "क्लोरांट्रानिलीप्रोल १८.५% SC ०.३ मिली/लिटर (१० लिटर पाण्यात ३ मिली) फवारा.",
       "chemical_control_mr": "क्लोरांट्रानिलीप्रोल १८.५% SC ०.३ मिली/लिटर (१० लिटर पाण्यात ३ मिली) फवारा.",
-      "source": "ICAR-IISR Soybean IPM"
+      "source": "ICAR-IISR Soybean IPM",
+      "crop_id": "soybean"
     },
     {
       "id": "d_mustard_alternaria_blight",
@@ -1299,7 +1566,8 @@
       "organic_control_mr": "मॅन्कोझेब २.५ ग्रॅम/लिटर फवारणी करा.",
       "chemical_control_en": "मॅन्कोझेब २.५ ग्रॅम/लिटर (१० लिटर पाण्यात २५ ग्रॅम) किंवा कॉपर ऑक्सिक्लोराईड २.५ ग्रॅम/लिटर फवारा.",
       "chemical_control_mr": "मॅन्कोझेब २.५ ग्रॅम/लिटर (१० लिटर पाण्यात २५ ग्रॅम) किंवा कॉपर ऑक्सिक्लोराईड २.५ ग्रॅम/लिटर फवारा.",
-      "source": "ICAR-DRMR Mustard IPM"
+      "source": "ICAR-DRMR Mustard IPM",
+      "crop_id": "mustard"
     },
     {
       "id": "d_banana_bunchy_top_virus",
@@ -1313,7 +1581,8 @@
       "organic_control_mr": "बाधित केळीचे खांब उपटून खड्ड्यात गाडून किंवा जाळून नष्ट करा.",
       "chemical_control_en": "मावा (Aphids) वाहक नियंत्रणासाठी थायामेथॉक्साम ०.३ ग्रॅम/लिटर किंवा इमिडाक्लोप्रिड ०.३ मिली/लिटर फवारा.",
       "chemical_control_mr": "मावा (Aphids) वाहक नियंत्रणासाठी थायामेथॉक्साम ०.३ ग्रॅम/लिटर किंवा इमिडाक्लोप्रिड ०.३ मिली/लिटर फवारा.",
-      "source": "ICAR-NRCB Banana IPM"
+      "source": "ICAR-NRCB Banana IPM",
+      "crop_id": "banana"
     },
     {
       "id": "d_groundnut_stem_rot_khod_kuj_",
@@ -1327,7 +1596,8 @@
       "organic_control_mr": "ट्रायकोडेर्मा हर्झियानम ५ ग्रॅम/लिटर किंवा १ किलो/एकरी शेणखतात मिसळून द्या.",
       "chemical_control_en": "टेबुकॉनाझोल १ मिली/लिटर (१० लिटर पाण्यात १० मिली) जमिनीलगत ड्रेंचिंग करा.",
       "chemical_control_mr": "टेबुकॉनाझोल १ मिली/लिटर (१० लिटर पाण्यात १० मिली) जमिनीलगत ड्रेंचिंग करा.",
-      "source": "ICAR-DGR Groundnut IPM"
+      "source": "ICAR-DGR Groundnut IPM",
+      "crop_id": "groundnut"
     },
     {
       "id": "d_tur_wilt_mar_",
@@ -1355,7 +1625,8 @@
       "organic_control_mr": "मॅन्कोझेब २.५ ग्रॅम/लिटर फवारा.",
       "chemical_control_en": "मॅन्कोझेब २.५ ग्रॅम/लिटर किंवा मेतालॅक्सिल + मॅन्कोझेब २ ग्रॅम/लिटर (१० लिटर पाण्यात २० ग्रॅम) फवारा.",
       "chemical_control_mr": "मॅन्कोझेब २.५ ग्रॅम/लिटर किंवा मेतालॅक्सिल + मॅन्कोझेब २ ग्रॅम/लिटर (१० लिटर पाण्यात २० ग्रॅम) फवारा.",
-      "source": "ICAR-DOGR Onion IPM"
+      "source": "ICAR-DOGR Onion IPM",
+      "crop_id": "onion"
     },
     {
       "id": "d_wheat_rust_tambera_",
@@ -1369,7 +1640,8 @@
       "organic_control_mr": "प्रतिकारक वाण (उदा. एचडी २९६७) वापरा.",
       "chemical_control_en": "प्रोपिकॉनाझोल २५% EC १ मिली/लिटर (१० लिटर पाण्यात १० मिली) फवारा.",
       "chemical_control_mr": "प्रोपिकॉनाझोल २५% EC १ मिली/लिटर (१० लिटर पाण्यात १० मिली) फवारा.",
-      "source": "ICAR-IIWBR Wheat IPM"
+      "source": "ICAR-IIWBR Wheat IPM",
+      "crop_id": "wheat"
     },
     {
       "id": "d_rice_bacterial_leaf_blight_blb_",
@@ -1383,7 +1655,8 @@
       "organic_control_mr": "गाईचे शेण २५ किलो + ताक ५ लिटर २०० लिटर पाण्यात मिसळून फवारा.",
       "chemical_control_en": "स्ट्रेप्टोसायक्लीन ०.५ ग्रॅम + कॉपर ऑक्सिक्लोराईड २ ग्रॅम/लिटर (१० लिटर पाण्यात ५ ग्रॅम + २० ग्रॅम) फवारा.",
       "chemical_control_mr": "स्ट्रेप्टोसायक्लीन ०.५ ग्रॅम + कॉपर ऑक्सिक्लोराईड २ ग्रॅम/लिटर (१० लिटर पाण्यात ५ ग्रॅम + २० ग्रॅम) फवारा.",
-      "source": "ICAR-NRRI Rice IPM"
+      "source": "ICAR-NRRI Rice IPM",
+      "crop_id": "rice"
     },
     {
       "id": "d_sugarcane_red_rot_tambora_",
@@ -1397,7 +1670,8 @@
       "organic_control_mr": "निरोगी बेणे वापरा; ट्रायकोडेर्माने बेणे प्रक्रिया करा.",
       "chemical_control_en": "कार्बेन्डाझिम ५०% WP १ ग्रॅम/लिटर पाण्यात १० मिनिटे बेणे प्रक्रिया करा.",
       "chemical_control_mr": "कार्बेन्डाझिम ५०% WP १ ग्रॅम/लिटर पाण्यात १० मिनिटे बेणे प्रक्रिया करा.",
-      "source": "ICAR-SBI Sugarcane IPM"
+      "source": "ICAR-SBI Sugarcane IPM",
+      "crop_id": "sugarcane"
     },
     {
       "id": "d_grapes_bacterial_leaf_spot",
@@ -1411,7 +1685,8 @@
       "organic_control_mr": "कॉपर ऑक्सिक्लोराईड २ ग्रॅम/लिटर फवारा.",
       "chemical_control_en": "स्ट्रेप्टोसायक्लीन ०.५ ग्रॅम + कॉपर ऑक्सिक्लोराईड २ ग्रॅम/लिटर (१० लिटर पाण्यात ५ ग्रॅम + २० ग्रॅम) फवारा.",
       "chemical_control_mr": "स्ट्रेप्टोसायक्लीन ०.५ ग्रॅम + कॉपर ऑक्सिक्लोराईड २ ग्रॅम/लिटर (१० लिटर पाण्यात ५ ग्रॅम + २० ग्रॅम) फवारा.",
-      "source": "ICAR-NRCG Grapes IPM"
+      "source": "ICAR-NRCG Grapes IPM",
+      "crop_id": "grape"
     },
     {
       "id": "d_chilli_anthracnose_fal_sad_",
@@ -1425,7 +1700,8 @@
       "organic_control_mr": "निरोगी बियाणे वापरा; ट्रायकोडेर्मा १० ग्रॅम/किलो बियाण्यास चोळा.",
       "chemical_control_en": "कॉपर ऑक्सिक्लोराईड २.५ ग्रॅम/लिटर किंवा अझॉक्सिस्ट्रॉबिन १ मिली/लिटर (१० लिटर पाण्यात १० मिली) फवारा.",
       "chemical_control_mr": "कॉपर ऑक्सिक्लोराईड २.५ ग्रॅम/लिटर किंवा अझॉक्सिस्ट्रॉबिन १ मिली/लिटर (१० लिटर पाण्यात १० मिली) फवारा.",
-      "source": "ICAR-IIVR Chilli IPM"
+      "source": "ICAR-IIVR Chilli IPM",
+      "crop_id": "chilli"
     },
     {
       "id": "d_cotton_spotted_bollworm",
@@ -1439,7 +1715,8 @@
       "organic_control_mr": "फेरोमोन सापळे ५/एकर; निंबोळी तेल ५ मिली/लिटर फवारा.",
       "chemical_control_en": "क्विनॉलफॉस २५% EC २ मिली/लिटर किंवा प्रोफेनोफॉस ५०% EC २ मिली/लिटर फवारा.",
       "chemical_control_mr": "क्विनॉलफॉस २५% EC २ मिली/लिटर किंवा प्रोफेनोफॉस ५०% EC २ मिली/लिटर फवारा.",
-      "source": "ICAR-CICR Cotton IPM"
+      "source": "ICAR-CICR Cotton IPM",
+      "crop_id": "cotton"
     },
     {
       "id": "d_tomato_early_blight_lavkar_karpa_",
@@ -1453,7 +1730,8 @@
       "organic_control_mr": "बाधित पाने काढून नष्ट करा; ट्रायकोडेर्मा फवारा.",
       "chemical_control_en": "मँकोझेब २.५ ग्रॅम/लिटर (१० लिटर पाण्यात २५ ग्रॅम) फवारा.",
       "chemical_control_mr": "मँकोझेब २.५ ग्रॅम/लिटर (१० लिटर पाण्यात २५ ग्रॅम) फवारा.",
-      "source": "ICAR-IIHR Tomato IPM"
+      "source": "ICAR-IIHR Tomato IPM",
+      "crop_id": "tomato"
     },
     {
       "id": "d_tomato_bacterial_wilt_jivanujanya_mar_",
@@ -1467,7 +1745,8 @@
       "organic_control_mr": "प्रतिकारक जाती लावा; शेतात पीक बदल करा.",
       "chemical_control_en": "स्ट्रेप्टोसायक्लीन ०.५ ग्रॅम + कॉपर ऑक्सिक्लोराईड २ ग्रॅम/लिटर मुळांशी ड्रेचिंग (१० लिटर पाण्यात ५ ग्रॅम + २० ग्रॅम) करा.",
       "chemical_control_mr": "स्ट्रेप्टोसायक्लीन ०.५ ग्रॅम + कॉपर ऑक्सिक्लोराईड २ ग्रॅम/लिटर मुळांशी ड्रेचिंग (१० लिटर पाण्यात ५ ग्रॅम + २० ग्रॅम) करा.",
-      "source": "ICAR-IIHR Tomato IPM"
+      "source": "ICAR-IIHR Tomato IPM",
+      "crop_id": "tomato"
     },
     {
       "id": "d_soybean_tobacco_caterpillar_spodoptera_",
@@ -1481,7 +1760,8 @@
       "organic_control_mr": "फेरोमोन सापळे ५/एकर; SINPV विषाणू फवारा.",
       "chemical_control_en": "इमामेक्टिन बेंझोएट ५% SG ०.५ ग्रॅम/लिटर (१० लिटर पाण्यात ५ ग्रॅम) फवारा.",
       "chemical_control_mr": "इमामेक्टिन बेंझोएट ५% SG ०.५ ग्रॅम/लिटर (१० लिटर पाण्यात ५ ग्रॅम) फवारा.",
-      "source": "ICAR-IISR Soybean IPM"
+      "source": "ICAR-IISR Soybean IPM",
+      "crop_id": "soybean"
     },
     {
       "id": "d_mustard_white_rust",
@@ -1495,7 +1775,8 @@
       "organic_control_mr": "निरोगी बियाणे वापरा; पेरणी वेळेवर करा.",
       "chemical_control_en": "मँकोझेब २.५ ग्रॅम/लिटर किंवा मेतालॅक्सिल ८% + मँकोझेब ६४% २ ग्रॅम/लिटर फवारा.",
       "chemical_control_mr": "मँकोझेब २.५ ग्रॅम/लिटर किंवा मेतालॅक्सिल ८% + मँकोझेब ६४% २ ग्रॅम/लिटर फवारा.",
-      "source": "ICAR-DRMR Mustard IPM"
+      "source": "ICAR-DRMR Mustard IPM",
+      "crop_id": "mustard"
     },
     {
       "id": "d_banana_sigatoka_leaf_spot",
@@ -1509,7 +1790,8 @@
       "organic_control_mr": "बाधित पाने छाटून जाळा; मिनरल ऑईल १% फवारा.",
       "chemical_control_en": "प्रोपिकॉनाझोल १ मिली/लिटर (१० लिटर पाण्यात १० मिली) किंवा कार्बेन्डाझिम १ ग्रॅम/लिटर फवारा.",
       "chemical_control_mr": "प्रोपिकॉनाझोल १ मिली/लिटर (१० लिटर पाण्यात १० मिली) किंवा कार्बेन्डाझिम १ ग्रॅम/लिटर फवारा.",
-      "source": "ICAR-NRCB Banana IPM"
+      "source": "ICAR-NRCB Banana IPM",
+      "crop_id": "banana"
     },
     {
       "id": "d_banana_panama_wilt",
@@ -1523,7 +1805,8 @@
       "organic_control_mr": "ग्रँड नेन (G9) सारख्या प्रतिकारक जाती लावा; ट्रायकोडेर्मा मुळांशी द्या.",
       "chemical_control_en": "कार्बेन्डाझिम २ ग्रॅम/लिटर मुळांशी ड्रेंचिंग करा.",
       "chemical_control_mr": "कार्बेन्डाझिम २ ग्रॅम/लिटर मुळांशी ड्रेंचिंग करा.",
-      "source": "ICAR-NRCB Banana IPM"
+      "source": "ICAR-NRCB Banana IPM",
+      "crop_id": "banana"
     },
     {
       "id": "d_groundnut_tikka_leaf_spot",
@@ -1537,7 +1820,8 @@
       "organic_control_mr": "ट्रायकोडेर्मा १० ग्रॅम/किलो बीजप्रक्रिया करा; निंबोळी तेल फवारा.",
       "chemical_control_en": "मँकोझेब २.५ ग्रॅम/लिटर किंवा कार्बेन्डाझिम १ ग्रॅम/लिटर (१० लिटर पाण्यात १० ग्रॅम) फवारा.",
       "chemical_control_mr": "मँकोझेब २.५ ग्रॅम/लिटर किंवा कार्बेन्डाझिम १ ग्रॅम/लिटर (१० लिटर पाण्यात १० ग्रॅम) फवारा.",
-      "source": "ICAR-DGR Groundnut IPM"
+      "source": "ICAR-DGR Groundnut IPM",
+      "crop_id": "groundnut"
     },
     {
       "id": "d_groundnut_rust",
@@ -1551,7 +1835,8 @@
       "organic_control_mr": "प्रतिकारक वाण वापरा.",
       "chemical_control_en": "मँकोझेब २ ग्रॅम/लिटर किंवा हेक्साकोनाझोल १ मिली/लिटर फवारा.",
       "chemical_control_mr": "मँकोझेब २ ग्रॅम/लिटर किंवा हेक्साकोनाझोल १ मिली/लिटर फवारा.",
-      "source": "ICAR-DGR Groundnut IPM"
+      "source": "ICAR-DGR Groundnut IPM",
+      "crop_id": "groundnut"
     },
     {
       "id": "d_tur_sterility_mosaic_virus",
@@ -1579,7 +1864,8 @@
       "organic_control_mr": "निंबोळी अर्क ५% फवारा.",
       "chemical_control_en": "मँकोझेब २.५ ग्रॅम/लिटर किंवा टेबुकॉनाझोल १ मिली/लिटर (१० लिटर पाण्यात १० मिली) फवारा.",
       "chemical_control_mr": "मँकोझेब २.५ ग्रॅम/लिटर किंवा टेबुकॉनाझोल १ मिली/लिटर (१० लिटर पाण्यात १० मिली) फवारा.",
-      "source": "ICAR-DOGR Onion IPM"
+      "source": "ICAR-DOGR Onion IPM",
+      "crop_id": "onion"
     },
     {
       "id": "d_onion_thrips_fulside_",
@@ -1593,7 +1879,8 @@
       "organic_control_mr": "पिवळे व निळे सापळे २५/एकर; निंबोळी तेल ५ मिली/लिटर फवारा.",
       "chemical_control_en": "फिप्रोनिल ५% SC २ मिली/लिटर किंवा प्रोफेनोफॉस २ मिली/लिटर फवारा.",
       "chemical_control_mr": "फिप्रोनिल ५% SC २ मिली/लिटर किंवा प्रोफेनोफॉस २ मिली/लिटर फवारा.",
-      "source": "ICAR-DOGR Onion IPM"
+      "source": "ICAR-DOGR Onion IPM",
+      "crop_id": "onion"
     },
     {
       "id": "d_wheat_loose_smut_kajali_",
@@ -1607,7 +1894,8 @@
       "organic_control_mr": "सौर ऊर्जा उन्हात बियाणे तापवून पेरणी करा.",
       "chemical_control_en": "कार्बोक्सिन + थिराम २.५ ग्रॅम/किलो बियाण्यास बीजप्रक्रिया करा.",
       "chemical_control_mr": "कार्बोक्सिन + थिराम २.५ ग्रॅम/किलो बियाण्यास बीजप्रक्रिया करा.",
-      "source": "ICAR-IIWBR Wheat IPM"
+      "source": "ICAR-IIWBR Wheat IPM",
+      "crop_id": "wheat"
     },
     {
       "id": "d_rice_brown_plant_hopper_bph_",
@@ -1621,7 +1909,8 @@
       "organic_control_mr": "शेतातून अतिरिक्त पाणी काढून टाका; प्रकाश सापळे लावा.",
       "chemical_control_en": "पायमेट्रोझिन ५०% WG ०.६ ग्रॅम/लिटर किंवा डिनोटिफ्युरॉन ०.४ ग्रॅम/लिटर (१० लिटर पाण्यात ४ ग्रॅम) बुडाशी फवारा.",
       "chemical_control_mr": "पायमेट्रोझिन ५०% WG ०.६ ग्रॅम/लिटर किंवा डिनोटिफ्युरॉन ०.४ ग्रॅम/लिटर (१० लिटर पाण्यात ४ ग्रॅम) बुडाशी फवारा.",
-      "source": "ICAR-NRRI Rice IPM"
+      "source": "ICAR-NRRI Rice IPM",
+      "crop_id": "rice"
     },
     {
       "id": "d_maize_maydis_leaf_blight",
@@ -1635,7 +1924,8 @@
       "organic_control_mr": "ट्रायकोडेर्मा फवारणी करा.",
       "chemical_control_en": "मँकोझेब २.५ ग्रॅम/लिटर (१० लिटर पाण्यात २५ ग्रॅम) फवारा.",
       "chemical_control_mr": "मँकोझेब २.५ ग्रॅम/लिटर (१० लिटर पाण्यात २५ ग्रॅम) फवारा.",
-      "source": "ICAR-IIMR Maize IPM"
+      "source": "ICAR-IIMR Maize IPM",
+      "crop_id": "maize"
     },
     {
       "id": "d_chickpea_wilt_mar_",
@@ -1649,7 +1939,8 @@
       "organic_control_mr": "जैविजय (जाकी ९२१८) सारखे प्रतिकारक वाण वापरा; ट्रायकोडेर्मा १० ग्रॅम/किलो बीजप्रक्रिया करा.",
       "chemical_control_en": "कार्बेन्डाझिम + थिराम २.५ ग्रॅम/किलो बियाण्यास चोळा.",
       "chemical_control_mr": "कार्बेन्डाझिम + थिराम २.५ ग्रॅम/किलो बियाण्यास चोळा.",
-      "source": "ICAR-IIPR Chickpea IPM"
+      "source": "ICAR-IIPR Chickpea IPM",
+      "crop_id": "gram"
     },
     {
       "id": "d_sugarcane_smut_chabuk_kani_",
@@ -1663,7 +1954,8 @@
       "organic_control_mr": "काणी आलेला चाबूक प्लास्टिक पिशवीने झाकून तोडा व जाळा.",
       "chemical_control_en": "प्रोपिकॉनाझोल १ मिली/लिटर (१० लिटर पाण्यात १० मिली) बेणे प्रक्रिया करा.",
       "chemical_control_mr": "प्रोपिकॉनाझोल १ मिली/लिटर (१० लिटर पाण्यात १० मिली) बेणे प्रक्रिया करा.",
-      "source": "ICAR-SBI Sugarcane IPM"
+      "source": "ICAR-SBI Sugarcane IPM",
+      "crop_id": "sugarcane"
     },
     {
       "id": "d_turmeric_leaf_blotch",
@@ -1677,7 +1969,8 @@
       "organic_control_mr": "निंबोळी अर्क ५% फवारा.",
       "chemical_control_en": "मँकोझेब २.५ ग्रॅम/लिटर किंवा कॉपर ऑक्सिक्लोराईड २.५ ग्रॅम/लिटर फवारा.",
       "chemical_control_mr": "मँकोझेब २.५ ग्रॅम/लिटर किंवा कॉपर ऑक्सिक्लोराईड २.५ ग्रॅम/लिटर फवारा.",
-      "source": "ICAR-IISR Turmeric IPM"
+      "source": "ICAR-IISR Turmeric IPM",
+      "crop_id": "turmeric"
     },
     {
       "id": "d_mango_powdery_mildew_bhuri_",
@@ -1691,7 +1984,8 @@
       "organic_control_mr": "पाणकळ गंधक ३ ग्रॅम/लिटर फवारा.",
       "chemical_control_en": "पाणकळ गंधक (Sulphur 80% WP) २ ग्रॅम/लिटर किंवा हेक्साकोनाझोल १ मिली/लिटर (१० लिटर पाण्यात १० मिली) फवारा.",
       "chemical_control_mr": "पाणकळ गंधक (Sulphur 80% WP) २ ग्रॅम/लिटर किंवा हेक्साकोनाझोल १ मिली/लिटर (१० लिटर पाण्यात १० मिली) फवारा.",
-      "source": "ICAR-CISH Mango IPM"
+      "source": "ICAR-CISH Mango IPM",
+      "crop_id": "mango"
     },
     {
       "id": "d_mango_anthracnose_karpa_",
@@ -1705,7 +1999,8 @@
       "organic_control_mr": "बाधित फांद्या छाटून नष्ट करा.",
       "chemical_control_en": "कॉपर ऑक्सिक्लोराईड ३ ग्रॅम/लिटर किंवा कार्बेन्डाझिम १ ग्रॅम/लिटर फवारा.",
       "chemical_control_mr": "कॉपर ऑक्सिक्लोराईड ३ ग्रॅम/लिटर किंवा कार्बेन्डाझिम १ ग्रॅम/लिटर फवारा.",
-      "source": "ICAR-CISH Mango IPM"
+      "source": "ICAR-CISH Mango IPM",
+      "crop_id": "mango"
     },
     {
       "id": "d_papaya_ring_spot_virus_prsv_",
@@ -1747,7 +2042,8 @@
       "organic_control_mr": "ट्रायकोडेर्मा ५ ग्रॅम/लिटर फवारा.",
       "chemical_control_en": "मँकोझेब २.५ ग्रॅम/लिटर (१० लिटर पाण्यात २५ ग्रॅम) फवारा.",
       "chemical_control_mr": "मँकोझेब २.५ ग्रॅम/लिटर (१० लिटर पाण्यात २५ ग्रॅम) फवारा.",
-      "source": "ICAR-CPRI Potato IPM"
+      "source": "ICAR-CPRI Potato IPM",
+      "crop_id": "potato"
     },
     {
       "id": "d_potato_black_scurf",
@@ -1761,7 +2057,8 @@
       "organic_control_mr": "निरोगी बेणे वापरा.",
       "chemical_control_en": "बोरोिक ॲसिड ३% मध्ये बेणे ३० मिनिटे बुडवून सुकवा.",
       "chemical_control_mr": "बोरोिक ॲसिड ३% मध्ये बेणे ३० मिनिटे बुडवून सुकवा.",
-      "source": "ICAR-CPRI Potato IPM"
+      "source": "ICAR-CPRI Potato IPM",
+      "crop_id": "potato"
     },
     {
       "id": "d_citrus_canker_kanker_",
@@ -1831,7 +2128,8 @@
       "organic_control_mr": "निरोगी बियाणे वापरा; ट्रायकोडेर्मा १० ग्रॅम/किलो बियाण्यास चोळा.",
       "chemical_control_en": "कॉपर ऑक्सिक्लोराईड २.५ ग्रॅम/लिटर किंवा अझॉक्सिस्ट्रॉबिन १ मिली/लिटर (१० लिटर पाण्यात १० मिली) फवारा.",
       "chemical_control_mr": "कॉपर ऑक्सिक्लोराईड २.५ ग्रॅम/लिटर किंवा अझॉक्सिस्ट्रॉबिन १ मिली/लिटर (१० लिटर पाण्यात १० मिली) फवारा.",
-      "source": "ICAR-IIVR Chilli IPM"
+      "source": "ICAR-IIVR Chilli IPM",
+      "crop_id": "chilli"
     },
     {
       "id": "d_tomato_early_blight_लवकर_करप_",
@@ -1845,7 +2143,8 @@
       "organic_control_mr": "बाधित पाने काढून नष्ट करा; ट्रायकोडेर्मा फवारा.",
       "chemical_control_en": "मँकोझेब २.५ ग्रॅम/लिटर (१० लिटर पाण्यात २५ ग्रॅम) फवारा.",
       "chemical_control_mr": "मँकोझेब २.५ ग्रॅम/लिटर (१० लिटर पाण्यात २५ ग्रॅम) फवारा.",
-      "source": "ICAR-IIHR Tomato IPM"
+      "source": "ICAR-IIHR Tomato IPM",
+      "crop_id": "tomato"
     },
     {
       "id": "d_tomato_bacterial_wilt",
@@ -1859,7 +2158,8 @@
       "organic_control_mr": "प्रतिकारक जाती लावा; शेतात पीक बदल करा.",
       "chemical_control_en": "स्ट्रेप्टोसायक्लीन ०.५ ग्रॅम + कॉपर ऑक्सिक्लोराईड २ ग्रॅम/लिटर मुळांशी ड्रेचिंग (१० लिटर पाण्यात ५ ग्रॅम + २० ग्रॅम) करा.",
       "chemical_control_mr": "स्ट्रेप्टोसायक्लीन ०.५ ग्रॅम + कॉपर ऑक्सिक्लोराईड २ ग्रॅम/लिटर मुळांशी ड्रेचिंग (१० लिटर पाण्यात ५ ग्रॅम + २० ग्रॅम) करा.",
-      "source": "ICAR-IIHR Tomato IPM"
+      "source": "ICAR-IIHR Tomato IPM",
+      "crop_id": "tomato"
     },
     {
       "id": "d_soybean_tobacco_caterpillar",
@@ -1873,7 +2173,8 @@
       "organic_control_mr": "फेरोमोन सापळे ५/एकर; SINPV विषाणू फवारा.",
       "chemical_control_en": "इमामेक्टिन बेंझोएट ५% SG ०.५ ग्रॅम/लिटर (१० लिटर पाण्यात ५ ग्रॅम) फवारा.",
       "chemical_control_mr": "इमामेक्टिन बेंझोएट ५% SG ०.५ ग्रॅम/लिटर (१० लिटर पाण्यात ५ ग्रॅम) फवारा.",
-      "source": "ICAR-IISR Soybean IPM"
+      "source": "ICAR-IISR Soybean IPM",
+      "crop_id": "soybean"
     },
     {
       "id": "d_mustard_white_rust_प_ढर_त_ब_र_",
@@ -1887,7 +2188,8 @@
       "organic_control_mr": "निरोगी बियाणे वापरा; पेरणी वेळेवर करा.",
       "chemical_control_en": "मँकोझेब २.५ ग्रॅम/लिटर किंवा मेतालॅक्सिल ८% + मँकोझेब ६४% २ ग्रॅम/लिटर फवारा.",
       "chemical_control_mr": "मँकोझेब २.५ ग्रॅम/लिटर किंवा मेतालॅक्सिल ८% + मँकोझेब ६४% २ ग्रॅम/लिटर फवारा.",
-      "source": "ICAR-DRMR Mustard IPM"
+      "source": "ICAR-DRMR Mustard IPM",
+      "crop_id": "mustard"
     },
     {
       "id": "d_banana_sigatoka_leaf_spot_स_ग_ट_क_",
@@ -1901,7 +2203,8 @@
       "organic_control_mr": "बाधित पाने छाटून जाळा; मिनरल ऑईल १% फवारा.",
       "chemical_control_en": "प्रोपिकॉनाझोल १ मिली/लिटर (१० लिटर पाण्यात १० मिली) किंवा कार्बेन्डाझिम १ ग्रॅम/लिटर फवारा.",
       "chemical_control_mr": "प्रोपिकॉनाझोल १ मिली/लिटर (१० लिटर पाण्यात १० मिली) किंवा कार्बेन्डाझिम १ ग्रॅम/लिटर फवारा.",
-      "source": "ICAR-NRCB Banana IPM"
+      "source": "ICAR-NRCB Banana IPM",
+      "crop_id": "banana"
     },
     {
       "id": "d_banana_panama_wilt_पन_म_मर_",
@@ -1915,7 +2218,8 @@
       "organic_control_mr": "ग्रँड नेन (G9) सारख्या प्रतिकारक जाती लावा; ट्रायकोडेर्मा मुळांशी द्या.",
       "chemical_control_en": "कार्बेन्डाझिम २ ग्रॅम/लिटर मुळांशी ड्रेंचिंग करा.",
       "chemical_control_mr": "कार्बेन्डाझिम २ ग्रॅम/लिटर मुळांशी ड्रेंचिंग करा.",
-      "source": "ICAR-NRCB Banana IPM"
+      "source": "ICAR-NRCB Banana IPM",
+      "crop_id": "banana"
     },
     {
       "id": "d_groundnut_tikka_leaf_spot_ट_क_",
@@ -1929,7 +2233,8 @@
       "organic_control_mr": "ट्रायकोडेर्मा १० ग्रॅम/किलो बीजप्रक्रिया करा; निंबोळी तेल फवारा.",
       "chemical_control_en": "मँकोझेब २.५ ग्रॅम/लिटर किंवा कार्बेन्डाझिम १ ग्रॅम/लिटर (१० लिटर पाण्यात १० ग्रॅम) फवारा.",
       "chemical_control_mr": "मँकोझेब २.५ ग्रॅम/लिटर किंवा कार्बेन्डाझिम १ ग्रॅम/लिटर (१० लिटर पाण्यात १० ग्रॅम) फवारा.",
-      "source": "ICAR-DGR Groundnut IPM"
+      "source": "ICAR-DGR Groundnut IPM",
+      "crop_id": "groundnut"
     },
     {
       "id": "d_groundnut_rust_त_ब_र_",
@@ -1943,7 +2248,8 @@
       "organic_control_mr": "प्रतिकारक वाण वापरा.",
       "chemical_control_en": "मँकोझेब २ ग्रॅम/लिटर किंवा हेक्साकोनाझोल १ मिली/लिटर फवारा.",
       "chemical_control_mr": "मँकोझेब २ ग्रॅम/लिटर किंवा हेक्साकोनाझोल १ मिली/लिटर फवारा.",
-      "source": "ICAR-DGR Groundnut IPM"
+      "source": "ICAR-DGR Groundnut IPM",
+      "crop_id": "groundnut"
     },
     {
       "id": "d_pigeonpea_pod_borer_घ_ट_अळ_",
@@ -1985,7 +2291,8 @@
       "organic_control_mr": "पिवळे व निळे सापळे २५/एकर; निंबोळी तेल ५ मिली/लिटर फवारा.",
       "chemical_control_en": "फिप्रोनिल ५% SC २ मिली/लिटर किंवा प्रोफेनोफॉस २ मिली/लिटर फवारा.",
       "chemical_control_mr": "फिप्रोनिल ५% SC २ मिली/लिटर किंवा प्रोफेनोफॉस २ मिली/लिटर फवारा.",
-      "source": "ICAR-DOGR Onion IPM"
+      "source": "ICAR-DOGR Onion IPM",
+      "crop_id": "onion"
     },
     {
       "id": "d_wheat_karnal_bunt",
@@ -1999,7 +2306,8 @@
       "organic_control_mr": "निरोगी बियाणे वापरा.",
       "chemical_control_en": "प्रोपिकॉनाझोल १ मिली/लिटर फवारणी किंवा ट्रायडिमेफॉन बियाण्यास चोळा.",
       "chemical_control_mr": "प्रोपिकॉनाझोल १ मिली/लिटर फवारणी किंवा ट्रायडिमेफॉन बियाण्यास चोळा.",
-      "source": "ICAR-IIWBR Wheat IPM"
+      "source": "ICAR-IIWBR Wheat IPM",
+      "crop_id": "wheat"
     },
     {
       "id": "d_rice_brown_plant_hopper_त_डत_ड_",
@@ -2013,7 +2321,8 @@
       "organic_control_mr": "शेतातून अतिरिक्त पाणी काढून टाका; प्रकाश सापळे लावा.",
       "chemical_control_en": "पायमेट्रोझिन ५०% WG ०.६ ग्रॅम/लिटर किंवा डिनोटिफ्युरॉन ०.४ ग्रॅम/लिटर (१० लिटर पाण्यात ४ ग्रॅम) बुडाशी फवारा.",
       "chemical_control_mr": "पायमेट्रोझिन ५०% WG ०.६ ग्रॅम/लिटर किंवा डिनोटिफ्युरॉन ०.४ ग्रॅम/लिटर (१० लिटर पाण्यात ४ ग्रॅम) बुडाशी फवारा.",
-      "source": "ICAR-NRRI Rice IPM"
+      "source": "ICAR-NRRI Rice IPM",
+      "crop_id": "rice"
     },
     {
       "id": "d_maize_downy_mildew",
@@ -2027,7 +2336,8 @@
       "organic_control_mr": "मेतालॅक्सिल बियाण्यास लावा.",
       "chemical_control_en": "मेतालॅक्सिल ३५% WS ६ ग्रॅम/किलो बीजप्रक्रिया किंवा मेतालॅक्सिल + मँकोझेब २ ग्रॅम/लिटर फवारा.",
       "chemical_control_mr": "मेतालॅक्सिल ३५% WS ६ ग्रॅम/किलो बीजप्रक्रिया किंवा मेतालॅक्सिल + मँकोझेब २ ग्रॅम/लिटर फवारा.",
-      "source": "ICAR-IIMR Maize IPM"
+      "source": "ICAR-IIMR Maize IPM",
+      "crop_id": "maize"
     },
     {
       "id": "d_chickpea_pod_borer_घ_ट_अळ_",
@@ -2041,7 +2351,8 @@
       "organic_control_mr": "T-आकाराचे पक्षी थांबे २०/एकर; फेरोमोन सापळे ५/एकर लावा.",
       "chemical_control_en": "इमामेक्टिन बेंझोएट ०.५ ग्रॅम/लिटर किंवा क्लोरांट्रानिलीप्रोल ०.३ मिली/लिटर (१० लिटर पाण्यात ३ मिली) फवारा.",
       "chemical_control_mr": "इमामेक्टिन बेंझोएट ०.५ ग्रॅम/लिटर किंवा क्लोरांट्रानिलीप्रोल ०.३ मिली/लिटर (१० लिटर पाण्यात ३ मिली) फवारा.",
-      "source": "ICAR-IIPR Chickpea IPM"
+      "source": "ICAR-IIPR Chickpea IPM",
+      "crop_id": "gram"
     },
     {
       "id": "d_chickpea_dry_root_rot",
@@ -2055,7 +2366,8 @@
       "organic_control_mr": "ट्रायकोडेर्मा १० ग्रॅम/किलो बियाण्यास चोळा.",
       "chemical_control_en": "कार्बेन्डाझिम + थिराम २ ग्रॅम/किलो बीजप्रक्रिया करा.",
       "chemical_control_mr": "कार्बेन्डाझिम + थिराम २ ग्रॅम/किलो बीजप्रक्रिया करा.",
-      "source": "ICAR-IIPR Chickpea IPM"
+      "source": "ICAR-IIPR Chickpea IPM",
+      "crop_id": "gram"
     },
     {
       "id": "d_sugarcane_grassy_shoot_disease",
@@ -2069,7 +2381,8 @@
       "organic_control_mr": "रोगग्रस्त गवताळ बेट उपटून जाळा; बेणे शुद्धीकरण ५०°C गरम पाण्यात २ तास करा.",
       "chemical_control_en": "तुडतुडे व मावा वाहक नियंत्रणासाठी डायमेथोएट ३०% EC १.५ मिली/लिटर फवारा.",
       "chemical_control_mr": "तुडतुडे व मावा वाहक नियंत्रणासाठी डायमेथोएट ३०% EC १.५ मिली/लिटर फवारा.",
-      "source": "ICAR-SBI Sugarcane IPM"
+      "source": "ICAR-SBI Sugarcane IPM",
+      "crop_id": "sugarcane"
     },
     {
       "id": "d_citrus_greening",
@@ -2111,7 +2424,8 @@
       "organic_control_mr": "पेरणीनंतर प्रति एकरी ५-६ फिश मील सापळे लावावेत.",
       "chemical_control_en": "Seed treatment with Imidacloprid 48 FS @ 12 ml/kg seed; spray Thiamethoxam 25 WG @ 0.2 g/L.",
       "chemical_control_mr": "इमिडाक्लोप्रिड ४८ एफएस १२ मिली/किलो बियाण्यास चोळावे; थायामेथोक्साम २५ डब्ल्यूजी ०.२ ग्रॅम/लिटर फवारा.",
-      "source": "ICAR-IIMR Sorghum IPM"
+      "source": "ICAR-IIMR Sorghum IPM",
+      "crop_id": "sorghum"
     },
     {
       "id": "d_sunflower_bud_necrosis",
@@ -2144,7 +2458,9 @@
   ],
   "meta": {
     "license": "Compiled from public ICAR/SAU package-of-practices summaries for educational use",
-    "count_crops": 25,
-    "count_diseases": 23
+    "count_crops": 28,
+    "count_diseases": 94,
+    "last_updated": "2026-08-22",
+    "taxonomy_version": "2.1-semantic"
   }
 }

@@ -326,7 +326,8 @@
     }
   ],
   "meta": {
-    "count": 20,
-    "note": "Demo open-market style prices for RAG; refresh via tools in production"
+    "count": 22,
+    "note": "Demo open-market style prices for RAG; refresh via tools in production",
+    "last_updated": "2026-08-22"
   }
 }
