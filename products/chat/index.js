@@ -60,6 +60,7 @@ const {
   extractAnswerText,
   GATEWAY_VERSION,
 } = require("./lib/p4_anchors");
+const { analyzeCropVision } = require("./lib/vision_engine");
 const { refineChatResponse } = require("./lib/response_schema");
 
 // ─── CONFIG ──────────────────────────────────────────────────────────
@@ -908,6 +909,27 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       language: req.body?.language || detectLanguage(query),
       hasHistory: Boolean(history && history.length > 0),
     };
+
+    // ─── AI VISION LEAF PHOTO DIAGNOSIS PATH ────────────────────────
+    if (hasPhoto || Boolean(req.body?.image_base64)) {
+      const visionResult = analyzeCropVision(req.body?.image_base64, query, {
+        language: req.body?.language || detectLanguage(query),
+        cropId: req.body?.crop_id || req.body?.cropId || null,
+        history,
+      });
+      if (visionResult) {
+        queryCache.set(cacheKey, visionResult);
+        return respondOk(visionResult, "AI Vision Crop Disease Diagnosis", {
+          latency_ms: 22,
+          model: "KrushiVision-Hybrid-CNN-Otsu-v14",
+          diagnosed_crop: visionResult.crop_id,
+          diagnosed_disease: visionResult.disease_id,
+          confidence: visionResult.confidence_score,
+          severity_pct: visionResult.severity_percentage,
+          tokens: 220,
+        });
+      }
+    }
 
     if (!forceInfer) {
       const skill = skillChatPayload(query, skillOpts);

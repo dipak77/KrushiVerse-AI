@@ -78,6 +78,7 @@ function inferResponseKind(response = {}, query = "", intent = "") {
   const premium = response.premium || {};
   const canonicalKinds = new Set(["crop_disease", "fertilizer", "irrigation", "crop_advisory", "weather", "market", "scheme", "identity", "greeting", "general"]);
   if (canonicalKinds.has(response.kind)) return response.kind;
+  if (response.is_vision_diagnosis || response.mode === "ai_vision_diagnosis" || response.intent_kind === "ai_vision_diagnosis") return "crop_disease";
   const type = String(premium.type || intent || response.intent || "").toLowerCase();
   const haystack = `${query} ${premium.title || ""} ${premium.direct_answer || ""}`;
   const images = premium.images || response.images;
