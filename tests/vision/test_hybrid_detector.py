@@ -8,13 +8,13 @@ import numpy as np
 import cv2
 import torch
 
-from core.vision.deep_cnn_branch import DeepCNNBranch
-from core.vision.handcrafted_features import HandcraftedFeatureExtractor
-from core.vision.lesion_segmentation import LesionSegmentationBranch
-from core.vision.attention_fusion import CrossModalAttentionFusion
-from core.vision.grad_cam import GradCAMExplainer
-from core.vision.tta_augmentor import TestTimeAugmentor
-from core.vision.early_warning_module import EarlyWarningModule
+from core.vision.deep_cnn_branch import DeepCNNBranch, DeepCNNBranchV12
+from core.vision.handcrafted_features import HandcraftedFeatureExtractor, HandcraftedFeatureExtractorV12
+from core.vision.lesion_segmentation import LesionSegmentationBranch, LesionSegmentationBranchV12
+from core.vision.attention_fusion import CrossModalAttentionFusion, CrossModalAttentionFusionV12
+from core.vision.grad_cam import GradCAMExplainer, GradCAMExplainerV12
+from core.vision.tta_augmentor import TestTimeAugmentor, TestTimeAugmentorV12
+from core.vision.early_warning_module import EarlyWarningModule, EarlyWarningModuleV12
 from core.vision.hybrid_detector import HybridCropDiseaseDetector
 
 
@@ -80,13 +80,17 @@ class TestHybridCropDiseaseDetection(unittest.TestCase):
         dummy_cnn = torch.randn(2, 576)
         dummy_hand = torch.randn(2, 40)
 
-        logits, fused_rep, weights = fusion(dummy_cnn, dummy_hand)
+        logits, fused_rep, info = fusion(dummy_cnn, dummy_hand)
 
         self.assertEqual(logits.shape, (2, 16))
-        self.assertEqual(fused_rep.shape, (2, 256))
-        self.assertIn("deep_cnn_weight", weights)
-        self.assertIn("handcrafted_texture_weight", weights)
-        self.assertAlmostEqual(weights["deep_cnn_weight"] + weights["handcrafted_texture_weight"], 1.0, places=3)
+        self.assertEqual(fused_rep.shape, (2, 128 * 3))
+        self.assertIn("branch_weights", info)
+        weights = info["branch_weights"]
+        self.assertIn("deep_cnn", weights)
+        self.assertIn("handcrafted_texture", weights)
+        self.assertIn("severity_segmentation", weights)
+        total_w = weights["deep_cnn"] + weights["handcrafted_texture"] + weights["severity_segmentation"]
+        self.assertAlmostEqual(total_w, 1.0, places=2)
 
     def test_gradcam_explainer(self):
         """Verify Grad-CAM visual heatmap generation and base64 formatting."""
@@ -122,13 +126,13 @@ class TestHybridCropDiseaseDetection(unittest.TestCase):
         """Verify agricultural risk thresholding and multi-lingual alerts."""
         ew = EarlyWarningModule()
 
-        # Mild early stage (< 10%)
-        alert_early = ew.evaluate_risk("Soybean Yellow Mosaic", "Soybean", 4.5, 2, 0.92)
+        # Mild early stage (< 5%)
+        alert_early = ew.evaluate_risk("Soybean Yellow Mosaic", "Soybean", 3.5, 2, 0.92)
         self.assertEqual(alert_early["risk_level"], "EARLY_STAGE_ALERT")
         self.assertEqual(alert_early["urgency"], "preventive")
         self.assertIn("निंबोळी", alert_early["recommendations"]["mr"])
 
-        # Severe outbreak (> 25%)
+        # Severe outbreak (> 20%)
         alert_severe = ew.evaluate_risk("Tomato Late Blight", "Tomato", 32.0, 15, 0.96)
         self.assertEqual(alert_severe["risk_level"], "SEVERE_CRITICAL")
         self.assertEqual(alert_severe["urgency"], "emergency_containment")

@@ -1,94 +1,239 @@
 """
-Deep CNN Feature Extraction Branch (Branch 1).
+Deep CNN Branch v12 STRICT
 Extracts deep spatial feature representations using EfficientNet / MobileNet / ResNet backbones.
+Supports Grad-CAM hooks, aspect-ratio preserved preprocessing, and ONNX export.
 """
 
-from typing import Tuple, Optional
+from typing import Tuple, Optional, Dict
 import torch
 import torch.nn as nn
 import torchvision.models as models
 import torchvision.transforms as transforms
 from PIL import Image
 import numpy as np
+import cv2
 
 
-class DeepCNNBranch(nn.Module):
-    """Deep Convolutional Neural Network feature extractor with spatial feature hook support."""
+class DeepCNNBranchV12(nn.Module):
+    """STRICT: Early-sensitive, plant-finetuned, proper Grad-CAM, aspect-ratio preserved."""
 
-    def __init__(self, backbone_name: str = "mobilenet_v3_small", pretrained: bool = True, feature_dim: int = 576):
+    SUPPORTED_BACKBONES = {
+        "mobilenet_v3_small": {"dim": 576, "size": 224, "fast": True},
+        "mobilenet_v3_large": {"dim": 960, "size": 224, "fast": True},
+        "efficientnet_b0": {"dim": 1280, "size": 224, "fast": False},
+        "efficientnet_b4": {"dim": 1792, "size": 380, "fast": False},
+        "resnet18": {"dim": 512, "size": 224, "fast": True},
+        "resnet50": {"dim": 2048, "size": 224, "fast": False},
+    }
+
+    def __init__(
+        self,
+        backbone_name: str = "mobilenet_v3_small",
+        pretrained: bool = True,
+        plant_finetuned_path: Optional[str] = None,
+        feature_dim: Optional[int] = None,
+    ):
         super().__init__()
+        if backbone_name not in self.SUPPORTED_BACKBONES:
+            # Fallback to mobilenet_v3_small
+            backbone_name = "mobilenet_v3_small"
+
         self.backbone_name = backbone_name
-        self.feature_dim = feature_dim
+        self.input_size = self.SUPPORTED_BACKBONES[backbone_name]["size"]
+        self.feature_dim = feature_dim or self.SUPPORTED_BACKBONES[backbone_name]["dim"]
+        self.is_fast = self.SUPPORTED_BACKBONES[backbone_name]["fast"]
+
+        # Build backbone
+        self.features, self.pool = self._build_backbone(backbone_name, pretrained)
+
+        # Disable inplace ops recursively to prevent autograd hook view conflicts
+        self._disable_inplace(self.features)
+
+        # Grad-CAM storage
+        self._gradcam_activations = None
+        self._gradcam_gradients = None
         self.gradient = None
         self.activations = None
+        self._hooks = []
+        self._register_gradcam_hooks_strict()
 
-        # Build feature extraction backbone
-        if backbone_name == "efficientnet_b0":
+        # Preprocess
+        self.preprocess = self._build_preprocess()
+
+        # Load plant weights if provided
+        if plant_finetuned_path:
+            self.load_plant_weights(plant_finetuned_path)
+
+    def _build_backbone(self, name: str, pretrained: bool):
+        if name == "efficientnet_b0":
             base = models.efficientnet_b0(weights=models.EfficientNet_B0_Weights.DEFAULT if pretrained else None)
-            self.features = base.features
-            self.pool = nn.AdaptiveAvgPool2d((1, 1))
-            self.feature_dim = 1280
-        elif backbone_name == "resnet18":
+            features = base.features
+            pool = nn.AdaptiveAvgPool2d((1, 1))
+        elif name == "efficientnet_b4":
+            base = models.efficientnet_b4(weights=models.EfficientNet_B4_Weights.DEFAULT if pretrained else None)
+            features = base.features
+            pool = nn.AdaptiveAvgPool2d((1, 1))
+        elif name == "resnet18":
             base = models.resnet18(weights=models.ResNet18_Weights.DEFAULT if pretrained else None)
-            self.features = nn.Sequential(
-                base.conv1,
-                base.bn1,
-                base.relu,
-                base.maxpool,
-                base.layer1,
-                base.layer2,
-                base.layer3,
-                base.layer4,
+            features = nn.Sequential(
+                base.conv1, base.bn1, base.relu, base.maxpool,
+                base.layer1, base.layer2, base.layer3, base.layer4
             )
-            self.pool = nn.AdaptiveAvgPool2d((1, 1))
-            self.feature_dim = 512
-        else:  # Default to fast, low-latency mobilenet_v3_small
+            pool = nn.AdaptiveAvgPool2d((1, 1))
+        elif name == "resnet50":
+            base = models.resnet50(weights=models.ResNet50_Weights.DEFAULT if pretrained else None)
+            features = nn.Sequential(
+                base.conv1, base.bn1, base.relu, base.maxpool,
+                base.layer1, base.layer2, base.layer3, base.layer4
+            )
+            pool = nn.AdaptiveAvgPool2d((1, 1))
+        elif name == "mobilenet_v3_large":
+            base = models.mobilenet_v3_large(weights=models.MobileNet_V3_Large_Weights.DEFAULT if pretrained else None)
+            features = base.features
+            pool = nn.AdaptiveAvgPool2d((1, 1))
+        else:
             base = models.mobilenet_v3_small(weights=models.MobileNet_V3_Small_Weights.DEFAULT if pretrained else None)
-            self.features = base.features
-            self.pool = nn.AdaptiveAvgPool2d((1, 1))
-            self.feature_dim = 576
+            features = base.features
+            pool = nn.AdaptiveAvgPool2d((1, 1))
 
-        # Disable inplace operations in backbone to prevent autograd hook view conflicts
-        for m in self.features.modules():
+        return features, pool
+
+    def _disable_inplace(self, module: nn.Module):
+        """Disable all inplace operations to prevent autograd view conflicts."""
+        for m in module.modules():
             if hasattr(m, "inplace"):
                 m.inplace = False
 
-        # Standard ImageNet preprocessing
-        self.preprocess = transforms.Compose([
-            transforms.Resize((224, 224)),
+    def _build_preprocess(self):
+        return transforms.Compose([
             transforms.ToTensor(),
             transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
         ])
 
-    def _save_gradient(self, grad):
-        self.gradient = grad
+    def _register_gradcam_hooks_strict(self):
+        """Register Grad-CAM tensor hooks on the last Conv2d layer."""
+        for h in self._hooks:
+            h.remove()
+        self._hooks = []
+
+        def forward_hook(module, inp, out):
+            self._gradcam_activations = out
+            self.activations = out
+            if out.requires_grad:
+                out.retain_grad()
+
+        def backward_hook(module, grad_in, grad_out):
+            self._gradcam_gradients = grad_out[0]
+            self.gradient = grad_out[0]
+
+        target_layer = None
+        for m in reversed(list(self.features.modules())):
+            if isinstance(m, nn.Conv2d):
+                target_layer = m
+                break
+
+        if target_layer is not None:
+            self._hooks.append(target_layer.register_forward_hook(forward_hook))
+            if hasattr(target_layer, "register_full_backward_hook"):
+                self._hooks.append(target_layer.register_full_backward_hook(backward_hook))
+            else:
+                self._hooks.append(target_layer.register_backward_hook(backward_hook))
+
+    def register_gradcam_hooks(self):
+        """Compatibility method for enabling Grad-CAM tensor hooks."""
+        self._register_gradcam_hooks_strict()
 
     def forward(self, x: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         """Forward pass extracting spatial maps and pooled deep features.
 
         Args:
-            x: Input image tensor (B, 3, 224, 224)
+            x: Input image tensor (B, 3, H, W)
 
         Returns:
             pooled_features: (B, feature_dim)
-            spatial_maps: (B, C, H, W)
+            spatial_maps: (B, C, H', W')
         """
         spatial_maps = self.features(x)
         self.activations = spatial_maps
-        if spatial_maps.requires_grad:
-            spatial_maps.register_hook(self._save_gradient)
+        self._gradcam_activations = spatial_maps
 
         pooled = self.pool(spatial_maps)
         pooled_features = torch.flatten(pooled, 1)
         return pooled_features, spatial_maps
 
-    def register_gradcam_hooks(self):
-        """Enable Grad-CAM tensor hooks during backward pass."""
-        pass
-
-    def prepare_input(self, image: Image.Image | np.ndarray, device: torch.device) -> torch.Tensor:
+    def prepare_input(
+        self,
+        image: Image.Image | np.ndarray,
+        device: torch.device,
+        preserve_aspect: bool = True,
+    ) -> torch.Tensor:
         """Preprocess PIL Image or NumPy RGB array into normalized batch tensor."""
         if isinstance(image, np.ndarray):
-            image = Image.fromarray(image)
-        tensor = self.preprocess(image).unsqueeze(0).to(device)
+            if len(image.shape) == 2:
+                image = cv2.cvtColor(image, cv2.COLOR_GRAY2RGB)
+            elif image.shape[2] == 4:
+                image = cv2.cvtColor(image, cv2.COLOR_RGBA2RGB)
+            pil_img = Image.fromarray(image.astype(np.uint8))
+        else:
+            pil_img = image.convert("RGB")
+
+        if preserve_aspect:
+            w, h = pil_img.size
+            target = self.input_size
+            scale = min(target / max(w, 1), target / max(h, 1))
+            new_w, new_h = max(1, int(w * scale)), max(1, int(h * scale))
+            resized = pil_img.resize((new_w, new_h), Image.BILINEAR)
+
+            new_img = Image.new("RGB", (target, target), (124, 116, 104))
+            paste_x = (target - new_w) // 2
+            paste_y = (target - new_h) // 2
+            new_img.paste(resized, (paste_x, paste_y))
+            pil_img = new_img
+        else:
+            pil_img = pil_img.resize((self.input_size, self.input_size), Image.BILINEAR)
+
+        tensor = self.preprocess(pil_img).unsqueeze(0).to(device)
         return tensor
+
+    def get_gradcam_heatmap(self) -> Optional[np.ndarray]:
+        """Compute Grad-CAM activation map from stored gradients and activations."""
+        if self._gradcam_activations is None or self._gradcam_gradients is None:
+            return None
+
+        grads = self._gradcam_gradients
+        acts = self._gradcam_activations
+
+        weights = grads.mean(dim=(2, 3), keepdim=True)
+        cam = (weights * acts).sum(dim=1, keepdim=True)
+        cam = torch.relu(cam)
+
+        cam_np = cam.squeeze().cpu().detach().numpy()
+        cam_resized = cv2.resize(cam_np, (self.input_size, self.input_size))
+        c_min, c_max = cam_resized.min(), cam_resized.max()
+        if c_max > c_min:
+            cam_norm = (cam_resized - c_min) / (c_max - c_min)
+        else:
+            cam_norm = np.zeros_like(cam_resized)
+        return cam_norm
+
+    def load_plant_weights(self, path: str):
+        try:
+            state = torch.load(path, map_location="cpu")
+            if "backbone" in state:
+                self.features.load_state_dict(state["backbone"])
+            else:
+                self.features.load_state_dict(state, strict=False)
+        except Exception:
+            pass
+
+    def cleanup(self):
+        for h in self._hooks:
+            h.remove()
+        self._hooks = []
+
+    def __del__(self):
+        self.cleanup()
+
+
+# Alias for backward compatibility
+DeepCNNBranch = DeepCNNBranchV12

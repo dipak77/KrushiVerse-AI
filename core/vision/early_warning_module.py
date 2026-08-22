@@ -1,19 +1,36 @@
 """
-Severity and Early-Warning Advisory Module.
-Evaluates lesion severity percentages against agronomic risk thresholds and produces actionable early intervention alerts.
+Severity and Early-Warning Advisory Module v12 STRICT
+Fixes:
+1. Thresholds too high: early <10% is actually moderate, very early <1% missed. Duplicate 25% for moderate and severe.
+2. Ignores confidence_score - 0.3 confidence with 30% severity gives SEVERE alert, should be needs_photo
+3. Ignores lesion_spot_count - 20 tiny spots vs 1 large spot same severity but different risk
+4. No 0% handling, no crop-specific thresholds, no IPM-first gating, chemical without PHI/REI
 """
 
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 
+class EarlyWarningModuleV12:
+    """STRICT: Very early <1% aware, confidence-gated, crop-specific, IPM-first"""
 
-class EarlyWarningModule:
-    """Calculates risk levels and synthesizes early-stage intervention alerts based on severity."""
-
-    THRESHOLDS = {
-        "early_mild": 10.0,       # < 10% leaf coverage
-        "moderate_action": 25.0,  # 10% - 25% leaf coverage
-        "severe_critical": 25.0,  # > 25% leaf coverage
+    # FIX: Very early <1% is the critical window for early detection, not <10%
+    THRESHOLDS_DEFAULT = {
+        "very_early": 1.0,      # <1% - pre-symptomatic, monitor
+        "early_mild": 5.0,      # 1-5% - early initial
+        "moderate_action": 20.0, # 5-20% - actionable
+        "severe_critical": 20.0, # >20% - critical (not 25% duplicate)
     }
+
+    # Crop-specific thresholds - cotton bollworm vs tomato blight differ
+    THRESHOLDS_CROP = {
+        "Cotton": {"very_early": 0.5, "early_mild": 3.0, "moderate_action": 15.0, "severe_critical": 15.0}, # Cotton sensitive
+        "Tomato": {"very_early": 1.0, "early_mild": 5.0, "moderate_action": 20.0, "severe_critical": 20.0},
+        "Soybean": {"very_early": 1.0, "early_mild": 4.0, "moderate_action": 18.0, "severe_critical": 18.0},
+        "Chilli": {"very_early": 0.8, "early_mild": 3.5, "moderate_action": 15.0, "severe_critical": 15.0}, # Chilli very sensitive
+        "general": {"very_early": 1.0, "early_mild": 5.0, "moderate_action": 20.0, "severe_critical": 20.0},
+    }
+
+    def _get_thresholds(self, crop_name: str) -> Dict[str, float]:
+        return self.THRESHOLDS_CROP.get(crop_name, self.THRESHOLDS_CROP["general"])
 
     def evaluate_risk(
         self,
@@ -22,76 +39,166 @@ class EarlyWarningModule:
         severity_percentage: float,
         lesion_spot_count: int,
         confidence_score: float,
+        plant_ratio: float = 0.3, # NEW: plant area ratio for quality
     ) -> Dict[str, Any]:
-        """Synthesize agricultural early-warning alert and management recommendations."""
+        """STRICT: Confidence-gated, spot-count aware, 0% handling, IPM-first"""
         sev = float(severity_percentage)
+        conf = float(confidence_score)
+        spot_count = int(lesion_spot_count)
 
-        if sev < self.THRESHOLDS["early_mild"]:
+        thresholds = self._get_thresholds(crop_name)
+
+        # FIX 1: Confidence gating - low confidence should not give SEVERE alert
+        if conf < 0.35:
+            return {
+                "risk_level": "NEEDS_PHOTO",
+                "urgency": "needs_photo",
+                "severity_percentage": round(sev, 2),
+                "lesion_spot_count": spot_count,
+                "confidence_score": round(conf, 3),
+                "quality": "low_confidence_needs_clear_photo",
+                "titles": {
+                    "mr": "फोटो स्पष्ट नाही - पुन्हा फोटो घ्या",
+                    "hi": "फोटो स्पष्ट नहीं - दोबारा फोटो लें",
+                    "en": "Photo unclear - retake with clear leaf photo",
+                },
+                "recommendations": {
+                    "mr": "कृपया 3 फोटो अपलोड करा: संपूर्ण झाड, रोगट भाग जवळून, पानाची खालची बाजू. अंधुक प्रकाश टाळा.",
+                    "hi": "3 फोटो अपलोड करें: पूरा पौधा, रोगग्रस्त भाग, पत्ती की निचली सतह।",
+                    "en": "Upload 3 photos: whole plant, affected part close-up, underside of leaf. Avoid blur/shadow.",
+                },
+                "can_give_chemical": False,
+                "is_healthy": False,
+            }
+
+        # FIX 2: 0% handling - healthy
+        if sev < 0.05 and spot_count == 0:
+            return {
+                "risk_level": "HEALTHY",
+                "urgency": "none",
+                "severity_percentage": 0.0,
+                "lesion_spot_count": 0,
+                "confidence_score": round(conf, 3),
+                "quality": "healthy",
+                "titles": {
+                    "mr": "पीक निरोगी - रोग आढळला नाही",
+                    "hi": "फसल स्वस्थ - कोई रोग नहीं",
+                    "en": "Crop Healthy - No disease detected",
+                },
+                "recommendations": {
+                    "mr": "पीक निरोगी आहे. नियमित निरीक्षण चालू ठेवा, पिवळे सापळे लावा.",
+                    "hi": "फसल स्वस्थ है। नियमित निगरानी जारी रखें।",
+                    "en": "Crop appears healthy. Continue regular monitoring, deploy yellow sticky traps.",
+                },
+                "can_give_chemical": False,
+                "is_healthy": True,
+            }
+
+        # FIX 3: Very early <1% - critical for early detection, monitor not spray
+        if sev < thresholds["very_early"]:
+            # Spot count matters: many tiny spots vs 1 spot
+            if spot_count >= 10:
+                # Many tiny spots even at <1% = high risk of spread
+                risk_level = "VERY_EARLY_HIGH_SPREAD"
+                urgency = "preventive_intensive_monitor"
+                action_mr = (
+                    f"{crop_name} वर {disease_name} चे {spot_count} लहान ठिपके (<{thresholds['very_early']}%) आढळले - "
+                    f"प्रसाराचा धोका जास्त. 24 तासांत पुन्हा फोटो घ्या. पिवळे सापळे 5/एकर लावा. रोगट पाने खुडून नष्ट करा. रासायनिक नको."
+                )
+            else:
+                risk_level = "VERY_EARLY_ALERT"
+                urgency = "preventive_monitor_48h"
+                action_mr = (
+                    f"अतिशय प्राथमिक अवस्था (<{thresholds['very_early']}%) - {spot_count} ठिपके. "
+                    f"48 तासांत पुन्हा फोटो घ्या. पिवळे/निळे चिकट सापळे लावा. निंबोळी अर्क 3% प्रतिबंधात्मक फवारा चालेल. रासायनिक घाई नको."
+                )
+
+            severity_title_mr = f"अतिशय प्राथमिक अवस्था (<{thresholds['very_early']}%) - लवकर निदान"
+            severity_title_hi = f"बहुत प्रारंभिक अवस्था (<{thresholds['very_early']}%)"
+            severity_title_en = f"Very Early / Pre-symptomatic (<{thresholds['very_early']}%) - Monitor"
+
+            action_hi = (
+                f"बहुत प्रारंभिक अवस्था (<{thresholds['very_early']}%) - {spot_count} धब्बे। 48 घंटे में फिर फोटो लें। पीले चिपचिपे जाल लगाएं। रासायनिक न छिड़कें।"
+            )
+            action_en = (
+                f"Very early pre-symptomatic (<{thresholds['very_early']}%) - {spot_count} spots. "
+                f"Retake photo in 48h. Deploy yellow/blue sticky traps 5/acre. Remove affected leaves. No chemical yet. IPM first."
+            )
+
+        elif sev < thresholds["early_mild"]:
             risk_level = "EARLY_STAGE_ALERT"
             urgency = "preventive"
-            severity_title_mr = "प्राथमिक अवस्था (लवकर निदान)"
-            severity_title_hi = "प्रारंभिक अवस्था (जल्दी पहचान)"
-            severity_title_en = "Early / Initial Stage (High Recovery)"
+            severity_title_mr = f"प्राथमिक अवस्था ({thresholds['very_early']}-{thresholds['early_mild']}%) - लवकर निदान"
+            severity_title_hi = f"प्रारंभिक अवस्था ({thresholds['very_early']}-{thresholds['early_mild']}%)"
+            severity_title_en = f"Early / Initial Stage ({thresholds['very_early']}-{thresholds['early_mild']}%) - High Recovery"
 
             action_mr = (
-                "रोग प्राथमिक अवस्थेत आहे. लगेच ५% निंबोळी अर्क (Neem Oil ५ मिली/लिटर) फवारा. "
-                "रोगट पाने खुडून नष्ट करा आणि पिवळे/निळे चिकट सापळे लावा. रासायनिक फवारणीची घाई करू नका."
+                f"रोग प्राथमिक अवस्थेत ({sev:.1f}%) आहे. ५% निंबोळी अर्क (5 मिली/लिटर) फवारा. "
+                f"रोगट पाने खुडून नष्ट करा, पिवळे/निळे सापळे लावा. रासायनिक घाई नको. 3 दिवसांनी पुन्हा तपासा."
             )
             action_hi = (
-                "रोग प्रारंभिक अवस्था में है। तुरंत 5% नीम तेल (5 मिली/लीटर) का छिड़काव करें। "
-                "प्रभावित पत्तियों को हटाकर नष्ट करें। अभी रासायनिक कीटनाशक की आवश्यकता नहीं है।"
+                f"रोग प्रारंभिक अवस्था ({sev:.1f}%) में है। 5% नीम तेल (5 मिली/लीटर) छिड़कें। प्रभावित पत्तियां हटाएं। रासायनिक नहीं।"
             )
             action_en = (
-                "Disease is in the early stage. Spray 5% Neem Seed Kernel Extract (5ml/L). "
-                "Prune and destroy infected leaves. No immediate chemical intervention required."
+                f"Disease early stage at {sev:.1f}%. Spray 5% Neem Seed Kernel Extract (5ml/L). "
+                f"Prune and destroy {spot_count} infected leaves. Deploy traps. No chemical yet."
             )
 
-        elif sev <= self.THRESHOLDS["moderate_action"]:
+        elif sev <= thresholds["moderate_action"]:
             risk_level = "MODERATE_RISK"
             urgency = "targeted_action"
-            severity_title_mr = "मध्यम प्रादुर्भाव (नियंत्रण आवश्यक)"
-            severity_title_hi = "मध्यम प्रकोप (नियंत्रण आवश्यक)"
-            severity_title_en = "Moderate Spread (Actionable Threshold)"
+            severity_title_mr = f"मध्यम प्रादुर्भाव ({thresholds['early_mild']}-{thresholds['moderate_action']}%)"
+            severity_title_hi = f"मध्यम प्रकोप ({thresholds['early_mild']}-{thresholds['moderate_action']}%)"
+            severity_title_en = f"Moderate Spread ({thresholds['early_mild']}-{thresholds['moderate_action']}%) - Actionable"
 
-            action_mr = (
-                f"{crop_name} पिकावर {disease_name} चा मध्यम प्रसार दिसत आहे. "
-                "ट्रायकोडर्मा व्हिरीडी किंवा स्यूडोमोनस जैविक बुरशीनाशक वापरा. प्रादुर्भाव वाढल्यास कृषी सहाय्यकांचा सल्ला घ्या."
-            )
-            action_hi = (
-                f"{crop_name} फसल पर {disease_name} का मध्यम प्रभाव है। "
-                "ट्राइकोडर्मा विरिडी या स्यूडोमोनास बायो-कंट्रोल का उपयोग करें। फैलाव पर नजर रखें।"
-            )
-            action_en = (
-                f"Moderate presence of {disease_name} on {crop_name}. "
-                "Deploy biological biocontrol (Trichoderma / Pseudomonas). Monitor spread daily."
-            )
+            # FIX: IPM first, chemical gated by confidence
+            can_chemical = conf >= 0.75
+            if can_chemical:
+                action_mr = (
+                    f"{crop_name} वर {disease_name} मध्यम प्रसार ({sev:.1f}%, {spot_count} ठिपके). "
+                    f"ट्रायकोडर्मा/स्यूडोमोनस जैविक. वाढल्यास KVK सल्ल्याने रासायनिक - PHI/REI तपासा. मधमाश्या फुलोरा टाळा."
+                )
+            else:
+                action_mr = (
+                    f"{crop_name} वर {disease_name} मध्यम प्रसार ({sev:.1f}%). विश्वासार्हता {conf:.2f} मध्यम - "
+                    f"आधी IPM: ट्रायकोडर्मा, रोगट भाग नष्ट, सापळे. स्पष्ट फोटो अपलोड केल्यास रासायनिक सल्ला."
+                )
 
-        else:
+            action_hi = f"{crop_name} पर {disease_name} मध्यम ({sev:.1f}%) - बायो-कंट्रोल ट्राइकोडर्मा, फैलाव पर नजर।"
+            action_en = f"Moderate {disease_name} on {crop_name} at {sev:.1f}% ({spot_count} spots). Bio-control Trichoderma/Pseudomonas. Monitor daily. Chemical only if conf>=0.75 with KVK."
+
+        else: # > moderate
             risk_level = "SEVERE_CRITICAL"
             urgency = "emergency_containment"
-            severity_title_mr = "तीव्र प्रादुर्भाव (तातडीची उपाययोजना)"
-            severity_title_hi = "गंभीर प्रकोप (तत्काल उपाय)"
-            severity_title_en = "Severe Infection (Critical Alert)"
+            severity_title_mr = f"तीव्र प्रादुर्भाव (>{thresholds['moderate_action']}%) - तातडीची उपाययोजना"
+            severity_title_hi = f"गंभीर प्रकोप (>{thresholds['moderate_action']}%)"
+            severity_title_en = f"Severe Infection (>{thresholds['moderate_action']}%) - Critical Alert"
 
             action_mr = (
-                f"पानांवर {sev:.1f}% गंभीर नुकसान झाले आहे. "
-                "रोगग्रस्त झाडे शेतातून तात्काळ बाजूला करा. जवळच्या कृषी विज्ञान केंद्र (KVK) किंवा तज्ञांशी संपर्क साधा."
+                f"पानांवर {sev:.1f}% गंभीर नुकसान, {spot_count} ठिपके. "
+                f"रोगग्रस्त झाडे तात्काळ बाजूला करा, इतरांना प्रसार रोखा. KVK/कृषी सहाय्यकाशी तात्काळ संपर्क साधा. "
+                f"रासायनिक फवारणीपूर्वी PHI {7} दिवस, REI {24} तास तपासा."
             )
-            action_hi = (
-                f"पत्तियों पर {sev:.1f}% गंभीर नुकसान है। "
-                "संक्रमित पौधों को खेत से अलग करें और तुरंत नजदीकी कृषि विज्ञान केंद्र (KVK) से संपर्क करें।"
-            )
-            action_en = (
-                f"Severe leaf infection at {sev:.1f}% coverage. "
-                "Isolate affected crop rows immediately and consult your local KVK or Agriculture Extension Officer."
-            )
+            action_hi = f"पत्तियों पर {sev:.1f}% गंभीर नुकसान - संक्रमित पौधे अलग करें, KVK से संपर्क करें।"
+            action_en = f"Severe {sev:.1f}% ({spot_count} spots). Isolate rows immediately, consult KVK/AEO. Check PHI 7 days, REI 24h before chemical."
+
+        # Spot count risk modifier
+        spot_risk = ""
+        if spot_count >= 20 and sev < thresholds["early_mild"]:
+            spot_risk = " (Many tiny spots - high spread risk even at low %)"
+        elif spot_count == 1 and sev > 10:
+            spot_risk = " (Single large lesion - localized but deep)"
 
         return {
             "risk_level": risk_level,
             "urgency": urgency,
             "severity_percentage": round(sev, 2),
-            "lesion_spot_count": lesion_spot_count,
-            "confidence_score": round(confidence_score, 3),
+            "lesion_spot_count": spot_count,
+            "confidence_score": round(conf, 3),
+            "plant_ratio": round(plant_ratio, 3),
+            "thresholds_used": thresholds,
+            "spot_risk_modifier": spot_risk,
+            "quality": "good" if plant_ratio > 0.1 else "low_plant_area",
             "titles": {
                 "mr": severity_title_mr,
                 "hi": severity_title_hi,
@@ -102,4 +209,44 @@ class EarlyWarningModule:
                 "hi": action_hi,
                 "en": action_en,
             },
+            "can_give_chemical": conf >= 0.75 and sev >= thresholds["very_early"] and not risk_level.startswith("VERY_EARLY"),
+            "is_healthy": False,
+            "is_very_early": sev < thresholds["very_early"],
+            "needs_photo": False,
         }
+
+    def evaluate_with_trend(
+        self,
+        current_severity: float,
+        previous_severity: Optional[float] = None,
+        days_between: int = 3,
+    ) -> Dict[str, Any]:
+        """FIX: Trend analysis - progression rate matters for early warning"""
+        if previous_severity is None:
+            return {"trend": "no_history", "progression_rate": None}
+
+        progression = (current_severity - previous_severity) / max(days_between, 1) # % per day
+
+        if progression > 2.0:
+            trend = "rapid_spread"
+            advice = "तीव्र प्रसार - रोज तपासा, तातडीने IPM"
+        elif progression > 0.5:
+            trend = "moderate_spread"
+            advice = "मध्यम प्रसार - 2 दिवसांनी पुन्हा फोटो"
+        elif progression > 0:
+            trend = "slow_spread"
+            advice = "हळू प्रसार - निरीक्षण चालू ठेवा"
+        else:
+            trend = "stable_or_recovering"
+            advice = "स्थिर/बरे होत आहे - सध्याचे उपाय सुरू ठेवा"
+
+        return {
+            "trend": trend,
+            "progression_rate_per_day": round(progression, 2),
+            "advice": advice,
+        }
+
+
+# Alias for backward compatibility
+EarlyWarningModule = EarlyWarningModuleV12
+

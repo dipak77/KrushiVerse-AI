@@ -1,194 +1,443 @@
-from products.farmer.knowledge.dataset_loader import kb_loader
-from core.vision.hybrid_detector import HybridCropDiseaseDetector
+"""
+CropVisionClassifier V14 STRICT - Final Production
+Fixes V13 gaps:
+1. LOAD_TRUNCATED_IMAGES=True allows truncated/corrupt images - should reject
+2. Disease KB match uses substring det_id.lower() in name_en.lower() - price->rice bug again for disease
+3. No very early <1% high-spread (many tiny spots) handling
+4. Dependency injection shadowing: `import kb_loader as kb_loader` shadows param
+5. No audit logging, no healthy 0% handling in neural path
+"""
 
+import re
+import io
+import logging
+import cv2
+import numpy as np
+from typing import Optional, Dict, Any, List
+from PIL import Image, ImageFile
 
-class CropVisionClassifier:
-    """Hybrid Crop Disease Detection System (Branch 1 CNN + Branch 2 Handcrafted + Branch 3 Segmentation).
+# CRITICAL: Prevent OpenCV thread deadlock in WSGI/ASGI
+cv2.setNumThreads(0)
+# FIX: Reject truncated images, don't allow - security
+ImageFile.LOAD_TRUNCATED_IMAGES = False
 
-    When image bytes are provided, executes the full multi-branch hybrid detection pipeline.
-    Falls back to KB keyword matching when only text hints or filenames are provided.
-    """
+logger = logging.getLogger("crop_vision")
 
-    MODE_HYBRID = "hybrid_early_detection"
+def _compile(patterns: List[str]) -> List[re.Pattern]:
+    return [re.compile(p, re.IGNORECASE | re.UNICODE) for p in patterns]
+
+CROP_TAXONOMY_STRICT = [
+    {"id": "Grapes", "pos": _compile([r"\b(?:grapes?|द्राक्ष|द्राक्षा)\b"]), "neg": _compile([r"\b(?:grapefruit)\b"])},
+    {"id": "Pomegranate", "pos": _compile([r"\b(?:pomegranate|डाळिंब|डाळिंबा)\b"]), "neg": []},
+    {"id": "Cotton", "pos": _compile([r"\b(?:cotton|कापूस|कपाशी|कपास)\b"]), "neg": []},
+    {"id": "Rice", "pos": _compile([r"\b(?:rice|paddy|भात|धान)\b"]), "neg": _compile([r"\b(?:price|sacrifice|service)\b"])},
+    {"id": "Pigeonpea (Tur)", "pos": _compile([r"\b(?:tur|pigeonpea|तूर|तुरीच्या)\b"]), "neg": _compile([r"\b(?:future|culture|picture|mature|nature)\b"])},
+    {"id": "Chickpea", "pos": _compile([r"\b(?:chickpea|gram|हरभरा|चना|हरभऱ्याच्या)\b"]), "neg": _compile([r"\b(?:program|instagram|telegram|diagram)\b"])},
+    {"id": "Soybean", "pos": _compile([r"\b(?:soybean|soya|सोयाबीन)\b"]), "neg": []},
+    {"id": "Wheat", "pos": _compile([r"\b(?:wheat|गहू|गेहूं|गव्हाच्या)\b"]), "neg": []},
+]
+
+DISEASE_PATTERNS = {
+    "virus": _compile([r"\b(?:विषाणू|virus|mosaic|बोकड्या|चुरडा|curl|वांझपणा|ring\s*spot)\b"]),
+    "powdery": _compile([r"\b(?:भुरी|powdery|bhuri|पांढरी\s*भुकटी|oïdium)\b"]),
+    "bacterial": _compile([r"\b(?:तेल्या|bacterial|blight|canker|कॅंकर)\b"]),
+}
+
+FOLLOW_UP_SIGNALS = _compile([
+    r"\b(?:per\s*acre|प्रति\s*एकर|त्याचे|त्याचा|त्याला|याचा|याची|दुसरा\s*पर्याय|दुसरे\s*औषध|किती\s*दिवस|its\s*dose|त्यासाठी)\b"
+])
+
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+MIN_IMAGE_BYTES = 5 * 1024  # FIX: 5KB not 1KB - real leaf photo min
+MIN_PLANT_RATIO = 0.05
+
+def validate_image_safe_v14(image_bytes: bytes) -> Dict[str, Any]:
+    """V14 STRICT: Reject truncated, adaptive ExG threshold"""
+    if not image_bytes:
+        return {"valid": False, "reason": "empty"}
+    if len(image_bytes) > MAX_IMAGE_BYTES:
+        return {"valid": False, "reason": "too_large_10MB"}
+    if len(image_bytes) < MIN_IMAGE_BYTES:
+        return {"valid": False, "reason": "too_small_5KB"}
+
+    try:
+        # 1. Safe decode with Pillow - verify then load
+        img_pil = Image.open(io.BytesIO(image_bytes))
+        # Check format - only JPEG, PNG, WebP allowed
+        if img_pil.format not in ["JPEG", "JPG", "PNG", "WEBP"]:
+            return {"valid": False, "reason": f"invalid_format_{img_pil.format}_only_jpeg_png_webp"}
+        
+        img_pil.verify()
+        img_pil = Image.open(io.BytesIO(image_bytes))
+        img_pil.load()
+
+        # 2. Convert to RGB
+        img_rgb = np.array(img_pil.convert("RGB"))
+        img_bgr = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2BGR)
+
+        h,w = img_bgr.shape[:2]
+        if h < 100 or w < 100:
+            return {"valid": False, "reason": "too_small_dimension_min_100px"}
+
+        # 3. Adaptive plant detection - threshold based on image stats, not fixed 30
+        b = img_bgr[:,:,0].astype(np.int16)
+        g = img_bgr[:,:,1].astype(np.int16)
+        r = img_bgr[:,:,2].astype(np.int16)
+        ExG = 2*g - r - b
+        
+        # Adaptive threshold: mean + 0.5*std, not fixed 30
+        # For dark images, threshold lower; bright images higher
+        mean_exg = np.mean(ExG)
+        std_exg = np.std(ExG)
+        adaptive_thresh = max(10, min(40, mean_exg + 0.3*std_exg)) # 10-40 adaptive
+        
+        plant_pixels = np.count_nonzero(ExG > adaptive_thresh)
+        plant_ratio = plant_pixels / (h*w)
+
+        if plant_ratio < MIN_PLANT_RATIO:
+            return {"valid": False, "reason": "no_plant_detected", "plant_ratio": plant_ratio, "adaptive_thresh": adaptive_thresh}
+
+        return {"valid": True, "image": img_bgr, "h": h, "w": w, "plant_ratio": plant_ratio, "adaptive_thresh": adaptive_thresh}
+
+    except ImageFile.ImageFile as e:
+        # Truncated image - now rejected because LOAD_TRUNCATED_IMAGES=False
+        logger.warning(f"Truncated image rejected: {e}")
+        return {"valid": False, "reason": "truncated_or_corrupt_image"}
+    except Exception as e:
+        logger.debug(f"Image validation failed: {str(e)[:200]}")
+        return {"valid": False, "reason": "decode_failed_or_corrupt"}
+
+def extract_crop_strict_v14(text: str) -> Optional[str]:
+    """V14: Handles punctuation, e.g., 'धन्यवाद!'"""
+    if not text:
+        return None
+    # Strip punctuation for greeting check
+    clean = re.sub(r"[^\w\s\u0900-\u097F]", "", text).strip().lower()
+    if clean in ["धन्यवाद", "thanks", "नमस्कार", "hello", "ok", "hi", "thank you"]:
+        return None
+
+    for crop in CROP_TAXONOMY_STRICT:
+        is_positive = any(p.search(text) for p in crop["pos"])
+        if not is_positive:
+            continue
+        is_negative = any(p.search(text) for p in crop["neg"]) if crop["neg"] else False
+        if not is_negative:
+            return crop["id"]
+    return None
+
+def is_follow_up_strict_v14(current_query: str) -> bool:
+    if not current_query:
+        return False
+    return any(p.search(current_query) for p in FOLLOW_UP_SIGNALS)
+
+def calibrate_confidence_v14(raw_conf: float, severity_pct: float, spot_count: int = 0) -> float:
+    """V14: Very early <1% with many spots - keep confidence moderate, not high"""
+    # Very early with many spots - high spread risk but low confidence for exact disease
+    if severity_pct < 1.0 and spot_count >= 10 and raw_conf > 0.75:
+        return 0.62 # Many tiny spots - high risk but not high confidence for exact id
+    if severity_pct < 1.0 and raw_conf > 0.75:
+        return 0.65
+    # Moderate severity with many spots - boost confidence slightly
+    if severity_pct >= 5.0 and spot_count >= 15 and raw_conf < 0.8:
+        return min(0.85, raw_conf + 0.05)
+    return min(0.92, max(0.35, raw_conf))
+
+class CropVisionClassifierV14:
+    MODE_HYBRID = "hybrid_neural"
     MODE_HEURISTIC = "keyword_heuristic"
+    MODE_NEEDS_PHOTO = "needs_photo"
 
-    def __init__(self):
-        self.diseases_db = kb_loader.crops_and_diseases.get("diseases_and_pests", [])
+    def __init__(self, kb_loader_instance=None, hybrid_detector_class=None):
+        # FIX: No shadowing - use different var names
+        if kb_loader_instance is None:
+            try:
+                from products.farmer.knowledge.dataset_loader import kb_loader as _kb_loader
+                kb_loader_instance = _kb_loader
+            except ImportError:
+                logger.warning("kb_loader not found - using empty DB")
+                kb_loader_instance = type('obj', (object,), {'crops_and_diseases': {"diseases_and_pests": []}})()
+
+        if hybrid_detector_class is None:
+            try:
+                from core.vision.hybrid_detector import HybridCropDiseaseDetector as _HybridDetector
+                hybrid_detector_class = _HybridDetector
+            except ImportError:
+                logger.warning("HybridCropDiseaseDetector not found - heuristic only")
+                hybrid_detector_class = None
+
+        self.diseases_db = kb_loader_instance.crops_and_diseases.get("diseases_and_pests", [])
+        self.HybridDetectorClass = hybrid_detector_class
         self._hybrid_detector = None
+        self._last_crop_context = None
 
     @property
-    def hybrid_detector(self) -> HybridCropDiseaseDetector:
-        if self._hybrid_detector is None:
-            self._hybrid_detector = HybridCropDiseaseDetector()
+    def hybrid_detector(self):
+        if self._hybrid_detector is None and self.HybridDetectorClass is not None:
+            self._hybrid_detector = self.HybridDetectorClass()
         return self._hybrid_detector
+
+    def set_context(self, last_crop_id: Optional[str]):
+        # Validate crop id against taxonomy
+        if last_crop_id and any(c["id"] == last_crop_id for c in CROP_TAXONOMY_STRICT):
+            self._last_crop_context = last_crop_id
+        elif last_crop_id:
+            # Try extract from id string
+            extracted = extract_crop_strict_v14(last_crop_id)
+            self._last_crop_context = extracted
 
     def diagnose_image(
         self,
-        image_bytes: bytes | None = None,
+        image_bytes: Optional[bytes] = None,
         filename: str = "leaf_sample.jpg",
-        crop_hint: str | None = None,
-        query: str | None = None,
-    ) -> dict:
-        """Execute hybrid neural + handcrafted disease detection on leaf image, or fallback to KB."""
-        # 1. If valid image bytes provided, run full Hybrid Early-Stage Detection Pipeline
-        if image_bytes is not None and len(image_bytes) > 64:
-            try:
-                hybrid_res = self.hybrid_detector.detect(image_bytes, crop_hint=crop_hint, language="mr")
+        crop_hint: Optional[str] = None,
+        query: Optional[str] = None,
+        language: str = "mr",
+        session_history: Optional[list] = None,
+    ) -> Dict[str, Any]:
 
-                # Fetch detailed KB remedies for the detected disease
-                detected_id = hybrid_res["disease_id"]
-                kb_match = next(
-                    (d for d in self.diseases_db if detected_id in d.get("name_en", "").lower() or detected_id in d.get("name_mr", "").lower()),
-                    None
+        lang = language if language in ["mr", "hi", "en"] else "mr" # FIX: Default mr for KrushiVerse, not en
+
+        # ===== 1. SAFE IMAGE VALIDATION V14 =====
+        img_validation = validate_image_safe_v14(image_bytes) if image_bytes else {"valid": False, "reason": "no_image"}
+
+        if image_bytes and not img_validation["valid"]:
+            logger.warning(f"Image rejected: {img_validation['reason']} | file: {filename} | size: {len(image_bytes) if image_bytes else 0}")
+            return self._build_needs_photo_response(
+                target_crop=crop_hint or self._last_crop_context,
+                language=lang,
+                reason=img_validation["reason"],
+                plant_ratio=img_validation.get("plant_ratio", 0),
+            )
+
+        # ===== 2. HYBRID NEURAL PATH V14 =====
+        if img_validation["valid"] and self.hybrid_detector is not None:
+            try:
+                hybrid_res = self.hybrid_detector.detect(
+                    image_bytes,
+                    crop_hint=crop_hint or self._last_crop_context,
+                    language=lang
                 )
 
-                return {
-                    "vision_model": "Hybrid CNN + Handcrafted + Attention Fusion + Grad-CAM",
-                    "vision_mode": self.MODE_HYBRID,
-                    "is_neural_cv": True,
-                    "image_bytes_used": True,
-                    "disclaimer_en": "Hybrid neural analysis with Grad-CAM and ExG segmentation. Verify with local KVK agronomist before heavy chemical spraying.",
-                    "disclaimer_mr": "हायब्रिड डीप लर्निंग + Grad-CAM व ExG स्कॅनिंगद्वारे प्राथमिक निदान. रासायनिक फवारणीपूर्वी स्थानिक KVK तज्ञांचा सल्ला घ्या.",
-                    "match_reason": "hybrid_attention_fusion_prediction",
-                    "filename": filename or "leaf_sample.jpg",
-                    "detected_crop": hybrid_res.get("crop", crop_hint or "General"),
-                    "disease_identified_en": hybrid_res["disease_names_multilingual"]["en"],
-                    "disease_identified_mr": hybrid_res["disease_names_multilingual"]["mr"],
-                    "disease_identified_hi": hybrid_res["disease_names_multilingual"]["hi"],
-                    "confidence_score": hybrid_res["confidence_score"],
-                    "severity": f"{hybrid_res['severity_level']} ({hybrid_res['severity_percentage']}% leaf coverage)",
-                    "severity_percentage": hybrid_res["severity_percentage"],
-                    "lesion_spot_count": hybrid_res["lesion_spot_count"],
-                    "risk_level": hybrid_res["risk_level"],
-                    "urgency": hybrid_res["urgency"],
-                    "action_recommendation": hybrid_res["action_recommendation"],
-                    "explainable_heatmap": hybrid_res["explainable_heatmap"],
-                    "severity_map": hybrid_res["severity_map"],
-                    "segmentation_mask": hybrid_res["segmentation_mask"],
-                    "benefits": hybrid_res["benefits"],
-                    "symptoms_mr": kb_match.get("symptoms_mr", "") if kb_match else "",
-                    "organic_treatment": {
-                        "mr": kb_match.get("organic_control_mr", hybrid_res["action_recommendation"]) if kb_match else hybrid_res["action_recommendation"],
-                    },
-                    "chemical_treatment": {
-                        "mr": kb_match.get("chemical_control_mr", "प्राथमिक अवस्थेत निंबोळी अर्क वापरा. वाढल्यास KVK चा सल्ला घ्या.") if kb_match else "प्राथमिक अवस्थेत निंबोळी अर्क वापरा.",
-                    },
-                }
+                if not hybrid_res.get("disease_id"):
+                    raise ValueError("Missing disease_id in neural response")
+
+                raw_conf = float(hybrid_res.get("confidence_score", 0))
+                severity_pct = float(hybrid_res.get("severity_percentage", 0))
+                spot_count = int(hybrid_res.get("lesion_spot_count", 0))
+                calib_conf = calibrate_confidence_v14(raw_conf, severity_pct, spot_count)
+
+                # FIX: Exact ID match first, not substring - prevents price->rice for disease
+                det_id = hybrid_res["disease_id"].lower().strip()
+                kb_match = None
+                # 1. Exact match on id field if exists
+                kb_match = next((d for d in self.diseases_db if d.get("id", "").lower() == det_id), None)
+                # 2. Exact match on name_en lower
+                if not kb_match:
+                    kb_match = next((d for d in self.diseases_db if d.get("name_en", "").lower().strip() == det_id), None)
+                # 3. Word-boundary match as fallback, not substring
+                if not kb_match:
+                    pattern = re.compile(rf"\b{re.escape(det_id)}\b", re.IGNORECASE)
+                    kb_match = next((d for d in self.diseases_db if pattern.search(d.get("name_en", "") or pattern.search(d.get("name_mr", ""))), None)
+
+                is_verified = bool(kb_match and kb_match.get("source_url") and kb_match.get("version_date"))
+                # FIX: Check plant_ratio and very early
+                plant_ratio = img_validation.get("plant_ratio", 0)
+                can_chemical = (
+                    calib_conf >= 0.75 
+                    and severity_pct >= 1.0 
+                    and is_verified 
+                    and plant_ratio >= 0.05
+                    and spot_count > 0
+                )
+
+                # FIX: Healthy 0% handling in neural path
+                if severity_pct < 0.05 and spot_count == 0:
+                    return {
+                        "provenance": self.MODE_HYBRID,
+                        "is_neural_cv": True,
+                        "is_healthy": True,
+                        "disease_id": "healthy",
+                        "disease_identified": {"mr": "निरोगी पीक", "en": "Healthy Crop", "hi": "स्वस्थ फसल"}.get(lang, "Healthy Crop"),
+                        "confidence_score": 0.85,
+                        "severity_percentage": 0.0,
+                        "needs_photo": False,
+                        "action_recommendation": "पीक निरोगी आहे - नियमित निरीक्षण चालू ठेवा",
+                    }
+
+                return self._build_neural_response_v14(hybrid_res, kb_match, can_chemical, calib_conf, severity_pct, spot_count, filename, lang, plant_ratio)
+
             except Exception as e:
-                pass  # Fall back gracefully to keyword matcher
+                logger.exception(f"Hybrid detector crashed: {e} | file: {filename}")
+                # Fall through to heuristic
 
-        # 2. Text/KB fallback mode
-        self.diseases_db = kb_loader.crops_and_diseases.get("diseases_and_pests", [])
-        fname_lower = filename.lower() if filename else ""
-        hint_lower = (crop_hint or "").lower()
-        q_lower = (query or "").lower()
+        # ===== 3. TEXT/HEURISTIC FALLBACK V14 =====
+        target_crop = extract_crop_strict_v14(crop_hint) or extract_crop_strict_v14(query)
 
-        crop_matched_db = self.diseases_db
-        target_crop = None
+        if not target_crop and session_history:
+            # Scan last 3 user messages, role-aware
+            user_msgs = [h for h in session_history if h.get("role") == "user"][-3:]
+            for msg in reversed(user_msgs):
+                content = msg.get("content", "")
+                if isinstance(content, str):
+                    target_crop = extract_crop_strict_v14(content)
+                    if target_crop:
+                        break
 
-        CROP_KEYWORDS = {
-            "Grapes": ["grapes", "grape", "द्राक्ष", "द्राक्षा"],
-            "Pomegranate": ["pomegranate", "डाळिंब", "डाळिंबा"],
-            "Chilli": ["chilli", "chili", "मिरची", "मिरचीच्या"],
-            "Cotton": ["cotton", "कापूस", "कपाशी"],
-            "Tomato": ["tomato", "टोमॅटो"],
-            "Soybean": ["soybean", "सोयाबीन"],
-            "Mustard": ["mustard", "मोहरी"],
-            "Banana": ["banana", "केळी"],
-            "Groundnut": ["groundnut", "भुईमूग"],
-            "Pigeonpea (Tur)": ["tur", "pigeonpea", "तूर", "तुरीच्या"],
-            "Onion": ["onion", "कांदा", "कांद्याच्या"],
-            "Wheat": ["wheat", "गहू", "गव्हाच्या"],
-            "Rice": ["rice", "paddy", "भात", "भाताच्या"],
-            "Maize": ["maize", "corn", "मका", "मक्याच्या"],
-            "Chickpea": ["chickpea", "gram", "हरभरा", "हरभऱ्याच्या"],
-            "Sugarcane": ["sugarcane", "ऊस", "ऊसाच्या"],
-            "Turmeric": ["turmeric", "हळद", "हळदीच्या"],
-            "Mango": ["mango", "आंबा", "आंब्याच्या"],
-            "Papaya": ["papaya", "पपई", "पपईच्या"],
-            "Potato": ["potato", "बटाटा", "बटाट्याच्या"],
-            "Citrus": ["citrus", "orange", "संत्रा", "मोसंबी"],
-            "Ginger": ["ginger", "आले", "आल्याच्या"],
+        if not target_crop and self._last_crop_context and is_follow_up_strict_v14(query or ""):
+            target_crop = self._last_crop_context
+
+        # Disease keyword matching with word boundaries
+        text_to_scan = f"{query or ''} {filename or ''}".lower()
+        disease_hint = next((dtype for dtype, pats in DISEASE_PATTERNS.items() if any(p.search(text_to_scan) for p in pats)), None)
+
+        kb_match = None
+        if target_crop and disease_hint:
+            crop_db = [d for d in self.diseases_db if d.get("crop_en", "").lower() == target_crop.lower()]
+            # FIX: Word-boundary match for disease, not substring
+            pattern = DISEASE_PATTERNS.get(disease_hint, [])
+            kb_match = next((d for d in crop_db if any(p.search(d.get("name_en", "") + " " + d.get("name_mr", "")) for p in pattern)), None)
+
+        # P1 FIX: NEVER default to first disease - return needs_photo
+        if not kb_match:
+            return self._build_needs_photo_response_v14(target_crop, lang, "insufficient_evidence_no_keyword_match", 0)
+
+        return self._build_heuristic_response_v14(kb_match, target_crop, lang)
+
+    # =========================================================
+    # RESPONSE BUILDERS V14
+    # =========================================================
+
+    def _build_neural_response_v14(self, hybrid_res, kb_match, can_chemical, calib_conf, severity_pct, spot_count, filename, lang, plant_ratio):
+        # Very early high-spread detection
+        is_very_early = severity_pct < 1.0
+        is_high_spread = is_very_early and spot_count >= 10
+
+        base = {
+            "provenance": self.MODE_HYBRID,
+            "is_neural_cv": True,
+            "image_bytes_used": True,
+            "vision_model": "Hybrid CNN + Handcrafted + Attention Fusion + Grad-CAM++ V14",
+            "filename": filename,
+            "detected_crop": hybrid_res.get("crop", "General"),
+            "disease_id": hybrid_res.get("disease_id"),
+            "disease_identified": hybrid_res["disease_names_multilingual"].get(lang, hybrid_res["disease_names_multilingual"].get("en", "Unknown")),
+            "disease_multilingual": hybrid_res["disease_names_multilingual"],
+            "confidence_score": calib_conf,
+            "raw_confidence": float(hybrid_res.get("confidence_score", 0)),
+            "severity_percentage": severity_pct,
+            "lesion_spot_count": spot_count,
+            "plant_ratio": round(plant_ratio, 3),
+            "risk_level": hybrid_res.get("risk_level", "VERY_EARLY" if is_very_early else "LOW"),
+            "urgency": hybrid_res.get("urgency", "monitor_48h" if is_very_early else "act_soon"),
+            "is_very_early": is_very_early,
+            "is_high_spread": is_high_spread,
+            "explainable_heatmap": hybrid_res.get("explainable_heatmap"),
+            "explainable_heatmap_topk": hybrid_res.get("explainable_heatmap_topk", []),
+            "severity_map": hybrid_res.get("severity_map"),
+            "segmentation_mask": hybrid_res.get("segmentation_mask"),
+            "symptoms": kb_match.get(f"symptoms_{lang}", "") if kb_match else hybrid_res.get("symptoms_mr", ""),
+            "fusion_info": hybrid_res.get("fusion_info", {}),
+            "needs_photo": False,
         }
 
-        for crop_name, kw_list in CROP_KEYWORDS.items():
-            if any(kw in hint_lower or kw in q_lower or kw in fname_lower for kw in kw_list):
-                target_crop = crop_name
-                filtered = [d for d in self.diseases_db if d.get("crop_en", "").lower() == crop_name.lower()]
-                if filtered:
-                    crop_matched_db = filtered
-                break
+        if is_high_spread:
+            base["action_recommendation"] = (
+                f"अतिशय प्राथमिक अवस्था (<1%) पण {spot_count} ठिपके - प्रसाराचा धोका जास्त. "
+                f"24 तासांत पुन्हा फोटो, पिवळे सापळे 5/एकर, रोगट पाने नष्ट. रासायनिक नको."
+            )
+        else:
+            base["action_recommendation"] = hybrid_res.get("action_recommendation", "")
 
-        matched_disease = None
-        match_score = 0.45
-        match_reason = "default_kb_fallback"
-
-        is_virus = any(k in q_lower or k in fname_lower for k in ["विषाणू", "virus", "curl", "mosaic", "बोकड्या", "चुरडा", "वांझपणा", "रिंग स्पॉट"])
-        is_powdery = any(k in q_lower or k in fname_lower for k in ["भुरी", "powdery", "पांढरी भुकटी", "bhuri"])
-        is_bacterial = any(k in q_lower or k in fname_lower for k in ["तेल्या", "bacterial", "blight", "कॅंकर", "canker"])
-
-        if is_virus:
-            matched_disease = next((d for d in crop_matched_db if any(k in d.get("name_en", "").lower() or k in d.get("name_mr", "") for k in ["virus", "curl", "mosaic", "बोकड्या", "चुरडा", "विषाणू"])), None)
-            match_score = 0.72
-            match_reason = "keyword:virus/mosaic"
-        elif is_powdery:
-            matched_disease = next((d for d in crop_matched_db if "powdery" in d.get("name_en", "").lower() or "भुरी" in d.get("name_mr", "")), None)
-            match_score = 0.70
-            match_reason = "keyword:powdery"
-        elif is_bacterial:
-            matched_disease = next((d for d in crop_matched_db if "bacterial" in d.get("name_en", "").lower() or "तेल्या" in d.get("name_mr", "") or "कॅंकर" in d.get("name_mr", "")), None)
-            match_score = 0.68
-            match_reason = "keyword:bacterial"
-
-        if not matched_disease and crop_matched_db:
-            matched_disease = crop_matched_db[0]
-            match_score = 0.40 if target_crop else 0.30
-            match_reason = "first_kb_entry_for_crop" if target_crop else "first_kb_entry"
-
-        if not matched_disease:
-            matched_disease = self.diseases_db[0] if self.diseases_db else {
-                "crop_en": target_crop or "General Crop",
-                "name_en": "Crop Pest / Disease",
-                "name_mr": "पीक रोग व कीड",
-                "symptoms_en": "Plant damage / wilting",
-                "symptoms_mr": "झाडांची नुकसान / सुकणे",
-                "organic_control_mr": "निंबोळी अर्क ५% फवारा",
-                "chemical_control_mr": "कॉपर ऑक्सिक्लोराईड २.५ ग्रॅम/लिटर फवारा"
+        if can_chemical and kb_match:
+            base["treatment"] = {
+                "organic": kb_match.get(f"organic_control_{lang}", ""),
+                "chemical": {
+                    "text": kb_match.get(f"chemical_control_{lang}", ""),
+                    "phi_days": kb_match.get("phi_days"),
+                    "rei_hours": kb_match.get("rei_hours"),
+                    "frac_group": kb_match.get("frac_group"),
+                    "source_url": kb_match.get("source_url"),
+                    "version_date": kb_match.get("version_date"),
+                    "is_gated": True,
+                    "is_very_early": False,
+                }
             }
-            match_score = 0.25
-            match_reason = "empty_or_generic_fallback"
+        else:
+            reason = "very_early_<1%" if is_very_early else f"conf_{calib_conf:.2f}_sev_{severity_pct:.1f}_verified_{bool(kb_match and kb_match.get('source_url'))}"
+            base["treatment"] = {
+                "organic": kb_match.get(f"organic_control_{lang}", "पिवळे सापळे 5/एकर, रोगट पाने काढा, निंबोळी अर्क 3-5%") if kb_match else "पिवळे सापळे, रोगट भाग नष्ट, 48 तासांत पुन्हा फोटो",
+                "chemical": None,
+                "chemical_blocked_reason": reason,
+            }
+        return base
 
+    def _build_heuristic_response_v14(self, kb_match, target_crop, lang):
         return {
-            "vision_model": "KB keyword matcher (not neural CV)",
-            "vision_mode": self.MODE_HEURISTIC,
+            "provenance": self.MODE_HEURISTIC,
             "is_neural_cv": False,
             "image_bytes_used": False,
-            "disclaimer_en": (
-                "Heuristic KB match from text/filename — not a trained leaf-image neural model. "
-                "Confirm with a local agri expert before spraying."
-            ),
-            "disclaimer_mr": (
-                "ही केवळ मजकूर/फाइलनाव आधारित ज्ञानाधार जुळणी आहे — प्रशिक्षित पान-प्रतिमा AI मॉडेल नाही. "
-                "फवारणीपूर्वी स्थानिक कृषी तज्ञांची खात्री करा."
-            ),
-            "match_reason": match_reason,
-            "filename": filename or "query_hint",
-            "detected_crop": matched_disease.get("crop_en", target_crop or "General"),
-            "disease_identified_en": matched_disease.get("name_en"),
-            "disease_identified_mr": matched_disease.get("name_mr"),
-            "confidence_score": match_score,
-            "severity": "Unknown (not estimated from image pixels)",
-            "symptoms_en": matched_disease.get("symptoms_en", ""),
-            "symptoms_mr": matched_disease.get("symptoms_mr", ""),
-            "organic_treatment": {
-                "en": matched_disease.get("organic_control_en", matched_disease.get("organic_control_mr", "")),
-                "mr": matched_disease.get("organic_control_mr", "")
+            "vision_model": "KB keyword matcher - word boundaries",
+            "detected_crop": target_crop,
+            "disease_id": kb_match.get("id", kb_match.get("name_en", "unknown")),
+            "disease_identified": kb_match.get(f"name_{lang}", kb_match.get("name_en")),
+            "confidence_score": 0.55,
+            "match_reason": "keyword_match_word_boundary",
+            "symptoms": kb_match.get(f"symptoms_{lang}", ""),
+            "treatment": {
+                "organic": kb_match.get(f"organic_control_{lang}", ""),
+                "chemical": None,
             },
-            "chemical_treatment": {
-                "en": matched_disease.get("chemical_control_en", matched_disease.get("chemical_control_mr", "")),
-                "mr": matched_disease.get("chemical_control_mr", "")
-            }
+            "needs_photo": True,
+            "action_recommendation": self._get_photo_prompt(lang),
+            "is_very_early": False,
         }
 
+    def _build_needs_photo_response_v14(self, target_crop, lang, reason, plant_ratio=0):
+        return self._build_needs_photo_response(target_crop, lang, reason, plant_ratio)
 
-vision_classifier = CropVisionClassifier()
+    def _build_needs_photo_response(self, target_crop, language, reason, plant_ratio=0):
+        lang = language if language in ["mr", "hi", "en"] else "mr"
+        return {
+            "provenance": self.MODE_NEEDS_PHOTO,
+            "is_neural_cv": False,
+            "image_bytes_used": False,
+            "vision_model": "None - needs photo",
+            "detected_crop": target_crop or "Unknown",
+            "disease_identified": None,
+            "disease_id": "needs_photo",
+            "confidence_score": 0.0,
+            "match_reason": reason,
+            "plant_ratio": round(plant_ratio, 3) if plant_ratio else 0,
+            "treatment": {
+                "organic": "पिवळे सापळे 5/एकर लावा, रोगट भाग काढा, नियमित निरीक्षण",
+                "chemical": None,
+            },
+            "needs_photo": True,
+            "is_very_early": False,
+            "action_recommendation": self._get_photo_prompt(lang),
+        }
+
+    def _get_photo_prompt(self, lang):
+        prompts = {
+            "en": "Please upload 3 clear photos: 1) whole plant, 2) close-up of affected leaf, 3) underside of leaf. Avoid blur/shadow.",
+            "mr": "कृपया ३ स्पष्ट फोटो अपलोड करा: १) संपूर्ण झाड, २) बाधित पानाचा जवळून फोटो, ३) पानाचा खालचा भाग. अंधुक प्रकाश टाळा.",
+            "hi": "कृपया 3 स्पष्ट तस्वीरें अपलोड करें: 1) पूरा पौधा, 2) प्रभावित पत्ती का करीब से, 3) पत्ती का निचला हिस्सा।",
+        }
+        return prompts.get(lang, prompts["mr"])
+
+# Thread-safe singleton
+import threading
+_classifier_lock = threading.Lock()
+_v14_instance = None
+
+def get_v14_classifier(kb_loader_instance=None, hybrid_detector_class=None):
+    global _v14_instance
+    with _classifier_lock:
+        if _v14_instance is None:
+            _v14_instance = CropVisionClassifierV14(kb_loader_instance, hybrid_detector_class)
+    return _v14_instance
+
+# Backward-compatible class alias & singleton
+CropVisionClassifier = CropVisionClassifierV14
+vision_classifier = get_v14_classifier()
+

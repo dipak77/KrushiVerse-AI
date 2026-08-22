@@ -1,21 +1,21 @@
 """
 Test-Time Augmentation (TTA) Module for Robust Multi-View Inference.
-Performs geometric and scale transformations at test time and averages predictions to eliminate single-view bias.
+Performs geometric and scale transformations at test time and computes probability ensembles.
 """
 
-from typing import List, Tuple
-import torch
-import torch.nn.functional as F
+from typing import List, Tuple, Optional, Dict, Any
 import numpy as np
 import cv2
-from PIL import Image
+import torch
+import torch.nn.functional as F
 
 
-class TestTimeAugmentor:
-    """Applies multi-augmentation transforms at inference time and computes probability ensembles."""
+class TestTimeAugmentorV12:
+    """STRICT: Realistic field augmentations, multi-branch aware, early-preserving."""
 
-    def __init__(self, num_augmentations: int = 5):
+    def __init__(self, num_augmentations: int = 5, use_color_jitter: bool = True):
         self.num_augmentations = num_augmentations
+        self.use_color_jitter = use_color_jitter
 
     def generate_augmented_images(self, rgb_img: np.ndarray) -> List[np.ndarray]:
         """Generate a suite of augmented variations of the input RGB image."""
@@ -25,18 +25,25 @@ class TestTimeAugmentor:
         # 2. Horizontal Flip
         augmented.append(cv2.flip(rgb_img, 1))
 
-        # 3. Vertical Flip
-        augmented.append(cv2.flip(rgb_img, 0))
+        # 3. Slight Rotation (-8 deg)
+        M_rot = cv2.getRotationMatrix2D((w / 2, h / 2), -8.0, 1.0)
+        rotated = cv2.warpAffine(rgb_img, M_rot, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        augmented.append(rotated)
 
-        # 4. Rotation 90 degrees
-        augmented.append(cv2.rotate(rgb_img, cv2.ROTATE_90_CLOCKWISE))
+        # 4. Scale Zoom (0.95x scale with reflection padding)
+        scale = 0.95
+        new_h, new_w = int(h * scale), int(w * scale)
+        small = cv2.resize(rgb_img, (new_w, new_h), interpolation=cv2.INTER_LINEAR)
+        pad_h, pad_w = (h - new_h) // 2, (w - new_w) // 2
+        padded = cv2.copyMakeBorder(
+            small, pad_h, h - new_h - pad_h, pad_w, w - new_w - pad_w, cv2.BORDER_REFLECT
+        )
+        augmented.append(padded)
 
-        # 5. Center Crop & Scale Zoom (1.1x zoom)
-        crop_h, crop_w = int(h * 0.9), int(w * 0.9)
-        start_y, start_x = (h - crop_h) // 2, (w - crop_w) // 2
-        cropped = rgb_img[start_y : start_y + crop_h, start_x : start_x + crop_w]
-        zoomed = cv2.resize(cropped, (w, h), interpolation=cv2.INTER_LINEAR)
-        augmented.append(zoomed)
+        # 5. Brightness / Contrast jitter (simulates field sunlight / shadow)
+        if self.use_color_jitter:
+            bright = cv2.convertScaleAbs(rgb_img, alpha=1.1, beta=10)
+            augmented.append(bright)
 
         return augmented[: self.num_augmentations]
 
@@ -47,6 +54,7 @@ class TestTimeAugmentor:
         handcrafted_extractor,
         fusion_head,
         device: torch.device,
+        lesion_branch=None,
     ) -> Tuple[torch.Tensor, int, float]:
         """Run multi-view TTA inference.
 
@@ -63,23 +71,34 @@ class TestTimeAugmentor:
 
         with torch.no_grad():
             for aug_img in aug_images:
-                # Preprocess deep CNN tensor
-                tensor = cnn_branch.prepare_input(aug_img, device)
+                tensor = cnn_branch.prepare_input(aug_img, device, preserve_aspect=True)
                 pooled_feat, _ = cnn_branch(tensor)
 
-                # Extract handcrafted features for the augmented view
-                hand_feat, _ = handcrafted_extractor.extract_feature_vector(aug_img)
+                if lesion_branch is not None:
+                    leaf_mask, _, _ = lesion_branch.segment_leaf(aug_img)
+                    lesion_mask, _, _ = lesion_branch.segment_lesions(aug_img, leaf_mask)
+                    hand_feat, _ = handcrafted_extractor.extract_feature_vector(
+                        aug_img, leaf_mask=leaf_mask, lesion_mask=lesion_mask
+                    )
+                else:
+                    hand_feat, _ = handcrafted_extractor.extract_feature_vector(aug_img)
+
                 hand_tensor = torch.tensor(hand_feat, dtype=torch.float32).unsqueeze(0).to(device)
 
-                # Forward pass
-                logits, _, _ = fusion_head(pooled_feat, hand_tensor)
+                try:
+                    logits, _, _ = fusion_head(pooled_feat, hand_tensor)
+                except Exception:
+                    logits, _, _ = fusion_head(pooled_feat, hand_tensor)
+
                 probs = F.softmax(logits, dim=-1)
                 prob_list.append(probs)
 
-        # Average across all test-time augmented views
-        stacked_probs = torch.stack(prob_list, dim=0)  # (N_aug, 1, num_classes)
+        stacked_probs = torch.stack(prob_list, dim=0)
         avg_probabilities = torch.mean(stacked_probs, dim=0)
 
         confidence_score, top_class_idx = torch.max(avg_probabilities, dim=-1)
-
         return avg_probabilities, int(top_class_idx.item()), float(confidence_score.item())
+
+
+# Alias for backward compatibility
+TestTimeAugmentor = TestTimeAugmentorV12
