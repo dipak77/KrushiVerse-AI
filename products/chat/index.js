@@ -1362,6 +1362,26 @@ function sanitizeSessionMessages(messages) {
   }).filter((message) => message.content);
 }
 
+app.get("/api/sessions", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, async (req, res) => {
+  const uid = extractUid(req);
+  try {
+    const snap = await db.collection("users").doc(uid).collection("sessions").orderBy("updated_at", "desc").limit(40).get();
+    const result = {};
+    snap.forEach((doc) => {
+      const data = doc.data() || {};
+      result[doc.id] = {
+        id: doc.id,
+        messages: Array.isArray(data.messages) ? data.messages : [],
+        updatedAt: data.updated_at ? (data.updated_at.toMillis ? data.updated_at.toMillis() : Date.now()) : Date.now(),
+      };
+    });
+    return res.json(result);
+  } catch (err) {
+    structuredLog("error", "Sessions fetch error", { uid, error: err.message });
+    return res.status(500).json({ error: "Failed to fetch sessions" });
+  }
+});
+
 app.post("/api/sessions", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, async (req, res) => {
   const uid = extractUid(req);
   const { sessionId, messages } = req.body || {};

@@ -7,6 +7,7 @@ import {
   loadLocalSessions,
   postChat,
   saveLocalSessions,
+  clearLocalSessions,
   saveSession,
   sessionsFromCloud,
   sanitizeSessions,
@@ -47,7 +48,24 @@ function createEmptySession(): Session {
 }
 
 export default function App() {
-  const [sessions, setSessions] = useState<Record<string, Session>>(() => loadLocalSessions());
+  const [user, setUser] = useState<UserInfo | null>(() => {
+    try {
+      const saved = localStorage.getItem("krushi_user");
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [sessions, setSessions] = useState<Record<string, Session>>(() => {
+    try {
+      const savedUser = localStorage.getItem("krushi_user");
+      const u = savedUser ? JSON.parse(savedUser) : null;
+      const initial = loadLocalSessions(u?.uid);
+      if (Object.keys(initial).length) return initial;
+    } catch {}
+    const s = createEmptySession();
+    return { [s.id]: s };
+  });
   const [cur, setCur] = useState<string>("");
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -55,7 +73,6 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [search, setSearch] = useState("");
-  const [user, setUser] = useState<UserInfo | null>(null);
   const [healthOk, setHealthOk] = useState<boolean | null>(null);
   const [freeTier, setFreeTier] = useState<FreeTierInfo | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -90,7 +107,7 @@ export default function App() {
         }
         if (same) return prev;
       }
-      if (settings.saveHistory) saveLocalSessions(clean);
+      if (settings.saveHistory) saveLocalSessions(clean, user?.uid);
       return clean;
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps — run once on mount
@@ -118,7 +135,7 @@ export default function App() {
     let unsub = () => {};
     (async () => {
       if (isLocalReviewMode()) {
-        setUser({
+        const localUser: UserInfo = {
           uid: "local-review-user",
           displayName: "Local Reviewer",
           email: "review@localhost",
@@ -126,8 +143,14 @@ export default function App() {
           provider: "local-review",
           isDemo: true,
           verified: false,
-        });
+        };
+        setUser(localUser);
         setLocalGuest(true);
+        const localClean = sanitizeSessions(loadLocalSessions("local-review-user"));
+        if (Object.keys(localClean).length > 0) {
+          setSessions(localClean);
+          setCur(Object.keys(localClean)[0]!);
+        }
         fetchHealth().then((h) => setHealthOk(Boolean(h?.ok)));
         return;
       }
@@ -148,36 +171,59 @@ export default function App() {
           setShowLoginGate(false);
           setLocalGuest(false);
           localStorage.setItem("krushi_user", JSON.stringify(info));
+
+          // 1. Immediately switch in-memory state to this specific user's local session cache
+          const localClean = sanitizeSessions(loadLocalSessions(u.uid));
+
+          // 2. Fetch cloud sessions for this authenticated user
           const cloud = await fetchSessions();
           if (cloud !== null) {
             const mapped = sessionsFromCloud(cloud);
-            setSessions((prev) => {
-              // Prefer cloud non-empty sessions; drop local empty shells that became "undefined"
-              const localClean = sanitizeSessions(prev);
-              const merged = { ...localClean, ...mapped };
-              // Remove empty locals that have no messages and default/undefined titles
-              const final = sanitizeSessions(merged);
-              // Keep at least one session
-              const next =
-                Object.keys(final).length > 0
-                  ? final
-                  : (() => {
-                      const s = createEmptySession();
-                      return { [s.id]: s };
-                    })();
-              if (settings.saveHistory) saveLocalSessions(next);
-              return next;
-            });
-            if (Object.keys(mapped).length) {
-              const sorted = Object.values(mapped).sort(
-                (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
-              );
-              setCur(sorted[0]!.id);
-            }
+            // Merge only THIS user's local cache with THIS user's cloud sessions
+            const merged = { ...localClean, ...mapped };
+            const final = sanitizeSessions(merged);
+            const next =
+              Object.keys(final).length > 0
+                ? final
+                : (() => {
+                    const s = createEmptySession();
+                    return { [s.id]: s };
+                  })();
+            setSessions(next);
+            if (settings.saveHistory) saveLocalSessions(next, u.uid);
+            const sorted = Object.values(next).sort(
+              (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
+            );
+            setCur(sorted[0]!.id);
+          } else {
+            // Cloud unavailable or offline - use this user's local cache
+            const next =
+              Object.keys(localClean).length > 0
+                ? localClean
+                : (() => {
+                    const s = createEmptySession();
+                    return { [s.id]: s };
+                  })();
+            setSessions(next);
+            const sorted = Object.values(next).sort(
+              (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
+            );
+            setCur(sorted[0]!.id);
           }
         } else {
+          // Logged out / unauthenticated
           setUser(null);
           localStorage.removeItem("krushi_user");
+          const guestLocal = sanitizeSessions(loadLocalSessions(null));
+          const next =
+            Object.keys(guestLocal).length > 0
+              ? guestLocal
+              : (() => {
+                  const s = createEmptySession();
+                  return { [s.id]: s };
+                })();
+          setSessions(next);
+          setCur(Object.keys(next)[0]!);
           setShowLoginGate(true);
         }
       });
@@ -187,11 +233,13 @@ export default function App() {
 
   const persist = useCallback(
     (next: Record<string, Session>, sessionId?: string) => {
-      if (settings.saveHistory) saveLocalSessions(next);
+      if (settings.saveHistory) saveLocalSessions(next, user?.uid);
       const id = sessionId || cur;
-      if (id && next[id]) void saveSession(id, next[id].messages);
+      if (id && next[id] && user?.uid && !user?.isDemo) {
+        void saveSession(id, next[id].messages);
+      }
     },
-    [cur, settings.saveHistory]
+    [cur, settings.saveHistory, user]
   );
 
   const current = sessions[cur];
@@ -270,13 +318,15 @@ export default function App() {
   };
 
   const clearAll = async () => {
-    if (!confirm("Delete all chats on this device?")) return;
+    if (!confirm("Delete all chats on this account?")) return;
     const ids = Object.keys(sessions);
     for (const id of ids) await deleteSession(id);
+    clearLocalSessions(user?.uid);
     const s = createEmptySession();
-    setSessions({ [s.id]: s });
+    const fresh = { [s.id]: s };
+    setSessions(fresh);
     setCur(s.id);
-    if (settings.saveHistory) saveLocalSessions({ [s.id]: s });
+    if (settings.saveHistory) saveLocalSessions(fresh, user?.uid);
   };
 
   const exportChats = () => {
@@ -421,11 +471,17 @@ export default function App() {
     if (isLocalReviewMode() || localGuest) {
       setUser(null);
       setLocalGuest(false);
+      const s = createEmptySession();
+      setSessions({ [s.id]: s });
+      setCur(s.id);
       setShowLoginGate(true);
       return;
     }
     await logoutGoogle();
     setUser(null);
+    const s = createEmptySession();
+    setSessions({ [s.id]: s });
+    setCur(s.id);
     setShowLoginGate(true);
   };
 

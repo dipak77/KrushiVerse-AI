@@ -29,3 +29,14 @@ test("session persistence caps messages and untrusted fields", () => {
   assert.equal("unexpected" in sanitized[0].data, false);
   assert.equal("secret" in sanitized[0].data.premium.meta, false);
 });
+
+test("session sanitizer rejects empty content and non-array inputs", () => {
+  assert.deepEqual(sanitizeSessionMessages(null), []);
+  assert.deepEqual(sanitizeSessionMessages("not an array"), []);
+  assert.deepEqual(sanitizeSessionMessages([{ role: "user", content: "" }]), []);
+  assert.deepEqual(sanitizeSessionMessages([{ role: "user", content: "  " }]), []);
+  
+  const valid = sanitizeSessionMessages([{ role: "user", content: "कापूस कीड व्यवस्थापन" }]);
+  assert.equal(valid.length, 1);
+  assert.equal(valid[0].content, "कापूस कीड व्यवस्थापन");
+});

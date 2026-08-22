@@ -221,28 +221,42 @@ export function sessionsFromCloud(data: Record<string, unknown>): Record<string,
   return sanitizeSessions(out);
 }
 
-export function loadLocalSessions(): Record<string, Session> {
+function getStorageKey(uid?: string | null): string {
+  const cleanUid = String(uid || "").trim();
+  return cleanUid ? `krushi_sessions_u_${cleanUid}` : "krushi_sessions_guest";
+}
+
+export function loadLocalSessions(uid?: string | null): Record<string, Session> {
   try {
-    const raw = localStorage.getItem("krushi_sessions_v3");
+    const key = getStorageKey(uid);
+    const raw = localStorage.getItem(key);
     if (!raw) return {};
     return sanitizeSessions(JSON.parse(raw));
   } catch { return {}; }
 }
 
-export function saveLocalSessions(sessions: Record<string, Session>) {
+export function saveLocalSessions(sessions: Record<string, Session>, uid?: string | null) {
   try {
+    const key = getStorageKey(uid);
     const clean = sanitizeSessions(sessions);
-    localStorage.setItem("krushi_sessions_v3", JSON.stringify(clean));
+    localStorage.setItem(key, JSON.stringify(clean));
   } catch (e: any) {
     // QuotaExceeded - prune oldest 30%
     if (e?.name === "QuotaExceededError" || e?.code === 22) {
+      const key = getStorageKey(uid);
       const sorted = Object.values(sanitizeSessions(sessions)).sort((a,b)=>(a.updatedAt||0)-(b.updatedAt||0));
       const keep = Math.ceil(sorted.length * 0.7);
       const map: Record<string, Session> = {};
       sorted.slice(-keep).forEach(s => map[s.id]=s);
-      try { localStorage.setItem("krushi_sessions_v3", JSON.stringify(map)); } catch {}
+      try { localStorage.setItem(key, JSON.stringify(map)); } catch {}
     }
   }
+}
+
+export function clearLocalSessions(uid?: string | null) {
+  try {
+    localStorage.removeItem(getStorageKey(uid));
+  } catch {}
 }
 
 export function displaySessionTitle(s: Session | null | undefined): string {
