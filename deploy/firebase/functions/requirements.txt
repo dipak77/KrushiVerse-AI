@@ -5,3 +5,7 @@ firebase-admin==6.5.0
 httpx==0.27.0
 rank-bm25==0.2.2
 numpy==1.26.4
+# Real-CV leaf analysis (optional but enables genuine severity/quality gating on edge)
+# Use headless to avoid GUI deps and keep cold-start small; Pillow for EXIF/alpha
+opencv-python-headless==4.9.0.80
+Pillow==10.4.0

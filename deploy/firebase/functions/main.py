@@ -145,8 +145,12 @@ def _is_rate_limited(req: https_fn.Request) -> bool:
 
 # --- Core Helpers ---
 def _parse_chat_body(req: https_fn.Request) -> Tuple[Optional[Dict], str]:
-    path = (req.path or "").split("?")[0]
-    if req.method != "POST" or path not in ("/api/chat", "/chat"): return None, ""
+    path = (req.path or "").split("?")[0].rstrip("/") or "/"
+    # Accept /api/chat, /chat, and bare / (when behind hosting rewrite or direct call)
+    if req.method != "POST" or path not in ("/api/chat", "/chat", "/", "/api"):
+        # Also accept any path ending with /chat (e.g., versioned prefix)
+        if not path.endswith("/chat"):
+            return None, ""
     raw = None
     try: raw = req.get_json(silent=True)
     except Exception: pass
@@ -194,10 +198,13 @@ def _detect_lang(query: str, preferred_lang: Optional[str] = None) -> str:
 
 # --- CORS & JSON Helpers ---
 def _cors_origin(req: Optional[https_fn.Request] = None) -> str:
-    if not req: return list(Config.ALLOWED_ORIGINS)[0] if Config.ALLOWED_ORIGINS else "https://chat.aikrushimitra.in"
+    # sorted for deterministic fallback (set iteration is non-deterministic)
+    fallback = sorted(Config.ALLOWED_ORIGINS)[0] if Config.ALLOWED_ORIGINS else "https://chat.aikrushimitra.in"
+    if not req:
+        return fallback
     origin = (req.headers.get("Origin") or "").strip()
     if origin in Config.ALLOWED_ORIGINS: return origin
-    return list(Config.ALLOWED_ORIGINS)[0] if Config.ALLOWED_ORIGINS else "https://chat.aikrushimitra.in"
+    return fallback
 
 def _json_ok(payload: dict, path_header: str, req: Optional[https_fn.Request] = None, status: int = 200) -> https_fn.Response:
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -837,6 +844,30 @@ CROP_DISEASE_IMAGES = {
             "url": "/assets/plant-diseases/pulses_pod_borer.webp",
             "title": "pulses - pod_borer (visual reference)",
             "caption": "Restored original reference image. Illustrative only - not an ICAR-verified field photo.",
+            "symptoms": "",
+            "credit": "KrushiVerse - Illustrative Reference (not ICAR verified)",
+            "stage": "symptom",
+            "tag": "Illustrative - Not ICAR Field Photo",
+            "evidence": "illustration",
+            "confidence": 0.6,
+        },
+    ],
+    "general": [
+        {
+            "url": "/assets/crops_stagewise-disease/general_healthy.webp",
+            "title": "general - healthy (visual reference)",
+            "caption": "Restored original reference image. Illustrative only - not an ICAR-verified field photo.",
+            "symptoms": "",
+            "credit": "KrushiVerse - Illustrative Reference (not ICAR verified)",
+            "stage": "healthy_reference",
+            "tag": "Illustrative - Not ICAR Field Photo",
+            "evidence": "illustration",
+            "confidence": 0.6,
+        },
+        {
+            "url": "/assets/crops_stagewise-disease/tomato_blight.webp",
+            "title": "general - disease (visual reference)",
+            "caption": "Generic crop disease visual reference. Illustrative only - not an ICAR-verified field photo.",
             "symptoms": "",
             "credit": "KrushiVerse - Illustrative Reference (not ICAR verified)",
             "stage": "symptom",
