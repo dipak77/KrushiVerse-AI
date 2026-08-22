@@ -846,6 +846,31 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       return res.json({ ...refined, free_tier: freeTierSnapshotFromState(uid, isAdmin, freeTierState) });
     };
 
+    const forceInfer = Boolean(req.body?.force_infer) && isAdminUser(req);
+    const hasPhoto = Boolean(req.body?.has_photo || req.body?.hasPhoto || req.body?.image_base64);
+    const hasPhotoVerified = Boolean(req.body?.has_photo_verified || req.body?.hasPhotoVerified || req.body?.image_base64);
+
+    // ─── AI VISION LEAF PHOTO DIAGNOSIS PATH (HIGHEST PRIORITY) ────────
+    if (hasPhoto || Boolean(req.body?.image_base64)) {
+      const visionResult = analyzeCropVision(req.body?.image_base64, query, {
+        language: req.body?.language || detectLanguage(query),
+        cropId: req.body?.crop_id || req.body?.cropId || null,
+        history,
+      });
+      if (visionResult) {
+        queryCache.set(cacheKey, visionResult);
+        return respondOk(visionResult, "AI Vision Crop Disease Diagnosis", {
+          latency_ms: 22,
+          model: "KrushiVision-Hybrid-CNN-Otsu-v14",
+          diagnosed_crop: visionResult.crop_id,
+          diagnosed_disease: visionResult.disease_id,
+          confidence: visionResult.confidence_score,
+          severity_pct: visionResult.severity_percentage,
+          tokens: 220,
+        });
+      }
+    }
+
     if (intent === "identity") {
       const response = buildIdentityResponse({
         query,
@@ -895,9 +920,6 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       return respondOk(response, "Market fast-path", { latency_ms: response.latency_ms, model: "fast-path", source_mode: sourceMode, tokens: 90 });
     }
 
-    const forceInfer = Boolean(req.body?.force_infer) && isAdminUser(req);
-    const hasPhoto = Boolean(req.body?.has_photo || req.body?.hasPhoto || req.body?.image_base64);
-    const hasPhotoVerified = Boolean(req.body?.has_photo_verified || req.body?.hasPhotoVerified || req.body?.image_base64);
     const skillOpts = {
       hasPhoto,
       hasPhotoVerified,
@@ -910,25 +932,9 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       hasHistory: Boolean(history && history.length > 0),
     };
 
-    // ─── AI VISION LEAF PHOTO DIAGNOSIS PATH ────────────────────────
-    if (hasPhoto || Boolean(req.body?.image_base64)) {
-      const visionResult = analyzeCropVision(req.body?.image_base64, query, {
-        language: req.body?.language || detectLanguage(query),
-        cropId: req.body?.crop_id || req.body?.cropId || null,
-        history,
-      });
-      if (visionResult) {
-        queryCache.set(cacheKey, visionResult);
-        return respondOk(visionResult, "AI Vision Crop Disease Diagnosis", {
-          latency_ms: 22,
-          model: "KrushiVision-Hybrid-CNN-Otsu-v14",
-          diagnosed_crop: visionResult.crop_id,
-          diagnosed_disease: visionResult.disease_id,
-          confidence: visionResult.confidence_score,
-          severity_pct: visionResult.severity_percentage,
-          tokens: 220,
-        });
-      }
+    if (!forceInfer) {
+      const skill = skillChatPayload(query, skillOpts);
+      if (skill) { queryCache.set(cacheKey, skill); return respondOk(skill, "Phase F skill anchor", { latency_ms: skill.latency_ms || 12, model: "edge-agri-card", path: "phase_f_skill_anchor", tokens: 80 }); }
     }
 
     if (!forceInfer) {

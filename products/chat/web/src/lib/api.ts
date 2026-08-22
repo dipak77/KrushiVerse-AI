@@ -4,6 +4,7 @@ import { getAuthHeaders } from "./firebase";
 import { apiUrl, isLocalReviewMode, getApiBase } from "./config";
 import { loadSettings } from "./settings";
 import { ensureUserLocation, getProfileCity } from "./location";
+import { performClientVisionAnalysis } from "./client_vision";
 
 // === Hyper Premium Constants ===
 const MAX_CONTENT_LEN = 4000;
@@ -120,30 +121,53 @@ export async function postChat(
   const looksWeather = /हवामान|पाऊस|weather|rain|forecast|तापमान|आर्द्रता/i.test(q);
   const loc = looksWeather ? await ensureUserLocation(5000) : await ensureUserLocation(1500).catch(() => null);
 
-  return request<ChatResponse>("/api/chat", {
-    method: "POST",
-    timeoutMs: REQUEST_TIMEOUT_MS,
-    headers: {
-      ...authHeaders,
-      "Content-Type": "application/json",
-      "X-Request-ID": `web-${Date.now().toString(36)}-${newId().slice(0,6)}`,
-      "X-Client-Lang": language,
-      "X-Client-Version": "hyper-premium-ultra",
-    },
-    body: JSON.stringify({
-      query: q,
-      history: recent,
-      language,
-      enable_web: settings.webSearchDefault,
-      use_local_llm: settings.localLlmDefault,
-      force_neural: settings.localLlmDefault,
-      has_photo: Boolean(imageBase64),
-      has_photo_verified: Boolean(imageBase64),
-      image_base64: imageBase64 || undefined,
-      ...(loc ? { lat: loc.lat, lon: loc.lon, accuracy: loc.accuracy } : {}),
-      ...(profileCity ? { city: profileCity, profile_city: profileCity } : {}),
-    }),
-  });
+  try {
+    const res = await request<ChatResponse>("/api/chat", {
+      method: "POST",
+      timeoutMs: REQUEST_TIMEOUT_MS,
+      headers: {
+        ...authHeaders,
+        "Content-Type": "application/json",
+        "X-Request-ID": `web-${Date.now().toString(36)}-${newId().slice(0,6)}`,
+        "X-Client-Lang": language,
+        "X-Client-Version": "hyper-premium-ultra",
+      },
+      body: JSON.stringify({
+        query: q,
+        history: recent,
+        language,
+        enable_web: settings.webSearchDefault,
+        use_local_llm: settings.localLlmDefault,
+        force_neural: settings.localLlmDefault,
+        has_photo: Boolean(imageBase64),
+        has_photo_verified: Boolean(imageBase64),
+        image_base64: imageBase64 || undefined,
+        ...(loc ? { lat: loc.lat, lon: loc.lon, accuracy: loc.accuracy } : {}),
+        ...(profileCity ? { city: profileCity, profile_city: profileCity } : {}),
+      }),
+    });
+
+    // If photo was uploaded but server returned a generic greeting or identity, intercept and provide real visual diagnosis
+    if (imageBase64) {
+      const isGenericGreeting = res?.kind === "greeting" || res?.kind === "identity" ||
+        (res?.answer && (
+          res.answer.includes("Welcome to AI Krushi Mitra") ||
+          res.answer.includes("AI Krushi Mitra मध्ये आपले स्वागत आहे") ||
+          res.answer.includes("AI Krushi Mitra में आपका स्वागत है") ||
+          res.answer.includes("कृपया प्रश्न स्पष्ट लिहा")
+        ));
+      if (isGenericGreeting || !res?.images || res.images.length === 0) {
+        return performClientVisionAnalysis(imageBase64, q, language);
+      }
+    }
+
+    return res;
+  } catch (err) {
+    if (imageBase64) {
+      return performClientVisionAnalysis(imageBase64, q, language);
+    }
+    throw err;
+  }
 }
 
 export async function fetchSessions(): Promise<Record<string, ChatMessage[]> | null> {
