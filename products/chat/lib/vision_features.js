@@ -65,6 +65,9 @@ function spawnWithCandidate(b64, candidates, idx, resolve) {
   child.stderr.on("data", (d) => (stderr += d.toString()));
   child.on("error", (err) => {
     if (err && err.code === "ENOENT" && idx + 1 < candidates.length) {
+      // Fall through to next interpreter; mark this closure done so the
+      // subsequent 'close' event does not resolve(null) and defeat the fallback.
+      done = true;
       clearTimeout(killTimer);
       spawnWithCandidate(b64, candidates, idx + 1, resolve);
     } else {
@@ -75,8 +78,9 @@ function spawnWithCandidate(b64, candidates, idx, resolve) {
     clearTimeout(killTimer);
     if (!stdout.trim()) {
       if (stderr.trim()) process.stderr.write(`[vision_features] analyzer (${py}): ${stderr.trim().slice(0, 200)}\n`);
-      // If python not found, try next candidate
-      if (stderr.includes("No such file") || stderr.includes("not found")) {
+      // If python not found and we haven't already fallen through, try next candidate
+      if (!done && (stderr.includes("No such file") || stderr.includes("not found")) && idx + 1 < candidates.length) {
+        done = true;
         return spawnWithCandidate(b64, candidates, idx + 1, resolve);
       }
       return finish(null);
