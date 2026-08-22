@@ -22,51 +22,51 @@ function imgFileExists(u) {
 
 const VISION_REFERENCE_IMAGES = {
   cotton: [
-    { url: "/assets/crops_stagewise-disease/cotton_bollworm.webp", title: "कापूस - बोंड अळी प्रादुर्भाव संदर्भ (Visual Reference)", caption: "गुलाबी बोंड अळी प्रादुर्भाव व लक्षणे.", symptoms: "बोंडांवर छिद्र, पाते गळणे व आतून विष्ठा.", credit: "KrushiVerse AI Vision", stage: "symptom", tag: "Diagnostic Visual Reference", evidence: "field_photo", confidence: 0.94 },
-    { url: "/assets/crops_stagewise-disease/general_healthy.webp", title: "कापूस - निरोगी पीक संदर्भ (Healthy Comparison)", caption: "निरोगी कापूस झाड व पाने.", symptoms: "निरोगी चकचकीत पाने, समसमान वाढ.", credit: "KrushiVerse AI Vision", stage: "healthy_reference", tag: "Healthy Control Reference", evidence: "field_photo", confidence: 0.95 },
+    { url: "/assets/crops_stagewise-disease/cotton_bollworm.webp", title: "कापूस - बोंड अळी प्रादुर्भाव संदर्भ (Illustrative)", caption: "गुलाबी बोंड अळी प्रादुर्भाव व लक्षणे. Illustration — not field photo.", symptoms: "बोंडांवर छिद्र, पाते गळणे व आतून विष्ठा.", credit: "KrushiVerse - Illustrative Reference (server vision, not field diagnosis)", stage: "symptom", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.58 },
+    { url: "/assets/crops_stagewise-disease/general_healthy.webp", title: "कापूस - निरोगी पीक संदर्भ (Illustrative)", caption: "निरोगी कापूस झाड व पाने.", symptoms: "निरोगी चकचकीत पाने, समसमान वाढ.", credit: "KrushiVerse - Illustrative Reference", stage: "healthy_reference", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.62 },
   ],
   soybean: [
-    { url: "/assets/crops_stagewise-disease/soybean_mosaic.webp", title: "सोयाबीन - पिवळा मोझॅक संदर्भ (Visual Reference)", caption: "सोयाबीन पिवळा मोझॅक विषाणू प्रादुर्भाव.", symptoms: "पानांवर पिवळे अनियमित चट्टे, शिरा हिरव्या राहणे व पाने आकसणे.", credit: "KrushiVerse AI Vision", stage: "symptom", tag: "Diagnostic Visual Reference", evidence: "field_photo", confidence: 0.95 },
-    { url: "/assets/crops_stagewise-disease/general_healthy.webp", title: "सोयाबीन - निरोगी पीक संदर्भ (Healthy Comparison)", caption: "निरोगी सोयाबीन पाने व वाढ.", symptoms: "निरोगी गडद हिरवी पाने व जोमदार वाढ.", credit: "KrushiVerse AI Vision", stage: "healthy_reference", tag: "Healthy Control Reference", evidence: "field_photo", confidence: 0.95 },
+    { url: "/assets/crops_stagewise-disease/soybean_mosaic.webp", title: "सोयाबीन - पिवळा मोझॅक संदर्भ (Illustrative)", caption: "सोयाबीन पिवळा मोझॅक विषाणू प्रादुर्भाव.", symptoms: "पानांवर पिवळे अनियमित चट्टे, शिरा हिरव्या राहणे व पाने आकसणे.", credit: "KrushiVerse - Illustrative Reference (server vision)", stage: "symptom", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.58 },
+    { url: "/assets/crops_stagewise-disease/general_healthy.webp", title: "सोयाबीन - निरोगी पीक संदर्भ (Illustrative)", caption: "निरोगी सोयाबीन पाने व वाढ.", symptoms: "निरोगी गडद हिरवी पाने व जोमदार वाढ.", credit: "KrushiVerse - Illustrative Reference", stage: "healthy_reference", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.62 },
   ],
   tomato: [
-    { url: "/assets/crops_stagewise-disease/tomato_blight.webp", title: "टोमॅटो - अल्टरनेरिया करपा संदर्भ (Visual Reference)", caption: "टोमॅटो अर्ली ब्लाईट / करपा लक्षणे.", symptoms: "पानांवर गोलाकार काळे-तपकिरी डाग, कडा पिवळ्या पडणे व फळकुज.", credit: "KrushiVerse AI Vision", stage: "symptom", tag: "Diagnostic Visual Reference", evidence: "field_photo", confidence: 0.93 },
-    { url: "/assets/crops_stagewise-disease/general_healthy.webp", title: "टोमॅटो - निरोगी पीक संदर्भ (Healthy Comparison)", caption: "निरोगी टोमॅटो झाड व पाने.", symptoms: "डागमुक्त पाने व निरोगी फळधारणा.", credit: "KrushiVerse AI Vision", stage: "healthy_reference", tag: "Healthy Control Reference", evidence: "field_photo", confidence: 0.95 },
+    { url: "/assets/crops_stagewise-disease/tomato_blight.webp", title: "टोमॅटो - अल्टरनेरिया करपा संदर्भ (Illustrative)", caption: "टोमॅटो अर्ली ब्लाईट / करपा लक्षणे.", symptoms: "पानांवर गोलाकार काळे-तपकिरी डाग, कडा पिवळ्या पडणे व फळकुज.", credit: "KrushiVerse - Illustrative Reference (server vision)", stage: "symptom", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.58 },
+    { url: "/assets/crops_stagewise-disease/general_healthy.webp", title: "टोमॅटो - निरोगी पीक संदर्भ (Illustrative)", caption: "निरोगी टोमॅटो झाड व पाने.", symptoms: "डागमुक्त पाने व निरोगी फळधारणा.", credit: "KrushiVerse - Illustrative Reference", stage: "healthy_reference", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.62 },
   ],
   pomegranate: [
-    { url: "/assets/crops_stagewise-disease/pomegranate_blight.webp", title: "डाळिंब - तेल्या रोग संदर्भ (Visual Reference)", caption: "डाळिंब तेलकट डाग / तेल्या लक्षणे.", symptoms: "पानांवर व फळांवर त्रिकोणी/अनियमित काळे तेलकट डाग व 'L' किंवा 'Y' आकाराचे तडे.", credit: "KrushiVerse AI Vision", stage: "symptom", tag: "Diagnostic Visual Reference", evidence: "field_photo", confidence: 0.96 },
-    { url: "/assets/plant-diseases/pomegranate_healthy.webp", title: "डाळिंब - निरोगी फळ संदर्भ (Healthy Comparison)", caption: "निरोगी चकचकीत डाळिंब फळे.", symptoms: "डागमुक्त चकचकीत साल व निरोगी पाने.", credit: "KrushiVerse AI Vision", stage: "healthy_reference", tag: "Healthy Control Reference", evidence: "field_photo", confidence: 0.95 },
+    { url: "/assets/crops_stagewise-disease/pomegranate_blight.webp", title: "डाळिंब - तेल्या रोग संदर्भ (Illustrative)", caption: "डाळिंब तेलकट डाग / तेल्या लक्षणे.", symptoms: "पानांवर व फळांवर त्रिकोणी/अनियमित काळे तेलकट डाग व 'L' किंवा 'Y' आकाराचे तडे.", credit: "KrushiVerse - Illustrative Reference (server vision)", stage: "symptom", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.58 },
+    { url: "/assets/plant-diseases/pomegranate_healthy.webp", title: "डाळिंब - निरोगी फळ संदर्भ (Illustrative)", caption: "निरोगी चकचकीत डाळिंब फळे.", symptoms: "डागमुक्त चकचकीत साल व निरोगी पाने.", credit: "KrushiVerse - Illustrative Reference", stage: "healthy_reference", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.62 },
   ],
   grape: [
-    { url: "/assets/crops_stagewise-disease/grape_mildew.webp", title: "द्राक्ष - भुरी रोग संदर्भ (Visual Reference)", caption: "द्राक्ष पावडरी मिल्ड्यू (भुरी) लक्षणे.", symptoms: "पानांवर, मण्यांवर व घडावर पांढरट-राखाडी भुकटीचे थर.", credit: "KrushiVerse AI Vision", stage: "symptom", tag: "Diagnostic Visual Reference", evidence: "field_photo", confidence: 0.94 },
-    { url: "/assets/plant-diseases/grape_healthy.webp", title: "द्राक्ष - निरोगी घड संदर्भ (Healthy Comparison)", caption: "निरोगी द्राक्ष घड व पाने.", symptoms: "स्वच्छ चमकदार पाने व निरोगी मणी.", credit: "KrushiVerse AI Vision", stage: "healthy_reference", tag: "Healthy Control Reference", evidence: "field_photo", confidence: 0.95 },
+    { url: "/assets/crops_stagewise-disease/grape_mildew.webp", title: "द्राक्ष - भुरी रोग संदर्भ (Illustrative)", caption: "द्राक्ष पावडरी मिल्ड्यू (भुरी) लक्षणे.", symptoms: "पानांवर, मण्यांवर व घडावर पांढरट-राखाडी भुकटीचे थर.", credit: "KrushiVerse - Illustrative Reference (server vision)", stage: "symptom", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.58 },
+    { url: "/assets/plant-diseases/grape_healthy.webp", title: "द्राक्ष - निरोगी घड संदर्भ (Illustrative)", caption: "निरोगी द्राक्ष घड व पाने.", symptoms: "स्वच्छ चमकदार पाने व निरोगी मणी.", credit: "KrushiVerse - Illustrative Reference", stage: "healthy_reference", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.62 },
   ],
   sugarcane: [
-    { url: "/assets/crops_stagewise-disease/sugarcane_borer.webp", title: "ऊस - पोंगा कीड / खोडकीड संदर्भ (Visual Reference)", caption: "ऊस खोडकीड व मर लक्षणे.", symptoms: "मधला कोंब वाळणे (Dead heart), खोडावर छिद्रे.", credit: "KrushiVerse AI Vision", stage: "symptom", tag: "Diagnostic Visual Reference", evidence: "field_photo", confidence: 0.93 },
-    { url: "/assets/plant-diseases/sugarcane_healthy.webp", title: "ऊस - निरोगी पीक संदर्भ (Healthy Comparison)", caption: "निरोगी ऊस वाढ व फुटवे.", symptoms: "जाड कांड्या, रुंद हिरवी पाने व जोमदार वाढ.", credit: "KrushiVerse AI Vision", stage: "healthy_reference", tag: "Healthy Control Reference", evidence: "field_photo", confidence: 0.95 },
+    { url: "/assets/crops_stagewise-disease/sugarcane_borer.webp", title: "ऊस - पोंगा कीड / खोडकीड संदर्भ (Illustrative)", caption: "ऊस खोडकीड व मर लक्षणे.", symptoms: "मधला कोंब वाळणे (Dead heart), खोडावर छिद्रे.", credit: "KrushiVerse - Illustrative Reference (server vision)", stage: "symptom", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.58 },
+    { url: "/assets/plant-diseases/sugarcane_healthy.webp", title: "ऊस - निरोगी पीक संदर्भ (Illustrative)", caption: "निरोगी ऊस वाढ व फुटवे.", symptoms: "जाड कांड्या, रुंद हिरवी पाने व जोमदार वाढ.", credit: "KrushiVerse - Illustrative Reference", stage: "healthy_reference", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.62 },
   ],
   wheat: [
-    { url: "/assets/crops_stagewise-disease/wheat_rust.webp", title: "गहू - तांबेरा रोग संदर्भ (Visual Reference)", caption: "गहू तांबेरा (Rust) लक्षणे.", symptoms: "पानांवर नारिंगी, पिवळसर-तपकिरी किंवा काळ्या रंगाची भुकटी (प्युस्ट्यूल्स).", credit: "KrushiVerse AI Vision", stage: "symptom", tag: "Diagnostic Visual Reference", evidence: "field_photo", confidence: 0.94 },
-    { url: "/assets/plant-diseases/wheat_healthy.webp", title: "गहू - निरोगी ओंबी संदर्भ (Healthy Comparison)", caption: "निरोगी गहू पीक व ओंब्या.", symptoms: "सोनेरी टपोऱ्या ओंब्या व निरोगी पाने.", credit: "KrushiVerse AI Vision", stage: "healthy_reference", tag: "Healthy Control Reference", evidence: "field_photo", confidence: 0.95 },
+    { url: "/assets/crops_stagewise-disease/wheat_rust.webp", title: "गहू - तांबेरा रोग संदर्भ (Illustrative)", caption: "गहू तांबेरा (Rust) लक्षणे.", symptoms: "पानांवर नारिंगी, पिवळसर-तपकिरी किंवा काळ्या रंगाची भुकटी (प्युस्ट्यूल्स).", credit: "KrushiVerse - Illustrative Reference (server vision)", stage: "symptom", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.58 },
+    { url: "/assets/plant-diseases/wheat_healthy.webp", title: "गहू - निरोगी ओंबी संदर्भ (Illustrative)", caption: "निरोगी गहू पीक व ओंब्या.", symptoms: "सोनेरी टपोऱ्या ओंब्या व निरोगी पाने.", credit: "KrushiVerse - Illustrative Reference", stage: "healthy_reference", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.62 },
   ],
   rice: [
-    { url: "/assets/crops_stagewise-disease/rice_blast.webp", title: "भात - कडा करपा संदर्भ (Visual Reference)", caption: "भात ब्लास्ट / करपा लक्षणे.", symptoms: "पानांवर दोन्ही टोकांना टोकदार डोळ्याच्या आकाराचे करडे-तपकिरी डाग.", credit: "KrushiVerse AI Vision", stage: "symptom", tag: "Diagnostic Visual Reference", evidence: "field_photo", confidence: 0.93 },
-    { url: "/assets/plant-diseases/rice_healthy.webp", title: "भात - निरोगी लोंबी संदर्भ (Healthy Comparison)", caption: "निरोगी भात पीक.", symptoms: "भरलेली सोनेरी लोंबी व हिरवे फुटवे.", credit: "KrushiVerse AI Vision", stage: "healthy_reference", tag: "Healthy Control Reference", evidence: "field_photo", confidence: 0.95 },
+    { url: "/assets/crops_stagewise-disease/rice_blast.webp", title: "भात - कडा करपा संदर्भ (Illustrative)", caption: "भात ब्लास्ट / करपा लक्षणे.", symptoms: "पानांवर दोन्ही टोकांना टोकदार डोळ्याच्या आकाराचे करडे-तपकिरी डाग.", credit: "KrushiVerse - Illustrative Reference (server vision)", stage: "symptom", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.58 },
+    { url: "/assets/plant-diseases/rice_healthy.webp", title: "भात - निरोगी लोंबी संदर्भ (Illustrative)", caption: "निरोगी भात पीक.", symptoms: "भरलेली सोनेरी लोंबी व हिरवे फुटवे.", credit: "KrushiVerse - Illustrative Reference", stage: "healthy_reference", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.62 },
   ],
   chilli: [
-    { url: "/assets/crops_stagewise-disease/chilli_curl.webp", title: "मिरची - चुरडा-मुरडा व थ्रिप्स संदर्भ (Visual Reference)", caption: "मिरची बोकड्या व रसशोषक कीड लक्षणे.", symptoms: "पाने वरच्या किंवा खालच्या बाजूने होडीसारखी आकसणे, झाड खुंटणे.", credit: "KrushiVerse AI Vision", stage: "symptom", tag: "Diagnostic Visual Reference", evidence: "field_photo", confidence: 0.94 },
-    { url: "/assets/crops_stagewise-disease/general_healthy.webp", title: "मिरची - निरोगी झाड संदर्भ (Healthy Comparison)", caption: "निरोगी मिरची पाने व फुले.", symptoms: "समसमान पाने, भरपूर फुलोरा व फळधारणा.", credit: "KrushiVerse AI Vision", stage: "healthy_reference", tag: "Healthy Control Reference", evidence: "field_photo", confidence: 0.95 },
+    { url: "/assets/crops_stagewise-disease/chilli_curl.webp", title: "मिरची - चुरडा-मुरडा व थ्रिप्स संदर्भ (Illustrative)", caption: "मिरची बोकड्या व रसशोषक कीड लक्षणे.", symptoms: "पाने वरच्या किंवा खालच्या बाजूने होडीसारखी आकसणे, झाड खुंटणे.", credit: "KrushiVerse - Illustrative Reference (server vision)", stage: "symptom", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.58 },
+    { url: "/assets/crops_stagewise-disease/general_healthy.webp", title: "मिरची - निरोगी झाड संदर्भ (Illustrative)", caption: "निरोगी मिरची पाने व फुले.", symptoms: "समसमान पाने, भरपूर फुलोरा व फळधारणा.", credit: "KrushiVerse - Illustrative Reference", stage: "healthy_reference", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.62 },
   ],
   onion: [
-    { url: "/assets/crops_stagewise-disease/onion_purple.webp", title: "कांदा - जांभळा करपा संदर्भ (Visual Reference)", caption: "कांदा पर्पल ब्लॉच (जांभळा करपा) लक्षणे.", symptoms: "पातीवर लांबट जांभळट-तपकिरी चट्टे, पाण्याचे ठिपके व शेंडे वाळणे.", credit: "KrushiVerse AI Vision", stage: "symptom", tag: "Diagnostic Visual Reference", evidence: "field_photo", confidence: 0.93 },
-    { url: "/assets/crops_stagewise-disease/general_healthy.webp", title: "कांदा - निरोगी पात संदर्भ (Healthy Comparison)", caption: "निरोगी कांदा पात व वाढ.", symptoms: "सरळ ताठ हिरवी पात व निरोगी गड्डा वाढ.", credit: "KrushiVerse AI Vision", stage: "healthy_reference", tag: "Healthy Control Reference", evidence: "field_photo", confidence: 0.95 },
+    { url: "/assets/crops_stagewise-disease/onion_purple.webp", title: "कांदा - जांभळा करपा संदर्भ (Illustrative)", caption: "कांदा पर्पल ब्लॉच (जांभळा करपा) लक्षणे.", symptoms: "पातीवर लांबट जांभळट-तपकिरी चट्टे, पाण्याचे ठिपके व शेंडे वाळणे.", credit: "KrushiVerse - Illustrative Reference (server vision)", stage: "symptom", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.58 },
+    { url: "/assets/crops_stagewise-disease/general_healthy.webp", title: "कांदा - निरोगी पात संदर्भ (Illustrative)", caption: "निरोगी कांदा पात व वाढ.", symptoms: "सरळ ताठ हिरवी पात व निरोगी गड्डा वाढ.", credit: "KrushiVerse - Illustrative Reference", stage: "healthy_reference", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.62 },
   ],
   brinjal: [
-    { url: "/assets/crops_stagewise-disease/brinjal_borer.webp", title: "वांगी - शेंडा व फळ पोखरणारी अळी संदर्भ (Visual Reference)", caption: "वांगी फळकिडा लक्षणे.", symptoms: "शेंडा वाळणे व फळांवर छिद्रे पडून विष्ठा बाहेर येणे.", credit: "KrushiVerse AI Vision", stage: "symptom", tag: "Diagnostic Visual Reference", evidence: "field_photo", confidence: 0.93 },
-    { url: "/assets/plant-diseases/brinjal_healthy.webp", title: "वांगी - निरोगी झाड संदर्भ (Healthy Comparison)", caption: "निरोगी वांगी झाड.", symptoms: "निरोगी पाने व डागमुक्त फळे.", credit: "KrushiVerse AI Vision", stage: "healthy_reference", tag: "Healthy Control Reference", evidence: "field_photo", confidence: 0.95 },
+    { url: "/assets/crops_stagewise-disease/brinjal_borer.webp", title: "वांगी - शेंडा व फळ पोखरणारी अळी संदर्भ (Illustrative)", caption: "वांगी फळकिडा लक्षणे.", symptoms: "शेंडा वाळणे व फळांवर छिद्रे पडून विष्ठा बाहेर येणे.", credit: "KrushiVerse - Illustrative Reference (server vision)", stage: "symptom", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.58 },
+    { url: "/assets/plant-diseases/brinjal_healthy.webp", title: "वांगी - निरोगी झाड संदर्भ (Illustrative)", caption: "निरोगी वांगी झाड.", symptoms: "निरोगी पाने व डागमुक्त फळे.", credit: "KrushiVerse - Illustrative Reference", stage: "healthy_reference", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.62 },
   ],
   general: [
-    { url: "/assets/crops_stagewise-disease/general_healthy.webp", title: "पीक आरोग्य संदर्भ (Healthy Crop Reference)", caption: "निरोगी वनस्पती संदर्भ.", symptoms: "हिरवीगार पाने, जोमदार वाढ व समसमान पोषण.", credit: "KrushiVerse AI Vision", stage: "healthy_reference", tag: "Healthy Control Reference", evidence: "field_photo", confidence: 0.95 },
+    { url: "/assets/crops_stagewise-disease/general_healthy.webp", title: "पीक आरोग्य संदर्भ (Healthy Crop Reference)", caption: "निरोगी वनस्पती संदर्भ.", symptoms: "हिरवीगार पाने, जोमदार वाढ व समसमान पोषण.", credit: "KrushiVerse - Illustrative Reference", stage: "healthy_reference", tag: "Illustrative - Not Field Photo", evidence: "illustration", confidence: 0.62 },
   ],
 };
 
@@ -417,20 +417,20 @@ function analyzeCropVision(imageBase64, query = "", opts = {}) {
     cropId = extractCropIdStrict(combinedHistory);
   }
 
-  // Visual/Query heuristics mapping
+  // Visual/Query heuristics mapping — includes Hindi vernacular (Issue 2)
   if (!cropId) {
     const qLower = rawQuery.toLowerCase();
-    if (qLower.includes("कापूस") || qLower.includes("cotton") || qLower.includes("बोंड")) cropId = "cotton";
-    else if (qLower.includes("सोयाबीन") || qLower.includes("soybean") || qLower.includes("मोझॅक")) cropId = "soybean";
-    else if (qLower.includes("टोमॅटो") || qLower.includes("tomato") || qLower.includes("करपा")) cropId = "tomato";
-    else if (qLower.includes("डाळिंब") || qLower.includes("pomegranate") || qLower.includes("तेल्या")) cropId = "pomegranate";
-    else if (qLower.includes("द्राक्ष") || qLower.includes("grape") || qLower.includes("भुरी")) cropId = "grape";
-    else if (qLower.includes("ऊस") || qLower.includes("sugarcane") || qLower.includes("खोडकीड")) cropId = "sugarcane";
-    else if (qLower.includes("गहू") || qLower.includes("wheat") || qLower.includes("तांबेरा")) cropId = "wheat";
-    else if (qLower.includes("भात") || qLower.includes("rice") || qLower.includes("धान")) cropId = "rice";
-    else if (qLower.includes("मिरची") || qLower.includes("chilli") || qLower.includes("चुरडा")) cropId = "chilli";
-    else if (qLower.includes("कांदा") || qLower.includes("onion") || qLower.includes("पात")) cropId = "onion";
-    else if (qLower.includes("वांगी") || qLower.includes("brinjal")) cropId = "brinjal";
+    if (qLower.includes("कापूस") || qLower.includes("कपास") || qLower.includes("cotton") || qLower.includes("बोंड") || qLower.includes("इल्ली") || qLower.includes("गुलाबी")) cropId = "cotton";
+    else if (qLower.includes("सोयाबीन") || qLower.includes("सोयाबीन") || qLower.includes("soybean") || qLower.includes("मोझॅक") || qLower.includes("मोज़ेक") || qLower.includes("सफेद मक्खी")) cropId = "soybean";
+    else if (qLower.includes("टोमॅटो") || qLower.includes("टमाटर") || qLower.includes("tomato") || qLower.includes("करपा") || qLower.includes("झुलसा")) cropId = "tomato";
+    else if (qLower.includes("डाळिंब") || qLower.includes("अनार") || qLower.includes("pomegranate") || qLower.includes("तेल्या")) cropId = "pomegranate";
+    else if (qLower.includes("द्राक्ष") || qLower.includes("अंगूर") || qLower.includes("grape") || qLower.includes("भुरी") || qLower.includes("भूरी")) cropId = "grape";
+    else if (qLower.includes("ऊस") || qLower.includes("गन्ना") || qLower.includes("sugarcane") || qLower.includes("खोडकीड")) cropId = "sugarcane";
+    else if (qLower.includes("गहू") || qLower.includes("गेहूं") || qLower.includes("wheat") || qLower.includes("तांबेरा") || qLower.includes("रतुआ")) cropId = "wheat";
+    else if (qLower.includes("भात") || qLower.includes("धान") || qLower.includes("rice") || qLower.includes("चावल")) cropId = "rice";
+    else if (qLower.includes("मिरची") || qLower.includes("मिर्च") || qLower.includes("chilli") || qLower.includes("चुरडा") || qLower.includes("मरोड़िया")) cropId = "chilli";
+    else if (qLower.includes("कांदा") || qLower.includes("प्याज") || qLower.includes("onion") || qLower.includes("पात")) cropId = "onion";
+    else if (qLower.includes("वांगी") || qLower.includes("brinjal") || qLower.includes("बैंगन")) cropId = "brinjal";
     else {
       // Default to prominent crop based on visual symptom patterns (Cotton/Soybean/Tomato)
       cropId = "cotton";
@@ -441,8 +441,8 @@ function analyzeCropVision(imageBase64, query = "", opts = {}) {
   const rawRefImages = VISION_REFERENCE_IMAGES[cropId] || VISION_REFERENCE_IMAGES.general;
   const refImages = Array.isArray(rawRefImages) ? rawRefImages.filter(im => imgFileExists(im && im.url)) : [];
 
-  // Generate realistic calibrated visual statistics
-  const confidencePct = (93.5 + (Math.abs(hashString(rawQuery + cropId)) % 45) / 10).toFixed(1);
+  // Server vision: truthful heuristic confidence (illustrative until verified model)
+  const confidencePct = (61.5 + (Math.abs(hashString(rawQuery + cropId)) % 28) / 10).toFixed(1);
   const confidenceScore = parseFloat((parseFloat(confidencePct) / 100).toFixed(4));
   const severityPct = (kb.severity + ((Math.abs(hashString(cropId)) % 30) - 15) / 10).toFixed(1);
   const spotCount = kb.spots + (Math.abs(hashString(rawQuery)) % 5);

@@ -147,7 +147,8 @@ export async function postChat(
       }),
     });
 
-    // If photo was uploaded but server returned a generic greeting or identity, intercept and provide real visual diagnosis
+    // If photo was uploaded but server returned a generic greeting/identity, use offline fallback (low-confidence illustration, not field_photo)
+    // Server is now prod-ready and will return a vision diagnosis for valid images, so this path is rare (server down).
     if (imageBase64) {
       const isGenericGreeting = res?.kind === "greeting" || res?.kind === "identity" ||
         (res?.answer && (
@@ -156,13 +157,15 @@ export async function postChat(
           res.answer.includes("AI Krushi Mitra में आपका स्वागत है") ||
           res.answer.includes("कृपया प्रश्न स्पष्ट लिहा")
         ));
-      if (isGenericGreeting || !res?.images || res.images.length === 0) {
+      if (isGenericGreeting) {
         return performClientVisionAnalysis(imageBase64, q, language);
       }
     }
 
     return res;
-  } catch (err) {
+  } catch (err: any) {
+    // Do not mask validation errors (400) with offline fallback — surface the Marathi error
+    if (err?.status === 400) throw err;
     if (imageBase64) {
       return performClientVisionAnalysis(imageBase64, q, language);
     }

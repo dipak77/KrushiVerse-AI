@@ -2,13 +2,26 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // Each user's sessions can only be read, written, or deleted by the owner (matching authenticated UID)
+    // Validation mirrors gateway constants: max 60 messages, content <=4000, sessionId format sess_[a-z0-9]{8,}
     match /users/{uid}/sessions/{sessionId} {
-      allow read, write, delete: if request.auth != null && request.auth.uid == uid;
+      allow read, write, delete: if request.auth != null && request.auth.uid == uid
+                                   && sessionId.matches('^sess_[a-z0-9]{8,}[a-z0-9_-]*$');
+      allow create: if request.auth != null && request.auth.uid == uid
+                    && request.resource.data.keys().hasOnly(['messages', 'title', 'updatedAt', 'id'])
+                    && request.resource.data.messages.size() <= 60;
+      allow update: if request.auth != null && request.auth.uid == uid
+                    && request.resource.data.messages.size() <= 60;
     }
 
     // Direct access to rate limits counters from client-side is denied (only accessible via backend SDK)
     match /rate_limits/{document} {
       allow read, write: if false;
+    }
+
+    // Vision audit docs (optional, for future Storage-linked analysis)
+    match /vision_uploads/{imageHash} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow write: if false; // only backend via Admin SDK
     }
   }
 }

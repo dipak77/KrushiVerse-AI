@@ -418,3 +418,18 @@ body {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
+
+/* iPhone safe-area + dvh */
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+#root {
+  min-height: 100dvh;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pest-caterpillar,
+  .live-pulse,
+  .thinker-shimmer {
+    animation: none !important;
+  }
+}

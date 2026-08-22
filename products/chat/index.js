@@ -188,11 +188,53 @@ app.use(
       cb(new Error(`CORS blocked: ${origin}`));
     },
     methods: ["GET", "POST", "OPTIONS", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Firebase-AppCheck", "X-Request-ID", "X-Admin-Secret"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Firebase-AppCheck", "X-Request-ID", "X-Admin-Secret", "X-Client-Lang", "X-Client-Version", "X-Requested-With"],
     credentials: false,
     maxAge: 86400,
   })
 );
+
+// ─── VISION IMAGE VALIDATION (prod security) ────────────────────────
+const VISION_MAX_BYTES = 15 * 1024 * 1024;
+function parseAndValidateImageBase64(input) {
+  if (!input || typeof input !== "string") return { valid: false, error: null };
+  let s = String(input).trim();
+  if (!s) return { valid: false, error: null };
+  // Strip data URI prefix if present
+  const prefixMatch = s.match(/^data:image\/[a-zA-Z0-9+.-]+;base64,/);
+  if (prefixMatch) s = s.slice(prefixMatch[0].length);
+  // Remove whitespace/newlines
+  s = s.replace(/\s/g, "");
+  if (s.length < 64) return { valid: false, error: "Image too small or not base64" };
+  // Basic base64 check
+  if (!/^[A-Za-z0-9+/=]+$/.test(s.slice(0, 200))) return { valid: false, error: "Invalid base64" };
+  let buf;
+  try {
+    buf = Buffer.from(s, "base64");
+  } catch {
+    return { valid: false, error: "Base64 decode failed" };
+  }
+  if (!buf || buf.length === 0) return { valid: false, error: "Empty image" };
+  if (buf.length > VISION_MAX_BYTES) return { valid: false, error: `Image too large (${(buf.length/1024/1024).toFixed(1)} MB > 15 MB). Please compress or retake.` };
+  // Magic-byte check
+  const isJpeg = buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  const isPng = buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  const isWebp = buf.length >= 12 && buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 && buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50;
+  const isGif = buf.length >= 4 && buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38;
+  const isHeic = buf.length >= 12 && buf.slice(4, 12).toString() === "ftypheic" || buf.slice(4, 12).toString().startsWith("ftypmif");
+  if (!(isJpeg || isPng || isWebp || isGif)) {
+    // Allow but warn for HEIC/other — we can still accept but will be converted client-side; reject if truly unknown
+    const head = buf.slice(0, 4).toString("hex");
+    if (head === "00000000") return { valid: false, error: "Unsupported image format. Please upload JPEG/PNG/WebP." };
+  }
+  const hash = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 32);
+  const mime = isJpeg ? "image/jpeg" : isPng ? "image/png" : isWebp ? "image/webp" : isGif ? "image/gif" : "image/jpeg";
+  return { valid: true, buffer: buf, mime, hash, size: buf.length };
+}
+function getValidatedVisionImage(req) {
+  const raw = req.body?.image_base64 || req.body?.imageBase64 || req.body?.image || null;
+  return parseAndValidateImageBase64(raw);
+}
 
 // Support image uploads and Base64 payloads up to 15MB
 app.use(express.json({ limit: "15mb" }));
@@ -798,6 +840,17 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     }
     let query = validation.query;
     const history = normalizeHistory(req.body?.history);
+    // ── Server-verified vision: never trust client booleans (Issue 4) ──
+    const validatedImage = getValidatedVisionImage(req);
+    // If client sent image_base64 but it fails validation, fail closed with localized error
+    if (req.body?.image_base64 && !validatedImage.valid) {
+      const lang = req.body?.language || detectLanguage(query);
+      const msg = validatedImage.error || (lang === "hi" ? "फोटो अपलोड मान्य नहीं। कृपया 15MB से कम JPEG/PNG/WebP फोटो पुनः भेजें।" : lang === "en" ? "Image upload invalid. Please retry with a JPEG/PNG/WebP under 15 MB." : "फोटो अपलोड अवैध आहे. कृपया 15 MB पेक्षा कमी JPEG/PNG/WebP फोटो पुन्हा पाठवा.");
+      return res.status(400).json({ error: msg, message: msg, kind: "validation" });
+    }
+    const hasPhoto = validatedImage.valid;
+    const hasPhotoVerified = validatedImage.valid;
+    const imageHash = validatedImage.valid ? validatedImage.hash : null;
     // Multi-turn crop context: if follow-up without crop, enrich with last crop from history
     const enrichedQuery = enrichQueryWithCropContext(query, history);
     if (enrichedQuery !== query) {
@@ -814,8 +867,10 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       enable_web: req.body?.enable_web,
       use_local_llm: req.body?.use_local_llm,
       force_neural: req.body?.force_neural,
-      has_photo: req.body?.has_photo || req.body?.hasPhoto,
-      has_photo_verified: req.body?.has_photo_verified || req.body?.hasPhotoVerified,
+      has_photo: hasPhoto ? "1" : "0",
+      has_photo_verified: hasPhotoVerified ? "1" : "0",
+      image_hash: imageHash || "none",
+      uid_hash: uid ? hashUid(uid) : "anon",
       crop_id: req.body?.crop_id || req.body?.cropId,
       crop_stage: req.body?.crop_stage || req.body?.cropStage,
       target_pest: req.body?.target_pest || req.body?.targetPest,
@@ -847,17 +902,18 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     };
 
     const forceInfer = Boolean(req.body?.force_infer) && isAdminUser(req);
-    const hasPhoto = Boolean(req.body?.has_photo || req.body?.hasPhoto || req.body?.image_base64);
-    const hasPhotoVerified = Boolean(req.body?.has_photo_verified || req.body?.hasPhotoVerified || req.body?.image_base64);
+    // hasPhoto/hasPhotoVerified/imageHash already derived from validatedImage above (server-verified)
 
     // ─── AI VISION LEAF PHOTO DIAGNOSIS PATH (HIGHEST PRIORITY) ────────
-    if (hasPhoto || Boolean(req.body?.image_base64)) {
+    if (hasPhoto && validatedImage.valid) {
       const visionResult = analyzeCropVision(req.body?.image_base64, query, {
         language: req.body?.language || detectLanguage(query),
         cropId: req.body?.crop_id || req.body?.cropId || null,
         history,
+        imageHash,
       });
       if (visionResult) {
+        // Vision results are per-image; cache key already includes imageHash+uid so safe
         queryCache.set(cacheKey, visionResult);
         return respondOk(visionResult, "AI Vision Crop Disease Diagnosis", {
           latency_ms: 22,
@@ -867,6 +923,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
           confidence: visionResult.confidence_score,
           severity_pct: visionResult.severity_percentage,
           tokens: 220,
+          image_hash: imageHash,
         });
       }
     }
@@ -923,7 +980,8 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     const skillOpts = {
       hasPhoto,
       hasPhotoVerified,
-      imageBase64: req.body?.image_base64 || null,
+      imageBase64: validatedImage.valid ? req.body?.image_base64 : null,
+      imageHash,
       cropId: req.body?.crop_id || req.body?.cropId || null,
       targetPest: req.body?.target_pest || req.body?.targetPest || null,
       cropStage: req.body?.crop_stage || req.body?.cropStage || null,
@@ -934,12 +992,11 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
 
     if (!forceInfer) {
       const skill = skillChatPayload(query, skillOpts);
-      if (skill) { queryCache.set(cacheKey, skill); return respondOk(skill, "Phase F skill anchor", { latency_ms: skill.latency_ms || 12, model: "edge-agri-card", path: "phase_f_skill_anchor", tokens: 80 }); }
-    }
-
-    if (!forceInfer) {
-      const skill = skillChatPayload(query, skillOpts);
-      if (skill) { queryCache.set(cacheKey, skill); return respondOk(skill, "Phase F skill anchor", { latency_ms: skill.latency_ms || 12, model: "edge-agri-card", path: "phase_f_skill_anchor", tokens: 80 }); }
+      if (skill) {
+        // Don't cache chemically gated disease cards without verified photo globally — cache key already includes imageHash+uid
+        queryCache.set(cacheKey, skill);
+        return respondOk(skill, "Phase F skill anchor", { latency_ms: skill.latency_ms || 12, model: "edge-agri-card", path: "phase_f_skill_anchor", tokens: 80 });
+      }
     }
 
     // Charge AI free-tier quota ONLY for heavy paths (farmer proxy and neural GPU infer)
@@ -969,8 +1026,9 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
           enable_web: req.body?.enable_web,
           use_local_llm: req.body?.use_local_llm,
           force_neural: req.body?.force_neural,
-          has_photo: req.body?.has_photo || req.body?.hasPhoto,
-          has_photo_verified: req.body?.has_photo_verified || req.body?.hasPhotoVerified,
+          has_photo: hasPhoto ? "1" : "0",
+          has_photo_verified: hasPhotoVerified ? "1" : "0",
+          image_hash: imageHash || "none",
           crop_id: req.body?.crop_id || req.body?.cropId,
           crop_stage: req.body?.crop_stage || req.body?.cropStage,
           target_pest: req.body?.target_pest || req.body?.targetPest,
@@ -1068,6 +1126,30 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
   } catch (err) {
     structuredLog("error", "Chat endpoint error", { requestId, uid, hashed_ip: hashIp(req.ip), endpoint: "/api/chat", status_code: 500, error: err.message, stack: NODE_ENV !== "production" ? err.stack : undefined, latency_ms: Date.now() - req.startTime });
     return res.status(500).json({ error: "Internal Server Error", message: "अंतर्गत त्रुटी. कृपया पुन्हा प्रयत्न करा." });
+  }
+});
+
+// ─── VISION UPLOAD ENDPOINT (prod-ready, server-verified) ───────────
+app.post("/api/vision/upload", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, async (req, res) => {
+  const requestId = req.requestId;
+  const uid = extractUid(req);
+  try {
+    const validated = getValidatedVisionImage(req);
+    if (!validated.valid) {
+      const lang = req.body?.language || "mr";
+      const msg = validated.error || (lang === "hi" ? "अमान्य फोटो। JPEG/PNG/WebP 15MB से कम भेजें।" : lang === "en" ? "Invalid image. Send JPEG/PNG/WebP under 15 MB." : "अवैध फोटो. 15 MB पेक्षा कमी JPEG/PNG/WebP पाठवा.");
+      return res.status(400).json({ error: msg, message: msg });
+    }
+    return res.json({
+      ok: true,
+      image_hash: validated.hash,
+      mime: validated.mime,
+      size_bytes: validated.size,
+      message: "Image validated — you can now send it with your question for diagnosis.",
+    });
+  } catch (err) {
+    structuredLog("error", "Vision upload error", { requestId, uid, error: err.message });
+    return res.status(500).json({ error: "Vision upload failed", message: "फोटो अपलोड अयशस्वी. पुन्हा प्रयत्न करा." });
   }
 });
 
@@ -1477,6 +1559,8 @@ process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
 process.on("SIGINT", () => gracefulShutdown("SIGINT"));
 
 module.exports = app;
+module.exports.parseAndValidateImageBase64 = parseAndValidateImageBase64;
+module.exports.getValidatedVisionImage = getValidatedVisionImage;
 module.exports.assertProductionSecrets = assertProductionSecrets;
 module.exports.fastPathMeta = fastPathMeta;
 module.exports.p0_guards = require("./lib/p0_guards");

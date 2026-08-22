@@ -88,26 +88,80 @@ export function Composer({
     el.style.height = `${Math.min(el.scrollHeight, 168)}px`;
   }, [value]);
 
+  // Cleanup preview URL on unmount or when image replaced
+  useEffect(() => {
+    return () => {
+      if (attachedImage?.preview) {
+        try { URL.revokeObjectURL(attachedImage.preview); } catch {}
+      }
+    };
+  }, [attachedImage?.preview]);
+
   const canSend = (Boolean(value.trim()) || Boolean(attachedImage)) && !loading && !disabled;
   const activePlaceholder = placeholderProp || rotating[phIndex % rotating.length] || "Message Krushi Mitra…";
 
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
 
+  // Compress via canvas to ~300KB max 1280px, fix double-memory + revoke on replace
   const processImageFile = useCallback((file: File) => {
-    if (!file || !file.type.startsWith("image/")) return;
+    if (!file) return;
+    const isImage = file.type.startsWith("image/") || /\.(heic|heif|webp|jpg|jpeg|png)$/i.test(file.name);
+    if (!isImage) return;
     if (file.size > 15 * 1024 * 1024) {
       alert(language === "hi" ? "फोटो 15MB से कम होना चाहिए।" : "कृपया 15MB पेक्षा लहान फोटो निवडा.");
       return;
     }
+    // Revoke previous preview to prevent leak
+    if (attachedImage?.preview) {
+      try { URL.revokeObjectURL(attachedImage.preview); } catch {}
+    }
     const reader = new FileReader();
     reader.onload = (e) => {
-      const base64 = e.target?.result as string;
-      const preview = URL.createObjectURL(file);
-      onAttachImage?.({ file, preview, base64 });
+      const origBase64 = e.target?.result as string;
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1280;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          const preview = URL.createObjectURL(file);
+          onAttachImage?.({ file, preview, base64: origBase64 });
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            const preview = URL.createObjectURL(file);
+            onAttachImage?.({ file, preview, base64: origBase64 });
+            return;
+          }
+          const compressedFile = new File([blob], file.name.replace(/\.[^.]+$/, ".webp") || "crop.webp", { type: "image/webp" });
+          const fr2 = new FileReader();
+          fr2.onload = (ev2) => {
+            const base64 = ev2.target?.result as string;
+            const preview = URL.createObjectURL(compressedFile);
+            onAttachImage?.({ file: compressedFile, preview, base64 });
+          };
+          fr2.readAsDataURL(blob);
+        }, "image/webp", 0.82);
+      };
+      img.onerror = () => {
+        const preview = URL.createObjectURL(file);
+        onAttachImage?.({ file, preview, base64: origBase64 });
+      };
+      img.src = origBase64;
     };
     reader.readAsDataURL(file);
-  }, [language, onAttachImage]);
+  }, [language, onAttachImage, attachedImage?.preview]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -200,14 +254,14 @@ export function Composer({
       <input
         type="file"
         ref={fileInputRef}
-        accept="image/*"
+        accept="image/*,image/heic,image/heif"
         className="hidden"
         onChange={handleFileChange}
       />
       <input
         type="file"
         ref={cameraInputRef}
-        accept="image/*"
+        accept="image/*,image/heic,image/heif"
         capture="environment"
         className="hidden"
         onChange={handleFileChange}
@@ -239,7 +293,12 @@ export function Composer({
             </div>
             <button
               type="button"
-              onClick={() => onAttachImage?.(null)}
+              onClick={() => {
+                if (attachedImage?.preview) {
+                  try { URL.revokeObjectURL(attachedImage.preview); } catch {}
+                }
+                onAttachImage?.(null);
+              }}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-400 transition hover:border-red-500/40 hover:bg-red-500/20 hover:text-red-300"
               title="Remove image"
             >
@@ -274,7 +333,7 @@ export function Composer({
             title={language === "hi" ? "फोटो जोड़ें या पेस्ट करें (Attach/Paste Image)" : "फोटो जोडा किंवा पेस्ट करा (Attach/Paste Image)"}
             onClick={() => fileInputRef.current?.click()}
             className={cn(
-              "relative mb-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-300 sm:h-11 sm:w-11",
+              "relative mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-all duration-300 sm:h-11 sm:w-11",
               attachedImage
                 ? "border-[#D6FF3A]/50 bg-[#D6FF3A]/20 text-[#D6FF3A]"
                 : "border-white/[0.08] bg-white/[0.04] text-zinc-400 hover:border-[#D6FF3A]/40 hover:bg-[#D6FF3A]/10 hover:text-[#D6FF3A]"
@@ -286,13 +345,13 @@ export function Composer({
             </svg>
           </button>
 
-          {/* Camera Capture button */}
+          {/* Camera Capture button — visible on mobile where farmers need it */}
           <button
             type="button"
             aria-label="Capture with Camera"
             title={language === "hi" ? "कैमरा से फोटो लें (Camera)" : "कॅमेराने फोटो काढा (Camera)"}
             onClick={() => cameraInputRef.current?.click()}
-            className="relative mb-1 hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-zinc-400 transition-all duration-300 hover:border-[#D6FF3A]/40 hover:bg-[#D6FF3A]/10 hover:text-[#D6FF3A] sm:flex sm:h-11 sm:w-11"
+            className="relative mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-zinc-400 transition-all duration-300 hover:border-[#D6FF3A]/40 hover:bg-[#D6FF3A]/10 hover:text-[#D6FF3A] sm:h-11 sm:w-11"
             disabled={disabled || loading}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -308,7 +367,7 @@ export function Composer({
             title={isListening ? "ऐकणे थांबवा" : language === "hi" ? "बोलकर पूछें (Voice)" : "बोलून विचारा (Voice)"}
             onClick={toggleListening}
             className={cn(
-              "relative mb-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-300 sm:h-11 sm:w-11",
+              "relative mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-all duration-300 sm:h-11 sm:w-11",
               isListening
                 ? "border-red-500/50 bg-red-500/20 text-red-400 animate-pulse shadow-[0_0_20px_rgba(239,68,68,0.4)]"
                 : "border-white/[0.08] bg-white/[0.04] text-zinc-400 hover:border-[#D6FF3A]/40 hover:bg-[#D6FF3A]/10 hover:text-[#D6FF3A]"
@@ -350,7 +409,9 @@ export function Composer({
               }}
               placeholder={placeholderProp || (value || attachedImage ? "" : " ")}
               aria-label="Message"
-              className="relative z-10 max-h-[168px] min-h-[44px] w-full resize-none bg-transparent px-3 py-2.5 text-[14.5px] font-[450] leading-relaxed text-zinc-100 outline-none placeholder:text-zinc-600 disabled:opacity-50 sm:min-h-[48px] sm:px-3.5 sm:text-[15px]"
+              enterKeyHint={enterToSend ? "send" : "enter"}
+              inputMode="text"
+              className="relative z-10 max-h-[168px] min-h-[44px] w-full resize-none bg-transparent px-3 py-2.5 text-[16px] font-[450] leading-relaxed text-zinc-100 outline-none placeholder:text-zinc-600 disabled:opacity-50 sm:min-h-[48px] sm:px-3.5 sm:text-[15px]"
             />
           </div>
 
@@ -359,7 +420,7 @@ export function Composer({
             disabled={!canSend}
             onClick={onSend}
             className={cn(
-              "btn-lime relative mb-1 flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full transition-all duration-300 sm:h-11 sm:w-11",
+              "btn-lime relative mb-1 flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full transition-all duration-300 sm:h-11 sm:w-11",
               canSend
                 ? "shadow-[0_0_0_1px_rgba(214,255,58,0.3)_inset,0_1px_0_0_rgba(255,255,255,0.6)_inset,0_10px_30px_-10px_rgba(214,255,58,0.6),0_0_40px_-10px_rgba(214,255,58,0.35)] hover:shadow-[0_0_0_1px_rgba(214,255,58,0.5)_inset,0_1px_0_0_rgba(255,255,255,0.7)_inset,0_14px_36px_-12px_rgba(214,255,58,0.7),0_0_60px_-15px_rgba(214,255,58,0.5)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97]"
                 : "bg-white/[0.06] text-zinc-600 border border-white/[0.06]"

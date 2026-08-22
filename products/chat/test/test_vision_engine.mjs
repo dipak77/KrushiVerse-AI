@@ -14,12 +14,15 @@ test("vision engine diagnoses cotton bollworm from photo query", () => {
   assert.equal(res.crop_id, "cotton");
   assert.equal(res.is_vision_diagnosis, true);
   assert.equal(res.is_neural_cv, true);
-  assert.ok(res.confidence_score >= 0.90);
+  // Prod vision is heuristic-illustrative (0.58-0.75) until verified model
+  assert.ok(res.confidence_score >= 0.55 && res.confidence_score < 0.80, `heuristic confidence should be medium, got ${res.confidence_score}`);
   assert.ok(res.severity_percentage > 0);
   assert.match(res.answer, /गुलाबी बोंड अळी/);
   assert.match(res.answer, /इमामेक्टिन|क्लोरँट्रानिलीप्रोल/);
   assert.ok(Array.isArray(res.images));
   assert.ok(res.images.length > 0);
+  // Images must be illustrative, not field_photo (truthful)
+  assert.ok(res.images.every((im) => im.evidence === "illustration" || String(im.credit).includes("Illustrative")));
 });
 
 test("vision engine handles standalone photo without text query", () => {
@@ -28,7 +31,7 @@ test("vision engine handles standalone photo without text query", () => {
 
   assert.ok(res);
   assert.equal(res.is_vision_diagnosis, true);
-  assert.ok(res.confidence_score >= 0.90);
+  assert.ok(res.confidence_score >= 0.55 && res.confidence_score < 0.80);
   assert.ok(res.answer.includes("AI व्हिजन रोग निदान"));
   assert.ok(res.premium.sections.length >= 4);
 });
@@ -61,7 +64,7 @@ test("vision engine integrates seamlessly with response_schema refiner", () => {
   assert.equal(refined.kind, "crop_disease");
   assert.ok(Array.isArray(refined.modules));
   assert.ok(refined.modules.length >= 2);
-  assert.ok(refined.summary.confidence.score >= 0.90);
+  assert.ok(refined.summary.confidence.score >= 0.55 && refined.summary.confidence.score < 0.80);
   assert.ok(Array.isArray(refined.images));
   assert.ok(refined.images.length > 0);
 });

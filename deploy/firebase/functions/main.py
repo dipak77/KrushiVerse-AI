@@ -218,7 +218,7 @@ def _handle_basic_routes(req: https_fn.Request) -> Optional[https_fn.Response]:
     if path in ["/", "/health", "/healthz", "/api/health", "/api/healthz", "/_ah/health", "/_stcore/health"]:
         return https_fn.Response(b'{"status":"ok"}', status=200, headers={"Content-Type": "application/json", "Access-Control-Allow-Origin": _cors_origin(req), "Cache-Control": "no-store"})
     if req.method == "OPTIONS":
-        return https_fn.Response(b"", status=204, headers={"Access-Control-Allow-Origin": _cors_origin(req), "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, X-App-Check, X-Admin-Secret", "Access-Control-Max-Age": "86400", "Vary": "Origin"})
+        return https_fn.Response(b"", status=204, headers={"Access-Control-Allow-Origin": _cors_origin(req), "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, X-App-Check, X-Admin-Secret, X-Client-Lang, X-Client-Version, X-Request-ID", "Access-Control-Max-Age": "86400", "Vary": "Origin"})
     return None
 
 def _rate_limit_response(req: https_fn.Request) -> https_fn.Response:

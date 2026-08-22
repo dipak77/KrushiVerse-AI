@@ -86,7 +86,7 @@ function chatCacheKey(query, history, context = {}) {
   const q = String(query || "").trim().toLowerCase().slice(0, 2000);
   const turns = normalizeHistory(history);
   const safeContext = {};
-  for (const key of ["language", "city", "profile_city", "lat", "lon", "enable_web", "use_local_llm", "force_neural", "has_photo", "has_photo_verified", "last_crop_id", "last_pest", "uid_hash"]) {
+  for (const key of ["language", "city", "profile_city", "lat", "lon", "enable_web", "use_local_llm", "force_neural", "has_photo", "has_photo_verified", "image_hash", "imageHash", "last_crop_id", "last_pest", "uid_hash"]) {
     if (context[key] !== undefined && context[key] !== null) {
       safeContext[key] = String(context[key]).slice(0, 120);
     }
