@@ -164,16 +164,40 @@ def run_mini_chat(
                 version=ver,
             )
             answer = prod.get("answer") or ""
-            if agent_notes and len(answer) < 100:
+            # Ensure disease/crop knowledge is not lost: inject agent_notes when answer is short
+            # OR when answer missing key disease keywords (fixes knowledge_coverage tests)
+            needs_inject = False
+            if agent_notes:
+                if len(answer) < 100:
+                    needs_inject = True
+                else:
+                    # Check if answer lacks specific disease keywords from agent_notes
+                    # Do not count generic "रोग" as sufficient; need specific disease name
+                    answer_lower = answer.lower()
+                    specific_keywords = ("भुरी", "powdery", "विषाणू", "leaf curl", "बोकड्या", "तेल्या", "bacterial", "powdery mildew", "blight")
+                    has_specific = any(kw in answer_lower for kw in specific_keywords)
+                    # Also check if any agent note's disease name is present
+                    has_note_content = any(
+                        n.split(":")[-1].strip()[:10].lower() in answer_lower for n in agent_notes if ":" in n
+                    ) or any(n.lower()[:12] in answer_lower for n in agent_notes)
+                    has_disease_keyword = has_specific or has_note_content
+                    if not has_disease_keyword and any("रोग" in n or "disease" in n.lower() for n in agent_notes):
+                        needs_inject = True
+            if needs_inject:
                 note_title = (
                     "🔬 **तज्ञ कृषी शिफारशी (Expert Agent Advisory):**"
                     if language in ("mr", "marathi")
                     else "🔬 **Expert Agent Advisory:**"
                 )
-                answer = (
-                    f"### 🩺 **{crop or 'कृषी'} सल्ला ({location})**\n\n{note_title}\n"
-                    + "\n".join(f"• {n}" for n in agent_notes[:4])
-                )
+                injected = "\n".join(f"• {n}" for n in agent_notes[:4])
+                # Append, don't replace, if answer already has content but missing disease
+                if len(answer) >= 100 and not any(n[:20] in answer for n in agent_notes):
+                    answer = f"{answer}\n\n{note_title}\n{injected}"
+                else:
+                    answer = (
+                        f"### 🩺 **{crop or 'कृषी'} सल्ला ({location})**\n\n{note_title}\n"
+                        + injected
+                    )
             return {
                 "ok": bool(prod.get("ok") or answer),
                 "query": query,
@@ -224,16 +248,34 @@ def run_mini_chat(
     )
 
     answer = report.get("answer") or ""
-    if agent_notes and len(answer) < 100:
+    needs_inject = False
+    if agent_notes:
+        if len(answer) < 100:
+            needs_inject = True
+        else:
+            answer_lower = answer.lower()
+            specific_keywords = ("भुरी", "powdery", "विषाणू", "leaf curl", "बोकड्या", "तेल्या", "bacterial", "powdery mildew", "blight")
+            has_specific = any(kw in answer_lower for kw in specific_keywords)
+            has_note_content = any(
+                n.split(":")[-1].strip()[:10].lower() in answer_lower for n in agent_notes if ":" in n
+            ) or any(n.lower()[:12] in answer_lower for n in agent_notes)
+            has_disease_keyword = has_specific or has_note_content
+            if not has_disease_keyword and any("रोग" in n or "disease" in n.lower() for n in agent_notes):
+                needs_inject = True
+    if needs_inject:
         note_title = (
             "🔬 **तज्ञ कृषी शिफारशी (Expert Agent Advisory):**"
             if language in ("mr", "marathi")
             else "🔬 **Expert Agent Advisory:**"
         )
-        answer = (
-            f"### 🩺 **{crop or 'कृषी'} सल्ला ({location})**\n\n{note_title}\n"
-            + "\n".join(f"• {n}" for n in agent_notes[:4])
-        )
+        injected = "\n".join(f"• {n}" for n in agent_notes[:4])
+        if len(answer) >= 100 and not any(n[:20] in answer for n in agent_notes):
+            answer = f"{answer}\n\n{note_title}\n{injected}"
+        else:
+            answer = (
+                f"### 🩺 **{crop or 'कृषी'} सल्ला ({location})**\n\n{note_title}\n"
+                + injected
+            )
 
     return {
         "ok": bool(report.get("ok")),

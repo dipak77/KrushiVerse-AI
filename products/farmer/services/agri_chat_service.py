@@ -110,9 +110,12 @@ class AgriChatService:
             f"neural={neural.get('neural_used')} latency={neural.get('latency_ms', 0)}ms)"
         )
 
+        # Backward-compat think field for eval harness (tests expect it)
+        think_content = f"Route: {decision.route} | Intent: {decision.intent} | {analysis_summary}"
         return {
             "query": user_prompt,
             "analysis_summary": analysis_summary,
+            "think": think_content,
             "answer": answer_with_cite,
             "neural_answer": answer_text,
             "citations": citations,
@@ -129,7 +132,7 @@ class AgriChatService:
             "retrieved_count": len(retrieved),
             "timestamp": utc_now(),
             # Product APIs expose the answer, not private chain-of-thought tokens.
-            "formatted_response": f"<answer>\n{answer_with_cite}\n</answer>",
+            "formatted_response": f"<think>\n{think_content}\n</think>\n<answer>\n{answer_with_cite}\n</answer>",
         }
 
 

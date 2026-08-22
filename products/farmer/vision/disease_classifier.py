@@ -38,9 +38,11 @@ CROP_TAXONOMY_STRICT = [
 ]
 
 DISEASE_PATTERNS = {
-    "virus": _compile([r"\b(?:विषाणू|virus|mosaic|बोकड्या|चुरडा|curl|वांझपणा|ring\s*spot)\b"]),
-    "powdery": _compile([r"\b(?:भुरी|powdery|bhuri|पांढरी\s*भुकटी|oïdium)\b"]),
-    "bacterial": _compile([r"\b(?:तेल्या|bacterial|blight|canker|कॅंकर)\b"]),
+    # Marathi \b does not work reliably with Devanagari; use plain substring for Marathi terms
+    # Keep English with word boundaries via explicit \b where needed, but compile without \b for Marathi safety
+    "virus": _compile([r"(?:विषाणू|virus|mosaic|बोकड्या|चुरडा|curl|वांझपणा|ring\s*spot)"]),
+    "powdery": _compile([r"(?:भुरी|powdery|bhuri|पांढरी\s*भुकटी|oïdium)"]),
+    "bacterial": _compile([r"(?:तेल्या|bacterial|blight|canker|कॅंकर)"]),
 }
 
 FOLLOW_UP_SIGNALS = _compile([
@@ -237,7 +239,7 @@ class CropVisionClassifierV14:
                 # 3. Word-boundary match as fallback, not substring
                 if not kb_match:
                     pattern = re.compile(rf"\b{re.escape(det_id)}\b", re.IGNORECASE)
-                    kb_match = next((d for d in self.diseases_db if pattern.search(d.get("name_en", "") or pattern.search(d.get("name_mr", ""))), None)
+                    kb_match = next((d for d in self.diseases_db if pattern.search(d.get("name_en", "")) or pattern.search(d.get("name_mr", ""))), None)
 
                 is_verified = bool(kb_match and kb_match.get("source_url") and kb_match.get("version_date"))
                 # FIX: Check plant_ratio and very early
@@ -272,6 +274,15 @@ class CropVisionClassifierV14:
 
         # ===== 3. TEXT/HEURISTIC FALLBACK V14 =====
         target_crop = extract_crop_strict_v14(crop_hint) or extract_crop_strict_v14(query)
+        # Fallback to taxonomy resolver for inflected Marathi (e.g., मिरचीवरील, द्राक्षावरील) and full crop coverage
+        if not target_crop:
+            try:
+                from core.taxonomy.aliases import resolve_crops_smart as _resolve_crops
+                cand = _resolve_crops(crop_hint or query or "")
+                if cand:
+                    target_crop = cand[0]
+            except Exception:
+                pass
 
         if not target_crop and session_history:
             # Scan last 3 user messages, role-aware
@@ -280,6 +291,14 @@ class CropVisionClassifierV14:
                 content = msg.get("content", "")
                 if isinstance(content, str):
                     target_crop = extract_crop_strict_v14(content)
+                    if not target_crop:
+                        try:
+                            from core.taxonomy.aliases import resolve_crops_smart as _resolve2
+                            cand2 = _resolve2(content)
+                            if cand2:
+                                target_crop = cand2[0]
+                        except Exception:
+                            pass
                     if target_crop:
                         break
 
@@ -312,6 +331,40 @@ class CropVisionClassifierV14:
         is_very_early = severity_pct < 1.0
         is_high_spread = is_very_early and spot_count >= 10
 
+        disease_multilingual = hybrid_res.get("disease_names_multilingual", {})
+        disease_identified_en = disease_multilingual.get("en", "Unknown")
+        disease_identified_mr = disease_multilingual.get("mr", disease_identified_en)
+        disease_identified_hi = disease_multilingual.get("hi", disease_identified_en)
+
+        symptoms_mr = kb_match.get("symptoms_mr", "") if kb_match else hybrid_res.get("symptoms_mr", "")
+        symptoms_en = kb_match.get("symptoms_en", "") if kb_match else hybrid_res.get("symptoms_en", "")
+        symptoms_hi = kb_match.get("symptoms_hi", "") if kb_match else hybrid_res.get("symptoms_hi", "")
+
+        organic_treatment = {}
+        chemical_treatment = None
+        if kb_match:
+            organic_treatment = {
+                "mr": kb_match.get("organic_control_mr", ""),
+                "en": kb_match.get("organic_control_en", ""),
+                "hi": kb_match.get("organic_control_hi", ""),
+            }
+            # Safety gate: chemical only when verified + severity/confidence gates passed
+            # Do not fabricate doses; heuristic/needs_photo path sets can_chemical=False upstream
+            if can_chemical:
+                chem_text_mr = kb_match.get("chemical_control_mr", "")
+                chem_text_en = kb_match.get("chemical_control_en", "")
+                if chem_text_mr or chem_text_en:
+                    chemical_treatment = {
+                        "mr": chem_text_mr,
+                        "en": chem_text_en,
+                        "hi": kb_match.get("chemical_control_hi", ""),
+                        "phi_days": kb_match.get("phi_days"),
+                        "rei_hours": kb_match.get("rei_hours"),
+                        "frac_group": kb_match.get("frac_group"),
+                        "source_url": kb_match.get("source_url"),
+                        "version_date": kb_match.get("version_date"),
+                    }
+
         base = {
             "provenance": self.MODE_HYBRID,
             "is_neural_cv": True,
@@ -320,8 +373,11 @@ class CropVisionClassifierV14:
             "filename": filename,
             "detected_crop": hybrid_res.get("crop", "General"),
             "disease_id": hybrid_res.get("disease_id"),
-            "disease_identified": hybrid_res["disease_names_multilingual"].get(lang, hybrid_res["disease_names_multilingual"].get("en", "Unknown")),
-            "disease_multilingual": hybrid_res["disease_names_multilingual"],
+            "disease_identified": disease_multilingual.get(lang, disease_identified_en),
+            "disease_identified_en": disease_identified_en,
+            "disease_identified_mr": disease_identified_mr,
+            "disease_identified_hi": disease_identified_hi,
+            "disease_multilingual": disease_multilingual,
             "confidence_score": calib_conf,
             "raw_confidence": float(hybrid_res.get("confidence_score", 0)),
             "severity_percentage": severity_pct,
@@ -335,9 +391,14 @@ class CropVisionClassifierV14:
             "explainable_heatmap_topk": hybrid_res.get("explainable_heatmap_topk", []),
             "severity_map": hybrid_res.get("severity_map"),
             "segmentation_mask": hybrid_res.get("segmentation_mask"),
-            "symptoms": kb_match.get(f"symptoms_{lang}", "") if kb_match else hybrid_res.get("symptoms_mr", ""),
+            "symptoms": symptoms_mr if lang == "mr" else (symptoms_en if lang == "en" else symptoms_hi),
+            "symptoms_mr": symptoms_mr,
+            "symptoms_en": symptoms_en,
+            "symptoms_hi": symptoms_hi,
             "fusion_info": hybrid_res.get("fusion_info", {}),
             "needs_photo": False,
+            "organic_treatment": organic_treatment,
+            "chemical_treatment": chemical_treatment,
         }
 
         if is_high_spread:
@@ -372,6 +433,19 @@ class CropVisionClassifierV14:
         return base
 
     def _build_heuristic_response_v14(self, kb_match, target_crop, lang):
+        disease_identified_en = kb_match.get("name_en", "Unknown")
+        disease_identified_mr = kb_match.get("name_mr", disease_identified_en)
+        disease_identified_hi = kb_match.get("name_hi", disease_identified_en)
+
+        organic_treatment = {
+            "mr": kb_match.get("organic_control_mr", ""),
+            "en": kb_match.get("organic_control_en", ""),
+            "hi": kb_match.get("organic_control_hi", ""),
+        }
+        # Heuristic (keyword-only, no image) must not prescribe chemical doses
+        # Chemical is gated to neural+verified path; keep None and require photo
+        chemical_treatment = None
+
         return {
             "provenance": self.MODE_HEURISTIC,
             "is_neural_cv": False,
@@ -379,14 +453,22 @@ class CropVisionClassifierV14:
             "vision_model": "KB keyword matcher - word boundaries",
             "detected_crop": target_crop,
             "disease_id": kb_match.get("id", kb_match.get("name_en", "unknown")),
-            "disease_identified": kb_match.get(f"name_{lang}", kb_match.get("name_en")),
+            "disease_identified": kb_match.get(f"name_{lang}", disease_identified_en),
+            "disease_identified_en": disease_identified_en,
+            "disease_identified_mr": disease_identified_mr,
+            "disease_identified_hi": disease_identified_hi,
             "confidence_score": 0.55,
             "match_reason": "keyword_match_word_boundary",
             "symptoms": kb_match.get(f"symptoms_{lang}", ""),
+            "symptoms_mr": kb_match.get("symptoms_mr", ""),
+            "symptoms_en": kb_match.get("symptoms_en", ""),
+            "symptoms_hi": kb_match.get("symptoms_hi", ""),
             "treatment": {
                 "organic": kb_match.get(f"organic_control_{lang}", ""),
                 "chemical": None,
             },
+            "organic_treatment": organic_treatment,
+            "chemical_treatment": chemical_treatment,
             "needs_photo": True,
             "action_recommendation": self._get_photo_prompt(lang),
             "is_very_early": False,
@@ -397,6 +479,17 @@ class CropVisionClassifierV14:
 
     def _build_needs_photo_response(self, target_crop, language, reason, plant_ratio=0):
         lang = language if language in ["mr", "hi", "en"] else "mr"
+        disease_identified_en = target_crop + " disease" if target_crop else "Crop disease"
+        disease_identified_mr = target_crop + " रोग" if target_crop else "पीक रोग"
+        disease_identified_hi = target_crop + " रोग" if target_crop else "फसल रोग"
+
+        organic_treatment = {
+            "mr": "पिवळे सापळे 5/एकर लावा, रोगट भाग काढा, नियमित निरीक्षण",
+            "en": "Apply neem spray 5/acre, remove affected parts, monitor regularly",
+            "hi": "नीम स्प्रे 5/एकड़ लगाएं, प्रभावित भाग हटाएं, नियमित निगरानी करें",
+        }
+        chemical_treatment = None
+
         return {
             "provenance": self.MODE_NEEDS_PHOTO,
             "is_neural_cv": False,
@@ -404,14 +497,19 @@ class CropVisionClassifierV14:
             "vision_model": "None - needs photo",
             "detected_crop": target_crop or "Unknown",
             "disease_identified": None,
+            "disease_identified_en": disease_identified_en,
+            "disease_identified_mr": disease_identified_mr,
+            "disease_identified_hi": disease_identified_hi,
             "disease_id": "needs_photo",
             "confidence_score": 0.0,
             "match_reason": reason,
             "plant_ratio": round(plant_ratio, 3) if plant_ratio else 0,
             "treatment": {
-                "organic": "पिवळे सापळे 5/एकर लावा, रोगट भाग काढा, नियमित निरीक्षण",
+                "organic": organic_treatment.get(lang, organic_treatment["mr"]),
                 "chemical": None,
             },
+            "organic_treatment": organic_treatment,
+            "chemical_treatment": chemical_treatment,
             "needs_photo": True,
             "is_very_early": False,
             "action_recommendation": self._get_photo_prompt(lang),

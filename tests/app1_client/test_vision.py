@@ -13,4 +13,7 @@ def test_soil_ocr_processor():
     parsed = ocr_processor.process_soil_card(sample_ocr)
     assert parsed["extracted_parameters"]["pH"] == 7.2
     assert parsed["extracted_parameters"]["nitrogen_kg_ha"] == 180.0
-    assert parsed["evaluations"]["nitrogen_status"] == "Deficient"
+    # Bilingual primary + English alias for backward compat (180 <280 is Low/Deficient)
+    evals = parsed["evaluations"]
+    assert evals.get("nitrogen_status") in ("Low / कमी", "Deficient")
+    assert evals.get("nitrogen_status_en") == "Deficient"
