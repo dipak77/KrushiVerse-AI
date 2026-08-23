@@ -68,71 +68,76 @@ class GradCAMExplainerV12:
             self.fusion_head.eval()
 
         self._register_hooks()
-        self.cnn_branch.zero_grad()
-        if self.fusion_head is not None:
-            self.fusion_head.zero_grad()
+        try:
+            self.cnn_branch.zero_grad()
+            if self.fusion_head is not None:
+                self.fusion_head.zero_grad()
 
-        if not image_tensor.requires_grad:
-            image_tensor = image_tensor.clone().detach().requires_grad_(True)
+            if not image_tensor.requires_grad:
+                image_tensor = image_tensor.clone().detach().requires_grad_(True)
 
-        pooled_feat, spatial_maps = self.cnn_branch(image_tensor)
+            pooled_feat, spatial_maps = self.cnn_branch(image_tensor)
 
-        if self.fusion_head is None:
-            logits = pooled_feat
-        else:
-            try:
-                logits, _, _ = self.fusion_head(
-                    pooled_feat, handcrafted_tensor, severity_tensor, severity_pct
-                )
-            except Exception:
-                logits, _, _ = self.fusion_head(pooled_feat, handcrafted_tensor)
-
-        if target_class_idx >= logits.shape[1]:
-            target_class_idx = int(torch.argmax(logits[0]).item())
-
-        target_score = logits[0, target_class_idx]
-        target_score.backward(retain_graph=True)
-
-        gradients = self._gradients if self._gradients is not None else self.cnn_branch.gradient
-        activations = self._activations if self._activations is not None else self.cnn_branch.activations
-
-        if gradients is None or activations is None:
-            activations = spatial_maps
-            weights = torch.mean(activations, dim=(2, 3), keepdim=True)
-        else:
-            if method == "gradcam++":
-                grads_power_2 = gradients**2
-                grads_power_3 = grads_power_2 * gradients
-                sum_activations = torch.sum(activations, dim=(2, 3), keepdim=True)
-                eps = 1e-8
-                alpha_num = grads_power_2
-                alpha_denom = 2 * grads_power_2 + sum_activations * grads_power_3
-                alpha_denom = torch.where(alpha_denom != 0.0, alpha_denom, torch.ones_like(alpha_denom) * eps)
-                alphas = alpha_num / alpha_denom
-                weights = torch.sum(alphas * F.relu(gradients), dim=(2, 3), keepdim=True)
+            if self.fusion_head is None:
+                logits = pooled_feat
             else:
-                weights = torch.mean(gradients, dim=(2, 3), keepdim=True)
+                try:
+                    logits, _, _ = self.fusion_head(
+                        pooled_feat, handcrafted_tensor, severity_tensor, severity_pct
+                    )
+                except Exception:
+                    logits, _, _ = self.fusion_head(pooled_feat, handcrafted_tensor)
 
-        cam = torch.sum(weights * activations, dim=1, keepdim=True)
-        cam = F.relu(cam)
-        cam_np = cam.squeeze().detach().cpu().numpy()
+            if target_class_idx >= logits.shape[1]:
+                target_class_idx = int(torch.argmax(logits[0]).item())
 
-        if cam_np.ndim == 3:
-            cam_np = cam_np[0]
+            target_score = logits[0, target_class_idx]
+            target_score.backward(retain_graph=True)
 
-        _, _, H_input, W_input = image_tensor.shape
-        heatmap_resized = cv2.resize(cam_np, (W_input, H_input), interpolation=cv2.INTER_LINEAR)
+            gradients = self._gradients if self._gradients is not None else self.cnn_branch.gradient
+            activations = self._activations if self._activations is not None else self.cnn_branch.activations
 
-        c_min, c_max = heatmap_resized.min(), heatmap_resized.max()
-        if c_max > c_min:
-            heatmap_norm = (heatmap_resized - c_min) / (c_max - c_min)
-        else:
-            heatmap_norm = np.zeros_like(heatmap_resized)
+            if gradients is None or activations is None:
+                activations = spatial_maps
+                weights = torch.mean(activations, dim=(2, 3), keepdim=True)
+            else:
+                if method == "gradcam++":
+                    grads_power_2 = gradients**2
+                    grads_power_3 = grads_power_2 * gradients
+                    sum_activations = torch.sum(activations, dim=(2, 3), keepdim=True)
+                    eps = 1e-8
+                    alpha_num = grads_power_2
+                    alpha_denom = 2 * grads_power_2 + sum_activations * grads_power_3
+                    alpha_denom = torch.where(alpha_denom != 0.0, alpha_denom, torch.ones_like(alpha_denom) * eps)
+                    alphas = alpha_num / alpha_denom
+                    weights = torch.sum(alphas * F.relu(gradients), dim=(2, 3), keepdim=True)
+                else:
+                    weights = torch.mean(gradients, dim=(2, 3), keepdim=True)
 
-        heatmap_uint8 = np.uint8(255 * heatmap_norm)
-        cam_colored = cv2.applyColorMap(heatmap_uint8, cv2.COLORMAP_JET)
+            cam = torch.sum(weights * activations, dim=1, keepdim=True)
+            cam = F.relu(cam)
+            cam_np = cam.squeeze().detach().cpu().numpy()
 
-        return heatmap_norm, cam_colored
+            if cam_np.ndim == 3:
+                cam_np = cam_np[0]
+
+            _, _, H_input, W_input = image_tensor.shape
+            heatmap_resized = cv2.resize(cam_np, (W_input, H_input), interpolation=cv2.INTER_LINEAR)
+
+            c_min, c_max = heatmap_resized.min(), heatmap_resized.max()
+            if c_max > c_min:
+                heatmap_norm = (heatmap_resized - c_min) / (c_max - c_min)
+            else:
+                heatmap_norm = np.zeros_like(heatmap_resized)
+
+            heatmap_uint8 = np.uint8(255 * heatmap_norm)
+            cam_colored = cv2.applyColorMap(heatmap_uint8, cv2.COLORMAP_JET)
+
+            return heatmap_norm, cam_colored
+        finally:
+            self.cleanup()
+            self._activations = None
+            self._gradients = None
 
     def overlay_heatmap(
         self,

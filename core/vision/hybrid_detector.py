@@ -57,6 +57,7 @@ class HybridCropDiseaseDetector:
         backbone_name: str = "mobilenet_v3_small",
         device: Optional[str] = None,
         use_tta: bool = True,
+        checkpoint_path: Optional[str] = None,
     ):
         if device is None:
             self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -81,10 +82,15 @@ class HybridCropDiseaseDetector:
         self.fusion_head = CrossModalAttentionFusion(
             cnn_dim=self.cnn_branch.feature_dim,
             handcrafted_dim=40,
+            severity_dim=5,
             embed_dim=256,
             num_heads=4,
             num_classes=num_classes,
         ).to(self.device)
+
+        # Optional: Load custom trained unified checkpoints
+        if checkpoint_path is not None:
+            self.load_checkpoint(checkpoint_path)
 
         # 5. Grad-CAM Explainer
         self.gradcam_explainer = GradCAMExplainer(self.cnn_branch, self.fusion_head)
@@ -95,29 +101,50 @@ class HybridCropDiseaseDetector:
         # 7. Severity / Early-Warning Engine
         self.early_warning_module = EarlyWarningModule()
 
+    def load_checkpoint(self, checkpoint_path: str):
+        """Load trained weights for CNN backbone and Attention Fusion head."""
+        try:
+            checkpoint = torch.load(checkpoint_path, map_location=self.device)
+            if "cnn_state_dict" in checkpoint:
+                self.cnn_branch.load_state_dict(checkpoint["cnn_state_dict"], strict=False)
+            elif "backbone" in checkpoint:
+                self.cnn_branch.features.load_state_dict(checkpoint["backbone"], strict=False)
+
+            if "fusion_state_dict" in checkpoint:
+                self.fusion_head.load_state_dict(checkpoint["fusion_state_dict"], strict=False)
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).warning(f"Failed to load checkpoint {checkpoint_path}: {e}")
+
     def _load_rgb_image(self, image_input: Union[str, bytes, Image.Image, np.ndarray]) -> np.ndarray:
-        """Convert diverse input types into a standardized NumPy RGB array."""
+        """Convert diverse input types into a standardized NumPy RGB array with dimension safety."""
         if isinstance(image_input, str):
             img = cv2.imread(image_input)
             if img is None:
                 raise ValueError(f"Failed to read image from path: {image_input}")
-            return cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+            rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
         elif isinstance(image_input, bytes):
             nparr = np.frombuffer(image_input, np.uint8)
             img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
             if img is None:
                 raise ValueError("Failed to decode image from raw bytes")
-            return cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+            rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
         elif isinstance(image_input, Image.Image):
-            return np.array(image_input.convert("RGB"))
+            rgb = np.array(image_input.convert("RGB"))
         elif isinstance(image_input, np.ndarray):
             if len(image_input.shape) == 2:
-                return cv2.cvtColor(image_input, cv2.COLOR_GRAY2RGB)
+                rgb = cv2.cvtColor(image_input, cv2.COLOR_GRAY2RGB)
             elif image_input.shape[2] == 4:
-                return cv2.cvtColor(image_input, cv2.COLOR_RGBA2RGB)
-            return image_input.copy()
+                rgb = cv2.cvtColor(image_input, cv2.COLOR_RGBA2RGB)
+            else:
+                rgb = image_input.copy()
         else:
             raise TypeError(f"Unsupported image input type: {type(image_input)}")
+
+        if rgb.shape[0] < 10 or rgb.shape[1] < 10:
+            raise ValueError(f"Image dimensions too small ({rgb.shape[0]}x{rgb.shape[1]}), minimum 10x10 required")
+
+        return rgb
 
     def detect(
         self,
