@@ -183,27 +183,29 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
             {/* Left Hero Pitch */}
             <div className="text-center lg:col-span-6 lg:text-left">
               {/* Live Badge */}
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-gradient-to-r from-emerald-500/15 via-emerald-500/5 to-transparent px-4 py-1.5 text-[12px] font-semibold text-emerald-300 shadow-[0_0_20px_rgba(0,201,80,0.15)]">
-                <span className="live-dot h-2 w-2 rounded-full bg-emerald-400" />
-                <span>Vision AI V2 · 18.12M Edge SLM</span>
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-gradient-to-r from-emerald-500/15 via-[#D6FF3A]/10 to-transparent px-4 py-1.5 text-[12px] font-semibold text-emerald-300 shadow-[0_0_24px_rgba(0,229,91,0.2)]">
+                <span className="live-dot h-2 w-2 rounded-full bg-[#D6FF3A]" />
+                <span className="font-mono text-white font-bold tracking-wide">AI KRUSHI MITRA V2.0</span>
+                <span className="text-emerald-400/40">|</span>
+                <span className="text-[#D6FF3A] font-semibold">18.12M Edge SLM</span>
                 <span className="text-emerald-400/40">|</span>
                 <span className="text-zinc-300">12k+ शेतकरी</span>
               </div>
 
               {/* Main Headline */}
-              <h1 className="mt-6 font-display text-[2.5rem] font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.6rem]">
+              <h1 className="mt-6 title-luxury text-[2.6rem] sm:text-5xl lg:text-[4rem]">
                 <span className="brand-text block">{COMPANY.product}</span>
-                <span className="mt-2 block text-white">
+                <span className="mt-3 block title-marathi text-white text-[2rem] sm:text-[2.6rem] lg:text-[3.2rem] leading-tight font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-white via-zinc-100 to-zinc-300">
                   {h.heroTitle || "महाराष्ट्रातील शेतकऱ्यांचे विश्वासू AI साथीदार"}
                 </span>
               </h1>
 
               {/* Subtitles */}
-              <p className="mx-auto mt-5 max-w-xl text-[16px] leading-relaxed text-zinc-300 sm:text-[18px] lg:mx-0">
+              <p className="mx-auto mt-5 max-w-xl text-[16px] leading-relaxed text-zinc-300 sm:text-[18px] lg:mx-0 font-normal">
                 {h.heroSub || "पिकावरील रोग ओळखणे, बाजारभाव, हवामान आणि अचूक फवारणी सल्ला — 100% मराठीत आणि थेट शेतावर ऑफलाइन."}
               </p>
-              <p className="mx-auto mt-2 max-w-xl font-mono text-[13px] text-zinc-500 lg:mx-0">
-                ICAR · CIBRC प्रमाणित शिफारसी · शून्य भ्रामक माहिती (Zero Hallucination)
+              <p className="mx-auto mt-2 max-w-xl font-mono text-[12.5px] text-emerald-400/90 lg:mx-0 tracking-wide">
+                ✦ ICAR · CIBRC प्रमाणित शिफारसी · शून्य भ्रामक माहिती (Zero Hallucination)
               </p>
 
               {/* CTAs */}

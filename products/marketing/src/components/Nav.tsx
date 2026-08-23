@@ -4,6 +4,7 @@ import type { PageId } from "../data/content";
 import { cn } from "../lib/cn";
 import { useI18n } from "../i18n/context";
 import { LangSwitch } from "./LangSwitch";
+import { BrandLogo } from "./Logo";
 
 const NAV_IDS: PageId[] = ["home", "product", "blog", "releases", "about"];
 
@@ -29,32 +30,16 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
     <header className={cn(
       "sticky top-0 z-50 transition-all duration-300",
       scrolled 
-        ? "border-b border-white/[0.08] bg-[#040805]/90 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.6)]" 
-        : "border-b border-white/[0.04] bg-[#040805]/70 backdrop-blur-xl"
+        ? "border-b border-white/[0.08] bg-[#040805]/92 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.6)]" 
+        : "border-b border-white/[0.04] bg-[#040805]/75 backdrop-blur-xl"
     )}>
       {/* Top Glow Line */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D6FF3A]/60 via-emerald-500/50 to-transparent" />
       
-      <div className="mx-auto flex h-[60px] max-w-[1280px] items-center justify-between gap-3 px-4 sm:h-[68px] sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[62px] max-w-[1280px] items-center justify-between gap-3 px-4 sm:h-[72px] sm:px-6 lg:px-8">
         {/* Logo */}
         <button type="button" onClick={() => onNavigate("home")} className="group flex min-w-0 items-center gap-3">
-          <div className="relative">
-            <div className="absolute -inset-1.5 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-lime-500/20 blur-md opacity-0 group-hover:opacity-100 transition" />
-            <span className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/20 to-emerald-500/5 text-[18px] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_0_20px_rgba(0,201,80,0.15)] group-hover:scale-105 transition">
-              🌿
-            </span>
-            <span className="absolute -right-1 -top-1 flex h-3 w-3">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 border-2 border-[#040805]" />
-            </span>
-          </div>
-          <span className="min-w-0 text-left">
-            <span className="brand-text block text-[13px] font-bold tracking-tight sm:text-[15px]">AI KRUSHI MITRA</span>
-            <span className="hidden items-center gap-1.5 font-mono text-[10px] text-zinc-500 sm:flex">
-              <span className="inline-flex h-1 w-1 rounded-full bg-emerald-400 animate-pulse" />
-              {COMPANY.name} · {t.nav.productLabel} · 18.12M
-            </span>
-          </span>
+          <BrandLogo size="md" />
         </button>
 
         {/* Desktop Nav */}

@@ -90,19 +90,48 @@ body {
 .site-bg:hover::after { opacity: 1; }
 
 /* ===========================
-   BRAND SHIMMER
+   BRAND SHIMMER & LUXURY TYPOGRAPHY
    =========================== */
 .brand-text {
-  font-family: "Instrument Serif", "Newsreader", Georgia, serif;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  background: linear-gradient(100deg, #fff 0%, #00c950 28%, #D6FF3A 48%, #00c950 72%, #fff 100%);
+  font-family: "Syne", "Outfit", system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  background: linear-gradient(110deg, #FFFFFF 0%, #E8FFB3 25%, #D6FF3A 50%, #00E55B 75%, #FFFFFF 100%);
   background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: brand-shine 6s linear infinite;
+  animation: brand-shine 5s linear infinite;
+  text-shadow: 0 0 30px rgba(214, 255, 58, 0.25);
 }
+
+.title-luxury {
+  font-family: "Outfit", "Syne", system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.title-marathi {
+  font-family: "Tiro Devanagari Marathi", "Yantramanav", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.text-gradient-gold {
+  background: linear-gradient(135deg, #FFFBEB 0%, #F59E0B 50%, #D97706 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.text-gradient-emerald {
+  background: linear-gradient(135deg, #FFFFFF 0%, #D6FF3A 40%, #00E55B 80%, #10B981 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 @keyframes brand-shine { 0% { background-position: 0% center; } 100% { background-position: 200% center; } }
 
 /* ===========================

@@ -1,6 +1,7 @@
 import { COMPANY, CHAT_URL, DASHBOARD_URL, SITE_URL } from "../lib/config";
 import type { PageId } from "../data/content";
 import { useI18n } from "../i18n/context";
+import { BrandLogo } from "./Logo";
 
 export function Footer({ onNavigate }: { onNavigate: (id: PageId) => void }) {
   const { t, tagline } = useI18n();
@@ -15,13 +16,7 @@ export function Footer({ onNavigate }: { onNavigate: (id: PageId) => void }) {
         <div className="grid gap-10 lg:grid-cols-12">
           {/* Brand */}
           <div className="lg:col-span-5">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-xl">🌿</span>
-              <div>
-                <div className="brand-text text-[15px] font-bold">AI KRUSHI MITRA</div>
-                <div className="font-mono text-[10px] text-zinc-500">{COMPANY.name} · {COMPANY.city}</div>
-              </div>
-            </div>
+            <BrandLogo size="md" />
             <p className="mt-4 max-w-sm text-[13px] leading-relaxed text-zinc-500">
               {tagline}. {t.footer.builtBy} {COMPANY.name}, {COMPANY.city}. Built for Bharat, Maharashtra first.
             </p>
