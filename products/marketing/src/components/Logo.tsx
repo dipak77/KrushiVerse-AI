@@ -2,135 +2,58 @@ export function BrandLogo({
   size = "md",
   showText = true,
   className = "",
-  variant = "default",
 }: {
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: "sm" | "md" | "lg";
   showText?: boolean;
   className?: string;
-  variant?: "default" | "minimal" | "hero";
 }) {
-  const dimensionMap = {
-    sm: { box: 36, icon: 22, textTitle: "text-[14px]", textSub: "text-[9.5px]" },
-    md: { box: 44, icon: 26, textTitle: "text-[16px]", textSub: "text-[10.5px]" },
-    lg: { box: 56, icon: 34, textTitle: "text-[19px]", textSub: "text-[11.5px]" },
-    xl: { box: 76, icon: 48, textTitle: "text-[26px]", textSub: "text-[13px]" },
+  const sizeMap = {
+    sm: { box: 30, icon: 16, title: "text-[13.5px]", sub: "text-[10px]" },
+    md: { box: 36, icon: 20, title: "text-[14.5px]", sub: "text-[11px]" },
+    lg: { box: 44, icon: 24, title: "text-[16.5px]", sub: "text-[12px]" },
   };
 
-  const { box, icon, textTitle, textSub } = dimensionMap[size];
+  const { box, icon, title, sub } = sizeMap[size];
 
   return (
-    <div className={`group inline-flex items-center gap-3 select-none ${className}`}>
-      {/* ─── ICON EMBLEM ─── */}
-      <div className="relative flex items-center justify-center">
-        {/* Ambient Specular Glow Aura */}
-        <div className="absolute -inset-2 rounded-2xl bg-gradient-to-tr from-emerald-500/25 via-[#D6FF3A]/20 to-teal-400/10 blur-md opacity-70 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500" />
-
-        {/* Outer Glassmorphic Precision Shield */}
-        <div
-          style={{ width: `${box}px`, height: `${box}px` }}
-          className="relative flex items-center justify-center rounded-2xl border border-emerald-400/35 bg-gradient-to-b from-[#0e2213] via-[#07130a] to-[#020603] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_0_24px_rgba(0,229,91,0.2)] group-hover:border-[#D6FF3A]/60 group-hover:shadow-[0_0_32px_rgba(214,255,58,0.35)] transition-all duration-300"
+    <div className={`inline-flex items-center gap-2.5 select-none ${className}`}>
+      {/* ─── SLEEK MINIMALIST LEAF EMBLEM ─── */}
+      <div
+        style={{ width: `${box}px`, height: `${box}px` }}
+        className="flex items-center justify-center rounded-xl bg-zinc-900 border border-white/[0.1] text-emerald-400 shadow-sm transition-colors group-hover:border-white/20"
+      >
+        <svg
+          width={icon}
+          height={icon}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="text-emerald-400"
         >
-          {/* Master Vector Neural-Leaf SVG */}
-          <svg
-            width={icon}
-            height={icon}
-            viewBox="0 0 48 48"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className="transition-transform duration-300 group-hover:scale-105"
-          >
-            <defs>
-              {/* Primary Leaf Emerald Gradient */}
-              <linearGradient id="leafGradPrimary" x1="4" y1="44" x2="40" y2="8" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#059669" />
-                <stop offset="45%" stopColor="#00E55B" />
-                <stop offset="100%" stopColor="#D6FF3A" />
-              </linearGradient>
-
-              {/* Secondary Petal Shimmer */}
-              <linearGradient id="leafGradSecondary" x1="12" y1="40" x2="36" y2="12" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#047857" stopOpacity="0.8" />
-                <stop offset="60%" stopColor="#10B981" stopOpacity="0.9" />
-                <stop offset="100%" stopColor="#6EE7B7" />
-              </linearGradient>
-
-              {/* Neural Circuit Gradient */}
-              <linearGradient id="neuralGrad" x1="10" y1="38" x2="38" y2="10" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#F59E0B" />
-                <stop offset="50%" stopColor="#D6FF3A" />
-                <stop offset="100%" stopColor="#FFFFFF" />
-              </linearGradient>
-
-              {/* Core Star Drop Glow */}
-              <filter id="coreGlow" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="1.2" result="blur" />
-                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-              </filter>
-            </defs>
-
-            {/* Left Biomorphic Leaf Petal */}
-            <path
-              d="M24 44C24 44 8 36 6 22C4 8 20 4 24 4C24 4 16 16 18 28C19.5 37 24 44 24 44Z"
-              fill="url(#leafGradSecondary)"
-              opacity="0.85"
-            />
-
-            {/* Right Ascending Main Apex Leaf */}
-            <path
-              d="M24 44C24 44 40 36 42 20C44 6 26 4 24 4C24 4 30 16 28 28C26.5 37 24 44 24 44Z"
-              fill="url(#leafGradPrimary)"
-            />
-
-            {/* Inner Neural Circuit Stem Line */}
-            <path
-              d="M24 42V26M24 26L16 18M24 26L32 18M24 16V6"
-              stroke="url(#neuralGrad)"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity="0.95"
-            />
-
-            {/* Neural Synapse Nodes */}
-            <circle cx="16" cy="18" r="2.2" fill="#D6FF3A" filter="url(#coreGlow)" />
-            <circle cx="32" cy="18" r="2.2" fill="#00E55B" filter="url(#coreGlow)" />
-            <circle cx="24" cy="6" r="2.4" fill="#FFFFFF" filter="url(#coreGlow)" />
-
-            {/* Central Diamond Nucleus Spark */}
-            <path
-              d="M24 22L26 26L24 30L22 26Z"
-              fill="#F59E0B"
-              filter="url(#coreGlow)"
-            />
-          </svg>
-
-          {/* Corner Status Beacon */}
-          <span className="absolute -top-1 -right-1 flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-[#D6FF3A] border-2 border-[#040805]" />
-          </span>
-        </div>
+          {/* Symmetrical Minimalist Geometric Sprout/Leaf */}
+          <path d="M12 22V12" />
+          <path d="M12 12C12 7 7 4 2 4C2 9 5 14 12 14" />
+          <path d="M12 12C12 7 17 4 22 4C22 9 19 14 12 14" />
+        </svg>
       </div>
 
-      {/* ─── TYPOGRAPHY BRAND WORDMARK ─── */}
+      {/* ─── CRISP LINEAR-STYLE WORDMARK ─── */}
       {showText && (
         <div className="flex flex-col text-left">
-          {/* Main Title with Luxury Specular Gradient */}
-          <div className="flex items-center gap-1.5">
-            <span className={`font-luxury font-black tracking-tight ${textTitle} text-transparent bg-clip-text bg-gradient-to-r from-white via-[#e8ffb3] to-[#D6FF3A] group-hover:from-white group-hover:via-[#D6FF3A] group-hover:to-[#00E55B] transition-all`}>
-              AI KRUSHI MITRA
+          <div className="flex items-center gap-1.5 leading-none">
+            <span className={`font-semibold tracking-tight ${title} text-white`}>
+              AI Krushi Mitra
             </span>
-            <span className="hidden sm:inline-flex rounded-full bg-[#D6FF3A] px-1.5 py-0.2 text-[9px] font-black text-black tracking-wider uppercase">
-              V2.0
+            <span className="rounded bg-emerald-500/10 border border-emerald-500/20 px-1 py-0.2 text-[9px] font-mono font-medium text-emerald-400">
+              v2.0
             </span>
           </div>
-
-          {/* Sub-label with high-tech mono styling */}
-          <div className={`flex items-center gap-2 font-mono ${textSub} text-zinc-400 group-hover:text-zinc-300 transition`}>
-            <span className="font-semibold text-emerald-400">DipTech AI</span>
-            <span className="text-zinc-600">•</span>
-            <span className="text-zinc-400">18.12M Edge Intelligence</span>
-          </div>
+          <span className={`mt-1 font-mono ${sub} text-zinc-500`}>
+            by DipTech AI
+          </span>
         </div>
       )}
     </div>
