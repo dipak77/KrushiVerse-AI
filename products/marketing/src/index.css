@@ -260,3 +260,75 @@ body {
 .mask-fade-b { mask-image: linear-gradient(to bottom, black 60%, transparent); }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ===========================
+   ULTRA-PREMIUM LASER & VOICE ANIMATIONS
+   =========================== */
+.laser-scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, #D6FF3A 20%, #00c950 50%, #D6FF3A 80%, transparent 100%);
+  box-shadow: 0 0 16px 3px rgba(214, 255, 58, 0.75), 0 0 30px 6px rgba(0, 201, 80, 0.5);
+  animation: laser-scan 2.8s ease-in-out infinite alternate;
+  pointer-events: none;
+  z-index: 15;
+}
+
+@keyframes laser-scan {
+  0% { top: 4%; opacity: 0.8; }
+  50% { opacity: 1; }
+  100% { top: 92%; opacity: 0.85; }
+}
+
+/* Audio Equalizer Bars */
+.eq-bar {
+  width: 3px;
+  background: #D6FF3A;
+  border-radius: 999px;
+  animation: eq-bounce 1.2s ease-in-out infinite alternate;
+}
+.eq-bar:nth-child(1) { height: 8px; animation-delay: 0.1s; }
+.eq-bar:nth-child(2) { height: 16px; animation-delay: 0.3s; }
+.eq-bar:nth-child(3) { height: 22px; animation-delay: 0.15s; }
+.eq-bar:nth-child(4) { height: 12px; animation-delay: 0.4s; }
+.eq-bar:nth-child(5) { height: 18px; animation-delay: 0.25s; }
+
+@keyframes eq-bounce {
+  0% { transform: scaleY(0.4); opacity: 0.6; }
+  100% { transform: scaleY(1.3); opacity: 1; }
+}
+
+/* Ambient Pulsing Glow Orbs */
+.glow-orb-emerald {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(0, 201, 80, 0.22) 0%, rgba(0, 201, 80, 0.04) 50%, transparent 70%);
+  filter: blur(40px);
+  pointer-events: none;
+  animation: orb-drift 12s ease-in-out infinite alternate;
+}
+
+.glow-orb-lime {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(214, 255, 58, 0.18) 0%, rgba(214, 255, 58, 0.03) 50%, transparent 70%);
+  filter: blur(50px);
+  pointer-events: none;
+  animation: orb-drift 15s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes orb-drift {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(25px, -30px) scale(1.1); }
+  100% { transform: translate(-20px, 20px) scale(0.95); }
+}
+
+/* Heatmap Simulated Overlay */
+.heatmap-overlay {
+  background: radial-gradient(circle at 62% 48%, rgba(239, 68, 68, 0.55) 0%, rgba(234, 179, 8, 0.45) 30%, rgba(34, 197, 94, 0.2) 60%, transparent 75%);
+  mix-blend-mode: color-dodge;
+  transition: opacity 0.4s ease;
+}
+
