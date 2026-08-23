@@ -517,16 +517,95 @@ class CropVisionClassifierV14:
 
     def _get_photo_prompt(self, lang):
         prompts = {
-            "en": "Please upload 3 clear photos: 1) whole plant, 2) close-up of affected leaf, 3) underside of leaf. Avoid blur/shadow.",
-            "mr": "कृपया ३ स्पष्ट फोटो अपलोड करा: १) संपूर्ण झाड, २) बाधित पानाचा जवळून फोटो, ३) पानाचा खालचा भाग. अंधुक प्रकाश टाळा.",
-            "hi": "कृपया 3 स्पष्ट तस्वीरें अपलोड करें: 1) पूरा पौधा, 2) प्रभावित पत्ती का करीब से, 3) पत्ती का निचला हिस्सा।",
+            "en": "Please upload 3 clear photos: 1) whole plant, 2) close-up of affected leaf/boll, 3) underside of leaf. Avoid blur/shadow.",
+            "mr": "कृपया ३ स्पष्ट फोटो अपलोड करा: १) संपूर्ण झाड, २) बाधित पानाचा/बोंडाचा जवळून फोटो, ३) पानाचा खालचा भाग. अंधुक प्रकाश टाळा.",
+            "hi": "कृपया 3 स्पष्ट तस्वीरें अपलोड करें: 1) पूरा पौधा, 2) प्रभावित पत्ती/फल का करीब से, 3) पत्ती का निचला हिस्सा।",
         }
         return prompts.get(lang, prompts["mr"])
+
+
+class CropVisionClassifierV2:
+    """Production-Grade Vision Classifier V2.
+
+    Orchestrates the 4-branch hybrid specialist stack with the intelligent Confidence Router
+    and VLM reasoning escalation layer.
+    """
+
+    def __init__(self, confidence_threshold: float = 0.85, vlm_api_key: Optional[str] = None):
+        from core.vision.v2.v2_pipeline import VisionPipelineV2
+        self.pipeline_v2 = VisionPipelineV2(
+            confidence_threshold=confidence_threshold,
+            vlm_api_key=vlm_api_key,
+        )
+        self.v14_fallback = CropVisionClassifierV14()
+
+    def set_context(self, last_crop_id: Optional[str]):
+        self.v14_fallback.set_context(last_crop_id)
+
+    def diagnose_image(
+        self,
+        image_bytes: Optional[bytes] = None,
+        filename: str = "leaf_sample.jpg",
+        crop_hint: Optional[str] = None,
+        query: Optional[str] = None,
+        environmental_context: Optional[Dict[str, float]] = None,
+        language: str = "mr",
+        session_history: Optional[list] = None,
+    ) -> Dict[str, Any]:
+        """Execute end-to-end V2 diagnosis with automated fast path / VLM routing."""
+        lang = language if language in ["mr", "hi", "en"] else "mr"
+
+        if not image_bytes:
+            return self.v14_fallback._build_needs_photo_response(
+                target_crop=crop_hint,
+                language=lang,
+                reason="no_image",
+                plant_ratio=0.0,
+            )
+
+        # Validate image safely
+        img_validation = validate_image_safe_v14(image_bytes)
+        if not img_validation["valid"]:
+            return self.v14_fallback._build_needs_photo_response(
+                target_crop=crop_hint,
+                language=lang,
+                reason=img_validation["reason"],
+                plant_ratio=img_validation.get("plant_ratio", 0.0),
+            )
+
+        try:
+            v2_res = self.pipeline_v2.diagnose(
+                image_input=image_bytes,
+                crop_hint=crop_hint,
+                environmental_context=environmental_context,
+                user_query=query,
+                language=lang,
+            )
+            return v2_res
+        except Exception as e:
+            logger.exception(f"Vision V2 pipeline fallback triggered: {e}")
+            return self.v14_fallback.diagnose_image(
+                image_bytes=image_bytes,
+                filename=filename,
+                crop_hint=crop_hint,
+                query=query,
+                language=lang,
+                session_history=session_history,
+            )
+
 
 # Thread-safe singleton
 import threading
 _classifier_lock = threading.Lock()
+_v2_instance = None
 _v14_instance = None
+
+def get_v2_classifier(confidence_threshold: float = 0.85, vlm_api_key: Optional[str] = None):
+    global _v2_instance
+    with _classifier_lock:
+        if _v2_instance is None:
+            _v2_instance = CropVisionClassifierV2(confidence_threshold, vlm_api_key)
+    return _v2_instance
 
 def get_v14_classifier(kb_loader_instance=None, hybrid_detector_class=None):
     global _v14_instance
@@ -535,7 +614,8 @@ def get_v14_classifier(kb_loader_instance=None, hybrid_detector_class=None):
             _v14_instance = CropVisionClassifierV14(kb_loader_instance, hybrid_detector_class)
     return _v14_instance
 
-# Backward-compatible class alias & singleton
-CropVisionClassifier = CropVisionClassifierV14
-vision_classifier = get_v14_classifier()
+# Default to Vision V2 as primary production classifier
+CropVisionClassifier = CropVisionClassifierV2
+vision_classifier = get_v2_classifier()
+
 
