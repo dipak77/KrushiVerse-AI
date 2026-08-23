@@ -886,13 +886,31 @@ def run_external_tool(tool_name: str, params: Optional[dict] = None):
 @app.post("/api/vision/diagnose")
 async def diagnose_leaf_image(
     file: Optional[UploadFile] = File(None),
-    crop_hint: Optional[str] = Form("Pomegranate")
+    crop_hint: Optional[str] = Form(None),
+    query: Optional[str] = Form(None),
+    language: Optional[str] = Form("mr"),
+    temperature: Optional[float] = Form(None),
+    humidity: Optional[float] = Form(None),
 ):
     """Vision AI endpoint for plant disease classification from uploaded leaf images."""
     filename = file.filename if file else "leaf_sample.jpg"
     image_bytes = await file.read() if file else None
-    
-    result = vision_classifier.diagnose_image(image_bytes=image_bytes, filename=filename, crop_hint=crop_hint)
+
+    env_context = None
+    if temperature is not None or humidity is not None:
+        env_context = {
+            "temperature": float(temperature) if temperature is not None else 28.0,
+            "humidity": float(humidity) if humidity is not None else 70.0,
+        }
+
+    result = vision_classifier.diagnose_image(
+        image_bytes=image_bytes,
+        filename=filename,
+        crop_hint=crop_hint,
+        query=query,
+        environmental_context=env_context,
+        language=language or "mr",
+    )
     return result
 
 @app.post("/api/soil/ocr")
