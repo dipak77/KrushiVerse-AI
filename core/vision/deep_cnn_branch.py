@@ -5,6 +5,7 @@ Supports Grad-CAM hooks, aspect-ratio preserved preprocessing, and ONNX export.
 """
 
 from typing import Tuple, Optional, Dict
+import logging
 import torch
 import torch.nn as nn
 import torchvision.models as models
@@ -12,6 +13,9 @@ import torchvision.transforms as transforms
 from PIL import Image
 import numpy as np
 import cv2
+
+logger = logging.getLogger(__name__)
+RESAMPLE_BILINEAR = getattr(getattr(Image, "Resampling", Image), "BILINEAR", Image.BILINEAR)
 
 
 class DeepCNNBranchV12(nn.Module):
@@ -182,7 +186,7 @@ class DeepCNNBranchV12(nn.Module):
             target = self.input_size
             scale = min(target / max(w, 1), target / max(h, 1))
             new_w, new_h = max(1, int(w * scale)), max(1, int(h * scale))
-            resized = pil_img.resize((new_w, new_h), Image.BILINEAR)
+            resized = pil_img.resize((new_w, new_h), RESAMPLE_BILINEAR)
 
             new_img = Image.new("RGB", (target, target), (124, 116, 104))
             paste_x = (target - new_w) // 2
@@ -190,7 +194,7 @@ class DeepCNNBranchV12(nn.Module):
             new_img.paste(resized, (paste_x, paste_y))
             pil_img = new_img
         else:
-            pil_img = pil_img.resize((self.input_size, self.input_size), Image.BILINEAR)
+            pil_img = pil_img.resize((self.input_size, self.input_size), RESAMPLE_BILINEAR)
 
         tensor = self.preprocess(pil_img).unsqueeze(0).to(device)
         return tensor
@@ -223,8 +227,8 @@ class DeepCNNBranchV12(nn.Module):
                 self.features.load_state_dict(state["backbone"])
             else:
                 self.features.load_state_dict(state, strict=False)
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(f"Failed to load plant finetuned weights from {path}: {e}")
 
     def cleanup(self):
         for h in self._hooks:

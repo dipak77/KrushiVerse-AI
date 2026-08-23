@@ -155,8 +155,14 @@ class GradCAMExplainerV12:
 
     @staticmethod
     def encode_image_to_base64(img_rgb: np.ndarray, format_ext: str = ".jpg", quality: int = 85) -> str:
-        """Encode an RGB NumPy image array to a Base64 data URL string."""
-        img_bgr = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2BGR)
+        """Encode an RGB or single-channel NumPy image array to a Base64 data URL string."""
+        if len(img_rgb.shape) == 2:
+            img_bgr = cv2.cvtColor(img_rgb, cv2.COLOR_GRAY2BGR)
+        elif img_rgb.shape[2] == 4:
+            img_bgr = cv2.cvtColor(img_rgb, cv2.COLOR_RGBA2BGR)
+        else:
+            img_bgr = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2BGR)
+
         if format_ext.lower() in [".jpg", ".jpeg"]:
             success, buffer = cv2.imencode(".jpg", img_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), quality])
             mime = "image/jpeg"

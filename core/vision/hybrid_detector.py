@@ -137,20 +137,44 @@ class HybridCropDiseaseDetector:
         seg_results = self.segmentation_branch.analyze(rgb_img)
         severity_pct = seg_results["severity_percentage"]
         lesion_spots = seg_results["lesion_spot_count"]
+        leaf_pixels = seg_results.get("leaf_pixels", 0)
+        total_pixels = max(h * w, 1)
+        plant_ratio = float(seg_results.get("leaf_info", {}).get("plant_ratio", leaf_pixels / total_pixels))
+        is_early = 1.0 if severity_pct < 1.0 else 0.0
+
+        # Construct 5-dimensional severity representation for fusion head
+        severity_feat_vec = [
+            severity_pct / 100.0,
+            min(float(lesion_spots) / 50.0, 1.0),
+            plant_ratio,
+            min(float(leaf_pixels) / total_pixels, 1.0),
+            is_early,
+        ]
+        severity_tensor = torch.tensor(severity_feat_vec, dtype=torch.float32).unsqueeze(0).to(self.device)
+        severity_pct_tensor = torch.tensor([[severity_pct]], dtype=torch.float32).to(self.device)
 
         # ─── BRANCH 2: Handcrafted Feature Extraction ───
-        hand_feat, hand_breakdown = self.handcrafted_extractor.extract_feature_vector(rgb_img)
+        hand_feat, hand_breakdown = self.handcrafted_extractor.extract_feature_vector(
+            rgb_img,
+            leaf_mask=seg_results.get("leaf_mask"),
+            lesion_mask=seg_results.get("lesion_mask"),
+        )
         hand_tensor = torch.tensor(hand_feat, dtype=torch.float32).unsqueeze(0).to(self.device)
 
         # ─── BRANCH 1: Deep CNN + FUSION HEAD (with TTA) ───
         if self.use_tta:
             avg_probs, top_class_idx, confidence = self.tta_augmentor.predict_with_tta(
-                rgb_img, self.cnn_branch, self.handcrafted_extractor, self.fusion_head, self.device
+                rgb_img,
+                self.cnn_branch,
+                self.handcrafted_extractor,
+                self.fusion_head,
+                self.device,
+                lesion_branch=self.segmentation_branch,
             )
         else:
             input_tensor = self.cnn_branch.prepare_input(rgb_img, self.device)
             pooled_feat, _ = self.cnn_branch(input_tensor)
-            logits, _, _ = self.fusion_head(pooled_feat, hand_tensor)
+            logits, _, _ = self.fusion_head(pooled_feat, hand_tensor, severity_tensor, severity_pct_tensor)
             probs = torch.softmax(logits, dim=-1)
             confidence, top_class_idx = torch.max(probs, dim=-1)
             top_class_idx = int(top_class_idx.item())
@@ -162,7 +186,11 @@ class HybridCropDiseaseDetector:
         # ─── GRAD-CAM VISUAL EXPLAINABILITY ───
         input_tensor_single = self.cnn_branch.prepare_input(rgb_img, self.device)
         heatmap_norm, _ = self.gradcam_explainer.generate_heatmap(
-            input_tensor_single, hand_tensor, target_class_idx=top_class_idx
+            input_tensor_single,
+            hand_tensor,
+            severity_tensor=severity_tensor,
+            severity_pct=severity_pct_tensor,
+            target_class_idx=top_class_idx,
         )
         gradcam_overlay = self.gradcam_explainer.overlay_heatmap(rgb_img, heatmap_norm)
 
@@ -178,6 +206,7 @@ class HybridCropDiseaseDetector:
             severity_percentage=severity_pct,
             lesion_spot_count=lesion_spots,
             confidence_score=confidence,
+            plant_ratio=plant_ratio,
         )
 
         return {

@@ -71,16 +71,18 @@ class TestHybridCropDiseaseDetection(unittest.TestCase):
         self.assertEqual(results["severity_map"].shape, self.test_img.shape)
 
     def test_attention_fusion_head(self):
-        """Verify Cross-Modal Attention and dynamic gating."""
+        """Verify Cross-Modal Attention with all 3 branches (CNN, Handcrafted, Severity)."""
         fusion = CrossModalAttentionFusion(
-            cnn_dim=576, handcrafted_dim=40, embed_dim=128, num_heads=2, num_classes=16
+            cnn_dim=576, handcrafted_dim=40, severity_dim=5, embed_dim=128, num_heads=2, num_classes=16
         )
         fusion.eval()
 
         dummy_cnn = torch.randn(2, 576)
         dummy_hand = torch.randn(2, 40)
+        dummy_sev = torch.tensor([[0.05, 0.1, 0.4, 0.3, 0.0], [0.005, 0.02, 0.5, 0.4, 1.0]], dtype=torch.float32)
+        dummy_pct = torch.tensor([[5.0], [0.5]], dtype=torch.float32)
 
-        logits, fused_rep, info = fusion(dummy_cnn, dummy_hand)
+        logits, fused_rep, info = fusion(dummy_cnn, dummy_hand, dummy_sev, dummy_pct)
 
         self.assertEqual(logits.shape, (2, 16))
         self.assertEqual(fused_rep.shape, (2, 128 * 3))
@@ -93,7 +95,7 @@ class TestHybridCropDiseaseDetection(unittest.TestCase):
         self.assertAlmostEqual(total_w, 1.0, places=2)
 
     def test_gradcam_explainer(self):
-        """Verify Grad-CAM visual heatmap generation and base64 formatting."""
+        """Verify Grad-CAM visual heatmap generation and base64 formatting for RGB and single-channel images."""
         cnn = DeepCNNBranch(backbone_name="mobilenet_v3_small", pretrained=False)
         cnn.register_gradcam_hooks()
         fusion = CrossModalAttentionFusion(
@@ -103,8 +105,12 @@ class TestHybridCropDiseaseDetection(unittest.TestCase):
 
         img_tensor = cnn.prepare_input(self.test_img, torch.device("cpu"))
         hand_tensor = torch.randn(1, 40)
+        sev_tensor = torch.tensor([[0.03, 0.04, 0.5, 0.4, 0.0]], dtype=torch.float32)
+        sev_pct = torch.tensor([[3.0]], dtype=torch.float32)
 
-        heatmap, cam_col = explainer.generate_heatmap(img_tensor, hand_tensor, target_class_idx=2)
+        heatmap, cam_col = explainer.generate_heatmap(
+            img_tensor, hand_tensor, severity_tensor=sev_tensor, severity_pct=sev_pct, target_class_idx=2
+        )
         self.assertEqual(heatmap.shape, (224, 224))
         self.assertEqual(cam_col.shape, (224, 224, 3))
 
@@ -114,45 +120,81 @@ class TestHybridCropDiseaseDetection(unittest.TestCase):
         b64 = explainer.encode_image_to_base64(overlay)
         self.assertTrue(b64.startswith("data:image/jpeg;base64,"))
 
+        # Test single-channel mask Base64 encoding (e.g. binary lesion mask)
+        mask_2d = np.zeros((100, 100), dtype=np.uint8)
+        mask_2d[25:75, 25:75] = 255
+        mask_b64 = explainer.encode_image_to_base64(mask_2d)
+        self.assertTrue(mask_b64.startswith("data:image/jpeg;base64,"))
+
     def test_test_time_augmentation(self):
-        """Verify TTA multi-view augmentation and probability ensemble."""
+        """Verify TTA multi-view augmentation, probability ensemble, and lesion branch integration."""
         tta = TestTimeAugmentor(num_augmentations=5)
         aug_list = tta.generate_augmented_images(self.test_img)
         self.assertEqual(len(aug_list), 5)
         for aug in aug_list:
             self.assertEqual(aug.shape, self.test_img.shape)
 
+        cnn = DeepCNNBranch(backbone_name="mobilenet_v3_small", pretrained=False)
+        extractor = HandcraftedFeatureExtractor()
+        fusion = CrossModalAttentionFusion(
+            cnn_dim=cnn.feature_dim, handcrafted_dim=40, embed_dim=128, num_classes=16
+        )
+        segmenter = LesionSegmentationBranch()
+
+        # Run TTA with lesion branch
+        probs, top_class, conf = tta.predict_with_tta(
+            self.test_img, cnn, extractor, fusion, torch.device("cpu"), lesion_branch=segmenter
+        )
+        self.assertEqual(probs.shape, (1, 16))
+        self.assertGreaterEqual(conf, 0.0)
+        self.assertLessEqual(conf, 1.0)
+
     def test_early_warning_module(self):
-        """Verify agricultural risk thresholding and multi-lingual alerts."""
+        """Verify agricultural risk thresholding, input clamping, and multi-lingual alerts."""
         ew = EarlyWarningModule()
 
         # Mild early stage (< 5%)
-        alert_early = ew.evaluate_risk("Soybean Yellow Mosaic", "Soybean", 3.5, 2, 0.92)
+        alert_early = ew.evaluate_risk("Soybean Yellow Mosaic", "Soybean", 3.5, 2, 0.92, plant_ratio=0.45)
         self.assertEqual(alert_early["risk_level"], "EARLY_STAGE_ALERT")
         self.assertEqual(alert_early["urgency"], "preventive")
         self.assertIn("निंबोळी", alert_early["recommendations"]["mr"])
 
-        # Severe outbreak (> 20%)
-        alert_severe = ew.evaluate_risk("Tomato Late Blight", "Tomato", 32.0, 15, 0.96)
-        self.assertEqual(alert_severe["risk_level"], "SEVERE_CRITICAL")
+        # Severe outbreak (> 20%) with crop-specific PHI/REI for Cotton
+        alert_severe = ew.evaluate_risk("Cotton Bacterial Blight", "Cotton", 32.0, 15, 0.96, plant_ratio=0.6)
+        self.assertIn(alert_severe["risk_level"], ["SEVERE_CRITICAL", "CRITICAL_OUTBREAK"])
         self.assertEqual(alert_severe["urgency"], "emergency_containment")
-        self.assertIn("KVK", alert_severe["recommendations"]["en"])
+        self.assertIn("PHI 14", alert_severe["recommendations"]["en"])
+        self.assertIn("REI 24", alert_severe["recommendations"]["en"])
+
+        # Out-of-bounds input clamping check
+        alert_clamped = ew.evaluate_risk("Tomato Late Blight", "Tomato", -15.0, -5, 1.8)
+        self.assertEqual(alert_clamped["severity_percentage"], 0.0)
+        self.assertEqual(alert_clamped["confidence_score"], 1.0)
+        self.assertEqual(alert_clamped["lesion_spot_count"], 0)
 
     def test_full_hybrid_detector_pipeline(self):
-        """Verify end-to-end execution of HybridCropDiseaseDetector."""
-        detector = HybridCropDiseaseDetector(backbone_name="mobilenet_v3_small", use_tta=True)
-        result = detector.detect(self.test_img, crop_hint="Cotton", language="mr")
+        """Verify end-to-end execution of HybridCropDiseaseDetector with and without TTA."""
+        detector_tta = HybridCropDiseaseDetector(backbone_name="mobilenet_v3_small", use_tta=True)
+        result_tta = detector_tta.detect(self.test_img, crop_hint="Cotton", language="mr")
 
-        self.assertIn("disease_id", result)
-        self.assertIn("disease_name", result)
-        self.assertIn("confidence_score", result)
-        self.assertIn("severity_percentage", result)
-        self.assertIn("explainable_heatmap", result)
-        self.assertIn("severity_map", result)
-        self.assertIn("action_recommendation", result)
-        self.assertTrue(result["explainable_heatmap"].startswith("data:image/jpeg;base64,"))
-        self.assertTrue(result["severity_map"].startswith("data:image/jpeg;base64,"))
-        self.assertEqual(len(result["benefits"]), 4)
+        self.assertIn("disease_id", result_tta)
+        self.assertIn("disease_name", result_tta)
+        self.assertIn("confidence_score", result_tta)
+        self.assertIn("severity_percentage", result_tta)
+        self.assertIn("explainable_heatmap", result_tta)
+        self.assertIn("severity_map", result_tta)
+        self.assertIn("segmentation_mask", result_tta)
+        self.assertIn("action_recommendation", result_tta)
+        self.assertTrue(result_tta["explainable_heatmap"].startswith("data:image/jpeg;base64,"))
+        self.assertTrue(result_tta["severity_map"].startswith("data:image/jpeg;base64,"))
+        self.assertTrue(result_tta["segmentation_mask"].startswith("data:image/jpeg;base64,"))
+        self.assertEqual(len(result_tta["benefits"]), 4)
+
+        # Test non-TTA path
+        detector_no_tta = HybridCropDiseaseDetector(backbone_name="mobilenet_v3_small", use_tta=False)
+        result_no_tta = detector_no_tta.detect(self.test_img, crop_hint="Tomato", language="en")
+        self.assertIn("disease_id", result_no_tta)
+        self.assertTrue(result_no_tta["segmentation_mask"].startswith("data:image/jpeg;base64,"))
 
 
 if __name__ == "__main__":

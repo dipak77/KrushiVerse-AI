@@ -12,6 +12,7 @@ import torch.nn.functional as F
 
 class TestTimeAugmentorV12:
     """STRICT: Realistic field augmentations, multi-branch aware, early-preserving."""
+    __test__ = False
 
     def __init__(self, num_augmentations: int = 5, use_color_jitter: bool = True):
         self.num_augmentations = num_augmentations
@@ -75,19 +76,41 @@ class TestTimeAugmentorV12:
                 pooled_feat, _ = cnn_branch(tensor)
 
                 if lesion_branch is not None:
-                    leaf_mask, _, _ = lesion_branch.segment_leaf(aug_img)
-                    lesion_mask, _, _ = lesion_branch.segment_lesions(aug_img, leaf_mask)
+                    leaf_mask, _, leaf_info = lesion_branch.segment_leaf(aug_img)
+                    lesion_mask, _, lesion_info = lesion_branch.segment_lesions(aug_img, leaf_mask)
                     hand_feat, _ = handcrafted_extractor.extract_feature_vector(
                         aug_img, leaf_mask=leaf_mask, lesion_mask=lesion_mask
                     )
+                    leaf_pixels = int(np.count_nonzero(leaf_mask))
+                    lesion_pixels = int(np.count_nonzero(lesion_mask))
+                    severity_pct = float(np.clip((lesion_pixels / max(leaf_pixels, 1)) * 100.0, 0.0, 100.0))
+                    num_labels, _, _, _ = cv2.connectedComponentsWithStats(lesion_mask)
+                    lesion_spot_count = max(0, num_labels - 1)
+                    plant_ratio = float(leaf_info.get("plant_ratio", leaf_pixels / max(aug_img.shape[0] * aug_img.shape[1], 1)))
+                    is_early = 1.0 if severity_pct < 1.0 else 0.0
+
+                    sev_vec = [
+                        severity_pct / 100.0,
+                        min(float(lesion_spot_count) / 50.0, 1.0),
+                        plant_ratio,
+                        min(float(leaf_pixels) / max(aug_img.shape[0] * aug_img.shape[1], 1), 1.0),
+                        is_early,
+                    ]
+                    sev_tensor = torch.tensor(sev_vec, dtype=torch.float32).unsqueeze(0).to(device)
+                    sev_pct_tensor = torch.tensor([[severity_pct]], dtype=torch.float32).to(device)
                 else:
                     hand_feat, _ = handcrafted_extractor.extract_feature_vector(aug_img)
+                    sev_tensor = None
+                    sev_pct_tensor = None
 
                 hand_tensor = torch.tensor(hand_feat, dtype=torch.float32).unsqueeze(0).to(device)
 
-                try:
-                    logits, _, _ = fusion_head(pooled_feat, hand_tensor)
-                except Exception:
+                if sev_tensor is not None:
+                    try:
+                        logits, _, _ = fusion_head(pooled_feat, hand_tensor, sev_tensor, sev_pct_tensor)
+                    except Exception:
+                        logits, _, _ = fusion_head(pooled_feat, hand_tensor)
+                else:
                     logits, _, _ = fusion_head(pooled_feat, hand_tensor)
 
                 probs = F.softmax(logits, dim=-1)

@@ -8,29 +8,46 @@ Fixes:
 """
 
 from typing import Dict, Any, Optional
+import numpy as np
 
 class EarlyWarningModuleV12:
     """STRICT: Very early <1% aware, confidence-gated, crop-specific, IPM-first"""
 
-    # FIX: Very early <1% is the critical window for early detection, not <10%
     THRESHOLDS_DEFAULT = {
-        "very_early": 1.0,      # <1% - pre-symptomatic, monitor
-        "early_mild": 5.0,      # 1-5% - early initial
+        "very_early": 1.0,       # <1% - pre-symptomatic, monitor
+        "early_mild": 5.0,       # 1-5% - early initial
         "moderate_action": 20.0, # 5-20% - actionable
-        "severe_critical": 20.0, # >20% - critical (not 25% duplicate)
+        "severe_critical": 35.0, # >20% - severe, >35% - critical outbreak
     }
 
     # Crop-specific thresholds - cotton bollworm vs tomato blight differ
     THRESHOLDS_CROP = {
-        "Cotton": {"very_early": 0.5, "early_mild": 3.0, "moderate_action": 15.0, "severe_critical": 15.0}, # Cotton sensitive
-        "Tomato": {"very_early": 1.0, "early_mild": 5.0, "moderate_action": 20.0, "severe_critical": 20.0},
-        "Soybean": {"very_early": 1.0, "early_mild": 4.0, "moderate_action": 18.0, "severe_critical": 18.0},
-        "Chilli": {"very_early": 0.8, "early_mild": 3.5, "moderate_action": 15.0, "severe_critical": 15.0}, # Chilli very sensitive
-        "general": {"very_early": 1.0, "early_mild": 5.0, "moderate_action": 20.0, "severe_critical": 20.0},
+        "Cotton": {"very_early": 0.5, "early_mild": 3.0, "moderate_action": 15.0, "severe_critical": 30.0}, # Cotton sensitive
+        "Tomato": {"very_early": 1.0, "early_mild": 5.0, "moderate_action": 20.0, "severe_critical": 35.0},
+        "Soybean": {"very_early": 1.0, "early_mild": 4.0, "moderate_action": 18.0, "severe_critical": 30.0},
+        "Chilli": {"very_early": 0.8, "early_mild": 3.5, "moderate_action": 15.0, "severe_critical": 25.0}, # Chilli very sensitive
+        "general": {"very_early": 1.0, "early_mild": 5.0, "moderate_action": 20.0, "severe_critical": 35.0},
+    }
+
+    PHI_REI_GUIDELINES = {
+        "Cotton": {"phi_days": 14, "rei_hours": 24},
+        "Tomato": {"phi_days": 5, "rei_hours": 24},
+        "Soybean": {"phi_days": 21, "rei_hours": 24},
+        "Chilli": {"phi_days": 7, "rei_hours": 24},
+        "Pomegranate": {"phi_days": 15, "rei_hours": 48},
+        "Grape": {"phi_days": 14, "rei_hours": 24},
+        "Sugarcane": {"phi_days": 30, "rei_hours": 24},
+        "Wheat": {"phi_days": 21, "rei_hours": 24},
+        "Rice": {"phi_days": 14, "rei_hours": 24},
+        "Onion": {"phi_days": 7, "rei_hours": 24},
+        "general": {"phi_days": 7, "rei_hours": 24},
     }
 
     def _get_thresholds(self, crop_name: str) -> Dict[str, float]:
         return self.THRESHOLDS_CROP.get(crop_name, self.THRESHOLDS_CROP["general"])
+
+    def _get_phi_rei(self, crop_name: str) -> Dict[str, int]:
+        return self.PHI_REI_GUIDELINES.get(crop_name, self.PHI_REI_GUIDELINES["general"])
 
     def evaluate_risk(
         self,
@@ -39,12 +56,12 @@ class EarlyWarningModuleV12:
         severity_percentage: float,
         lesion_spot_count: int,
         confidence_score: float,
-        plant_ratio: float = 0.3, # NEW: plant area ratio for quality
+        plant_ratio: float = 0.3, # Plant area ratio for quality
     ) -> Dict[str, Any]:
         """STRICT: Confidence-gated, spot-count aware, 0% handling, IPM-first"""
-        sev = float(severity_percentage)
-        conf = float(confidence_score)
-        spot_count = int(lesion_spot_count)
+        sev = float(np.clip(float(severity_percentage), 0.0, 100.0))
+        conf = float(np.clip(float(confidence_score), 0.0, 1.0))
+        spot_count = max(0, int(lesion_spot_count))
 
         thresholds = self._get_thresholds(crop_name)
 
@@ -168,7 +185,12 @@ class EarlyWarningModuleV12:
             action_en = f"Moderate {disease_name} on {crop_name} at {sev:.1f}% ({spot_count} spots). Bio-control Trichoderma/Pseudomonas. Monitor daily. Chemical only if conf>=0.75 with KVK."
 
         else: # > moderate
-            risk_level = "SEVERE_CRITICAL"
+            phi_rei = self._get_phi_rei(crop_name)
+            phi_d = phi_rei["phi_days"]
+            rei_h = phi_rei["rei_hours"]
+
+            is_outbreak = sev >= thresholds.get("severe_critical", 35.0)
+            risk_level = "CRITICAL_OUTBREAK" if is_outbreak else "SEVERE_CRITICAL"
             urgency = "emergency_containment"
             severity_title_mr = f"तीव्र प्रादुर्भाव (>{thresholds['moderate_action']}%) - तातडीची उपाययोजना"
             severity_title_hi = f"गंभीर प्रकोप (>{thresholds['moderate_action']}%)"
@@ -177,10 +199,10 @@ class EarlyWarningModuleV12:
             action_mr = (
                 f"पानांवर {sev:.1f}% गंभीर नुकसान, {spot_count} ठिपके. "
                 f"रोगग्रस्त झाडे तात्काळ बाजूला करा, इतरांना प्रसार रोखा. KVK/कृषी सहाय्यकाशी तात्काळ संपर्क साधा. "
-                f"रासायनिक फवारणीपूर्वी PHI {7} दिवस, REI {24} तास तपासा."
+                f"रासायनिक फवारणीपूर्वी PHI {phi_d} दिवस, REI {rei_h} तास तपासा."
             )
-            action_hi = f"पत्तियों पर {sev:.1f}% गंभीर नुकसान - संक्रमित पौधे अलग करें, KVK से संपर्क करें।"
-            action_en = f"Severe {sev:.1f}% ({spot_count} spots). Isolate rows immediately, consult KVK/AEO. Check PHI 7 days, REI 24h before chemical."
+            action_hi = f"पत्तियों पर {sev:.1f}% गंभीर नुकसान - संक्रमित पौधे अलग करें, KVK से संपर्क करें। PHI {phi_d} दिन, REI {rei_h} घंटे।"
+            action_en = f"Severe {sev:.1f}% ({spot_count} spots). Isolate rows immediately, consult KVK/AEO. Check PHI {phi_d} days, REI {rei_h}h before chemical."
 
         # Spot count risk modifier
         spot_risk = ""
