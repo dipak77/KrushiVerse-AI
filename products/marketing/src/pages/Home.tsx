@@ -4,6 +4,7 @@ import { BLOG_POSTS, RELEASES } from "../data/content";
 import type { PageId } from "../data/content";
 import { PrimaryCTA, SecondaryCTA } from "../components/CTA";
 import { useI18n } from "../i18n/context";
+import { NeoAnimatedQR } from "../components/NeoAnimatedQR";
 
 // Sample Vision V2 Demo Presets
 const VISION_DEMO_CROPS = [
@@ -661,7 +662,49 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
         </div>
       </section>
 
-      {/* ─── 8. BOTTOM HERO CTA ─── */}
+      {/* ─── 8. NEO ANIMATED QR CODE SCAN & LAUNCH ─── */}
+      <section className="border-t border-white/[0.06] bg-gradient-to-b from-black/40 via-[#051108]/50 to-black/40 py-16 sm:py-24">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            
+            {/* Left Description */}
+            <div className="text-center lg:col-span-6 lg:text-left">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#D6FF3A]/30 bg-[#D6FF3A]/10 px-3.5 py-1 text-[11px] font-bold text-[#D6FF3A]">
+                📱 मोबाईलवरून थेट स्कॅन करा
+              </span>
+              <h2 className="mt-4 font-display text-3xl font-bold text-white sm:text-4xl">
+                तुमच्या मोबाईल कॅमेऱ्याने QR स्कॅन करा
+              </h2>
+              <p className="mt-3 text-[15px] leading-relaxed text-zinc-300">
+                कोणतेही ॲप इन्स्टॉल करण्याची गरज नाही. थेट मोबाईल कॅमेऱ्याने स्कॅन करा किंवा ब्राउझरमध्ये <a href={CHAT_URL} className="text-emerald-400 font-mono underline hover:text-emerald-300">chat.aikrushimitra.in</a> उघडा.
+              </p>
+
+              <div className="mt-6 space-y-2.5 text-[13px] text-zinc-400">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300 text-[12px]">✓</span>
+                  <span>शून्य ॲप डाऊनलोड — थेट ब्राउझरमध्ये सुरू होते</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300 text-[12px]">✓</span>
+                  <span>कॅमेऱ्यातून थेट पिकांचा फोटो पाठवून त्वरित उपाय</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300 text-[12px]">✓</span>
+                  <span>100% मोफत, विना जाहिरात आणि सुरक्षित</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Neo Animated QR Component */}
+            <div className="flex justify-center lg:col-span-6">
+              <NeoAnimatedQR size={230} />
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      {/* ─── 9. BOTTOM HERO CTA ─── */}
       <section className="relative border-t border-white/[0.06] py-20 text-center">
         <div className="glow-orb-emerald -bottom-20 left-1/2 -translate-x-1/2 h-[400px] w-[600px]" />
         <div className="relative z-10 mx-auto max-w-3xl px-4 sm:px-6">
