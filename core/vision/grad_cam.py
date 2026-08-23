@@ -56,6 +56,7 @@ class GradCAMExplainerV12:
         severity_pct: Optional[torch.Tensor] = None,
         target_class_idx: int = 0,
         method: str = "gradcam++",
+        env_tensor: Optional[torch.Tensor] = None,
     ) -> Tuple[np.ndarray, np.ndarray]:
         """Compute Grad-CAM activation map for the given target class index.
 
@@ -83,7 +84,7 @@ class GradCAMExplainerV12:
             else:
                 try:
                     logits, _, _ = self.fusion_head(
-                        pooled_feat, handcrafted_tensor, severity_tensor, severity_pct
+                        pooled_feat, handcrafted_tensor, severity_tensor, severity_pct, env_tensor
                     )
                 except Exception:
                     logits, _, _ = self.fusion_head(pooled_feat, handcrafted_tensor)

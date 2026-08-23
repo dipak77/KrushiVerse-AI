@@ -1,7 +1,7 @@
 """
-Deep CNN Branch v12 STRICT
-Extracts deep spatial feature representations using EfficientNet / MobileNet / ResNet backbones.
-Supports Grad-CAM hooks, aspect-ratio preserved preprocessing, and ONNX export.
+Deep CNN and Vision Foundation Branch (Branch 1).
+Extracts deep spatial feature representations using ConvNeXt, DINOv2 / ViT, EfficientNet, MobileNet, and ResNet backbones.
+Supports Grad-CAM hooks, aspect-ratio preserved preprocessing, and unified embedding extraction.
 """
 
 from typing import Tuple, Optional, Dict
@@ -19,11 +19,15 @@ RESAMPLE_BILINEAR = getattr(getattr(Image, "Resampling", Image), "BILINEAR", Ima
 
 
 class DeepCNNBranchV12(nn.Module):
-    """STRICT: Early-sensitive, plant-finetuned, proper Grad-CAM, aspect-ratio preserved."""
+    """Early-sensitive, foundation-model aware, aspect-ratio preserved visual backbone."""
 
     SUPPORTED_BACKBONES = {
         "mobilenet_v3_small": {"dim": 576, "size": 224, "fast": True},
         "mobilenet_v3_large": {"dim": 960, "size": 224, "fast": True},
+        "convnext_tiny": {"dim": 768, "size": 224, "fast": False},
+        "convnext_nano": {"dim": 768, "size": 224, "fast": True},
+        "dinov2_vits14": {"dim": 384, "size": 224, "fast": False},
+        "swin_v2_tiny": {"dim": 768, "size": 224, "fast": False},
         "efficientnet_b0": {"dim": 1280, "size": 224, "fast": False},
         "efficientnet_b4": {"dim": 1792, "size": 380, "fast": False},
         "resnet18": {"dim": 512, "size": 224, "fast": True},
@@ -39,7 +43,6 @@ class DeepCNNBranchV12(nn.Module):
     ):
         super().__init__()
         if backbone_name not in self.SUPPORTED_BACKBONES:
-            # Fallback to mobilenet_v3_small
             backbone_name = "mobilenet_v3_small"
 
         self.backbone_name = backbone_name
@@ -69,6 +72,24 @@ class DeepCNNBranchV12(nn.Module):
             self.load_plant_weights(plant_finetuned_path)
 
     def _build_backbone(self, name: str, pretrained: bool):
+        if name in ("convnext_tiny", "convnext_nano") and hasattr(models, "convnext_tiny"):
+            try:
+                base = models.convnext_tiny(weights=models.ConvNeXt_Tiny_Weights.DEFAULT if pretrained else None)
+                features = base.features
+                pool = nn.AdaptiveAvgPool2d((1, 1))
+                return features, pool
+            except Exception as e:
+                logger.warning(f"Fallback from convnext to mobilenet: {e}")
+
+        if name == "swin_v2_tiny" and hasattr(models, "swin_v2_t"):
+            try:
+                base = models.swin_v2_t(weights=models.Swin_V2_T_Weights.DEFAULT if pretrained else None)
+                features = base.features
+                pool = nn.AdaptiveAvgPool2d((1, 1))
+                return features, pool
+            except Exception as e:
+                logger.warning(f"Fallback from swin to mobilenet: {e}")
+
         if name == "efficientnet_b0":
             base = models.efficientnet_b0(weights=models.EfficientNet_B0_Weights.DEFAULT if pretrained else None)
             features = base.features
@@ -148,15 +169,7 @@ class DeepCNNBranchV12(nn.Module):
         self._register_gradcam_hooks_strict()
 
     def forward(self, x: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
-        """Forward pass extracting spatial maps and pooled deep features.
-
-        Args:
-            x: Input image tensor (B, 3, H, W)
-
-        Returns:
-            pooled_features: (B, feature_dim)
-            spatial_maps: (B, C, H', W')
-        """
+        """Forward pass extracting spatial maps and pooled deep features."""
         spatial_maps = self.features(x)
         self.activations = spatial_maps
         self._gradcam_activations = spatial_maps

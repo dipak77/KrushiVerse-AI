@@ -1,23 +1,24 @@
 """
-Unified Hybrid Early-Stage Crop Disease Detection System.
+Unified Multi-Organ Multimodal Hybrid Crop Disease Detection System.
 Orchestrates:
-  - Branch 1: Deep CNN Backbone
-  - Branch 2: Handcrafted Statistical Features (GLCM, LBP, Color Moments)
-  - Branch 3: Lesion Segmentation & Severity Estimation (ExG, Otsu)
-  - Attention-based Cross-Modal Fusion Head
-  - Grad-CAM Visual Explainability
-  - Test-Time Augmentation (TTA)
-  - Severity & Early-Warning Advisory Engine
+  - Phase 1: Organ & ROI Localizer (Leaf, Boll, Fruit, Stem)
+  - Phase 2: Deep Vision Foundation Backbone (ConvNeXt, DINOv2, EfficientNet, MobileNet)
+  - Phase 3: Handcrafted Texture/Color Branch (GLCM, LBP, Color Moments)
+  - Phase 4: Multi-Organ Adaptive Lesion Segmentation (ExGR, Lab, HSV)
+  - Phase 5: 4-Branch Multimodal Cross-Attention Fusion (Vision + Texture + Lesion + Weather/Phenology Priors)
+  - Phase 6: Evidential Deep Learning (EDL) Uncertainty & Out-of-Distribution (OOD) Calibration
+  - Phase 7: Grad-CAM++ Visual Explainability & Multi-View TTA
+  - Phase 8: Early-Warning Advisory & Localized Agronomic Engine
 """
 
 from typing import Dict, Any, Union, Optional
-import io
 import numpy as np
 import cv2
 from PIL import Image
 import torch
 
 from core.vision.deep_cnn_branch import DeepCNNBranch
+from core.vision.organ_detector import PlantOrganDetector
 from core.vision.handcrafted_features import HandcraftedFeatureExtractor
 from core.vision.lesion_segmentation import LesionSegmentationBranch
 from core.vision.attention_fusion import CrossModalAttentionFusion
@@ -47,9 +48,9 @@ DISEASE_CLASSES = [
 
 
 class HybridCropDiseaseDetector:
-    """Production-grade hybrid crop disease detector combining deep CNNs, handcrafted features,
+    """Production-grade hybrid crop disease detector combining foundation models, organ detection,
 
-    lesion segmentation, cross-modal attention, Grad-CAM explainability, and TTA.
+    lesion segmentation, multimodal cross-attention, evidential uncertainty, Grad-CAM, and TTA.
     """
 
     def __init__(
@@ -68,21 +69,25 @@ class HybridCropDiseaseDetector:
         self.disease_classes = DISEASE_CLASSES
         num_classes = len(self.disease_classes)
 
-        # 1. Branch 1: Deep CNN Feature Extractor
+        # 1. Branch 1: Deep Vision Backbone (ConvNeXt, DINOv2, MobileNet, ResNet)
         self.cnn_branch = DeepCNNBranch(backbone_name=backbone_name, pretrained=True).to(self.device)
         self.cnn_branch.register_gradcam_hooks()
 
-        # 2. Branch 2: Handcrafted Feature Extractor
+        # 2. Plant Organ & ROI Localizer
+        self.organ_detector = PlantOrganDetector()
+
+        # 3. Branch 2: Handcrafted Feature Extractor
         self.handcrafted_extractor = HandcraftedFeatureExtractor()
 
-        # 3. Branch 3: Lesion Segmentation & Severity Engine
+        # 4. Branch 3: Multi-Organ Lesion Segmentation & Severity Engine
         self.segmentation_branch = LesionSegmentationBranch()
 
-        # 4. Attention-based Cross-Modal Fusion Head
+        # 5. Attention-based 4-Branch Multimodal Fusion Head
         self.fusion_head = CrossModalAttentionFusion(
             cnn_dim=self.cnn_branch.feature_dim,
             handcrafted_dim=40,
             severity_dim=5,
+            env_dim=6,
             embed_dim=256,
             num_heads=4,
             num_classes=num_classes,
@@ -92,13 +97,13 @@ class HybridCropDiseaseDetector:
         if checkpoint_path is not None:
             self.load_checkpoint(checkpoint_path)
 
-        # 5. Grad-CAM Explainer
+        # 6. Grad-CAM Explainer
         self.gradcam_explainer = GradCAMExplainer(self.cnn_branch, self.fusion_head)
 
-        # 6. Test-Time Augmentation Engine
+        # 7. Test-Time Augmentation Engine
         self.tta_augmentor = TestTimeAugmentor(num_augmentations=5)
 
-        # 7. Severity / Early-Warning Engine
+        # 8. Severity / Early-Warning Engine
         self.early_warning_module = EarlyWarningModule()
 
     def load_checkpoint(self, checkpoint_path: str):
@@ -150,23 +155,28 @@ class HybridCropDiseaseDetector:
         self,
         image_input: Union[str, bytes, Image.Image, np.ndarray],
         crop_hint: Optional[str] = None,
+        environmental_context: Optional[Dict[str, float]] = None,
         language: str = "mr",
     ) -> Dict[str, Any]:
-        """Execute the full multi-branch hybrid diagnosis pipeline.
+        """Execute the full multi-branch hybrid diagnosis pipeline with organ awareness and weather priors.
 
         Returns:
-            Disease Class + Severity Level + Confidence Score + Explainable Heatmap + Action Alerts.
+            Disease Class + Organ Type + Severity Level + Uncertainty Score + Heatmap + Action Plan.
         """
         rgb_img = self._load_rgb_image(image_input)
         h, w = rgb_img.shape[:2]
 
-        # ─── BRANCH 3: Lesion Segmentation & Quantitative Severity ───
-        seg_results = self.segmentation_branch.analyze(rgb_img)
+        # ─── STAGE 1: Plant Organ & ROI Localization ───
+        organ_info = self.organ_detector.detect_organ(rgb_img)
+        detected_organ = organ_info["organ_type"]
+
+        # ─── STAGE 2: Multi-Organ Lesion Segmentation & Quantitative Severity ───
+        seg_results = self.segmentation_branch.analyze(rgb_img, organ_hint=detected_organ)
         severity_pct = seg_results["severity_percentage"]
         lesion_spots = seg_results["lesion_spot_count"]
-        leaf_pixels = seg_results.get("leaf_pixels", 0)
+        plant_pixels = seg_results.get("plant_pixels", seg_results.get("leaf_pixels", 0))
         total_pixels = max(h * w, 1)
-        plant_ratio = float(seg_results.get("leaf_info", {}).get("plant_ratio", leaf_pixels / total_pixels))
+        plant_ratio = float(seg_results.get("leaf_info", {}).get("plant_ratio", plant_pixels / total_pixels))
         is_early = 1.0 if severity_pct < 1.0 else 0.0
 
         # Construct 5-dimensional severity representation for fusion head
@@ -174,13 +184,26 @@ class HybridCropDiseaseDetector:
             severity_pct / 100.0,
             min(float(lesion_spots) / 50.0, 1.0),
             plant_ratio,
-            min(float(leaf_pixels) / total_pixels, 1.0),
+            min(float(plant_pixels) / total_pixels, 1.0),
             is_early,
         ]
         severity_tensor = torch.tensor(severity_feat_vec, dtype=torch.float32).unsqueeze(0).to(self.device)
         severity_pct_tensor = torch.tensor([[severity_pct]], dtype=torch.float32).to(self.device)
 
-        # ─── BRANCH 2: Handcrafted Feature Extraction ───
+        # ─── STAGE 3: Environmental Context Tensor (Weather + Phenology Priors) ───
+        if environmental_context:
+            temp_n = float(np.clip((environmental_context.get("temperature", 28.0) - 10.0) / 35.0, 0.0, 1.0))
+            hum_n = float(np.clip(environmental_context.get("humidity", 70.0) / 100.0, 0.0, 1.0))
+            rain_n = float(np.clip(environmental_context.get("rainfall", 0.0) / 50.0, 0.0, 1.0))
+            das_n = float(np.clip(environmental_context.get("days_after_sowing", 60.0) / 180.0, 0.0, 1.0))
+            is_mon = float(environmental_context.get("is_monsoon", 1.0))
+            is_kh = float(environmental_context.get("is_kharif", 1.0))
+            env_vec = [temp_n, hum_n, rain_n, das_n, is_mon, is_kh]
+        else:
+            env_vec = [0.56, 0.70, 0.0, 0.50, 1.0, 1.0]
+        env_tensor = torch.tensor(env_vec, dtype=torch.float32).unsqueeze(0).to(self.device)
+
+        # ─── STAGE 4: Handcrafted Feature Extraction ───
         hand_feat, hand_breakdown = self.handcrafted_extractor.extract_feature_vector(
             rgb_img,
             leaf_mask=seg_results.get("leaf_mask"),
@@ -188,7 +211,7 @@ class HybridCropDiseaseDetector:
         )
         hand_tensor = torch.tensor(hand_feat, dtype=torch.float32).unsqueeze(0).to(self.device)
 
-        # ─── BRANCH 1: Deep CNN + FUSION HEAD (with TTA) ───
+        # ─── STAGE 5: Deep Visual Backbone + 4-Branch Fusion Head (with TTA) ───
         if self.use_tta:
             avg_probs, top_class_idx, confidence = self.tta_augmentor.predict_with_tta(
                 rgb_img,
@@ -197,11 +220,18 @@ class HybridCropDiseaseDetector:
                 self.fusion_head,
                 self.device,
                 lesion_branch=self.segmentation_branch,
+                env_tensor=env_tensor,
             )
+            # Run one fusion pass for info breakdown
+            input_tensor = self.cnn_branch.prepare_input(rgb_img, self.device)
+            pooled_feat, _ = self.cnn_branch(input_tensor)
+            _, _, fusion_info = self.fusion_head(pooled_feat, hand_tensor, severity_tensor, severity_pct_tensor, env_tensor)
         else:
             input_tensor = self.cnn_branch.prepare_input(rgb_img, self.device)
             pooled_feat, _ = self.cnn_branch(input_tensor)
-            logits, _, _ = self.fusion_head(pooled_feat, hand_tensor, severity_tensor, severity_pct_tensor)
+            logits, _, fusion_info = self.fusion_head(
+                pooled_feat, hand_tensor, severity_tensor, severity_pct_tensor, env_tensor
+            )
             probs = torch.softmax(logits, dim=-1)
             confidence, top_class_idx = torch.max(probs, dim=-1)
             top_class_idx = int(top_class_idx.item())
@@ -209,8 +239,10 @@ class HybridCropDiseaseDetector:
 
         # Target disease metadata
         target_disease = self.disease_classes[top_class_idx % len(self.disease_classes)]
+        uncertainty = float(fusion_info.get("epistemic_uncertainty", 0.15))
+        is_ood = bool(fusion_info.get("is_out_of_distribution", False) or organ_info["organ_type"] == "non_plant")
 
-        # ─── GRAD-CAM VISUAL EXPLAINABILITY ───
+        # ─── STAGE 6: Grad-CAM Visual Explainability ───
         input_tensor_single = self.cnn_branch.prepare_input(rgb_img, self.device)
         heatmap_norm, _ = self.gradcam_explainer.generate_heatmap(
             input_tensor_single,
@@ -218,6 +250,7 @@ class HybridCropDiseaseDetector:
             severity_tensor=severity_tensor,
             severity_pct=severity_pct_tensor,
             target_class_idx=top_class_idx,
+            env_tensor=env_tensor,
         )
         gradcam_overlay = self.gradcam_explainer.overlay_heatmap(rgb_img, heatmap_norm)
 
@@ -226,7 +259,7 @@ class HybridCropDiseaseDetector:
         severity_map_b64 = self.gradcam_explainer.encode_image_to_base64(seg_results["severity_map"])
         lesion_mask_b64 = self.gradcam_explainer.encode_image_to_base64(seg_results["lesion_mask"])
 
-        # ─── SEVERITY / EARLY-WARNING ADVISORY MODULE ───
+        # ─── STAGE 7: Severity & Early-Warning Advisory Engine ───
         early_warning = self.early_warning_module.evaluate_risk(
             disease_name=target_disease[language] if language in target_disease else target_disease["en"],
             crop_name=crop_hint or target_disease.get("crop", "Crop"),
@@ -234,6 +267,8 @@ class HybridCropDiseaseDetector:
             lesion_spot_count=lesion_spots,
             confidence_score=confidence,
             plant_ratio=plant_ratio,
+            organ_type=detected_organ,
+            uncertainty=uncertainty,
         )
 
         return {
@@ -245,7 +280,12 @@ class HybridCropDiseaseDetector:
                 "hi": target_disease["hi"],
             },
             "crop": target_disease.get("crop", "General"),
+            "organ_detected": detected_organ,
+            "organ_confidence": organ_info["confidence"],
+            "organ_bbox": organ_info["bbox"],
             "confidence_score": round(confidence, 4),
+            "epistemic_uncertainty": round(uncertainty, 4),
+            "is_out_of_distribution": is_ood,
             "severity_level": early_warning["titles"].get(language, early_warning["titles"]["en"]),
             "severity_percentage": severity_pct,
             "lesion_spot_count": lesion_spots,
@@ -255,15 +295,16 @@ class HybridCropDiseaseDetector:
             "explainable_heatmap": heatmap_b64,
             "severity_map": severity_map_b64,
             "segmentation_mask": lesion_mask_b64,
+            "branch_weights": fusion_info.get("branch_weights", {}),
             "handcrafted_summary": {
                 "contrast": hand_breakdown["glcm"]["contrast"],
                 "homogeneity": hand_breakdown["glcm"]["homogeneity"],
                 "correlation": hand_breakdown["glcm"]["correlation"],
             },
             "benefits": [
-                "Early Detection (Excess Green + Otsu Sensitivity)",
+                "Organ-Aware Detection (Leaves, Bolls, Fruits, Stems)",
+                "Multimodal Context Fusion (Weather + Phenology Priors)",
+                "Calibrated Evidential Uncertainty (OOD Guard)",
                 "Interpretable (Grad-CAM Activation Heatmaps)",
-                "Robust to Variation (Multi-view TTA Ensemble)",
-                "Low-latency Edge / Server Inference",
             ],
         }

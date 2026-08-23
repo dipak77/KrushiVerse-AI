@@ -1,8 +1,9 @@
 """
-Core Vision Package for Hybrid Early-Stage Crop Disease Detection.
+Core Vision Package for Hybrid Multi-Organ Early-Stage Crop Disease Detection.
 """
 
 from core.vision.deep_cnn_branch import DeepCNNBranch, DeepCNNBranchV12
+from core.vision.organ_detector import PlantOrganDetector
 from core.vision.handcrafted_features import HandcraftedFeatureExtractor, HandcraftedFeatureExtractorV12
 from core.vision.lesion_segmentation import LesionSegmentationBranch, LesionSegmentationBranchV12
 from core.vision.attention_fusion import CrossModalAttentionFusion, CrossModalAttentionFusionV12
@@ -14,6 +15,7 @@ from core.vision.hybrid_detector import HybridCropDiseaseDetector
 __all__ = [
     "DeepCNNBranch",
     "DeepCNNBranchV12",
+    "PlantOrganDetector",
     "HandcraftedFeatureExtractor",
     "HandcraftedFeatureExtractorV12",
     "LesionSegmentationBranch",

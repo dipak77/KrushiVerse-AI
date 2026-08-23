@@ -56,6 +56,7 @@ class TestTimeAugmentorV12:
         fusion_head,
         device: torch.device,
         lesion_branch=None,
+        env_tensor: Optional[torch.Tensor] = None,
     ) -> Tuple[torch.Tensor, int, float]:
         """Run multi-view TTA inference.
 
@@ -107,11 +108,14 @@ class TestTimeAugmentorV12:
 
                 if sev_tensor is not None:
                     try:
-                        logits, _, _ = fusion_head(pooled_feat, hand_tensor, sev_tensor, sev_pct_tensor)
+                        logits, _, _ = fusion_head(pooled_feat, hand_tensor, sev_tensor, sev_pct_tensor, env_tensor)
                     except Exception:
                         logits, _, _ = fusion_head(pooled_feat, hand_tensor)
                 else:
-                    logits, _, _ = fusion_head(pooled_feat, hand_tensor)
+                    try:
+                        logits, _, _ = fusion_head(pooled_feat, hand_tensor, env_feat=env_tensor)
+                    except Exception:
+                        logits, _, _ = fusion_head(pooled_feat, hand_tensor)
 
                 probs = F.softmax(logits, dim=-1)
                 prob_list.append(probs)

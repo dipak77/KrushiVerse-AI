@@ -57,35 +57,41 @@ class EarlyWarningModuleV12:
         lesion_spot_count: int,
         confidence_score: float,
         plant_ratio: float = 0.3, # Plant area ratio for quality
+        organ_type: str = "leaf",
+        uncertainty: float = 0.0,
     ) -> Dict[str, Any]:
-        """STRICT: Confidence-gated, spot-count aware, 0% handling, IPM-first"""
+        """STRICT: Organ-aware, uncertainty-gated, confidence-calibrated, IPM-first."""
         sev = float(np.clip(float(severity_percentage), 0.0, 100.0))
         conf = float(np.clip(float(confidence_score), 0.0, 1.0))
         spot_count = max(0, int(lesion_spot_count))
+        u_val = float(np.clip(float(uncertainty), 0.0, 1.0))
 
         thresholds = self._get_thresholds(crop_name)
 
-        # FIX 1: Confidence gating - low confidence should not give SEVERE alert
-        if conf < 0.35:
+        # OOD / High Uncertainty / Non-Plant handling
+        if organ_type == "non_plant" or u_val > 0.45 or conf < 0.35:
             return {
                 "risk_level": "NEEDS_PHOTO",
                 "urgency": "needs_photo",
                 "severity_percentage": round(sev, 2),
                 "lesion_spot_count": spot_count,
                 "confidence_score": round(conf, 3),
-                "quality": "low_confidence_needs_clear_photo",
+                "epistemic_uncertainty": round(u_val, 3),
+                "organ_type": organ_type,
+                "quality": "out_of_distribution_or_low_confidence",
                 "titles": {
-                    "mr": "फोटो स्पष्ट नाही - पुन्हा फोटो घ्या",
-                    "hi": "फोटो स्पष्ट नहीं - दोबारा फोटो लें",
-                    "en": "Photo unclear - retake with clear leaf photo",
+                    "mr": "फोटो स्पष्ट नाही किंवा पीक ओळखता आले नाही",
+                    "hi": "फोटो स्पष्ट नहीं या फसल पहचानी नहीं गई",
+                    "en": "Photo unclear or non-crop detected - retake",
                 },
                 "recommendations": {
-                    "mr": "कृपया 3 फोटो अपलोड करा: संपूर्ण झाड, रोगट भाग जवळून, पानाची खालची बाजू. अंधुक प्रकाश टाळा.",
-                    "hi": "3 फोटो अपलोड करें: पूरा पौधा, रोगग्रस्त भाग, पत्ती की निचली सतह।",
-                    "en": "Upload 3 photos: whole plant, affected part close-up, underside of leaf. Avoid blur/shadow.",
+                    "mr": "कृपया पिकाच्या पानाचा, बोंडाचा किंवा फळाचा जवळून स्पष्ट फोटो अपलोड करा. अंधुक प्रकाश टाळा.",
+                    "hi": "कृपया पौधे की पत्ती, फल या रोगग्रस्त भाग का स्पष्ट फोटो लें।",
+                    "en": "Upload a clear, focused photo of the leaf, boll, fruit, or affected plant part.",
                 },
                 "can_give_chemical": False,
                 "is_healthy": False,
+                "needs_photo": True,
             }
 
         # FIX 2: 0% handling - healthy
