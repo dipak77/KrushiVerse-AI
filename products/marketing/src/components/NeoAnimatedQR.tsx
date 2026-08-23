@@ -7,7 +7,7 @@ const QR_PATH_DATA =
 
 export function NeoAnimatedQR({
   className = "",
-  size = 200,
+  size = 240,
 }: {
   className?: string;
   size?: number;
@@ -18,53 +18,110 @@ export function NeoAnimatedQR({
   const handleCopy = () => {
     navigator.clipboard.writeText(targetUrl);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setTimeout(() => setCopied(false), 2400);
   };
 
   return (
-    <div className={`card-clean-static inline-flex flex-col items-center rounded-2xl p-6 select-none ${className}`}>
-      {/* ─── PRISTINE HIGH-CONTRAST QR FRAME ─── */}
-      <div className="relative rounded-xl bg-white p-3 shadow-sm">
-        <svg
-          viewBox="0 0 250 250"
-          width={size}
-          height={size}
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          {/* Base White Background */}
-          <rect width="250" height="250" fill="#ffffff" rx="6" />
+    <div className={`relative flex flex-col items-center select-none ${className}`}>
+      
+      {/* ─── NEO CYBER CONTAINER WITH ROTATING RADAR ORBIT ─── */}
+      <div className="relative group p-6 rounded-[2.5rem] bg-gradient-to-b from-[#0e1d12] via-[#061008] to-[#020503] border border-emerald-500/30 shadow-[0_0_50px_rgba(0,201,80,0.18),inset_0_1px_0_rgba(255,255,255,0.12)]">
+        
+        {/* Animated Rotating Radar Energy Ring */}
+        <div className="pointer-events-none absolute -inset-3 rounded-[3rem] border border-dashed border-emerald-400/25 animate-[spin_20s_linear_infinite]" />
+        <div className="pointer-events-none absolute -inset-5 rounded-[3.4rem] border border-dotted border-[#D6FF3A]/20 animate-[spin_30s_linear_infinite_reverse]" />
 
-          {/* Crisp Black Modules */}
-          <path d={QR_PATH_DATA} fill="#000000" />
+        {/* 4 Neon Cyber Corner Viewfinder Brackets */}
+        <div className="pointer-events-none absolute top-3 left-3 h-5 w-5 border-t-2 border-l-2 border-[#D6FF3A] rounded-tl-lg shadow-[0_0_8px_#D6FF3A]" />
+        <div className="pointer-events-none absolute top-3 right-3 h-5 w-5 border-t-2 border-r-2 border-[#D6FF3A] rounded-tr-lg shadow-[0_0_8px_#D6FF3A]" />
+        <div className="pointer-events-none absolute bottom-3 left-3 h-5 w-5 border-b-2 border-l-2 border-[#D6FF3A] rounded-bl-lg shadow-[0_0_8px_#D6FF3A]" />
+        <div className="pointer-events-none absolute bottom-3 right-3 h-5 w-5 border-b-2 border-r-2 border-[#D6FF3A] rounded-br-lg shadow-[0_0_8px_#D6FF3A]" />
 
-          {/* Center Clean Sprout Mark */}
-          <g transform="translate(105, 105)">
-            <rect x="0" y="0" width="40" height="40" rx="8" fill="#000000" />
+        {/* QR Code Canvas Frame */}
+        <div className="relative overflow-hidden rounded-2xl bg-black p-3.5 border border-emerald-500/20 shadow-inner">
+          
+          {/* Active Laser Scan Beam Traversing QR */}
+          <div className="laser-scan-line" />
+
+          {/* SVG QR Code (100% Mathematically Scannable) */}
+          <svg
+            viewBox="0 0 250 250"
+            width={size}
+            height={size}
+            className="transition-transform duration-300 group-hover:scale-[1.02]"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              {/* Vibrant Neo Green Gradient for QR Modules */}
+              <linearGradient id="qrNeonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#D6FF3A" />
+                <stop offset="50%" stopColor="#00E55B" />
+                <stop offset="100%" stopColor="#10B981" />
+              </linearGradient>
+
+              {/* Glowing Drop Shadow Filter */}
+              <filter id="neonGlow" x="-10%" y="-10%" width="120%" height="120%">
+                <feDropShadow dx="0" dy="0" stdDeviation="1.5" floodColor="#00E55B" floodOpacity="0.6" />
+              </filter>
+            </defs>
+
+            {/* Dark Void Base */}
+            <rect width="250" height="250" fill="#030804" rx="12" />
+
+            {/* Rendered Modules Path */}
             <path
-              d="M20 30V18 M20 18C20 13 15 10 10 10C10 15 13 20 20 20 M20 18C20 13 25 10 30 10C30 15 27 20 20 20"
-              stroke="#10b981"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+              d={QR_PATH_DATA}
+              fill="url(#qrNeonGrad)"
+              filter="url(#neonGlow)"
             />
-          </g>
-        </svg>
+
+            {/* Center Iconic Holographic Emblem */}
+            <g transform="translate(100, 100)">
+              {/* Badge Frame */}
+              <rect x="0" y="0" width="50" height="50" rx="14" fill="#030804" stroke="#D6FF3A" strokeWidth="2.5" />
+              <rect x="3" y="3" width="44" height="44" rx="11" fill="url(#qrNeonGrad)" fillOpacity="0.18" />
+              {/* Glowing Leaf Icon */}
+              <text x="25" y="32" fontSize="24" textAnchor="middle" dominantBaseline="central">
+                🌿
+              </text>
+            </g>
+          </svg>
+        </div>
+
+        {/* Live Scan Telemetry Subtext */}
+        <div className="mt-3.5 flex items-center justify-between px-1 text-[11px] font-mono">
+          <span className="flex items-center gap-1.5 text-emerald-400">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
+            <span className="font-bold">SCAN WITH PHONE</span>
+          </span>
+          <span className="text-zinc-500">v2.0 · Live</span>
+        </div>
       </div>
 
-      {/* ─── MINIMALIST TELEMETRY & LINK CONTROLS ─── */}
-      <div className="mt-4 flex items-center justify-between w-full px-1 text-[12px]">
-        <div className="flex items-center gap-2">
-          <span className="status-dot" />
-          <span className="font-mono text-zinc-400">chat.aikrushimitra.in</span>
-        </div>
+      {/* ─── INTERACTIVE CONTROLS ─── */}
+      <div className="mt-4 flex items-center gap-2.5">
         <button
           type="button"
           onClick={handleCopy}
-          className="text-xs font-medium text-emerald-400 hover:text-emerald-300 transition"
+          className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-[12px] font-semibold text-zinc-200 backdrop-blur hover:bg-white/[0.08] hover:border-emerald-500/30 transition active:scale-95"
         >
-          {copied ? "Copied" : "Copy"}
+          <span>{copied ? "✅ लिंक कॉपी केली!" : "📋 लिंक कॉपी करा"}</span>
         </button>
+
+        <a
+          href={targetUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-1 rounded-full bg-[#D6FF3A] px-4 py-2 text-[12px] font-bold text-black shadow-[0_0_20px_rgba(214,255,58,0.3)] hover:scale-105 transition active:scale-95"
+        >
+          <span>थेट उघडा</span>
+          <span>↗</span>
+        </a>
       </div>
+
+      <p className="mt-2 text-center text-[11px] text-zinc-500">
+        कॅमेऱ्याने स्कॅन करा किंवा <a href={targetUrl} className="text-emerald-400 underline hover:text-emerald-300">chat.aikrushimitra.in</a> वर जा
+      </p>
     </div>
   );
 }
