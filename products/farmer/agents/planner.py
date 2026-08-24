@@ -39,7 +39,13 @@ class PlannerAgent:
         enable_web: bool | None = None,
         use_local_llm: bool | None = None,
     ) -> dict:
+        requested_farm_id = farm_id
         farm = farm_memory_store.get_farm(farm_id) or farm_memory_store.get_farm("FARM_101")
+        # Honesty: silently inheriting the demo farm's soil/crop profile is a data bleed.
+        demo_farm_used = (
+            requested_farm_id != farm["farm_id"]
+            or farm_memory_store.get_farm(requested_farm_id) is None
+        )
 
         farm_crop = farm["current_crop"].get("crop_name", "Pomegranate")
         farm_district = farm["location"].get("district", "Pune")
@@ -212,6 +218,8 @@ class PlannerAgent:
             grounded=bool(rag.get("citations") or agent_results),
             extra={
                 "farmer_name": farm.get("farmer_name"),
+                "demo_farm_used": demo_farm_used,
+                "farm_id_requested": requested_farm_id,
                 "synthesizer": synth_meta.get("synthesizer"),
                 "use_mini_llm": bool(settings.USE_MINI_LLM),
                 "mini_meta": synth_meta if settings.USE_MINI_LLM else None,

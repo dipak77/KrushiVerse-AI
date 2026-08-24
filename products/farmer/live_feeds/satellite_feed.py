@@ -18,7 +18,13 @@ class SatelliteFeedProvider:
 
         return {
             "farm_id": farm_id,
+            "simulated": True,
+            "simulation_note": (
+                "Synthetic demo indices (random). Not a real Sentinel-2 pass — "
+                "integrate Copernicus/GEE for production NDVI."
+            ),
             "satellite_constellation": "Copernicus Sentinel-2 MSI",
+            "constellation_is_example": True,
             "resolution": "10 meters spatial resolution",
             "last_overpass_date": datetime.now().strftime("%Y-%m-%d"),
             "crop_name": crop_name,

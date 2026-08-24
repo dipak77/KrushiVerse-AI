@@ -1073,3 +1073,37 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+# ---------------------------------------------------------------------------
+# Shared generator cache (Phase A2 perf): constructing StandaloneModelGenerator
+# rebuilds the torch model and re-loads SentencePiece + checkpoint from disk.
+# Per-request construction (mini_bridge / v3_chat) added seconds of latency and
+# GC churn. This process-wide, thread-safe cache guarantees one instance per
+# checkpoint path. Callers MUST treat a generator with model_ready=False as an
+# error per the fail-loud contract above — caching does not change that.
+# ---------------------------------------------------------------------------
+import threading as _threading
+
+_SHARED_GENERATORS: dict[str, "StandaloneModelGenerator"] = {}
+_SHARED_LOCK = _threading.Lock()
+
+
+def get_shared_generator(ckpt_path: str | Path | None = None) -> "StandaloneModelGenerator":
+    """Return the process-wide singleton generator for the given checkpoint."""
+    key = str(Path(ckpt_path)) if ckpt_path else "__default__"
+    gen = _SHARED_GENERATORS.get(key)
+    if gen is not None:
+        return gen
+    with _SHARED_LOCK:
+        gen = _SHARED_GENERATORS.get(key)  # double-checked
+        if gen is None:
+            gen = StandaloneModelGenerator(ckpt_path=ckpt_path if ckpt_path else None)
+            _SHARED_GENERATORS[key] = gen
+    return gen
+
+
+def _clear_shared_generators() -> None:
+    """Test/reload hook: drop cached generators (does NOT free GPU tensors held elsewhere)."""
+    with _SHARED_LOCK:
+        _SHARED_GENERATORS.clear()

@@ -202,6 +202,14 @@ def live_feeds(farm_id: str = "FARM_101", location: str = "Solapur", crop: str =
         (sat.get("indices") or {}).get("NDVI_normalized_difference_vegetation_index")
         or 0.7
     )
+    # Honesty: never invent a temperature series from a None measurement (H5 crash fix).
+    wx_temp = wx.get("temperature_c")
+    wx_hum = wx.get("relative_humidity_pct")
+    weather_series: list = (
+        [round(float(wx_temp) + random.uniform(-2, 2), 1) for _ in range(7)]
+        if isinstance(wx_temp, (int, float))
+        else []
+    )
     grid = []
     for r in range(9):
         row = []
@@ -211,30 +219,46 @@ def live_feeds(farm_id: str = "FARM_101", location: str = "Solapur", crop: str =
         grid.append(row)
 
     sensors = iot.get("sensors") or {}
+    iot_moisture = sensors.get("soil_moisture_vol_pct")
+    iot_series: list = (
+        [round(float(iot_moisture) + random.uniform(-3, 3), 1) for _ in range(8)]
+        if isinstance(iot_moisture, (int, float))
+        else []
+    )
+    wx_available = wx.get("available")
+    if wx_available is False:
+        feed_mode = "degraded"
+    elif sat.get("simulated") or iot.get("simulated"):
+        feed_mode = "mixed"
+    else:
+        feed_mode = "live"
     return {
         "source": "backend",
-        "mode": "live",
+        "mode": feed_mode,
         "generated_at": _now(),
         "weather": {
-            "station": f"{wx.get('location')} AWS",
-            "temp": wx.get("temperature_c"),
-            "humidity": wx.get("relative_humidity_pct"),
+            "station": f"{wx.get('location')} AWS" if wx_available is not False else None,
+            "station_is_example": wx_available is not False and bool(wx.get("simulated")),
+            "temp": wx_temp,
+            "humidity": wx_hum,
             "wind": wx.get("wind_speed_kmh"),
             "condition": wx.get("condition"),
             "conditionMr": wx.get("condition"),
             "rain7d": wx.get("rainfall_mm_24h"),
-            "series": [round(wx.get("temperature_c", 30) + random.uniform(-2, 2), 1) for _ in range(7)],
+            "series": weather_series,
             "advisory": (wx.get("weather_alerts") or ["No severe weather alerts."])[0],
             "advisoryMr": (wx.get("weather_alerts") or ["हवामान सामान्य."])[0],
             "raw": wx,
         },
         "iot": {
             "gateway": f"LoRa gateway {farm_id}",
-            "moisture": sensors.get("soil_moisture_vol_pct"),
+            "gateway_is_example": True,
+            "simulated": bool(iot.get("simulated")),
+            "moisture": iot_moisture,
             "soilTemp": sensors.get("soil_temperature_c"),
             "ec": sensors.get("electrical_conductivity_dS_m"),
             "battery": random.randint(78, 96),
-            "series": [round(sensors.get("soil_moisture_vol_pct", 30) + random.uniform(-3, 3), 1) for _ in range(8)],
+            "series": iot_series,
             "status": iot.get("status"),
             "raw": iot,
         },

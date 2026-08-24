@@ -11,9 +11,11 @@ class DiseaseAgent(BaseAgriAgent):
 
     def execute(self, query: str, context: dict) -> dict:
         crop = context.get("crop", "Pomegranate")
-        temp = context.get("temperature_c", 29.0)
-        humidity = context.get("humidity_pct", 82.0)
-        rainfall = context.get("rainfall_mm", 10.0)
+        # Honesty: only real measurements are forwarded. Missing keys stay None so the
+        # outbreak model refuses to score instead of inventing defaults (29/82/10).
+        temp = context.get("temperature_c")
+        humidity = context.get("humidity_pct")
+        rainfall = context.get("rainfall_mm")
 
         diagnosis = vision_classifier.diagnose_image(
             filename=context.get("image_filename", "sample.jpg"),

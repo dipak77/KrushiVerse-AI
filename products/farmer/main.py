@@ -348,10 +348,10 @@ class V3ChatRequest(BaseModel):
 def v3_chat_endpoint(request: V3ChatRequest):
     """v3 chat: Phase A product router (weather live / brand router / agri neural only)."""
     try:
-        from core.inference.standalone_generator import StandaloneModelGenerator
+        from core.inference.standalone_generator import get_shared_generator
         from core.inference.product_router import apply_product_route
 
-        gen = StandaloneModelGenerator()
+        gen = get_shared_generator()
         res = apply_product_route(gen, request.query, max_tokens=200)
         return {
             "ok": True,
@@ -903,7 +903,12 @@ async def diagnose_leaf_image(
             "humidity": float(humidity) if humidity is not None else 70.0,
         }
 
-    result = vision_classifier.diagnose_image(
+    # Phase A2: cv2/numpy decode + CNN inference are CPU-bound; run them in the
+    # threadpool so one large upload cannot freeze the event loop for all requests.
+    from fastapi.concurrency import run_in_threadpool
+
+    result = await run_in_threadpool(
+        vision_classifier.diagnose_image,
         image_bytes=image_bytes,
         filename=filename,
         crop_hint=crop_hint,
@@ -926,7 +931,30 @@ def get_weather(location: str = "Pune"):
 
 @app.get("/api/live/market")
 def get_market(crop: Optional[str] = None, district: Optional[str] = None):
-    return market_feed.get_market_prices(crop=crop, district=district)
+    """Labeled market payload: mode/source provenance so stale KB snapshots are never
+    mistaken for live Agmarknet data (honesty contract)."""
+    records = market_feed.get_market_prices(crop=crop, district=district)
+    if not records:
+        return {
+            "mode": "not_found",
+            "source": None,
+            "records": [],
+            "note": (
+                f"No price rows matched crop={crop!r} district={district!r}. "
+                "Try a nearby mandi or check spelling (English or Marathi)."
+            ),
+        }
+    is_live = any(m.get("source") == "data.gov.in" for m in records)
+    if is_live:
+        return {"mode": "live", "source": "data.gov.in/Agmarknet", "records": records}
+    dates = sorted({str(m.get("date")) for m in records if m.get("date")})
+    return {
+        "mode": "local_kb_snapshot",
+        "source": "local open-market snapshot (Agmarknet-style)",
+        "as_of_label": dates[-1] if dates else None,
+        "records": records,
+        "note": "Snapshot prices, not today's mandi rates. Verify with local APMC before selling.",
+    }
 
 @app.get("/api/live/iot")
 def get_iot_telemetry(farm_id: str = "FARM_101"):

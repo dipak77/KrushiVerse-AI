@@ -46,14 +46,18 @@ class MarathiResponseSynthesizer:
         Supports local KrushiVerse-AI LLM (v2-12M-fixed) synthesis and automatic
         failover when online LLM API calls fail or are unconfigured.
         """
-        use_local = (
-            bool(use_local_llm)
-            if use_local_llm is not None
-            else (bool(use_mini) if use_mini is not None else settings.USE_MINI_LLM)
-        )
+        # Explicit client override wins: use_local_llm=False must disable the neural
+        # path even when settings.USE_MINI_LLM is true (P5 fix). Fall back to
+        # use_mini, then to the global setting, in that precedence order.
+        if use_local_llm is not None:
+            use_local = bool(use_local_llm)
+        elif use_mini is not None:
+            use_local = bool(use_mini)
+        else:
+            use_local = bool(settings.USE_MINI_LLM)
 
-        # Attempt synthesis with local KrushiVerse-AI model if selected or as failover
-        if (use_local or settings.USE_MINI_LLM) and (query or plan_summary):
+        # Attempt synthesis with local KrushiVerse-AI model only when enabled
+        if use_local and (query or plan_summary):
             try:
                 from products.farmer.llm.mini_bridge import synthesize_with_mini
 
@@ -127,12 +131,15 @@ class MarathiResponseSynthesizer:
             parts.append(f"{self.MARATHI_TEMPLATES['disease_prefix']}")
             parts.append(f"- **निदान/कीड:** {d.get('disease_identified_mr', d.get('disease_identified_en'))} ({d.get('detected_crop')})")
             parts.append(f"- **लक्षणे:** {d.get('symptoms_mr', d.get('symptoms_en'))}")
-            if "organic_treatment" in d:
-                org = d["organic_treatment"].get("mr", d["organic_treatment"].get("en"))
+            # Guard: V2 pipeline may return None treatment blocks — never crash, never render None
+            org_block = d.get("organic_treatment") or {}
+            org = org_block.get("mr") or org_block.get("en")
+            if org:
                 # MWF Phase 4: never rewrite treatments to a hardcoded chemical recipe
                 parts.append(f"- 🌿 **सेंद्रिय उपाय:** {org}")
-            if "chemical_treatment" in d:
-                chem = d["chemical_treatment"].get("mr", d["chemical_treatment"].get("en"))
+            chem_block = d.get("chemical_treatment") or {}
+            chem = chem_block.get("mr") or chem_block.get("en") if isinstance(chem_block, dict) else chem_block
+            if chem:
                 parts.append(f"- 🧪 **रासायनिक उपाय:** {chem}")
                 parts.append(
                     "- ⚠️ **सुरक्षा:** मात्रा/PPE/PHI स्थानिक कृषी तज्ञ किंवा लेबलनुसार तपासा; "

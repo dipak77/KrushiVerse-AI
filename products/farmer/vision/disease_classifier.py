@@ -556,21 +556,28 @@ class CropVisionClassifierV2:
         lang = language if language in ["mr", "hi", "en"] else "mr"
 
         if not image_bytes:
-            return self.v14_fallback._build_needs_photo_response(
-                target_crop=crop_hint,
+            # No photo: fall through to V14 text/heuristic path so query keywords
+            # (भुरी/विषाणू/तेल्या…) still resolve a specific KB disease instead of
+            # a generic "<crop> रोग" placeholder. Regression fix after V2 launch.
+            return self.v14_fallback.diagnose_image(
+                image_bytes=None,
+                filename=filename,
+                crop_hint=crop_hint,
+                query=query,
                 language=lang,
-                reason="no_image",
-                plant_ratio=0.0,
+                session_history=session_history,
             )
 
         # Validate image safely
         img_validation = validate_image_safe_v14(image_bytes)
         if not img_validation["valid"]:
-            return self.v14_fallback._build_needs_photo_response(
-                target_crop=crop_hint,
+            return self.v14_fallback.diagnose_image(
+                image_bytes=image_bytes,  # V14 re-validates and returns honest needs_photo(reason)
+                filename=filename,
+                crop_hint=crop_hint,
+                query=query,
                 language=lang,
-                reason=img_validation["reason"],
-                plant_ratio=img_validation.get("plant_ratio", 0.0),
+                session_history=session_history,
             )
 
         try:

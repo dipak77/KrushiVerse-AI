@@ -90,13 +90,14 @@ def _run_production_18m(
     version: str | None,
 ) -> dict[str, Any]:
     """Serve the factory-built MiniLMPro via registry production pointer."""
-    from core.inference.standalone_generator import StandaloneModelGenerator
+    from core.inference.standalone_generator import get_shared_generator
     from factory.registry import resolve_checkpoint
 
     stage = getattr(settings, "MINI_MODEL_STAGE", None) or "sft"
     resolved = resolve_checkpoint(version=version or "production", stage=stage)
     ckpt = resolved.get("checkpoint")
-    gen = StandaloneModelGenerator(ckpt_path=ckpt if ckpt else None)
+    # Phase A2: reuse the warm process-wide model (was re-loaded from disk per request)
+    gen = get_shared_generator(ckpt if ckpt else None)
     # Phase A: weather→live API, brand→router, agri→neural only
     from core.inference.product_router import apply_product_route
 

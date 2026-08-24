@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+import httpx
+
 from products.farmer.knowledge.web_search import web_search_provider
 
 
@@ -97,7 +99,7 @@ class ExternalToolRegistry:
 
     def open_meteo_weather(self, params: dict) -> dict:
         location = params.get("location", "Pune")
-        # Approximate coords for common MH districts; default Pune
+        # Approximate coords for common MH districts
         coords = {
             "pune": (18.52, 73.85),
             "solapur": (17.65, 75.90),
@@ -108,27 +110,31 @@ class ExternalToolRegistry:
             "mumbai": (19.07, 72.87),
             "kolhapur": (16.70, 74.24),
         }
-        lat, lon = coords.get(str(location).lower(), (18.52, 73.85))
+        # Honesty: never silently substitute Pune for an unknown district.
+        resolved = coords.get(str(location).lower())
+        lat, lon = resolved if resolved else (None, None)
         live = None
-        try:
-            with httpx.Client(timeout=6.0) as client:
-                r = client.get(
-                    "https://api.open-meteo.com/v1/forecast",
-                    params={
-                        "latitude": lat,
-                        "longitude": lon,
-                        "current": "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code",
-                        "timezone": "Asia/Kolkata",
-                    },
-                )
-                if r.status_code == 200:
-                    live = r.json().get("current", {})
-        except Exception:
-            live = None
+        if resolved:
+            try:
+                with httpx.Client(timeout=6.0) as client:
+                    r = client.get(
+                        "https://api.open-meteo.com/v1/forecast",
+                        params={
+                            "latitude": lat,
+                            "longitude": lon,
+                            "current": "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code",
+                            "timezone": "Asia/Kolkata",
+                        },
+                    )
+                    if r.status_code == 200:
+                        live = r.json().get("current", {})
+            except Exception:
+                live = None
 
         if live:
             data = {
                 "location": location,
+                "location_resolved": True,
                 "provider": "Open-Meteo (open weather API)",
                 "temperature_c": live.get("temperature_2m"),
                 "relative_humidity_pct": live.get("relative_humidity_2m"),
@@ -139,7 +145,11 @@ class ExternalToolRegistry:
         else:
             from products.farmer.live_feeds.weather_feed import weather_feed
             fb = weather_feed.get_weather(location)
-            data = {**fb, "provider": "Local weather fallback (Open-Meteo unavailable)"}
+            data = {
+                **fb,
+                "provider": "Local weather fallback (Open-Meteo unavailable)",
+                "location_resolved": bool(resolved),
+            }
 
         doc = {
             "id": f"tool_weather_{location}",

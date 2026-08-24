@@ -14,6 +14,11 @@ class IoTSensorFeedProvider:
 
         return {
             "farm_id": farm_id,
+            "simulated": True,
+            "simulation_note": (
+                "Synthetic demo telemetry (random values). Connect a real IoT gateway "
+                "for field-grade readings; do not act on these numbers."
+            ),
             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "sensors": {
                 "soil_moisture_vol_pct": moisture_pct,

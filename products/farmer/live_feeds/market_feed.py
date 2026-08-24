@@ -42,7 +42,8 @@ class MarketFeedProvider:
                 results.append(m)
 
         if not results and (crop or district):
-            return self.prices_db
+            # Honesty: an unmatched crop/district must NOT return other crops' rows.
+            return []
         return results
 
     def get_market_summary_for_crop(self, crop: str) -> dict:

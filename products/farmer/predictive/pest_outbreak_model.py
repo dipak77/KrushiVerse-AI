@@ -1,8 +1,31 @@
 class PestOutbreakRiskModel:
-    """Predictive epidemiological model calculating pest/disease outbreak risk probabilities."""
+    """Predictive epidemiological model calculating pest/disease outbreak risk probabilities.
+
+    Honesty contract: risk is ONLY scored from real measurements. Missing/None
+    inputs yield available=False with zero fabricated numbers — never defaults.
+    """
 
     def calculate_outbreak_risk(self, crop: str, temperature_c: float, humidity_pct: float, rainfall_mm: float) -> dict:
-        crop_lower = crop.lower()
+        crop_lower = (crop or "").lower()
+
+        # Refuse to fabricate: any missing measurement blocks scoring entirely.
+        if temperature_c is None or humidity_pct is None or rainfall_mm is None:
+            return {
+                "available": False,
+                "reason": "no_live_weather_measurements",
+                "note": (
+                    "Outbreak risk needs live temperature/humidity/rainfall. "
+                    "No weather data was available, so no risk was invented."
+                ),
+                "crop": (crop.capitalize() if crop else crop),
+                "environmental_conditions": {
+                    "temperature_c": temperature_c,
+                    "humidity_pct": humidity_pct,
+                    "rainfall_mm": rainfall_mm,
+                },
+                "assessed_risks": [],
+            }
+
         risks = []
 
         # Pomegranate Bacterial Blight Risk
@@ -49,6 +72,7 @@ class PestOutbreakRiskModel:
         })
 
         return {
+            "available": True,
             "crop": crop.capitalize(),
             "environmental_conditions": {
                 "temperature_c": temperature_c,
