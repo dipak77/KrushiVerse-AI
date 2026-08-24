@@ -71,7 +71,7 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
               {t.nav.mission}
             </a>
           )}
-          <a href={CHAT_URL} className="group relative hidden items-center gap-2 overflow-hidden rounded-full bg-[#D6FF3A] px-5 py-2.5 text-[13px] font-bold text-black shadow-[0_0_30px_rgba(214,255,58,0.25)] transition hover:shadow-[0_0_40px_rgba(214,255,58,0.4)] hover:scale-[1.02] sm:inline-flex">
+          <a href={CHAT_URL} target="_blank" rel="noopener noreferrer" className="group relative hidden items-center gap-2 overflow-hidden rounded-full bg-[#D6FF3A] px-5 py-2.5 text-[13px] font-bold text-black shadow-[0_0_30px_rgba(214,255,58,0.25)] transition hover:shadow-[0_0_40px_rgba(214,255,58,0.4)] hover:scale-[1.02] sm:inline-flex">
             <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
             <span className="relative">{t.nav.tryChat}</span>
             <span className="relative transition-transform group-hover:translate-x-0.5">→</span>
@@ -93,7 +93,7 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
                 <span className="text-[12px] opacity-60">→</span>
               </button>
             ))}
-            <a href={CHAT_URL} className="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-[#D6FF3A] py-4 text-[15px] font-bold text-black shadow-[0_0_30px_rgba(214,255,58,0.3)]">
+            <a href={CHAT_URL} target="_blank" rel="noopener noreferrer" className="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-[#D6FF3A] py-4 text-[15px] font-bold text-black shadow-[0_0_30px_rgba(214,255,58,0.3)]">
               {t.nav.tryChatLong} <span>→</span>
             </a>
             <div className="mt-4 flex items-center justify-center gap-2 text-[11px] text-zinc-600">

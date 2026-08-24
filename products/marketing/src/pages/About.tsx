@@ -11,7 +11,7 @@ export function About() {
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400/90">{a.eyebrow}</p>
         <h1 className="mt-2 font-display text-4xl font-semibold text-white sm:text-5xl"><span className="brand-text">{COMPANY.name}</span></h1>
-        <p className="mt-4 text-[15px] leading-relaxed text-zinc-400">{a.p1} <a href={CHAT_URL} className="text-emerald-400 hover:underline">chat.aikrushimitra.in</a>.</p>
+        <p className="mt-4 text-[15px] leading-relaxed text-zinc-400">{a.p1} <a href={CHAT_URL} target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">chat.aikrushimitra.in</a>.</p>
       </div>
 
       <div className="mx-auto mt-12 max-w-5xl grid gap-8 lg:grid-cols-12">

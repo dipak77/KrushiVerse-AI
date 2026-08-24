@@ -155,8 +155,8 @@ export function Product() {
                   ))}
                 </ul>
                 <div className="mt-5">
-                  {prod.id === "chat" && <a href={CHAT_URL} className="text-sm font-semibold text-emerald-400 hover:text-emerald-300">{p.openChat}</a>}
-                  {prod.id === "dashboard" && <a href={DASHBOARD_URL} className="text-sm font-semibold text-zinc-400">{p.dashSoon}</a>}
+                  {prod.id === "chat" && <a href={CHAT_URL} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-emerald-400 hover:text-emerald-300">{p.openChat}</a>}
+                  {prod.id === "dashboard" && <a href={DASHBOARD_URL} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-zinc-400">{p.dashSoon}</a>}
                 </div>
               </div>
               <div className="relative bg-gradient-to-br from-emerald-500/[0.08] to-lime-500/[0.05] p-6 lg:col-span-5 flex items-center">

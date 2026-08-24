@@ -332,6 +332,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center">
                 <a
                   href={CHAT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 px-8 py-4 text-[15px] font-bold text-black shadow-[0_0_40px_rgba(132,204,22,0.3)] transition-all hover:shadow-[0_0_60px_rgba(132,204,22,0.5)]"
                 >
                   <span className="relative z-10">AI Krushi Mitra मोफत वापरा</span>
@@ -596,6 +598,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                     </button>
                     <a
                       href={CHAT_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="group relative flex flex-1 items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#D6FF3A] to-emerald-300 py-3 text-[13px] font-bold text-black shadow-lg shadow-[#D6FF3A]/20 transition-all hover:shadow-[#D6FF3A]/40"
                     >
                       <span className="relative z-10">तुमचा फोटो पाठवा</span>
@@ -1113,6 +1117,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                   {prod.id === "chat" && (
                     <a
                       href={CHAT_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] py-3 text-[13px] font-semibold text-white transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08]"
                     >
                       <span>{prod.cta}</span>
@@ -1263,7 +1269,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
               <p className="mt-5 text-[16px] leading-relaxed text-zinc-400">
                 कोणतेही ॲप इन्स्टॉल करण्याची गरज नाही. थेट मोबाईल कॅमेऱ्याने स्कॅन करा किंवा ब्राउझरमध्ये{" "}
-                <a href={CHAT_URL} className="font-mono text-emerald-400 underline decoration-emerald-400/30 hover:decoration-emerald-400">
+                <a href={CHAT_URL} target="_blank" rel="noopener noreferrer" className="font-mono text-emerald-400 underline decoration-emerald-400/30 hover:decoration-emerald-400">
                   chat.aikrushimitra.in
                 </a>{" "}
                 उघडा.
@@ -1330,6 +1336,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
           <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <a
               href={CHAT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 px-10 py-4.5 text-[16px] font-bold text-black shadow-[0_0_50px_rgba(132,204,22,0.3)] transition-all hover:shadow-[0_0_70px_rgba(132,204,22,0.5)]"
             >
               <span className="relative z-10">AI Krushi Mitra Chat सुरू करा</span>

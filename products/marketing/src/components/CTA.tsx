@@ -2,7 +2,7 @@ import { CHAT_URL, DASHBOARD_URL } from "../lib/config";
 
 export function PrimaryCTA({ className = "", label = "Try AI Krushi Mitra Chat" }: { className?: string; label?: string }) {
   return (
-    <a href={CHAT_URL} className={`group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-[#D6FF3A] px-7 py-3.5 text-[14px] font-bold text-black shadow-[0_0_36px_-8px_rgba(214,255,58,0.6)] transition-all hover:shadow-[0_0_50px_-8px_rgba(214,255,58,0.8)] hover:scale-[1.02] active:scale-[0.98] ${className}`}>
+    <a href={CHAT_URL} target="_blank" rel="noopener noreferrer" className={`group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-[#D6FF3A] px-7 py-3.5 text-[14px] font-bold text-black shadow-[0_0_36px_-8px_rgba(214,255,58,0.6)] transition-all hover:shadow-[0_0_50px_-8px_rgba(214,255,58,0.8)] hover:scale-[1.02] active:scale-[0.98] ${className}`}>
       <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
       <span className="relative">{label}</span>
       <span className="relative transition-transform group-hover:translate-x-0.5">→</span>
@@ -30,7 +30,7 @@ export function VoiceCTA({ label = "🎤 Speak Now" }: { label?: string }) {
 
 export function WhatsAppCTA({ label = "Join on WhatsApp" }: { label?: string }) {
   return (
-    <a href={CHAT_URL} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-5 py-2.5 text-[13px] font-medium text-zinc-300 backdrop-blur hover:bg-white/[0.08] hover:text-white transition">
+    <a href={CHAT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-5 py-2.5 text-[13px] font-medium text-zinc-300 backdrop-blur hover:bg-white/[0.08] hover:text-white transition">
       <span className="text-[14px]">💬</span> {label}
     </a>
   );
