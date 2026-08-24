@@ -85,20 +85,35 @@ export function Sidebar({
             collapsed && "justify-center px-2"
           )}
         >
-          {!collapsed && (
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 text-[18px] shadow-[0_0_0_1px_rgba(214,255,58,0.1)_inset,0_0_20px_-4px_rgba(214,255,58,0.4)]">
+          {!collapsed ? (
+            <button
+              type="button"
+              onClick={onNew}
+              className="group flex min-w-0 flex-1 items-center gap-3 text-left transition-opacity hover:opacity-90"
+              title="नवीन संवाद (New Chat / Overview)"
+            >
+              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 text-[18px] shadow-[0_0_0_1px_rgba(214,255,58,0.1)_inset,0_0_20px_-4px_rgba(214,255,58,0.4)] transition-transform group-hover:scale-105">
                 <span className="relative z-10">🌿</span>
                 <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-white/10 to-transparent" />
               </div>
               <div className="min-w-0">
-                <div className="brand-text truncate text-[13.5px] font-bold tracking-tight">AI Krushi Mitra</div>
+                <div className="brand-text truncate text-[13.5px] font-bold tracking-tight group-hover:text-white">AI Krushi Mitra</div>
                 <div className="flex items-center gap-1.5">
                   <div className="live-dot h-1.5 w-1.5 rounded-full bg-[#D6FF3A]" />
                   <span className="font-mono text-[9px] tracking-widest text-zinc-500">DipTech AI • 18.12M</span>
                 </div>
               </div>
-            </div>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onNew}
+              className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 text-[18px] shadow-[0_0_0_1px_rgba(214,255,58,0.1)_inset,0_0_20px_-4px_rgba(214,255,58,0.4)] transition-transform hover:scale-105"
+              title="नवीन संवाद (New Chat / Overview)"
+            >
+              <span className="relative z-10">🌿</span>
+              <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-white/10 to-transparent" />
+            </button>
           )}
           <button
             type="button"

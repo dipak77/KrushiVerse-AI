@@ -1,8 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { COMPANY, CHAT_URL } from "../lib/config";
-import { BLOG_POSTS, RELEASES } from "../data/content";
 import type { PageId } from "../data/content";
-import { PrimaryCTA, SecondaryCTA } from "../components/CTA";
 import { useI18n } from "../i18n/context";
 import { NeoAnimatedQR } from "../components/NeoAnimatedQR";
 
@@ -332,13 +330,16 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
               {/* CTAs */}
               <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center">
-                <button className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 px-8 py-4 text-[15px] font-bold text-black shadow-[0_0_40px_rgba(132,204,22,0.3)] transition-all hover:shadow-[0_0_60px_rgba(132,204,22,0.5)]">
+                <a
+                  href={CHAT_URL}
+                  className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 px-8 py-4 text-[15px] font-bold text-black shadow-[0_0_40px_rgba(132,204,22,0.3)] transition-all hover:shadow-[0_0_60px_rgba(132,204,22,0.5)]"
+                >
                   <span className="relative z-10">AI Krushi Mitra मोफत वापरा</span>
                   <svg className="relative z-10 h-5 w-5 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
                   </svg>
                   <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-lime-300 to-emerald-400 transition-transform duration-500 group-hover:translate-x-0" />
-                </button>
+                </a>
 
                 <a
                   href="#vision-demo"
@@ -930,8 +931,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
         </div>
       </section>
 
-      {/* ═══ 5. TECH PILLARS ═══ */}
-      <section className="relative border-y border-white/[0.06] bg-gradient-to-b from-black/50 via-[#040806] to-black/50 py-20 sm:py-28">
+      {/* ═══ 5. TECH PILLARS & MISSION ═══ */}
+      <section id="mission" className="relative border-y border-white/[0.06] bg-gradient-to-b from-black/50 via-[#040806] to-black/50 py-20 sm:py-28">
         <div className="mx-auto max-w-[1200px] px-6">
           <div className="text-center">
             <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">
@@ -1109,15 +1110,36 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                   </ul>
 
                   {/* CTA */}
-                  <a
-                    href={CHAT_URL}
-                    className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] py-3 text-[13px] font-semibold text-white transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08]"
-                  >
-                    <span>{prod.cta}</span>
-                    <svg className="h-4 w-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                    </svg>
-                  </a>
+                  {prod.id === "chat" && (
+                    <a
+                      href={CHAT_URL}
+                      className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] py-3 text-[13px] font-semibold text-white transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08]"
+                    >
+                      <span>{prod.cta}</span>
+                      <svg className="h-4 w-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                      </svg>
+                    </a>
+                  )}
+                  {prod.id === "vision" && (
+                    <a
+                      href="#vision-demo"
+                      className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] py-3 text-[13px] font-semibold text-white transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08]"
+                    >
+                      <span>{prod.cta}</span>
+                      <span className="text-emerald-400">↓</span>
+                    </a>
+                  )}
+                  {prod.id === "slm" && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate("product")}
+                      className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] py-3 text-[13px] font-semibold text-white transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08]"
+                    >
+                      <span>{prod.cta}</span>
+                      <span className="text-emerald-400">→</span>
+                    </button>
+                  )}
                 </div>
               </article>
             ))}
@@ -1306,12 +1328,15 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
           </p>
 
           <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-            <button className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 px-10 py-4.5 text-[16px] font-bold text-black shadow-[0_0_50px_rgba(132,204,22,0.3)] transition-all hover:shadow-[0_0_70px_rgba(132,204,22,0.5)]">
+            <a
+              href={CHAT_URL}
+              className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 px-10 py-4.5 text-[16px] font-bold text-black shadow-[0_0_50px_rgba(132,204,22,0.3)] transition-all hover:shadow-[0_0_70px_rgba(132,204,22,0.5)]"
+            >
               <span className="relative z-10">AI Krushi Mitra Chat सुरू करा</span>
               <svg className="relative z-10 h-5 w-5 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
               </svg>
-            </button>
+            </a>
 
             <button
               type="button"

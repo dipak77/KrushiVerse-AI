@@ -608,9 +608,14 @@ export default function App() {
               </svg>
             </button>
             <div className="min-w-0 pl-0.5">
-              <div className="truncate text-[13.5px] font-semibold tracking-tight text-zinc-100 sm:text-[14.5px]">
+              <button
+                type="button"
+                onClick={handleNew}
+                className="truncate text-left text-[13.5px] font-semibold tracking-tight text-zinc-100 transition hover:text-white sm:text-[14.5px]"
+                title="नवीन संवाद (New Chat / Overview)"
+              >
                 {showOverview ? "AI Krushi Mitra" : displaySessionTitle(current) || "Chat"}
-              </div>
+              </button>
               {showOverview && (
                 <div className="hidden text-[10px] text-zinc-600 sm:block">
                   Chat product ·{" "}

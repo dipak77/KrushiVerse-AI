@@ -62,7 +62,7 @@ export function getSiteUrl(): string {
   if (env.VITE_SITE_URL) return String(env.VITE_SITE_URL).replace(/\/$/, "");
   if (typeof window !== "undefined") {
     const h = window.location.hostname;
-    if (IS_LOCAL_HOST) return `http://${h}:5173`;
+    if (IS_LOCAL_HOST) return `http://${h}:5175`;
   }
   return "https://aikrushimitra.in";
 }
