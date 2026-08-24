@@ -192,7 +192,17 @@ export async function saveSession(sessionId: string, messages: ChatMessage[]) {
         method: "POST",
         timeoutMs: SESSIONS_TIMEOUT_MS,
         headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, messages: messages.slice(-60).map(m => ({ role: m.role, content: safeText(m.content), data: m.data, id: (m as any).id || newId() })) }),
+        // Persist retry/photo metadata so history survives reload; cap inline base64
+        // for the cloud copy (Firestore 1MB doc limit) — full data URI stays local.
+        body: JSON.stringify({ sessionId, messages: messages.slice(-60).map(m => ({
+          role: m.role,
+          content: safeText(m.content),
+          data: m.data,
+          id: (m as any).id || newId(),
+          ...(typeof (m as any).error === "boolean" ? { error: (m as any).error } : {}),
+          ...((m as any).failedQuery ? { failedQuery: safeText((m as any).failedQuery) } : {}),
+          ...(m.imageUrl && m.imageUrl.length <= 400_000 ? { imageUrl: m.imageUrl } : {}),
+        })) }),
       });
     } catch (e) { console.warn("session save skipped", e); }
     saveQueue.delete(sessionId);
@@ -219,11 +229,38 @@ export function titleFromMessages(messages: ChatMessage[] | undefined | null, ma
 function normalizeMessages(raw: unknown): ChatMessage[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter(m => m && typeof m === "object").map((m: any) => ({
-    role: m.role === "assistant" ? "assistant" as const : "user" as const,
+    // Preserve role "error" — coercing it to "user" made past failures render as farmer's words
+    role: m.role === "assistant" || m.role === "error" ? m.role : "user",
     content: safeText(m.content ?? m.text ?? ""),
     ...(m.data ? { data: m.data } : {}),
+    ...(typeof m.error === "boolean" ? { error: m.error } : {}),
+    ...(m.failedQuery ? { failedQuery: safeText(m.failedQuery) } : {}),
+    // Restore image previews + retry payload that were previously stripped on every reload
+    ...(m.imageUrl ? { imageUrl: String(m.imageUrl) } : {}),
+    ...(m.imageBase64 ? { imageBase64: String(m.imageBase64) } : {}),
     id: m.id || newId(),
   })).filter(m => m.content && m.content !== "undefined" && m.content !== "null");
+}
+
+/**
+ * Merge local and cloud copies per session WITHOUT blind last-writer-wins:
+ * keep whichever copy has more messages (cloud wins ties). Prevents stale cloud
+ * snapshots from erasing newer local photos/messages after refresh.
+ */
+export function mergeSessionMaps(
+  local: Record<string, Session>,
+  cloud: Record<string, Session>,
+): Record<string, Session> {
+  const out: Record<string, Session> = { ...local };
+  for (const [id, csess] of Object.entries(cloud)) {
+    const lsess = out[id];
+    if (!lsess) { out[id] = csess; continue; }
+    const lLen = lsess.messages?.length || 0;
+    const cLen = csess.messages?.length || 0;
+    if (cLen > lLen) out[id] = csess;
+    else if (cLen === lLen && (csess.updatedAt || 0) > (lsess.updatedAt || 0)) out[id] = csess;
+  }
+  return out;
 }
 
 export function sanitizeSessions(input: Record<string, Session | null | undefined> | null | undefined): Record<string, Session> {

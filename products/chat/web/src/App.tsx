@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChatMessage, FreeTierInfo, Session, UserInfo } from "./types";
 import {
   deleteSession,
@@ -11,6 +11,7 @@ import {
   saveSession,
   sessionsFromCloud,
   sanitizeSessions,
+  mergeSessionMaps,
   displaySessionTitle,
   titleFromMessages,
 } from "./lib/api";
@@ -70,6 +71,10 @@ export default function App() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // B3: monotonically increasing token; async chat handlers compare before writing state
+  const sendSeqRef = useRef(0);
+  // B2: mirror of sessions for pure transitions + stale-write detection
+  const sessionsRef = useRef(sessions);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [search, setSearch] = useState("");
@@ -82,34 +87,32 @@ export default function App() {
   const [localGuest, setLocalGuest] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
 
-  // Ensure session + one-time sanitize of bad "undefined" titles from older clients
+  // One-time sanitize of legacy "undefined" titles / corrupt sessions.
+  // B2 fix: no side effects inside the updater — persistence happens below, outside.
   useEffect(() => {
-    setSessions((prev) => {
-      const clean = sanitizeSessions(prev);
-      // If sanitize dropped everything, keep a single empty session
-      if (!Object.keys(clean).length) {
-        const s = createEmptySession();
-        return { [s.id]: s };
-      }
-      // If shapes identical, avoid loop: compare keys + titles
+    const prev = sessionsRef.current;
+    const clean = sanitizeSessions(prev);
+    let final = clean;
+    if (!Object.keys(final).length) {
+      const s = createEmptySession();
+      final = { [s.id]: s };
+    } else {
       const pk = Object.keys(prev).sort().join(",");
-      const ck = Object.keys(clean).sort().join(",");
+      const ck = Object.keys(final).sort().join(",");
       if (pk === ck) {
         let same = true;
-        for (const id of Object.keys(clean)) {
+        for (const id of Object.keys(final)) {
           if (
-            prev[id]?.title !== clean[id]?.title ||
-            (prev[id]?.messages?.length || 0) !== (clean[id]?.messages?.length || 0)
-          ) {
-            same = false;
-            break;
-          }
+            prev[id]?.title !== final[id]?.title ||
+            (prev[id]?.messages?.length || 0) !== (final[id]?.messages?.length || 0)
+          ) { same = false; break; }
         }
-        if (same) return prev;
+        if (same) return; // nothing changed - avoid render loop
       }
-      if (settings.saveHistory) saveLocalSessions(clean, user?.uid);
-      return clean;
-    });
+    }
+    sessionsRef.current = final;
+    setSessions(final);
+    if (settings.saveHistory) saveLocalSessions(final, user?.uid);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps — run once on mount
 
   // Ensure at least one session exists
@@ -132,7 +135,8 @@ export default function App() {
   }, [settings]);
 
   useEffect(() => {
-    let unsub = () => {};
+    let unsub: (() => void) | null = null;
+    let cancelled = false; // B4 fix: late async assignment must not orphan the listener
     (async () => {
       if (isLocalReviewMode()) {
         const localUser: UserInfo = {
@@ -164,7 +168,8 @@ export default function App() {
 
       fetchHealth().then((h) => setHealthOk(Boolean(h?.ok)));
 
-      unsub = watchAuth(async (u) => {
+      const off = watchAuth(async (u) => {
+        if (cancelled) return; // torn down before first auth event
         if (u) {
           const info = userFromFirebase(u);
           setUser(info);
@@ -177,10 +182,13 @@ export default function App() {
 
           // 2. Fetch cloud sessions for this authenticated user
           const cloud = await fetchSessions();
+          if (cancelled) return; // auth changed while fetching - drop stale merge
           if (cloud !== null) {
             const mapped = sessionsFromCloud(cloud);
-            // Merge only THIS user's local cache with THIS user's cloud sessions
-            const merged = { ...localClean, ...mapped };
+            // B1 fix: smarter than blind {...local, ...cloud} last-writer-wins —
+            // keep whichever copy has MORE messages per session (photos/messages
+            // no longer vanish when a stale cloud snapshot overwrites newer local).
+            const merged = mergeSessionMaps(localClean, mapped);
             const final = sanitizeSessions(merged);
             const next =
               Object.keys(final).length > 0
@@ -235,9 +243,13 @@ export default function App() {
           setShowLoginGate(true);
         }
       });
+      unsub = off; // assign only after watchAuth returns (B4 leak fix)
     })();
-    return () => unsub();
-  }, [settings.saveHistory]);
+    return () => {
+      cancelled = true;
+      if (unsub) unsub();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps — B4 fix: auth wiring runs once
 
   const persist = useCallback(
     (next: Record<string, Session>, sessionId?: string) => {
@@ -248,6 +260,20 @@ export default function App() {
       }
     },
     [cur, settings.saveHistory, user]
+  );
+
+  // B2/B3 fix: pure state transitions computed from a ref mirror, side effects
+  // (persist) run OUTSIDE setState updaters — no double-fire under StrictMode,
+  // no setCur-during-setSessions, and stale async writes are detectable via seq.
+  useEffect(() => { sessionsRef.current = sessions; }, [sessions]);
+
+  const commit = useCallback(
+    (next: Record<string, Session>, sessionId?: string) => {
+      sessionsRef.current = next;
+      setSessions(next);
+      persist(next, sessionId);
+    },
+    [persist]
   );
 
   const selectSession = useCallback((id: string) => {
@@ -277,11 +303,7 @@ export default function App() {
 
   const handleNew = () => {
     const s = createEmptySession();
-    setSessions((prev) => {
-      const next = { [s.id]: s, ...prev };
-      persist(next, s.id);
-      return next;
-    });
+    commit({ [s.id]: s, ...sessionsRef.current }, s.id);
     setCur(s.id);
     try {
       const uidKey = user?.uid || "guest";
@@ -296,29 +318,27 @@ export default function App() {
     if (!s) return;
     const title = window.prompt("Rename chat", s.title || "New chat");
     if (title == null || !title.trim()) return;
-    setSessions((prev) => {
-      const next = { ...prev, [id]: { ...prev[id]!, title: title.trim(), updatedAt: Date.now() } };
-      persist(next, id);
-      return next;
-    });
+    const prevMap = sessionsRef.current;
+    commit(
+      { ...prevMap, [id]: { ...prevMap[id]!, title: title.trim(), updatedAt: Date.now() } },
+      id,
+    );
   };
 
   const deleteSessionLocal = async (id: string) => {
     if (!confirm("Delete this chat?")) return;
     await deleteSession(id);
-    setSessions((prev) => {
-      const next = { ...prev };
-      delete next[id];
-      if (!Object.keys(next).length) {
-        const s = createEmptySession();
-        next[s.id] = s;
-        setCur(s.id);
-      } else if (cur === id) {
-        setCur(Object.keys(next)[0]!);
-      }
-      persist(next);
-      return next;
-    });
+    const prevMap = sessionsRef.current;
+    const next: Record<string, Session> = { ...prevMap };
+    delete next[id];
+    if (!Object.keys(next).length) {
+      const s = createEmptySession();
+      next[s.id] = s;
+      setCur(s.id);
+    } else if (cur === id) {
+      setCur(Object.keys(next)[0]!);
+    }
+    commit(next);
   };
 
   const duplicateSession = (id: string) => {
@@ -330,11 +350,7 @@ export default function App() {
       messages: [...s.messages],
       updatedAt: Date.now(),
     };
-    setSessions((prev) => {
-      const next = { [copy.id]: copy, ...prev };
-      persist(next, copy.id);
-      return next;
-    });
+    commit({ [copy.id]: copy, ...sessionsRef.current }, copy.id);
     setCur(copy.id);
   };
 
@@ -406,11 +422,9 @@ export default function App() {
       updatedAt: Date.now(),
     };
 
-    setSessions((prev) => {
-      const next = { ...prev, [cur]: updatedSess };
-      persist(next, cur);
-      return next;
-    });
+    // B3 fix: generation token - stale handlers after session switch/logout are dropped
+    const seq = ++sendSeqRef.current;
+    commit({ ...sessionsRef.current, [cur]: updatedSess }, cur);
     if (!forced) setInput("");
     setAttachedImage(null);
     setLoading(true);
@@ -418,23 +432,20 @@ export default function App() {
 
     try {
       const data = await postChat(q, prior, imgBase64);
+      if (seq !== sendSeqRef.current) return; // superseded - discard silently
       if (data.free_tier) setFreeTier(data.free_tier);
       const bot: ChatMessage = {
         role: "assistant",
         content: data.answer || data.answer_clean || "",
         data,
       };
-      setSessions((prev) => {
-        const base = prev[cur] || updatedSess;
-        const nextSess = {
-          ...base,
-          messages: [...(base.messages || []), bot],
-          updatedAt: Date.now(),
-        };
-        const next = { ...prev, [cur]: nextSess };
-        persist(next, cur);
-        return next;
-      });
+      const base = sessionsRef.current[cur] || updatedSess;
+      const nextSess = {
+        ...base,
+        messages: [...(base.messages || []), bot],
+        updatedAt: Date.now(),
+      };
+      commit({ ...sessionsRef.current, [cur]: nextSess }, cur);
       if (settings.notifications && "Notification" in window && Notification.permission === "granted") {
         new Notification("Krushi Mitra", { body: "Answer ready" });
       }
@@ -457,15 +468,13 @@ export default function App() {
         error: true,
         id: `err-${Date.now().toString(36)}`,
       } as any;
-      setSessions((prev) => {
-        const base = prev[cur] || updatedSess;
-        const next = {
-          ...prev,
-          [cur]: { ...base, messages: [...(base.messages || []), errorMsg] },
-        };
-        persist(next, cur);
-        return next;
-      });
+      if (seq !== sendSeqRef.current) return; // superseded - do not record stale error
+      const base = sessionsRef.current[cur] || updatedSess;
+      const next = {
+        ...sessionsRef.current,
+        [cur]: { ...base, messages: [...(base.messages || []), errorMsg], updatedAt: Date.now() },
+      };
+      commit(next, cur);
     } finally {
       setLoading(false);
     }
