@@ -20,38 +20,45 @@ type I18nCtx = {
 const Ctx = createContext<I18nCtx | null>(null);
 
 function detectInitial(): Lang {
+  if (typeof window === "undefined") return "mr";
   try {
-    const saved = localStorage.getItem(LANG_STORAGE_KEY) as Lang | null;
+    const urlParams = new URLSearchParams(window.location.search);
+    const qLang = urlParams.get("lang") as Lang | null;
+    if (qLang === "en" || qLang === "mr" || qLang === "hi") return qLang;
+  } catch {
+    /* ignore */
+  }
+  try {
+    const saved = (localStorage.getItem(LANG_STORAGE_KEY) || localStorage.getItem("kv_lang")) as Lang | null;
     if (saved === "en" || saved === "mr" || saved === "hi") return saved;
   } catch {
     /* ignore */
   }
   try {
     const nav = (navigator.language || "").toLowerCase();
-    if (nav.startsWith("mr")) return "mr";
     if (nav.startsWith("hi")) return "hi";
+    if (nav.startsWith("mr")) return "mr";
   } catch {
     /* ignore */
   }
-  return "en";
+  return "mr";
 }
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(() =>
-    typeof window !== "undefined" ? detectInitial() : "en"
-  );
+  const [lang, setLangState] = useState<Lang>(() => detectInitial());
 
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
     try {
       localStorage.setItem(LANG_STORAGE_KEY, l);
+      localStorage.setItem("kv_lang", l);
     } catch {
       /* ignore */
     }
   }, []);
 
   useEffect(() => {
-    document.documentElement.lang = lang === "mr" ? "mr" : lang === "hi" ? "hi" : "en";
+    document.documentElement.lang = lang;
   }, [lang]);
 
   const value = useMemo<I18nCtx>(

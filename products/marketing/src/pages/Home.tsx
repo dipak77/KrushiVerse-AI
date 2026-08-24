@@ -341,7 +341,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                       <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
                     </span>
                     <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                      {h.ticker?.liveLabel || "Live"}
+                      {h.ticker?.liveLabel || (lKey === "hi" ? "लाइव" : lKey === "en" ? "Live" : "लाइव्ह")}
                     </span>
                   </div>
                   <span className="font-medium text-[13px] text-white">
@@ -1234,7 +1234,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                           className="flex items-center gap-2.5 rounded-xl border border-white/[0.06] bg-black/30 px-3.5 py-2.5 text-[12px] text-zinc-300"
                         >
                           <svg className="h-3.5 w-3.5 shrink-0 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414 0z" clipRule="evenodd" />
                           </svg>
                           {pt}
                         </li>

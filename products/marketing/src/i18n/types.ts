@@ -1,9 +1,9 @@
-export type Lang = "en" | "mr" | "hi";
+export type Lang = "mr" | "hi" | "en";
 
 export const LANGS: { id: Lang; label: string; short: string }[] = [
+  { id: "mr", label: "मराठी", short: "मराठी" },
+  { id: "hi", label: "हिन्दी", short: "हिंदी" },
   { id: "en", label: "English", short: "EN" },
-  { id: "mr", label: "मराठी", short: "मर" },
-  { id: "hi", label: "हिन्दी", short: "हिं" },
 ];
 
 export const LANG_STORAGE_KEY = "kv_marketing_lang_v1";
