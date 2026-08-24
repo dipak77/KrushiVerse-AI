@@ -1,139 +1,239 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { COMPANY, CHAT_URL } from "../lib/config";
 import type { PageId } from "../data/content";
 import { useI18n } from "../i18n/context";
 import { NeoAnimatedQR } from "../components/NeoAnimatedQR";
 
-const VISION_DEMO_CROPS = [
+interface CropDemoItem {
+  id: string;
+  name: { mr: string; hi: string; en: string };
+  icon: string;
+  organ: { mr: string; hi: string; en: string };
+  organConf: number;
+  disease: { mr: string; hi: string; en: string };
+  diseaseEn: string;
+  severity: number;
+  severityLabel: { mr: string; hi: string; en: string };
+  severityLevel: "early" | "moderate" | "high" | "actionable";
+  confidence: number;
+  route: string;
+  routeDetails: string;
+  symptoms: { mr: string; hi: string; en: string };
+  cibrcSpray: { mr: string; hi: string; en: string };
+  altSpray: { mr: string; hi: string; en: string };
+  phi: { mr: string; hi: string; en: string };
+  rei: { mr: string; hi: string; en: string };
+  accent: string;
+}
+
+const VISION_DEMO_CROPS: CropDemoItem[] = [
   {
     id: "cotton",
-    name: "कापूस (Bt Cotton)",
+    name: { mr: "कापूस (Bt Cotton)", hi: "कपास (Bt Cotton)", en: "Cotton (Bt Cotton)" },
     icon: "🌰",
-    organ: "Boll",
+    organ: { mr: "बोंड (Boll)", hi: "डोंडा (Boll)", en: "Boll" },
     organConf: 96,
-    disease: "Pink Bollworm",
-    diseaseMarathi: "गुलाबी बोंड अळी",
+    disease: { mr: "गुलाबी बोंड अळी", hi: "गुलाबी इल्ली", en: "Pink Bollworm" },
     diseaseEn: "Pectinophora gossypiella",
     severity: 14.2,
-    severityLabel: "मध्यम",
+    severityLabel: { mr: "मध्यम", hi: "मध्यम", en: "Moderate" },
     severityLevel: "moderate",
     confidence: 98.4,
     route: "Fast Specialist Path",
     routeDetails: "28ms · ₹0 Cost",
-    symptoms: "बोंडावर सूक्ष्म छिद्र, आतील गाभ्यात गुलाबी अळीचा प्रादुर्भाव व लिंटचे नुकसान.",
-    cibrcSpray: "Emamectin Benzoate 5% SG @ 4g / 10L",
-    altSpray: "Profenofos 50% EC @ 30ml / 15L पंप",
-    phi: "14 दिवस",
-    rei: "24 तास",
+    symptoms: {
+      mr: "बोंडावर सूक्ष्म छिद्र, आतील गाभ्यात गुलाबी अळीचा प्रादुर्भाव व लिंटचे नुकसान.",
+      hi: "कपास के डोंडे पर सूक्ष्म छेद, भीतरी भाग में गुलाबी इल्ली का प्रकोप और रेशे का नुकसान।",
+      en: "Small bore holes on bolls, internal carpel damage, and stained lint by larvae.",
+    },
+    cibrcSpray: {
+      mr: "Emamectin Benzoate 5% SG @ 4g / 10L पाणी",
+      hi: "इमामेक्टिन बेंजोएट 5% SG @ 4g / 10L पानी",
+      en: "Emamectin Benzoate 5% SG @ 4g / 10L water",
+    },
+    altSpray: {
+      mr: "Profenofos 50% EC @ 30ml / 15L पंप",
+      hi: "प्रोफेनोफॉस 50% EC @ 30ml / 15L पंप",
+      en: "Profenofos 50% EC @ 30ml / 15L pump",
+    },
+    phi: { mr: "14 दिवस", hi: "14 दिन", en: "14 Days" },
+    rei: { mr: "24 तास", hi: "24 घंटे", en: "24 Hours" },
     accent: "#84cc16",
   },
   {
     id: "tomato",
-    name: "टोमॅटो (Tomato)",
+    name: { mr: "टोमॅटो (Tomato)", hi: "टमाटर (Tomato)", en: "Tomato (Tomato)" },
     icon: "🍅",
-    organ: "Leaf",
+    organ: { mr: "पान (Leaf)", hi: "पत्ती (Leaf)", en: "Leaf" },
     organConf: 99,
-    disease: "Early Blight",
-    diseaseMarathi: "अल्टरनेरिया करपा",
+    disease: { mr: "अल्टरनेरिया करपा", hi: "अगेती झुलसा", en: "Early Blight" },
     diseaseEn: "Alternaria solani",
     severity: 6.8,
-    severityLabel: "प्राथमिक",
+    severityLabel: { mr: "प्राथमिक", hi: "प्राथमिक", en: "Early Stage" },
     severityLevel: "early",
     confidence: 97.8,
     route: "Fast Specialist Path",
     routeDetails: "31ms · ₹0 Cost",
-    symptoms: "पानांवर गोलाकार गडद तपकिरी ते काळे चक्राकार डाग (Target spot).",
-    cibrcSpray: "Mancozeb 75% WP @ 2.5g/L",
-    altSpray: "Azoxystrobin 18.2% + Difenoconazole 11.4% SC @ 1ml/L",
-    phi: "7 दिवस",
-    rei: "24 तास",
+    symptoms: {
+      mr: "पानांवर गोलाकार गडद तपकिरी ते काळे चक्राकार डाग (Target spot).",
+      hi: "पत्तियों पर गोलाकार गहरे भूरे से काले संकेंद्रित छल्ले (Target spot)।",
+      en: "Concentric dark brown to black circular lesions forming target spots on leaves.",
+    },
+    cibrcSpray: {
+      mr: "Mancozeb 75% WP @ 2.5g/L पाणी",
+      hi: "मैंकोज़ेब 75% WP @ 2.5g/L पानी",
+      en: "Mancozeb 75% WP @ 2.5g/L water",
+    },
+    altSpray: {
+      mr: "Azoxystrobin 18.2% + Difenoconazole 11.4% SC @ 1ml/L",
+      hi: "एज़ोक्सीस्ट्रोबिन 18.2% + डिफेनोकोनाज़ोल 11.4% SC @ 1ml/L",
+      en: "Azoxystrobin 18.2% + Difenoconazole 11.4% SC @ 1ml/L",
+    },
+    phi: { mr: "7 दिवस", hi: "7 दिन", en: "7 Days" },
+    rei: { mr: "24 तास", hi: "24 घंटे", en: "24 Hours" },
     accent: "#f43f5e",
   },
   {
     id: "pomegranate",
-    name: "डाळिंब (Pomegranate)",
+    name: { mr: "डाळिंब (Pomegranate)", hi: "अनार (Pomegranate)", en: "Pomegranate" },
     icon: "🍎",
-    organ: "Fruit & Leaf",
+    organ: { mr: "फळ व पान", hi: "फल व पत्ती", en: "Fruit & Leaf" },
     organConf: 95,
-    disease: "Bacterial Blight",
-    diseaseMarathi: "तेल्या रोग",
+    disease: { mr: "तेल्या रोग", hi: "तेलिया जीवाणु रोग", en: "Bacterial Blight" },
     diseaseEn: "Xanthomonas axonopodis",
     severity: 11.5,
-    severityLabel: "कृती आवश्यक",
+    severityLabel: { mr: "कृती आवश्यक", hi: "कार्रवाई आवश्यक", en: "Action Required" },
     severityLevel: "actionable",
     confidence: 96.5,
     route: "Gemini 2.0 VLM Escalation",
     routeDetails: "810ms · VLM Routed",
-    symptoms: "फळावर 'L' / 'Y' आकाराचे काळे तेलकट त्रिकोणी डाग व भेगा.",
-    cibrcSpray: "Streptocycline @ 0.5g/L",
-    altSpray: "Copper Hydroxide 53.8% DF @ 2g/L पाणी",
-    phi: "21 दिवस",
-    rei: "48 तास",
+    symptoms: {
+      mr: "फळावर 'L' किंवा 'Y' आकाराचे काळे तेलकट त्रिकोणी डाग व भेगा.",
+      hi: "फलों पर 'L' या 'Y' आकार के काले तैलीय त्रिकोणीय धब्बे और दरारें।",
+      en: "Oily, water-soaked 'L' or 'Y' shaped dark lesions and cracking on fruits.",
+    },
+    cibrcSpray: {
+      mr: "Streptocycline @ 0.5g/L + Copper Oxychloride @ 2.5g/L",
+      hi: "स्ट्रेप्टोसाइक्लिन @ 0.5g/L + कॉपर ऑक्सीक्लोराइड @ 2.5g/L",
+      en: "Streptocycline @ 0.5g/L + Copper Oxychloride @ 2.5g/L",
+    },
+    altSpray: {
+      mr: "Copper Hydroxide 53.8% DF @ 2g/L पाणी",
+      hi: "कॉपर हाइड्रॉक्साइड 53.8% DF @ 2g/L पानी",
+      en: "Copper Hydroxide 53.8% DF @ 2g/L water",
+    },
+    phi: { mr: "21 दिवस", hi: "21 दिन", en: "21 Days" },
+    rei: { mr: "48 तास", hi: "48 घंटे", en: "48 Hours" },
     accent: "#f59e0b",
   },
   {
     id: "soybean",
-    name: "सोयाबीन (Soybean)",
+    name: { mr: "सोयाबीन (Soybean)", hi: "सोयाबीन (Soybean)", en: "Soybean" },
     icon: "🫘",
-    organ: "Leaf",
+    organ: { mr: "पान (Leaf)", hi: "पत्ती (Leaf)", en: "Leaf" },
     organConf: 98,
-    disease: "Yellow Mosaic Virus",
-    diseaseMarathi: "पिवळा मोझॅक",
+    disease: { mr: "पिवळा मोझॅक", hi: "पीला मोज़ेक", en: "Yellow Mosaic Virus" },
     diseaseEn: "MYMIV",
     severity: 22.0,
-    severityLabel: "तीव्र",
+    severityLabel: { mr: "तीव्र", hi: "गंभीर", en: "High Severity" },
     severityLevel: "high",
     confidence: 99.2,
     route: "Fast Specialist Path",
     routeDetails: "22ms · ₹0 Cost",
-    symptoms: "पानांच्या शिरा हिरव्या राहून उर्वरित भाग चमकदार पिवळा.",
-    cibrcSpray: "Thiamethoxam 25% WG @ 4g / 15L",
-    altSpray: "5% निंबोळी अर्क",
-    phi: "14 दिवस",
-    rei: "24 तास",
+    symptoms: {
+      mr: "पानांच्या शिरा हिरव्या राहून उर्वरित भाग चमकदार पिवळा व पांढरी माशी.",
+      hi: "पत्तियों की नसें हरी रहकर बाकी हिस्सा चमकदार पीला व सफेद मक्खी।",
+      en: "Bright yellow patches on leaves with green vein banding transmitted by whitefly.",
+    },
+    cibrcSpray: {
+      mr: "Thiamethoxam 25% WG @ 4g / 15L पंप",
+      hi: "थियामेथोक्सम 25% WG @ 4g / 15L पंप",
+      en: "Thiamethoxam 25% WG @ 4g / 15L pump",
+    },
+    altSpray: {
+      mr: "5% निंबोळी अर्क + Acetamiprid 20% SP @ 5g/15L",
+      hi: "5% नीम अर्क + एसिटामिप्रिड 20% SP @ 5g/15L",
+      en: "5% NSKE Neem extract + Acetamiprid 20% SP @ 5g/15L",
+    },
+    phi: { mr: "14 दिवस", hi: "14 दिन", en: "14 Days" },
+    rei: { mr: "24 तास", hi: "24 घंटे", en: "24 Hours" },
     accent: "#eab308",
   },
 ];
 
 const SAMPLE_VOICE_QUERIES = [
   {
-    q: "कपाशीवरील बोंड अळीसाठी कोणती फवारणी करावी?",
-    crop: "कापूस",
-    ans: "गुलाबी बोंड अळीसाठी इमामेक्टिन बेंझोएट 5% SG (4 ग्रॅम/10 लिटर) फवारा. शेतात फेरोमोन ट्रॅप लावा.",
-    duration: 8,
+    q: {
+      mr: "कपाशीवरील गुलाबी बोंड अळीसाठी कोणती फवारणी करावी?",
+      hi: "कपास में गुलाबी इल्ली के लिए कौन सा कीटनाशक स्प्रे करें?",
+      en: "What is the recommended spray for pink bollworm in cotton?",
+    },
+    crop: { mr: "कापूस", hi: "कपास", en: "Cotton" },
+    ans: {
+      mr: "गुलाबी बोंड अळीसाठी इमामेक्टिन बेंझोएट 5% SG 4 ग्रॅम प्रति 10 लिटर पाण्यात मिसळून फवारा. प्रादुर्भाव जास्त असल्यास प्रोफेनोफॉस 50% EC 30 मिली प्रति 15 लिटर वापरा.",
+      hi: "गुलाबी इल्ली के लिए इमामेक्टिन बेंजोएट 5% SG 4 ग्राम प्रति 10 लीटर पानी में मिलाकर छिड़कें। गंभीर स्थिति में प्रोफेनोफॉस 50% EC 30 मिली प्रति 15 लीटर पंप उपयोग करें।",
+      en: "For pink bollworm, spray Emamectin Benzoate 5% SG @ 4g per 10L water. In case of high infestation, use Profenofos 50% EC @ 30ml per 15L pump.",
+    },
+    duration: 12,
   },
   {
-    q: "आजचा लासलगाव कांदा बाजारभाव काय आहे?",
-    crop: "कांदा",
-    ans: "लासलगाव APMC मध्ये कांदा सरासरी भाव ₹2,450 प्रति क्विंटल (कमाल ₹2,820, आवक 18,500 क्विंटल).",
-    duration: 7,
+    q: {
+      mr: "टोमॅटोवर करपा रोग पडला आहे, काय उपाय करावा?",
+      hi: "टमाटर में झुलसा रोग लगा है, क्या उपाय करें?",
+      en: "Tomato has blight disease, what is the best remedy?",
+    },
+    crop: { mr: "टोमॅटो", hi: "टमाटर", en: "Tomato" },
+    ans: {
+      mr: "अल्टरनेरिया करप्यासाठी मँकोझेब 75% WP 2.5 ग्रॅम प्रति लिटर पाणी फवारा. नवीन लागवडीत अझॉक्सीस्ट्रॉबिन + डायफेनोकोनाझोल 1 मिली प्रति लिटर वापरल्यास उत्तम नियंत्रण मिळते.",
+      hi: "अगेती झुलसा के लिए मैंकोज़ेब 75% WP 2.5 ग्राम प्रति लीटर पानी छिड़कें। नई फसल में एज़ोक्सीस्ट्रोबिन + डिफेनोकोनाज़ोल 1 मिली/लीटर सर्वोत्तम परिणाम देता है।",
+      en: "For early blight, spray Mancozeb 75% WP @ 2.5g per litre of water. For systemic control, Azoxystrobin + Difenoconazole @ 1ml/L is recommended.",
+    },
+    duration: 11,
   },
   {
-    q: "सोयाबीन पिवळा पडत आहे काय करावे?",
-    crop: "सोयाबीन",
-    ans: "हा पिवळा मोझॅक असू शकतो. पांढऱ्या माशीच्या नियंत्रणासाठी थायामेथोक्साम 25% WG फवारा.",
-    duration: 6,
+    q: {
+      mr: "डाळिंबावरील तेल्या रोगाचा प्रादुर्भाव कसा रोखावा?",
+      hi: "अनार में तेलिया (जीवाणु रोग) की रोकथाम कैसे करें?",
+      en: "How to prevent bacterial blight (Telya) in pomegranate?",
+    },
+    crop: { mr: "डाळिंब", hi: "अनार", en: "Pomegranate" },
+    ans: {
+      mr: "स्ट्रेप्टोसायक्लिन 0.5 ग्रॅम + कॉपर ऑक्सीक्लोराईड 2.5 ग्रॅम प्रति लिटर पाण्यात मिसळून फवारा. रोगट फांद्या छाटून बोर्डो पेस्ट लावा.",
+      hi: "स्ट्रेप्टोसाइक्लिन 0.5 ग्राम + कॉपर ऑक्सीक्लोराइड 2.5 ग्राम प्रति लीटर पानी में मिलाकर स्प्रे करें। रोगग्रस्त टहनियों की छंटाई कर बोर्डो लेप लगाएं।",
+      en: "Spray Streptocycline @ 0.5g + Copper Oxychloride @ 2.5g per litre water. Prune infected branches and apply 10% Bordeaux paste.",
+    },
+    duration: 14,
   },
   {
-    q: "उद्या नाशिकमध्ये फवारणीसाठी हवामान अनुकूल आहे का?",
-    crop: "हवामान",
-    ans: "होय! पुढील 48 तासांत पावसाची शक्यता 0%. दुपारी 4:30 ते 6:30 दरम्यान फवारणीसाठी 100% अनुकूल.",
+    q: {
+      mr: "उद्या नाशिकमध्ये फवारणीसाठी हवामान अनुकूल आहे का?",
+      hi: "क्या कल नासिक में कीटनाशक छिड़काव के लिए मौसम अनुकूल है?",
+      en: "Is the weather suitable for spraying in Nashik tomorrow?",
+    },
+    crop: { mr: "हवामान", hi: "मौसम", en: "Weather" },
+    ans: {
+      mr: "होय! पुढील 48 तासांत पावसाची शक्यता 0%. दुपारी 4:30 ते 6:30 दरम्यान फवारणीसाठी 100% अनुकूल वातावरण राहील.",
+      hi: "हाँ! अगले 48 घंटों में बारिश की संभावना 0% है। दोपहर 4:30 से शाम 6:30 के बीच छिड़काव के लिए मौसम पूरी तरह अनुकूल रहेगा।",
+      en: "Yes! 0% chance of rain in the next 48 hours. The window between 4:30 PM and 6:30 PM is 100% optimal for spray absorption.",
+    },
     duration: 9,
   },
 ];
 
 const TICKER_ITEMS = [
-  { crop: "सोयाबीन", location: "लातूर", price: "₹4,850", change: "+2.3%", trend: "up" },
-  { crop: "कापूस", location: "जळगाव", price: "₹7,120", change: "+1.1%", trend: "up" },
-  { crop: "कांदा", location: "लासलगाव", price: "₹2,450", change: "-0.8%", trend: "down" },
-  { crop: "ऊस", location: "कोल्हापूर", price: "₹3,150", change: "+0.5%", trend: "up" },
-  { crop: "डाळिंब", location: "सोलापूर", price: "₹8,400", change: "+3.2%", trend: "up" },
-  { crop: "द्राक्ष", location: "नाशिक", price: "₹6,800", change: "+1.8%", trend: "up" },
+  { crop: { mr: "सोयाबीन", hi: "सोयाबीन", en: "Soybean" }, location: { mr: "लातूर", hi: "लातूर", en: "Latur" }, price: "₹4,850", change: "+2.3%", trend: "up" },
+  { crop: { mr: "कापूस", hi: "कपास", en: "Cotton" }, location: { mr: "जळगाव", hi: "जलगांव", en: "Jalgaon" }, price: "₹7,120", change: "+1.1%", trend: "up" },
+  { crop: { mr: "कांदा", hi: "प्याज", en: "Onion" }, location: { mr: "लासलगाव", hi: "लासलगांव", en: "Lasalgaon" }, price: "₹2,450", change: "-0.8%", trend: "down" },
+  { crop: { mr: "ऊस", hi: "गन्ना", en: "Sugarcane" }, location: { mr: "कोल्हापूर", hi: "कोल्हापुर", en: "Kolhapur" }, price: "₹3,150", change: "+0.5%", trend: "up" },
+  { crop: { mr: "डाळिंब", hi: "अनार", en: "Pomegranate" }, location: { mr: "सोलापूर", hi: "सोलापुर", en: "Solapur" }, price: "₹8,400", change: "+3.2%", trend: "up" },
+  { crop: { mr: "द्राक्ष", hi: "अंगूर", en: "Grapes" }, location: { mr: "नाशिक", hi: "नासिक", en: "Nashik" }, price: "₹6,800", change: "+1.8%", trend: "up" },
 ];
 
 export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const h: any = t.home;
+  const lKey = (lang === "hi" ? "hi" : lang === "en" ? "en" : "mr") as "mr" | "hi" | "en";
+
   const [selectedCropIndex, setSelectedCropIndex] = useState(0);
   const [showHeatmap, setShowHeatmap] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
@@ -143,8 +243,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
   const [acreage, setAcreage] = useState(5);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
-  const selectedCrop = VISION_DEMO_CROPS[selectedCropIndex];
-  const selectedVoice = SAMPLE_VOICE_QUERIES[activeVoiceIndex];
+  const selectedCrop = VISION_DEMO_CROPS[selectedCropIndex] || VISION_DEMO_CROPS[0];
+  const selectedVoice = SAMPLE_VOICE_QUERIES[activeVoiceIndex] || SAMPLE_VOICE_QUERIES[0];
   const savings = acreage * 4200;
 
   // Parallax mouse tracking for hero
@@ -190,8 +290,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
   return (
     <div className="relative overflow-hidden bg-[#030706] min-h-screen font-sans antialiased">
-      {/* ═══ PREMIUM AMBIENT LIGHTING SYSTEM ═══ */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+      {/* ═══ PREMIUM AMBIENT LIGHTING SYSTEM (POINTER-EVENTS-NONE) ═══ */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
         <div
           className="absolute top-[-20%] left-[-10%] h-[800px] w-[800px] rounded-full opacity-[0.08]"
           style={{
@@ -218,14 +318,14 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
       {/* Premium grain texture overlay */}
       <div
-        className="pointer-events-none fixed inset-0 opacity-[0.015]"
+        className="pointer-events-none fixed inset-0 opacity-[0.015] z-0"
         style={{
           backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
         }}
       />
 
       {/* ═══ 1. LIVE APMC MANDI TICKER BAR ═══ */}
-      <div className="relative z-50 border-b border-white/[0.06] bg-black/60 backdrop-blur-xl">
+      <div className="relative z-30 border-b border-white/[0.06] bg-black/60 backdrop-blur-xl">
         <div className="mx-auto max-w-[1400px] px-6">
           <div className="marquee relative overflow-hidden py-3">
             {/* Gradient masks */}
@@ -234,31 +334,29 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
             <div className="marquee-track flex gap-12">
               {[...TICKER_ITEMS, ...TICKER_ITEMS, ...TICKER_ITEMS].map((it: any, i: number) => (
-                <div
-                  key={i}
-                  className="flex shrink-0 items-center gap-3"
-                >
+                <div key={i} className="flex shrink-0 items-center gap-3">
                   <div className="flex items-center gap-2">
                     <span className="relative flex h-2 w-2">
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                       <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
                     </span>
                     <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                      Live
+                      {h.ticker?.liveLabel || "Live"}
                     </span>
                   </div>
                   <span className="font-medium text-[13px] text-white">
-                    {it.crop}
+                    {it.crop[lKey]}
                   </span>
                   <span className="font-mono text-[11px] text-zinc-500">
-                    {it.location}
+                    {it.location[lKey]}
                   </span>
                   <span className="font-mono text-[13px] font-semibold text-zinc-200">
                     {it.price}
                   </span>
                   <span
-                    className={`flex items-center gap-0.5 font-mono text-[11px] font-bold ${it.trend === "up" ? "text-emerald-400" : "text-rose-400"
-                      }`}
+                    className={`flex items-center gap-0.5 font-mono text-[11px] font-bold ${
+                      it.trend === "up" ? "text-emerald-400" : "text-rose-400"
+                    }`}
                   >
                     {it.trend === "up" ? "↑" : "↓"} {it.change}
                   </span>
@@ -271,12 +369,11 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </div>
 
       {/* ═══ 2. HERO SECTION ═══ */}
-      <section className="relative overflow-hidden pt-6 pb-16 sm:pt-8 sm:pb-24 lg:pt-10 lg:pb-28">
+      <section className="relative z-10 overflow-hidden pt-6 pb-16 sm:pt-8 sm:pb-24 lg:pt-10 lg:pb-28">
         <div className="mx-auto max-w-[1400px] px-6 lg:px-8">
           <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-
             {/* Left: Hero Content */}
-            <div className="relative lg:col-span-6">
+            <div className="relative z-20 lg:col-span-6">
               {/* Premium badge */}
               <div className="inline-flex items-center gap-3 rounded-full border border-emerald-500/20 bg-gradient-to-r from-emerald-500/[0.08] to-lime-500/[0.05] px-4 py-1.5 backdrop-blur-md">
                 <span className="relative flex h-2 w-2">
@@ -284,7 +381,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-[#D6FF3A]" />
                 </span>
                 <span className="font-mono text-[11px] font-bold uppercase tracking-[0.15em] text-white">
-                  AI Krushi Mitra V2.0
+                  {COMPANY.product} V2.0
                 </span>
                 <span className="h-3 w-px bg-white/20" />
                 <span className="font-mono text-[11px] font-medium text-[#D6FF3A]">
@@ -292,7 +389,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 </span>
                 <span className="h-3 w-px bg-white/20" />
                 <span className="text-[11px] text-zinc-400">
-                  12k+ शेतकरी
+                  {lKey === "hi" ? "12k+ किसान" : lKey === "en" ? "12k+ Farmers" : "12k+ शेतकरी"}
                 </span>
               </div>
 
@@ -305,42 +402,58 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 </span>
                 <span className="mt-4 block text-[clamp(1.75rem,4vw,2.75rem)] font-bold leading-tight tracking-tight">
                   <span className="bg-gradient-to-r from-emerald-300 via-[#D6FF3A] to-lime-300 bg-clip-text text-transparent">
-                    महाराष्ट्रातील शेतकऱ्यांचे
+                    {lKey === "hi"
+                      ? "किसानों का सबसे बुद्धिमान"
+                      : lKey === "en"
+                      ? "Intelligent Agri AI Companion"
+                      : "महाराष्ट्रातील शेतकऱ्यांचे"}
                   </span>
                   <br />
-                  <span className="text-white">विश्वासू AI साथीदार</span>
+                  <span className="text-white">
+                    {lKey === "hi"
+                      ? "विश्वसनीय AI साथी"
+                      : lKey === "en"
+                      ? "Built for Bharat & Field Use"
+                      : "विश्वासू AI साथीदार"}
+                  </span>
                 </span>
               </h1>
 
               {/* Description */}
               <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-zinc-400">
-                पिकावरील रोग ओळखणे, बाजारभाव, हवामान आणि अचूक फवारणी सल्ला —{" "}
-                <span className="text-white">100% मराठीत</span> आणि थेट शेतावर ऑफलाइन.
+                {h.heroSub ||
+                  (lKey === "hi"
+                    ? "फसल रोग पहचान, मंडी भाव, मौसम और सटीक स्प्रे सलाह — सीधे खेत पर ऑफलाइन और बिना इंटरनेट।"
+                    : lKey === "en"
+                    ? "Crop disease detection, APMC mandi rates, live weather, and scientific spray advisory — fast and offline on your farm."
+                    : "पिकावरील रोग ओळखणे, बाजारभाव, हवामान आणि अचूक फवारणी सल्ला — 100% मराठीत आणि थेट शेतावर ऑफलाइन.")}
               </p>
 
               {/* Trust badge */}
               <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] px-3 py-1.5">
-                <svg className="h-4 w-4 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
+                <svg className="h-4 w-4 text-emerald-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                 </svg>
                 <span className="font-mono text-[12px] font-semibold text-emerald-300">
-                  ICAR · CIBRC प्रमाणित · Zero Hallucination
+                  {lKey === "hi" ? "ICAR · CIBRC प्रमाणित · शून्य भ्रम" : lKey === "en" ? "ICAR · CIBRC Certified · Zero Hallucination" : "ICAR · CIBRC प्रमाणित · Zero Hallucination"}
                 </span>
               </div>
 
               {/* CTAs */}
-              <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center">
+              <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center relative z-20">
                 <a
                   href={CHAT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 px-8 py-4 text-[15px] font-bold text-black shadow-[0_0_40px_rgba(132,204,22,0.3)] transition-all hover:shadow-[0_0_60px_rgba(132,204,22,0.5)]"
+                  className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 px-8 py-4 text-[15px] font-bold text-black shadow-[0_0_40px_rgba(132,204,22,0.3)] transition-all hover:shadow-[0_0_60px_rgba(132,204,22,0.5)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
                 >
-                  <span className="relative z-10">AI Krushi Mitra मोफत वापरा</span>
+                  <span className="relative z-10">
+                    {h.ctaChat || (lKey === "hi" ? "AI Krushi Mitra मुफ्त आज़माएँ" : lKey === "en" ? "Try AI Krushi Mitra Chat Free" : "AI Krushi Mitra मोफत वापरा")}
+                  </span>
                   <svg className="relative z-10 h-5 w-5 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
                   </svg>
-                  <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-lime-300 to-emerald-400 transition-transform duration-500 group-hover:translate-x-0" />
+                  <div className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-lime-300 to-emerald-400 transition-transform duration-500 group-hover:translate-x-0" />
                 </a>
 
                 <a
@@ -348,7 +461,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                   className="group inline-flex items-center justify-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.03] px-7 py-4 text-[15px] font-semibold text-zinc-200 backdrop-blur-md transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08] hover:text-white"
                 >
                   <span className="text-lg">🔬</span>
-                  <span>Vision AI V2 चाचणी</span>
+                  <span>{lKey === "hi" ? "Vision AI V2 परीक्षण" : lKey === "en" ? "Test Vision AI V2" : "Vision AI V2 चाचणी"}</span>
                   <span className="ml-1 text-emerald-400 transition-transform group-hover:translate-y-0.5">↓</span>
                 </a>
               </div>
@@ -356,10 +469,10 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               {/* Quick trust pills */}
               <div className="mt-8 flex flex-wrap items-center gap-2.5">
                 {[
-                  { icon: "⚡", text: "20ms Edge SLM", color: "lime" },
-                  { icon: "🎙️", text: "मराठी व्हॉईस", color: "emerald" },
-                  { icon: "📱", text: "WhatsApp बॉट", color: "cyan" },
-                  { icon: "📶", text: "ऑफलाइन मोड", color: "purple" },
+                  { icon: "⚡", text: "20ms Edge SLM" },
+                  { icon: "🎙️", text: lKey === "hi" ? "मल्टीलिंगुअल वॉइस" : lKey === "en" ? "Marathi/Hindi/EN Voice" : "मराठी व्हॉईस" },
+                  { icon: "📱", text: lKey === "hi" ? "WhatsApp बॉट" : lKey === "en" ? "WhatsApp Bot" : "WhatsApp बॉट" },
+                  { icon: "📶", text: lKey === "hi" ? "ऑफलाइन मोड" : lKey === "en" ? "Offline Edge Mode" : "ऑफलाइन मोड" },
                 ].map((pill) => (
                   <span
                     key={pill.text}
@@ -374,16 +487,16 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               {/* Metrics */}
               <div className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-4">
                 {[
-                  { icon: "🌾", value: "98.4%", label: "Vision अचूकता", accent: "emerald" },
-                  { icon: "⚡", value: "<50ms", label: "अतिजलद निकाल", accent: "lime" },
-                  { icon: "🧑‍🌾", value: "12,000+", label: "सक्रिय शेतकरी", accent: "cyan" },
-                  { icon: "💰", value: "₹4,200", label: "एकर बचत", accent: "amber" },
+                  { icon: "🌾", value: "98.4%", label: lKey === "hi" ? "Vision सटीकता" : lKey === "en" ? "Vision Accuracy" : "Vision अचूकता" },
+                  { icon: "⚡", value: "<50ms", label: lKey === "hi" ? "सुपरफास्ट परिणाम" : lKey === "en" ? "Sub-50ms Speed" : "अतिजलद निकाल" },
+                  { icon: "🧑‍🌾", value: "12,000+", label: lKey === "hi" ? "सक्रिय किसान" : lKey === "en" ? "Active Farmers" : "सक्रिय शेतकरी" },
+                  { icon: "💰", value: "₹4,200", label: lKey === "hi" ? "प्रति एकड़ बचत" : lKey === "en" ? "Per Acre Savings" : "एकर बचत" },
                 ].map((s) => (
                   <div
                     key={s.label}
                     className="group relative overflow-hidden rounded-2xl border border-white/[0.06] bg-gradient-to-b from-white/[0.04] to-transparent p-5 backdrop-blur-md transition-all hover:border-white/[0.12] hover:from-white/[0.06]"
                   >
-                    <div className="absolute -right-6 -top-6 h-16 w-16 rounded-full bg-gradient-to-br from-emerald-500/20 to-transparent opacity-0 blur-xl transition-opacity group-hover:opacity-100" />
+                    <div className="pointer-events-none absolute -right-6 -top-6 h-16 w-16 rounded-full bg-gradient-to-br from-emerald-500/20 to-transparent opacity-0 blur-xl transition-opacity group-hover:opacity-100" />
                     <div className="text-2xl">{s.icon}</div>
                     <div className="mt-2 font-mono text-2xl font-bold tracking-tight text-white">
                       {s.value}
@@ -395,10 +508,10 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
             </div>
 
             {/* Right: INTERACTIVE VISION V2 PLAYGROUND */}
-            <div id="vision-demo" className="relative lg:col-span-6">
-              {/* Decorative glow behind terminal */}
+            <div id="vision-demo" className="relative z-10 lg:col-span-6">
+              {/* Decorative glow behind terminal (POINTER-EVENTS-NONE) */}
               <div
-                className="absolute -inset-8 rounded-[3rem] opacity-50 blur-3xl"
+                className="pointer-events-none absolute -inset-8 rounded-[3rem] opacity-50 blur-3xl"
                 style={{
                   background: `radial-gradient(circle at center, ${selectedCrop.accent}22, transparent 70%)`,
                   transition: "background 0.5s ease",
@@ -407,14 +520,12 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
               {/* Terminal container */}
               <div className="relative overflow-hidden rounded-[2rem] border border-white/[0.08] bg-gradient-to-b from-[#0a0f0b] to-[#040604] p-1 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.8)]">
-                {/* Inner border glow */}
-                <div className="absolute inset-0 rounded-[2rem] bg-gradient-to-b from-white/[0.05] to-transparent pointer-events-none" />
+                <div className="pointer-events-none absolute inset-0 rounded-[2rem] bg-gradient-to-b from-white/[0.05] to-transparent" />
 
                 <div className="relative rounded-[1.75rem] bg-[#060907] p-5">
                   {/* Header bar */}
                   <div className="flex items-center justify-between border-b border-white/[0.06] pb-4">
                     <div className="flex items-center gap-3">
-                      {/* Window controls */}
                       <div className="flex items-center gap-1.5">
                         <div className="h-3 w-3 rounded-full bg-rose-500/80" />
                         <div className="h-3 w-3 rounded-full bg-amber-500/80" />
@@ -444,11 +555,13 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                     </div>
 
                     <button
+                      type="button"
                       onClick={() => setShowHeatmap(!showHeatmap)}
-                      className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold border transition-all ${showHeatmap
-                        ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
-                        : "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:bg-white/[0.06] hover:text-white"
-                        }`}
+                      className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold border transition-all ${
+                        showHeatmap
+                          ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
+                          : "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:bg-white/[0.06] hover:text-white"
+                      }`}
                     >
                       <span>{showHeatmap ? "🔥" : "🧠"}</span>
                       <span>Grad-CAM</span>
@@ -460,14 +573,16 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                     {VISION_DEMO_CROPS.map((crop, idx) => (
                       <button
                         key={crop.id}
+                        type="button"
                         onClick={() => handleCropSelect(idx)}
-                        className={`relative shrink-0 flex items-center gap-2 rounded-xl px-4 py-2 text-[12px] font-semibold transition-all ${selectedCropIndex === idx
-                          ? "bg-white text-black shadow-lg"
-                          : "border border-white/[0.06] bg-white/[0.02] text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200"
-                          }`}
+                        className={`relative shrink-0 flex items-center gap-2 rounded-xl px-4 py-2 text-[12px] font-semibold transition-all ${
+                          selectedCropIndex === idx
+                            ? "bg-white text-black shadow-lg"
+                            : "border border-white/[0.06] bg-white/[0.02] text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200"
+                        }`}
                       >
                         <span className="text-[14px]">{crop.icon}</span>
-                        <span>{crop.name.split(" ")[0]}</span>
+                        <span>{crop.name[lKey].split(" ")[0]}</span>
                         {selectedCropIndex === idx && (
                           <span className="absolute inset-x-0 -bottom-px h-0.5 bg-gradient-to-r from-emerald-400 to-lime-300" />
                         )}
@@ -477,24 +592,21 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
                   {/* Scan viewport */}
                   <div className="relative mt-4 overflow-hidden rounded-2xl border border-white/[0.08] bg-black/50">
-                    {/* Scanning laser */}
                     {isScanning && (
                       <>
-                        <div className="absolute inset-x-0 top-0 z-20 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent animate-scan-line" />
-                        <div className="absolute inset-0 z-10 bg-gradient-to-b from-emerald-500/10 via-transparent to-transparent animate-pulse" />
+                        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent animate-scan-line" />
+                        <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-b from-emerald-500/10 via-transparent to-transparent animate-pulse" />
                       </>
                     )}
 
-                    {/* Simulated crop image area */}
                     <div
                       className="relative flex min-h-[220px] flex-col justify-between p-5 transition-all duration-500"
                       style={{
                         background: `linear-gradient(135deg, ${selectedCrop.accent}18, transparent 60%), linear-gradient(to bottom, #0a120c, #060907)`,
                       }}
                     >
-                      {/* Heatmap overlay */}
                       {showHeatmap && (
-                        <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                           <div
                             className="h-32 w-32 rounded-full animate-pulse"
                             style={{
@@ -502,7 +614,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                             }}
                           />
                           <div className="absolute font-mono text-[10px] text-white/80">
-                            BBOX: [{(Math.random() * 100).toFixed(0)}, {(Math.random() * 100).toFixed(0)}, {(Math.random() * 100 + 100).toFixed(0)}, {(Math.random() * 100 + 100).toFixed(0)}]
+                            HEATMAP ACTIVE · GRAD-CAM++
                           </div>
                         </div>
                       )}
@@ -511,17 +623,18 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                       <div className="relative z-10 flex items-start justify-between">
                         <div className="flex items-center gap-2">
                           <span className="rounded-lg border border-white/10 bg-black/60 px-2.5 py-1 font-mono text-[10px] text-emerald-300 backdrop-blur-md">
-                            {selectedCrop.organ} · {selectedCrop.organConf}%
+                            {selectedCrop.organ[lKey]} · {selectedCrop.organConf}%
                           </span>
                           <span
-                            className={`rounded-lg border px-2.5 py-1 font-mono text-[10px] backdrop-blur-md ${selectedCrop.severityLevel === "early"
-                              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                              : selectedCrop.severityLevel === "moderate"
+                            className={`rounded-lg border px-2.5 py-1 font-mono text-[10px] backdrop-blur-md ${
+                              selectedCrop.severityLevel === "early"
+                                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                                : selectedCrop.severityLevel === "moderate"
                                 ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
                                 : "border-rose-500/30 bg-rose-500/10 text-rose-300"
-                              }`}
+                            }`}
                           >
-                            {selectedCrop.severity}% · {selectedCrop.severityLabel}
+                            {selectedCrop.severity}% · {selectedCrop.severityLabel[lKey]}
                           </span>
                         </div>
                         <div className="flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 backdrop-blur-md">
@@ -543,11 +656,11 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                           <span>{selectedCrop.routeDetails}</span>
                         </div>
                         <div className="mt-1.5 flex items-center gap-2">
-                          <h3 className="text-lg font-bold text-white">{selectedCrop.disease}</h3>
+                          <h3 className="text-lg font-bold text-white">{selectedCrop.disease[lKey]}</h3>
                         </div>
-                        <div className="text-[12px] text-zinc-400">{selectedCrop.diseaseEn}</div>
+                        <div className="text-[12px] text-zinc-400 font-mono">{selectedCrop.diseaseEn}</div>
                         <p className="mt-2 text-[12px] leading-relaxed text-zinc-400 line-clamp-2">
-                          {selectedCrop.symptoms}
+                          {selectedCrop.symptoms[lKey]}
                         </p>
                       </div>
                     </div>
@@ -566,20 +679,20 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                         <div className="flex items-center gap-3 font-mono text-[10px] text-zinc-500">
                           <span className="flex items-center gap-1">
                             <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-                            PHI: {selectedCrop.phi}
+                            PHI: {selectedCrop.phi[lKey]}
                           </span>
                           <span className="flex items-center gap-1">
                             <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
-                            REI: {selectedCrop.rei}
+                            REI: {selectedCrop.rei[lKey]}
                           </span>
                         </div>
                       </div>
                       <div className="mt-3 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] p-3.5">
                         <div className="text-[13px] font-semibold text-white">
-                          {selectedCrop.cibrcSpray}
+                          {selectedCrop.cibrcSpray[lKey]}
                         </div>
                         <div className="mt-1 text-[11px] text-zinc-400">
-                          किंवा: {selectedCrop.altSpray}
+                          {lKey === "hi" ? "अथवा: " : lKey === "en" ? "Alt: " : "किंवा: "} {selectedCrop.altSpray[lKey]}
                         </div>
                       </div>
                     </div>
@@ -588,21 +701,22 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                   {/* Actions */}
                   <div className="mt-4 flex items-center gap-3">
                     <button
+                      type="button"
                       onClick={() => handleCropSelect(selectedCropIndex)}
-                      className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 text-[13px] font-semibold text-zinc-300 transition-all hover:border-white/[0.16] hover:bg-white/[0.06] hover:text-white"
+                      className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 text-[13px] font-semibold text-zinc-300 transition-all hover:border-white/[0.16] hover:bg-white/[0.06] hover:text-white cursor-pointer"
                     >
                       <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                       </svg>
-                      पुन्हा स्कॅन करा
+                      {lKey === "hi" ? "फिर से स्कैन करें" : lKey === "en" ? "Scan Again" : "पुन्हा स्कॅन करा"}
                     </button>
                     <a
                       href={CHAT_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group relative flex flex-1 items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#D6FF3A] to-emerald-300 py-3 text-[13px] font-bold text-black shadow-lg shadow-[#D6FF3A]/20 transition-all hover:shadow-[#D6FF3A]/40"
+                      className="group relative flex flex-1 items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#D6FF3A] to-emerald-300 py-3 text-[13px] font-bold text-black shadow-lg shadow-[#D6FF3A]/20 transition-all hover:shadow-[#D6FF3A]/40 cursor-pointer"
                     >
-                      <span className="relative z-10">तुमचा फोटो पाठवा</span>
+                      <span className="relative z-10">{lKey === "hi" ? "अपना फोटो भेजें" : lKey === "en" ? "Send Your Photo" : "तुमचा फोटो पाठवा"}</span>
                       <svg className="relative z-10 h-4 w-4 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
                       </svg>
@@ -611,7 +725,6 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 </div>
               </div>
             </div>
-
           </div>
         </div>
       </section>
@@ -620,7 +733,6 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       <section className="relative border-y border-white/[0.06] bg-gradient-to-b from-black/40 via-[#050a07] to-black/40 py-20 sm:py-28">
         <div className="mx-auto max-w-[1200px] px-6">
           <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
-
             {/* Left */}
             <div className="lg:col-span-5">
               <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/[0.06] px-4 py-1.5">
@@ -631,20 +743,29 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               </div>
 
               <h2 className="mt-5 text-[clamp(2rem,4vw,3rem)] font-bold leading-tight tracking-tight text-white">
-                टायपिंगची गरज नाही,
+                {lKey === "hi" ? "टाइपिंग की जरूरत नहीं," : lKey === "en" ? "No typing required," : "टायपिंगची गरज नाही,"}
                 <br />
                 <span className="bg-gradient-to-r from-emerald-300 to-lime-300 bg-clip-text text-transparent">
-                  थेट मराठीत बोला
+                  {lKey === "hi" ? "सीधे अपनी भाषा में बोलें" : lKey === "en" ? "Speak directly by voice" : "थेट मराठीत बोला"}
                 </span>
               </h2>
 
               <p className="mt-5 text-[16px] leading-relaxed text-zinc-400">
-                महाराष्ट्रातील ग्रामीण बोलीभाषा, पिकांची स्थानिक नावे आणि कीड-रोगांचे उच्चार अचूक ओळखून तात्काळ उत्तर.
+                {lKey === "hi"
+                  ? "ग्रामीण बोलियां, फसलों के स्थानीय नाम और कीट-रोगों के उच्चारण को पहचानकर तुरंत सही सलाह।"
+                  : lKey === "en"
+                  ? "Understands regional dialects, local crop names, and pest terminology with instantaneous voice replies."
+                  : "महाराष्ट्रातील ग्रामीण बोलीभाषा, पिकांची स्थानिक नावे आणि कीड-रोगांचे उच्चार अचूक ओळखून तात्काळ उत्तर."}
               </p>
 
               {/* Dialect badges */}
               <div className="mt-6 flex flex-wrap gap-2">
-                {["खानदेशी", "मराठवाडी", "पश्चिम महाराष्ट्र", "विदर्भ", "कोकण"].map((dialect) => (
+                {(lKey === "en"
+                  ? ["Khandeshi", "Marathwada", "Western MH", "Vidarbha", "Konkan"]
+                  : lKey === "hi"
+                  ? ["खान्देशी", "मराठवाड़ी", "पश्चिम महाराष्ट्र", "विदर्भ", "कोकण"]
+                  : ["खानदेशी", "मराठवाडी", "पश्चिम महाराष्ट्र", "विदर्भ", "कोकण"]
+                ).map((dialect) => (
                   <span
                     key={dialect}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-1.5 text-[11px] text-zinc-300"
@@ -656,13 +777,13 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               </div>
 
               {/* Audio waveform visualization */}
-              <div className="mt-10 flex items-center gap-1 h-16">
+              <div className="mt-10 flex items-center gap-1 h-16 pointer-events-none">
                 {Array.from({ length: 32 }).map((_, i) => (
                   <div
                     key={i}
                     className="flex-1 rounded-full bg-gradient-to-t from-emerald-500/40 to-emerald-400"
                     style={{
-                      height: `${20 + Math.sin(i * 0.5) * 30 + Math.random() * 20}%`,
+                      height: `${20 + Math.sin(i * 0.5) * 30 + (i % 3) * 10}%`,
                       animation: `waveform 1.5s ease-in-out ${i * 0.05}s infinite alternate`,
                     }}
                   />
@@ -673,12 +794,11 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
             {/* Right: Interactive voice demo */}
             <div className="lg:col-span-7">
               <div className="relative overflow-hidden rounded-3xl border border-white/[0.06] bg-gradient-to-b from-white/[0.03] to-transparent p-6 backdrop-blur-md">
-                {/* Subtle glow */}
-                <div className="absolute -inset-px rounded-3xl bg-gradient-to-b from-emerald-500/10 via-transparent to-transparent pointer-events-none opacity-50" />
+                <div className="pointer-events-none absolute -inset-px rounded-3xl bg-gradient-to-b from-emerald-500/10 via-transparent to-transparent opacity-50" />
 
                 <div className="relative">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-                    खालीलपैकी प्रश्न निवडा · AI उत्तर ऐका
+                    {lKey === "hi" ? "नीचे से प्रश्न चुनें · AI उत्तर सुनें" : lKey === "en" ? "Select a question below · Listen to AI response" : "खालीलपैकी प्रश्न निवडा · AI उत्तर ऐका"}
                   </div>
 
                   {/* Voice queries grid */}
@@ -686,27 +806,30 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                     {SAMPLE_VOICE_QUERIES.map((vq, idx) => (
                       <button
                         key={idx}
+                        type="button"
                         onClick={() => handleVoicePlay(idx)}
-                        className={`group relative flex items-start gap-3 rounded-2xl border p-4 text-left transition-all ${activeVoiceIndex === idx && isPlayingVoice
-                          ? "border-[#D6FF3A]/40 bg-[#D6FF3A]/[0.06]"
-                          : "border-white/[0.06] bg-white/[0.02] hover:border-white/[0.12] hover:bg-white/[0.04]"
-                          }`}
+                        className={`group relative flex items-start gap-3 rounded-2xl border p-4 text-left transition-all cursor-pointer ${
+                          activeVoiceIndex === idx && isPlayingVoice
+                            ? "border-[#D6FF3A]/40 bg-[#D6FF3A]/[0.06]"
+                            : "border-white/[0.06] bg-white/[0.02] hover:border-white/[0.12] hover:bg-white/[0.04]"
+                        }`}
                       >
                         <div
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[14px] transition-all ${activeVoiceIndex === idx && isPlayingVoice
-                            ? "bg-[#D6FF3A] text-black"
-                            : "bg-white/[0.06] text-zinc-400 group-hover:bg-white/[0.1] group-hover:text-white"
-                            }`}
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[14px] transition-all ${
+                            activeVoiceIndex === idx && isPlayingVoice
+                              ? "bg-[#D6FF3A] text-black"
+                              : "bg-white/[0.06] text-zinc-400 group-hover:bg-white/[0.1] group-hover:text-white"
+                          }`}
                         >
                           {activeVoiceIndex === idx && isPlayingVoice ? "🔊" : "🎤"}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="text-[13px] font-medium leading-snug text-zinc-200 line-clamp-2">
-                            {vq.q}
+                            {vq.q[lKey]}
                           </div>
                           <div className="mt-1.5 flex items-center gap-2">
                             <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-400">
-                              {vq.crop}
+                              {vq.crop[lKey]}
                             </span>
                             <span className="font-mono text-[10px] text-zinc-600">
                               {vq.duration}s
@@ -719,15 +842,16 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
                   {/* Audio response card */}
                   <div className="mt-4 overflow-hidden rounded-2xl border border-white/[0.08] bg-black/40">
-                    {/* Player header */}
                     <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3.5">
                       <div className="flex items-center gap-3">
                         <button
+                          type="button"
                           onClick={() => handleVoicePlay(activeVoiceIndex)}
-                          className={`flex h-11 w-11 items-center justify-center rounded-full transition-all ${isPlayingVoice
-                            ? "bg-[#D6FF3A] text-black shadow-lg shadow-[#D6FF3A]/30"
-                            : "bg-white/[0.08] text-white hover:bg-white/[0.12]"
-                            }`}
+                          className={`flex h-11 w-11 items-center justify-center rounded-full transition-all cursor-pointer ${
+                            isPlayingVoice
+                              ? "bg-[#D6FF3A] text-black shadow-lg shadow-[#D6FF3A]/30"
+                              : "bg-white/[0.08] text-white hover:bg-white/[0.12]"
+                          }`}
                         >
                           {isPlayingVoice ? (
                             <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
@@ -742,32 +866,33 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="text-[13px] font-bold text-white">
-                              AI Krushi Mitra Voice
+                              {COMPANY.product} Voice
                             </span>
                             {isPlayingVoice && (
                               <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5">
                                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
                                 <span className="font-mono text-[9px] font-bold text-emerald-400">
-                                  बोलत आहे
+                                  {lKey === "hi" ? "बोल रहा है" : lKey === "en" ? "Speaking" : "बोलत आहे"}
                                 </span>
                               </span>
                             )}
                           </div>
                           <div className="mt-0.5 font-mono text-[10px] text-zinc-500">
-                            Neural Marathi TTS · {selectedVoice.duration}s
+                            Neural Regional TTS · {selectedVoice.duration}s
                           </div>
                         </div>
                       </div>
 
                       {/* Equalizer */}
-                      <div className="flex items-end gap-0.5 h-8">
+                      <div className="flex items-end gap-0.5 h-8 pointer-events-none">
                         {Array.from({ length: 5 }).map((_, i) => (
                           <div
                             key={i}
-                            className={`w-1 rounded-full transition-all ${isPlayingVoice ? "bg-emerald-400" : "bg-zinc-700"
-                              }`}
+                            className={`w-1 rounded-full transition-all ${
+                              isPlayingVoice ? "bg-emerald-400" : "bg-zinc-700"
+                            }`}
                             style={{
-                              height: isPlayingVoice ? `${30 + Math.sin(Date.now() / 200 + i) * 20}%` : "20%",
+                              height: isPlayingVoice ? `${30 + (i % 3) * 20}%` : "20%",
                               animation: isPlayingVoice ? `eq-bar 0.8s ease-in-out ${i * 0.1}s infinite alternate` : "none",
                             }}
                           />
@@ -787,7 +912,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                     <div className="p-5">
                       <p className="text-[14px] leading-relaxed text-zinc-300">
                         <span className="text-emerald-400">"</span>
-                        {selectedVoice.ans}
+                        {selectedVoice.ans[lKey]}
                         <span className="text-emerald-400">"</span>
                       </p>
                     </div>
@@ -795,7 +920,6 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 </div>
               </div>
             </div>
-
           </div>
         </div>
       </section>
@@ -811,33 +935,38 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               </span>
             </div>
             <h2 className="mt-5 text-[clamp(2rem,4vw,3rem)] font-bold tracking-tight text-white">
-              अनावश्यक फवारणी खर्च{" "}
+              {lKey === "hi" ? "अनावश्यक स्प्रे लागत " : lKey === "en" ? "Save Unnecessary Spray Cost with " : "अनावश्यक फवारणी खर्च "}
               <span className="bg-gradient-to-r from-amber-300 to-orange-300 bg-clip-text text-transparent">
-                वाचवा
+                {lKey === "hi" ? "बचाएं" : lKey === "en" ? "Precision AI" : "वाचवा"}
               </span>
             </h2>
             <p className="mt-4 text-[16px] text-zinc-400">
-              अचूक रोग निदान आणि वेळेवर फवारणीमुळे शेतकऱ्यांचे सरासरी{" "}
-              <span className="font-mono font-bold text-amber-300">₹4,200</span> प्रति एकर वाचतात.
+              {lKey === "hi"
+                ? "सटीक रोग निदान और समय पर छिड़काव से किसानों के औसतन "
+                : lKey === "en"
+                ? "Accurate diagnosis and timing saves farmers an average of "
+                : "अचूक रोग निदान आणि वेळेवर फवारणीमुळे शेतकऱ्यांचे सरासरी "}
+              <span className="font-mono font-bold text-amber-300">₹4,200</span>{" "}
+              {lKey === "hi" ? "प्रति एकड़ बचते हैं।" : lKey === "en" ? "per acre per season." : "प्रति एकर वाचतात."}
             </p>
           </div>
 
           <div className="relative mt-12 overflow-hidden rounded-3xl border border-white/[0.06] bg-gradient-to-b from-white/[0.04] to-transparent p-8 backdrop-blur-md sm:p-10">
-            {/* Decorative gradient */}
-            <div className="absolute -right-20 -top-20 h-60 w-60 rounded-full bg-amber-500/10 blur-3xl" />
-            <div className="absolute -left-20 -bottom-20 h-60 w-60 rounded-full bg-emerald-500/10 blur-3xl" />
+            {/* Decorative gradient (POINTER-EVENTS-NONE) */}
+            <div className="pointer-events-none absolute -right-20 -top-20 h-60 w-60 rounded-full bg-amber-500/10 blur-3xl" />
+            <div className="pointer-events-none absolute -left-20 -bottom-20 h-60 w-60 rounded-full bg-emerald-500/10 blur-3xl" />
 
             <div className="relative grid items-center gap-10 lg:grid-cols-12">
               {/* Slider */}
               <div className="lg:col-span-6">
                 <label className="block text-[14px] font-medium text-zinc-300">
-                  तुमचे शेत क्षेत्र (एकर)
+                  {lKey === "hi" ? "आपका खेत क्षेत्र (एकड़)" : lKey === "en" ? "Your Farm Size (Acres)" : "तुमचे शेत क्षेत्र (एकर)"}
                 </label>
                 <div className="mt-4 flex items-baseline gap-3">
                   <span className="font-mono text-5xl font-bold text-white tabular-nums">
                     {acreage}
                   </span>
-                  <span className="text-[16px] text-zinc-500">एकर</span>
+                  <span className="text-[16px] text-zinc-500">{lKey === "hi" ? "एकड़" : lKey === "en" ? "Acres" : "एकर"}</span>
                 </div>
 
                 {/* Premium slider */}
@@ -848,7 +977,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                     max="50"
                     value={acreage}
                     onChange={(e) => setAcreage(Number(e.target.value))}
-                    className="premium-slider w-full"
+                    className="premium-slider w-full cursor-pointer"
                   />
                   <div className="mt-3 flex justify-between font-mono text-[10px] text-zinc-600">
                     <span>1</span>
@@ -861,13 +990,13 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 {/* Savings breakdown */}
                 <div className="mt-6 space-y-2.5">
                   <div className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-black/30 px-4 py-3">
-                    <span className="text-[12px] text-zinc-400">एकर बचत दर</span>
+                    <span className="text-[12px] text-zinc-400">{lKey === "hi" ? "प्रति एकड़ बचत दर" : lKey === "en" ? "Per Acre Savings Rate" : "एकर बचत दर"}</span>
                     <span className="font-mono text-[13px] font-semibold text-emerald-300">
                       ₹4,200
                     </span>
                   </div>
                   <div className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-black/30 px-4 py-3">
-                    <span className="text-[12px] text-zinc-400">एकूण बचत</span>
+                    <span className="text-[12px] text-zinc-400">{lKey === "hi" ? "कुल अनुमानित बचत" : lKey === "en" ? "Total Estimated Savings" : "एकूण बचत"}</span>
                     <span className="font-mono text-[13px] font-bold text-white">
                       ₹{savings.toLocaleString("en-IN")}
                     </span>
@@ -878,16 +1007,15 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               {/* Results cards */}
               <div className="lg:col-span-6">
                 <div className="grid gap-4">
-                  {/* Main savings card */}
                   <div className="group relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/[0.08] to-transparent p-6">
-                    <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-emerald-500/20 blur-2xl transition-all group-hover:scale-110" />
+                    <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-emerald-500/20 blur-2xl transition-all group-hover:scale-110" />
                     <div className="relative">
                       <div className="flex items-center gap-2">
                         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 text-[14px]">
                           💰
                         </div>
                         <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                          हंगामातील बचत
+                          {lKey === "hi" ? "सीजन में कुल बचत" : lKey === "en" ? "Seasonal Total Savings" : "हंगामातील बचत"}
                         </span>
                       </div>
                       <div className="mt-4">
@@ -897,34 +1025,33 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                         </span>
                       </div>
                       <div className="mt-2 text-[12px] text-emerald-400/80">
-                        अनावश्यक औषध खर्च बचत
+                        {lKey === "hi" ? "अनावश्यक दवा और स्प्रे लागत में बचत" : lKey === "en" ? "Direct reduction in unnecessary chemical expense" : "अनावश्यक औषध खर्च बचत"}
                       </div>
                     </div>
                   </div>
 
-                  {/* Quality improvement */}
                   <div className="group relative overflow-hidden rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.06] to-transparent p-6">
-                    <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-amber-500/20 blur-2xl transition-all group-hover:scale-110" />
+                    <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-amber-500/20 blur-2xl transition-all group-hover:scale-110" />
                     <div className="relative">
                       <div className="flex items-center gap-2">
                         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/15 text-[14px]">
                           📈
                         </div>
                         <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
-                          उत्पादन गुणवत्ता
+                          {lKey === "hi" ? "उत्पादन गुणवत्ता वृद्धि" : lKey === "en" ? "Crop Yield & Quality" : "उत्पादन गुणवत्ता"}
                         </span>
                       </div>
                       <div className="mt-4 flex items-baseline gap-2">
                         <span className="font-mono text-4xl font-black tracking-tight text-amber-300 tabular-nums">
                           +18%
                         </span>
-                        <span className="text-[14px] text-zinc-500">ते</span>
+                        <span className="text-[14px] text-zinc-500">{lKey === "hi" ? "से" : lKey === "en" ? "to" : "ते"}</span>
                         <span className="font-mono text-4xl font-black tracking-tight text-amber-300 tabular-nums">
                           25%
                         </span>
                       </div>
                       <div className="mt-2 text-[12px] text-amber-400/80">
-                        वेळेवर किडींचा बंदोबस्त
+                        {lKey === "hi" ? "कीट और रोगों का समय पर सटीक नियंत्रण" : lKey === "en" ? "Timely containment of pests and pathogens" : "वेळेवर किडींचा बंदोबस्त"}
                       </div>
                     </div>
                   </div>
@@ -940,16 +1067,21 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
         <div className="mx-auto max-w-[1200px] px-6">
           <div className="text-center">
             <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">
-              Engineered for Bharat
+              {h.bharatEyebrow || "Engineered for Bharat"}
             </span>
             <h2 className="mt-4 text-[clamp(2rem,4vw,3rem)] font-bold tracking-tight text-white">
-              भारताच्या शेतांसाठी खास बनवलेले{" "}
+              {lKey === "hi" ? "भारत के खेतों के लिए निर्मित " : lKey === "en" ? "Technology Engineered for " : "भारताच्या शेतांसाठी खास बनवलेले "}
               <span className="bg-gradient-to-r from-emerald-300 to-lime-300 bg-clip-text text-transparent">
-                तंत्रज्ञान
+                {lKey === "hi" ? "तकनीक" : lKey === "en" ? "Bharat's Farms" : "तंत्रज्ञान"}
               </span>
             </h2>
             <p className="mt-4 max-w-2xl mx-auto text-[16px] text-zinc-400">
-              केवळ इंटरनेटवरील सामान्य बॉट नाही, तर ICAR आणि कृषी विज्ञान केंद्राच्या प्रत्यक्ष संशोधनावर आधारित.
+              {h.bharatSub ||
+                (lKey === "hi"
+                  ? "केवल इंटरनेट आधारित बॉट नहीं, बल्कि ICAR और कृषि अनुसंधान पर आधारित वैज्ञानिक प्रणाली।"
+                  : lKey === "en"
+                  ? "Not a generic chatbot demo — scientifically grounded on ICAR, agricultural university advisories, and local APMC mandis."
+                  : "केवळ इंटरनेटवरील सामान्य बॉट नाही, तर ICAR आणि कृषी विज्ञान केंद्राच्या प्रत्यक्ष संशोधनावर आधारित.")}
             </p>
           </div>
 
@@ -958,7 +1090,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               {
                 icon: "🔬",
                 title: "Vision AI V2",
-                body: "Multi-organ localizer & ConvNeXt द्वारे पानांवरील, बोंडावरील व फळांवरील रोग ओळखणे.",
+                body: lKey === "hi" ? "Multi-organ localizer & ConvNeXt द्वारा पत्तियों, फलों और तनों पर सटीक रोग पहचान।" : lKey === "en" ? "Multi-organ localizer & ConvNeXt identifying diseases across leaves, bolls, and fruits." : "Multi-organ localizer & ConvNeXt द्वारे पानांवरील, बोंडावरील व फळांवरील रोग ओळखणे.",
                 stat: "98.4%",
                 statLabel: "Accuracy",
                 gradient: "from-emerald-500/20 to-transparent",
@@ -966,24 +1098,24 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               {
                 icon: "⚡",
                 title: "18.12M Edge SLM",
-                body: "मोबाईलवर इंटरनेटशिवाय चालणारे हलके व अतिजलद कृषी मॉडेल.",
+                body: lKey === "hi" ? "मोबाइल पर बिना इंटरनेट चलने वाला हल्का और अति-तेज कृषि भाषा मॉडल।" : lKey === "en" ? "Ultra-fast, on-device agricultural SLM operating with zero internet dependency." : "मोबाईलवर इंटरनेटशिवाय चालणारे हलके व अतिजलद कृषी मॉडेल.",
                 stat: "20ms",
                 statLabel: "Latency",
                 gradient: "from-lime-500/20 to-transparent",
               },
               {
                 icon: "📜",
-                title: "CIBRC प्रमाणित",
-                body: "रासायनिक कीटकनाशकांचे प्रति एकर व प्रति पंप अचूक प्रमाण आणि PHI/REI सुरक्षा.",
+                title: lKey === "hi" ? "CIBRC प्रमाणित" : lKey === "en" ? "CIBRC Certified" : "CIBRC प्रमाणित",
+                body: lKey === "hi" ? "कीटनाशकों की प्रति एकड़ सही मात्रा, PHI और REI सुरक्षा अनुपालन।" : lKey === "en" ? "Verified label rates per acre/pump with strict adherence to PHI and REI intervals." : "रासायनिक कीटकनाशकांचे प्रति एकर व प्रति पंप अचूक प्रमाण आणि PHI/REI सुरक्षा.",
                 stat: "100%",
                 statLabel: "Compliant",
                 gradient: "from-amber-500/20 to-transparent",
               },
               {
                 icon: "📈",
-                title: "APMC Live Rates",
-                body: "महाराष्ट्रातील सर्व प्रमुख बाजार समित्यांचे आजचे दर, आवक आणि तेजी-मंदी अंदाज.",
-                stat: "30+",
+                title: lKey === "hi" ? "APMC ताजा भाव" : lKey === "en" ? "APMC Live Rates" : "APMC Live Rates",
+                body: lKey === "hi" ? "सभी प्रमुख कृषि उपज मंडी समितियों के आज के भाव, आवक और रुझान।" : lKey === "en" ? "Real-time daily mandi arrivals, prices, and price trend analytics across Maharashtra." : "महाराष्ट्रातील सर्व प्रमुख बाजार समित्यांचे आजचे दर, आवक आणि तेजी-मंदी अंदाज.",
+                stat: "300+",
                 statLabel: "Mandis",
                 gradient: "from-cyan-500/20 to-transparent",
               },
@@ -992,9 +1124,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 key={p.title}
                 className="group relative overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.02] p-6 transition-all hover:border-white/[0.12] hover:bg-white/[0.04]"
               >
-                {/* Hover gradient */}
-                <div className={`absolute -right-20 -top-20 h-40 w-40 rounded-full bg-gradient-to-br ${p.gradient} blur-2xl opacity-0 transition-opacity group-hover:opacity-100`} />
-
+                <div className={`pointer-events-none absolute -right-20 -top-20 h-40 w-40 rounded-full bg-gradient-to-br ${p.gradient} blur-2xl opacity-0 transition-opacity group-hover:opacity-100`} />
                 <div className="relative">
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.04] text-2xl">
                     {p.icon}
@@ -1020,12 +1150,12 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
           <div className="flex items-end justify-between">
             <div>
               <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">
-                Ecosystem
+                {h.productEyebrow || "Ecosystem"}
               </span>
               <h2 className="mt-4 text-[clamp(2rem,4vw,3rem)] font-bold tracking-tight text-white">
-                AI Krushi Mitra{" "}
+                {COMPANY.product}{" "}
                 <span className="bg-gradient-to-r from-emerald-300 to-lime-300 bg-clip-text text-transparent">
-                  उत्पादन शृंखला
+                  {lKey === "hi" ? "उत्पाद श्रृंखला" : lKey === "en" ? "Product Suite" : "उत्पादन शृंखला"}
                 </span>
               </h2>
             </div>
@@ -1042,9 +1172,9 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 badge: "Live",
                 badgeColor: "emerald",
                 host: "chat.aikrushimitra.in",
-                summary: "शेतकऱ्यांसाठी मोफत AI चॅट व व्हॉईस असिस्टंट. फोटो पाठवा आणि तत्काळ मराठीत अचूक उपाय मिळवा.",
-                points: ["कॅमेरा फोटो स्कॅन", "मराठी व्हॉईस इनपुट", "बाजारभाव व हवामान अलर्ट"],
-                cta: "Chat सुरू करा",
+                summary: lKey === "hi" ? "किसानों के लिए मुफ्त AI चैट और वॉइस असिस्टेंट। फोटो भेजें और तुरंत क्षेत्रीय भाषा में सटीक समाधान पाएं।" : lKey === "en" ? "Free AI chat & voice assistant for farmers. Send crop photos and receive instant guidance with zero hallucination." : "शेतकऱ्यांसाठी मोफत AI चॅट व व्हॉईस असिस्टंट. फोटो पाठवा आणि तत्काळ मराठीत अचूक उपाय मिळवा.",
+                points: lKey === "hi" ? ["कैमरा फोटो स्कैन", "क्षेत्रीय वॉइस इनपुट", "मंडी भाव व मौसम अलर्ट"] : lKey === "en" ? ["Camera Photo Scan", "Regional Voice Input", "Live Weather & Mandi Rates"] : ["कॅमेरा फोटो स्कॅन", "मराठी व्हॉईस इनपुट", "बाजारभाव व हवामान अलर्ट"],
+                cta: lKey === "hi" ? "चैट शुरू करें" : lKey === "en" ? "Start Chat" : "Chat सुरू करा",
               },
               {
                 id: "vision",
@@ -1052,9 +1182,9 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 badge: "Production V2",
                 badgeColor: "lime",
                 host: "core/vision/v2",
-                summary: "कपाशीची बोंड अळी, डाळिंबाचा तेल्या, सोयाबीन रस्ट यांसाठी 4-Branch मल्टिमोडल AI व्हिजन इंजिन.",
-                points: ["Multi-Organ Bounding Box", "Grad-CAM++ Heatmap", "Calibrated Router (₹0 Fast Path)"],
-                cta: "Try Vision Demo",
+                summary: lKey === "hi" ? "कपास की गुलाबी इल्ली, अनार का तेलिया और सोयाबीन रस्ट के लिए 4-ब्रांच मल्टीमॉडल AI विज़न इंजन।" : lKey === "en" ? "4-branch multi-organ crop pest & disease diagnostic engine with Grad-CAM visual heatmaps." : "कपाशीची बोंड अळी, डाळिंबाचा तेल्या, सोयाबीन रस्ट यांसाठी 4-Branch मल्टिमोडल AI व्हिजन इंजिन.",
+                points: lKey === "hi" ? ["Multi-Organ Bounding Box", "Grad-CAM++ Heatmap", "Calibrated Router (₹0 Fast Path)"] : ["Multi-Organ Bounding Box", "Grad-CAM++ Heatmap", "Calibrated Router (₹0 Fast Path)"],
+                cta: lKey === "hi" ? "Vision डेमो देखें" : lKey === "en" ? "Try Vision Demo" : "Try Vision Demo",
               },
               {
                 id: "slm",
@@ -1062,90 +1192,91 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 badge: "Edge Ready",
                 badgeColor: "amber",
                 host: "models/slm-v3",
-                summary: "कमी मेमरी व विना इंटरनेट चालणारे छोटे भाषा मॉडेल (Small Language Model).",
-                points: ["18.12M पॅरामीटर्स", "अँड्रॉइड ऑन-डिव्हाइस", "स्थानिक मराठी ज्ञान"],
-                cta: "View Specs",
+                summary: lKey === "hi" ? "कम मेमोरी और बिना इंटरनेट चलने वाला छोटा क्षेत्रीय कृषि भाषा मॉडल (SLM)।" : lKey === "en" ? "Compact 18.12M parameter small language model optimized for on-device Indian agricultural inference." : "कमी मेमरी व विना इंटरनेट चालणारे छोटे भाषा मॉडेल (Small Language Model).",
+                points: lKey === "hi" ? ["18.12M पैरामीटर्स", "एंड्रॉइड ऑन-डिवाइस", "क्षेत्रीय कृषि ज्ञान"] : lKey === "en" ? ["18.12M Parameters", "Android On-Device", "Regional Domain Grounded"] : ["18.12M पॅरामीटर्स", "अँड्रॉइड ऑन-डिव्हाइस", "स्थानिक मराठी ज्ञान"],
+                cta: lKey === "hi" ? "आर्किटेक्चर देखें" : lKey === "en" ? "View Architecture Specs" : "View Specs",
               },
             ].map((prod) => (
               <article
                 key={prod.id}
                 className="group relative overflow-hidden rounded-3xl border border-white/[0.06] bg-gradient-to-b from-white/[0.04] to-transparent p-7 transition-all hover:border-white/[0.12] hover:from-white/[0.06]"
               >
-                {/* Decorative corner */}
-                <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-emerald-500/5 blur-2xl transition-all group-hover:bg-emerald-500/10" />
+                <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-emerald-500/5 blur-2xl transition-all group-hover:bg-emerald-500/10" />
 
-                <div className="relative">
-                  {/* Header */}
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h3 className="text-[18px] font-bold text-white">{prod.name}</h3>
-                      <p className="mt-1 font-mono text-[10px] text-zinc-600">{prod.host}</p>
-                    </div>
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-[9px] font-black uppercase tracking-wider ${prod.badgeColor === "emerald"
-                        ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                        : prod.badgeColor === "lime"
-                          ? "bg-[#D6FF3A]/15 text-[#D6FF3A] border border-[#D6FF3A]/30"
-                          : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                <div className="relative flex flex-col h-full justify-between">
+                  <div>
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <h3 className="text-[18px] font-bold text-white">{prod.name}</h3>
+                        <p className="mt-1 font-mono text-[10px] text-zinc-600">{prod.host}</p>
+                      </div>
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-[9px] font-black uppercase tracking-wider ${
+                          prod.badgeColor === "emerald"
+                            ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                            : prod.badgeColor === "lime"
+                            ? "bg-[#D6FF3A]/15 text-[#D6FF3A] border border-[#D6FF3A]/30"
+                            : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
                         }`}
-                    >
-                      {prod.badge}
-                    </span>
+                      >
+                        {prod.badge}
+                      </span>
+                    </div>
+
+                    <p className="mt-4 text-[13.5px] leading-relaxed text-zinc-300">
+                      {prod.summary}
+                    </p>
+
+                    <ul className="mt-5 space-y-2">
+                      {prod.points.map((pt) => (
+                        <li
+                          key={pt}
+                          className="flex items-center gap-2.5 rounded-xl border border-white/[0.06] bg-black/30 px-3.5 py-2.5 text-[12px] text-zinc-300"
+                        >
+                          <svg className="h-3.5 w-3.5 shrink-0 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                          </svg>
+                          {pt}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
 
-                  {/* Summary */}
-                  <p className="mt-4 text-[13.5px] leading-relaxed text-zinc-300">
-                    {prod.summary}
-                  </p>
-
-                  {/* Features */}
-                  <ul className="mt-5 space-y-2">
-                    {prod.points.map((pt) => (
-                      <li
-                        key={pt}
-                        className="flex items-center gap-2.5 rounded-xl border border-white/[0.06] bg-black/30 px-3.5 py-2.5 text-[12px] text-zinc-300"
-                      >
-                        <svg className="h-3.5 w-3.5 shrink-0 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                        </svg>
-                        {pt}
-                      </li>
-                    ))}
-                  </ul>
-
                   {/* CTA */}
-                  {prod.id === "chat" && (
-                    <a
-                      href={CHAT_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] py-3 text-[13px] font-semibold text-white transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08]"
-                    >
-                      <span>{prod.cta}</span>
-                      <svg className="h-4 w-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                      </svg>
-                    </a>
-                  )}
-                  {prod.id === "vision" && (
-                    <a
-                      href="#vision-demo"
-                      className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] py-3 text-[13px] font-semibold text-white transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08]"
-                    >
-                      <span>{prod.cta}</span>
-                      <span className="text-emerald-400">↓</span>
-                    </a>
-                  )}
-                  {prod.id === "slm" && (
-                    <button
-                      type="button"
-                      onClick={() => onNavigate("product")}
-                      className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] py-3 text-[13px] font-semibold text-white transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08]"
-                    >
-                      <span>{prod.cta}</span>
-                      <span className="text-emerald-400">→</span>
-                    </button>
-                  )}
+                  <div className="mt-6">
+                    {prod.id === "chat" && (
+                      <a
+                        href={CHAT_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] py-3 text-[13px] font-semibold text-white transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08] cursor-pointer"
+                      >
+                        <span>{prod.cta}</span>
+                        <svg className="h-4 w-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                        </svg>
+                      </a>
+                    )}
+                    {prod.id === "vision" && (
+                      <a
+                        href="#vision-demo"
+                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] py-3 text-[13px] font-semibold text-white transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08] cursor-pointer"
+                      >
+                        <span>{prod.cta}</span>
+                        <span className="text-emerald-400">↓</span>
+                      </a>
+                    )}
+                    {prod.id === "slm" && (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate("product")}
+                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] py-3 text-[13px] font-semibold text-white transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08] cursor-pointer"
+                      >
+                        <span>{prod.cta}</span>
+                        <span className="text-emerald-400">→</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </article>
             ))}
@@ -1158,12 +1289,12 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
         <div className="mx-auto max-w-[1200px] px-6">
           <div className="text-center">
             <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">
-              Testimonials
+              {h.testiEyebrow || "Testimonials"}
             </span>
             <h2 className="mt-4 text-[clamp(2rem,4vw,3rem)] font-bold tracking-tight text-white">
-              12,000+ शेतकऱ्यांचा{" "}
+              {lKey === "hi" ? "12,000+ किसानों का " : lKey === "en" ? "Trusted by 12,000+ " : "12,000+ शेतकऱ्यांचा "}
               <span className="bg-gradient-to-r from-emerald-300 to-lime-300 bg-clip-text text-transparent">
-                विश्वास
+                {lKey === "hi" ? "विश्वास" : lKey === "en" ? "Farmers" : "विश्वास"}
               </span>
             </h2>
           </div>
@@ -1171,28 +1302,28 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
           <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {[
               {
-                name: "ज्ञानेश्वर पाटील",
-                meta: "कापूस शेतकरी · जळगाव",
-                quote: "बोंड अळीचा सुरुवातीचा प्रादुर्भाव कॅमेरा फोटोतून 1 सेकंदात ओळखला. योग्य कीटकनाशकामुळे एकरी ₹5,000 चा खर्च वाचला.",
-                lift: "₹25,000 बचत",
+                name: lKey === "en" ? "Dnyaneshwar Patil" : "ज्ञानेश्वर पाटील",
+                meta: lKey === "hi" ? "कपास किसान · जलगांव" : lKey === "en" ? "Cotton Farmer · Jalgaon" : "कापूस शेतकरी · जळगाव",
+                quote: lKey === "hi" ? "गुलाबी इल्ली का शुरुआती प्रकोप कैमरे से 1 सेकंड में पहचाना। सही कीटनाशक से प्रति एकड़ ₹5,000 की बचत हुई।" : lKey === "en" ? "Identified pink bollworm infestation in under a second with my camera. Saved over ₹5,000 per acre on pesticide." : "बोंड अळीचा सुरुवातीचा प्रादुर्भाव कॅमेरा फोटोतून 1 सेकंदात ओळखला. योग्य कीटकनाशकामुळे एकरी ₹5,000 चा खर्च वाचला.",
+                lift: lKey === "en" ? "₹25k Saved" : "₹25,000 बचत",
                 liftColor: "emerald",
                 avatar: "👨‍🌾",
                 avatarBg: "from-amber-500/20 to-orange-500/20",
               },
               {
-                name: "गणेश शिंदे",
-                meta: "कांदा व द्राक्ष · लासलगाव",
-                quote: "द्राक्षावरील भुरी रोगाचे वेळेवर निदान झाले आणि लासलगावचे थेट कांदा बाजारभाव रोज सकाळी मोबाईलवर मिळतात.",
-                lift: "+20% उत्पादन",
+                name: lKey === "en" ? "Ganesh Shinde" : "गणेश शिंदे",
+                meta: lKey === "hi" ? "प्याज व अंगूर किसान · लासलगांव" : lKey === "en" ? "Onion & Grape Farmer · Lasalgaon" : "कांदा व द्राक्ष · लासलगाव",
+                quote: lKey === "hi" ? "अंगूर में पाउडरी मिल्ड्यू रोग का समय पर निदान हुआ और लासलगांव के दैनिक प्याज भाव सीधे सुबह मिल जाते हैं।" : lKey === "en" ? "Timely diagnosis of powdery mildew in grapes, plus daily Lasalgaon mandi rates straight to my phone every morning." : "द्राक्षावरील भुरी रोगाचे वेळेवर निदान झाले आणि लासलगावचे थेट कांदा बाजारभाव रोज सकाळी मोबाईलवर मिळतात.",
+                lift: lKey === "en" ? "+20% Yield" : "+20% उत्पादन",
                 liftColor: "lime",
                 avatar: "🍇",
                 avatarBg: "from-purple-500/20 to-pink-500/20",
               },
               {
-                name: "सुरेश चव्हाण",
-                meta: "सोयाबीन शेतकरी · अकोला",
-                quote: "मराठीत बोलून विचारले तरी लगेच अचूक उत्तर देते. औषधांचे योग्य प्रमाण समजल्यामुळे फवारणीचा वाया जाणारा खर्च टळला.",
-                lift: "100% समाधान",
+                name: lKey === "en" ? "Suresh Chavan" : "सुरेश चव्हाण",
+                meta: lKey === "hi" ? "सोयाबीन किसान · अकोला" : lKey === "en" ? "Soybean Farmer · Akola" : "सोयाबीन शेतकरी · अकोला",
+                quote: lKey === "hi" ? "अपनी भाषा में बोलकर पूछने पर तुरंत सटीक उत्तर मिलता है। दवाओं की सही मात्रा से बेकार छिड़काव रुक गया।" : lKey === "en" ? "Asking questions by voice in my regional language gives exact dosage. Eliminated wasted spray rounds." : "मराठीत बोलून विचारले तरी लगेच अचूक उत्तर देते. औषधांचे योग्य प्रमाण समजल्यामुळे फवारणीचा वाया जाणारा खर्च टळला.",
+                lift: lKey === "en" ? "100% Satisfied" : "100% समाधान",
                 liftColor: "cyan",
                 avatar: "🌱",
                 avatarBg: "from-emerald-500/20 to-teal-500/20",
@@ -1202,12 +1333,6 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 key={tm.name}
                 className="group relative overflow-hidden rounded-3xl border border-white/[0.06] bg-white/[0.02] p-6 transition-all hover:border-white/[0.12] hover:bg-white/[0.04]"
               >
-                {/* Quote decoration */}
-                <svg className="absolute right-6 top-6 h-12 w-12 text-white/[0.04]" fill="currentColor" viewBox="0 0 32 32">
-                  <path d="M9.352 4C4.456 7.456 1 13.12 1 19.36c0 5.088 3.072 8.064 6.624 8.064 3.36 0 5.856-2.688 5.856-5.856 0-3.168-2.208-5.472-5.088-5.472-.576 0-1.152.096-1.536.192.576-2.4 2.496-5.472 4.896-7.2L9.352 4zm16.8 0C21.256 7.456 17.8 13.12 17.8 19.36c0 5.088 3.072 8.064 6.624 8.064 3.36 0 5.856-2.688 5.856-5.856 0-3.168-2.208-5.472-5.088-5.472-.576 0-1.152.096-1.536.192.576-2.4 2.496-5.472 4.896-7.2L26.152 4z" />
-                </svg>
-
-                {/* Header */}
                 <div className="relative flex items-center gap-3">
                   <div className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${tm.avatarBg} text-xl border border-white/[0.08]`}>
                     {tm.avatar}
@@ -1217,18 +1342,18 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                     <div className="text-[11px] text-zinc-500">{tm.meta}</div>
                   </div>
                   <div
-                    className={`ml-auto rounded-full px-2.5 py-1 text-[10px] font-bold border ${tm.liftColor === "emerald"
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                      : tm.liftColor === "lime"
+                    className={`ml-auto rounded-full px-2.5 py-1 text-[10px] font-bold border ${
+                      tm.liftColor === "emerald"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                        : tm.liftColor === "lime"
                         ? "border-[#D6FF3A]/30 bg-[#D6FF3A]/10 text-[#D6FF3A]"
                         : "border-cyan-500/30 bg-cyan-500/10 text-cyan-400"
-                      }`}
+                    }`}
                   >
                     {tm.lift}
                   </div>
                 </div>
 
-                {/* Stars */}
                 <div className="mt-4 flex items-center gap-0.5">
                   {[...Array(5)].map((_, i) => (
                     <svg key={i} className="h-4 w-4 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
@@ -1237,7 +1362,6 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                   ))}
                 </div>
 
-                {/* Quote */}
                 <p className="mt-4 text-[14px] leading-relaxed text-zinc-300">
                   "{tm.quote}"
                 </p>
@@ -1261,27 +1385,48 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               </div>
 
               <h2 className="mt-5 text-[clamp(2rem,4vw,2.75rem)] font-bold tracking-tight text-white">
-                तुमच्या मोबाईल कॅमेऱ्याने{" "}
+                {lKey === "hi" ? "अपने मोबाइल कैमरे से " : lKey === "en" ? "Scan with your " : "तुमच्या मोबाईल कॅमेऱ्याने "}
                 <span className="bg-gradient-to-r from-[#D6FF3A] to-lime-300 bg-clip-text text-transparent">
-                  QR स्कॅन करा
+                  {lKey === "hi" ? "QR स्कैन करें" : lKey === "en" ? "Phone Camera" : "QR स्कॅन करा"}
                 </span>
               </h2>
 
               <p className="mt-5 text-[16px] leading-relaxed text-zinc-400">
-                कोणतेही ॲप इन्स्टॉल करण्याची गरज नाही. थेट मोबाईल कॅमेऱ्याने स्कॅन करा किंवा ब्राउझरमध्ये{" "}
-                <a href={CHAT_URL} target="_blank" rel="noopener noreferrer" className="font-mono text-emerald-400 underline decoration-emerald-400/30 hover:decoration-emerald-400">
+                {lKey === "hi"
+                  ? "कोई भी ऐप इंस्टॉल करने की आवश्यकता नहीं। सीधे मोबाइल कैमरे से स्कैन करें या ब्राउज़र में खोलें।"
+                  : lKey === "en"
+                  ? "No bulky app installation required. Scan directly with your camera or launch in any modern browser."
+                  : "कोणतेही ॲप इन्स्टॉल करण्याची गरज नाही. थेट मोबाईल कॅमेऱ्याने स्कॅन करा किंवा ब्राउझरमध्ये उघडा."}{" "}
+                <a
+                  href={CHAT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono text-emerald-400 underline decoration-emerald-400/30 hover:decoration-emerald-400"
+                >
                   chat.aikrushimitra.in
-                </a>{" "}
-                उघडा.
+                </a>
               </p>
 
               {/* Features */}
               <div className="mt-8 space-y-3">
-                {[
-                  "शून्य ॲप डाऊनलोड — थेट ब्राउझरमध्ये सुरू होते",
-                  "कॅमेऱ्यातून थेट पिकांचा फोटो पाठवून त्वरित उपाय",
-                  "100% मोफत, विना जाहिरात आणि सुरक्षित",
-                ].map((feature, i) => (
+                {(lKey === "hi"
+                  ? [
+                      "शून्य ऐप डाउनलोड — सीधे ब्राउज़र में तेजी से खुलता है",
+                      "कैमरे से सीधे फसल का फोटो भेजकर तुरंत उपाय",
+                      "100% मुफ्त, बिना विज्ञापन और पूरी तरह सुरक्षित",
+                    ]
+                  : lKey === "en"
+                  ? [
+                      "Zero App Download — Runs instantly in your browser",
+                      "Snap & send crop pictures for instant pest diagnosis",
+                      "100% Free tier, ad-free, and privacy-conscious",
+                    ]
+                  : [
+                      "शून्य ॲप डाऊनलोड — थेट ब्राउझरमध्ये सुरू होते",
+                      "कॅमेऱ्यातून थेट पिकांचा फोटो पाठवून त्वरित उपाय",
+                      "100% मोफत, विना जाहिरात आणि सुरक्षित",
+                    ]
+                ).map((feature, i) => (
                   <div key={i} className="flex items-center gap-3">
                     <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/15">
                       <svg className="h-3.5 w-3.5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
@@ -1297,9 +1442,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
             {/* Right QR */}
             <div className="flex justify-center lg:col-span-6">
               <div className="relative">
-                {/* Decorative rings */}
-                <div className="absolute inset-0 -m-8 rounded-full border border-emerald-500/10 animate-pulse" />
-                <div className="absolute inset-0 -m-16 rounded-full border border-emerald-500/5" />
+                <div className="pointer-events-none absolute inset-0 -m-8 rounded-full border border-emerald-500/10 animate-pulse" />
+                <div className="pointer-events-none absolute inset-0 -m-16 rounded-full border border-emerald-500/5" />
                 <NeoAnimatedQR size={240} />
               </div>
             </div>
@@ -1309,11 +1453,10 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
       {/* ═══ 9. FINAL CTA ═══ */}
       <section className="relative overflow-hidden border-t border-white/[0.06] bg-gradient-to-b from-[#040806] to-[#030706] py-24 sm:py-32">
-        {/* Background orbs */}
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[500px] w-[800px] rounded-full bg-emerald-500/[0.07] blur-[100px]" />
-        <div className="absolute left-1/4 top-1/3 h-[300px] w-[400px] rounded-full bg-lime-500/[0.05] blur-[80px]" />
+        <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[500px] w-[800px] rounded-full bg-emerald-500/[0.07] blur-[100px]" />
+        <div className="pointer-events-none absolute left-1/4 top-1/3 h-[300px] w-[400px] rounded-full bg-lime-500/[0.05] blur-[80px]" />
 
-        <div className="relative mx-auto max-w-3xl px-6 text-center">
+        <div className="relative mx-auto max-w-3xl px-6 text-center z-10">
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/[0.06] px-4 py-1.5">
             <span className="text-[14px]">🌱</span>
             <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-400">
@@ -1322,25 +1465,31 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
           </div>
 
           <h2 className="mt-6 text-[clamp(2rem,5vw,3.5rem)] font-bold tracking-tight text-white">
-            तुमच्या शेतीसाठी आजच{" "}
+            {lKey === "hi" ? "अपनी खेती के लिए आज ही " : lKey === "en" ? "Empower your farm today with " : "तुमच्या शेतीसाठी आजच "}
             <span className="bg-gradient-to-r from-emerald-300 via-[#D6FF3A] to-lime-300 bg-clip-text text-transparent">
-              AI Krushi Mitra
+              {COMPANY.product}
             </span>{" "}
-            जोडा
+            {lKey === "hi" ? "जोड़ें" : lKey === "en" ? "" : "जोडा"}
           </h2>
 
           <p className="mt-5 text-[17px] text-zinc-400">
-            कोणतेही शुल्क नाही. थेट ब्राउझर किंवा WhatsApp वरून त्वरित वापरा.
+            {lKey === "hi"
+              ? "कोई शुल्क नहीं। सीधे ब्राउज़र या WhatsApp से तुरंत उपयोग करें।"
+              : lKey === "en"
+              ? "100% Free. Use instantly in your browser or connect via WhatsApp."
+              : "कोणतेही शुल्क नाही. थेट ब्राउझर किंवा WhatsApp वरून त्वरित वापरा."}
           </p>
 
-          <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
+          <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row relative z-20">
             <a
               href={CHAT_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 px-10 py-4.5 text-[16px] font-bold text-black shadow-[0_0_50px_rgba(132,204,22,0.3)] transition-all hover:shadow-[0_0_70px_rgba(132,204,22,0.5)]"
+              className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 px-10 py-4.5 text-[16px] font-bold text-black shadow-[0_0_50px_rgba(132,204,22,0.3)] transition-all hover:shadow-[0_0_70px_rgba(132,204,22,0.5)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
             >
-              <span className="relative z-10">AI Krushi Mitra Chat सुरू करा</span>
+              <span className="relative z-10">
+                {h.ctaChat || (lKey === "hi" ? "AI Krushi Mitra Chat शुरू करें" : lKey === "en" ? "Start AI Krushi Mitra Chat" : "AI Krushi Mitra Chat सुरू करा")}
+              </span>
               <svg className="relative z-10 h-5 w-5 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
               </svg>
@@ -1349,9 +1498,9 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
             <button
               type="button"
               onClick={() => onNavigate("about")}
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.04] px-8 py-4 text-[15px] font-semibold text-zinc-200 backdrop-blur-md transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08] hover:text-white"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.04] px-8 py-4 text-[15px] font-semibold text-zinc-200 backdrop-blur-md transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08] hover:text-white cursor-pointer"
             >
-              कंपनी व ध्येयाबद्दल जाणून घ्या
+              {h.aboutCompany || (lKey === "hi" ? "कंपनी और ध्येय के बारे में जानें" : lKey === "en" ? "Learn About Company & Mission" : "कंपनी व ध्येयाबद्दल जाणून घ्या")}
             </button>
           </div>
 
@@ -1368,7 +1517,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </section>
 
       {/* ═══ CUSTOM STYLES ═══ */}
-      <style jsx>{`
+      <style>{`
         @keyframes scan-line {
           0% { transform: translateY(0); opacity: 1; }
           100% { transform: translateY(220px); opacity: 0; }
