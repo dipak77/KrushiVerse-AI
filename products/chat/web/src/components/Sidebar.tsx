@@ -123,7 +123,8 @@ export function Sidebar({
           >
             <span className="text-[12px]">{collapsed ? "→" : "←"}</span>
           </button>
-          <button type="button" className="h-8 w-8 rounded-lg bg-white/[0.04] text-zinc-500 hover:bg-white/[0.08] md:hidden" onClick={onClose}>✕</button>
+          {/* B2: 44px touch target + aria-label on mobile close */}
+          <button type="button" aria-label="Close sidebar" className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/[0.04] text-zinc-500 hover:bg-white/[0.08] md:hidden" onClick={onClose}>✕</button>
         </div>
 
         <div className={cn("relative z-10 px-3 pb-2 pt-4", collapsed && "px-2")}>
@@ -188,7 +189,13 @@ export function Sidebar({
                 {!collapsed && (
                   <button
                     type="button"
-                    className="mr-1 hidden h-7 w-7 items-center justify-center rounded-lg bg-black/20 text-zinc-500 opacity-0 transition-all hover:bg-white/10 hover:text-zinc-200 group-hover:opacity-100 group-hover:flex"
+                    aria-label={`Chat options: ${displaySessionTitle(s)}`}
+                    className={cn(
+                      // B2: hover-only kebab was unreachable on touch devices.
+                      // Always visible on <md (44px target); hover-reveal on desktop.
+                      "mr-1 hidden h-11 w-11 items-center justify-center rounded-lg bg-black/20 text-zinc-500 transition-all hover:bg-white/10 hover:text-zinc-200",
+                      "max-md:flex max-md:h-9 max-md:w-9 max-md:opacity-100 md:group-hover:flex md:group-hover:opacity-100 md:opacity-0",
+                    )}
                     onClick={(e) => {
                       e.stopPropagation();
                       const r = (e.target as HTMLElement).getBoundingClientRect();

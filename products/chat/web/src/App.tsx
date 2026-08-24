@@ -560,7 +560,7 @@ export default function App() {
   return (
     <div
       className={cn(
-        "app-ultra flex h-screen w-screen overflow-hidden text-slate-100",
+        "app-ultra flex h-dvh w-screen overflow-hidden text-slate-100",
         settings.density === "compact" && "density-compact"
       )}
     >
@@ -594,7 +594,7 @@ export default function App() {
       />
 
       <main className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center justify-between border-b border-white/[0.05] bg-[#050a07]/90 px-2.5 backdrop-blur-2xl sm:h-14 sm:px-4">
+        <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center justify-between border-b border-white/[0.05] bg-[#050a07]/90 px-2.5 pt-[env(safe-area-inset-top)] backdrop-blur-2xl sm:h-14 sm:px-4">
           <div className="flex min-w-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
@@ -649,7 +649,8 @@ export default function App() {
                   type="button"
                   onClick={() => patchSettings({ language: lang })}
                   className={cn(
-                    "rounded-full px-2 py-0.5 text-[10.5px] font-bold transition-all sm:px-2.5 sm:text-[11px]",
+                    // B2: >=44px touch target on mobile (was ~20px tall)
+                    "min-h-[44px] min-w-[44px] rounded-full px-3 py-2 text-[11.5px] font-bold transition-all sm:min-h-0 sm:min-w-0 sm:px-2.5 sm:py-0.5 sm:text-[11px]",
                     settings.language === lang
                       ? "bg-[#D6FF3A] text-black shadow-[0_0_12px_rgba(214,255,58,0.4)]"
                       : "text-zinc-400 hover:text-white"
@@ -706,7 +707,8 @@ export default function App() {
               <span className="min-w-0 break-words leading-relaxed">{error}</span>
               <button
                 type="button"
-                className="shrink-0 rounded-lg px-1.5 py-0.5 text-amber-200/80 hover:bg-amber-500/20"
+                aria-label="Dismiss error"
+                className="shrink-0 rounded-lg p-2 -m-1 text-amber-200/80 hover:bg-amber-500/20"
                 onClick={() => setError(null)}
               >
                 ✕

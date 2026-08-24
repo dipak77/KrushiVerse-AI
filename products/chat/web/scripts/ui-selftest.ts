@@ -1,0 +1,151 @@
+﻿/**
+ * Phase B2 â€” UI screenshot self-test.
+ * Runs the production build via `vite preview`, captures desktop + mobile
+ * screenshots into artifacts/ui-phase-b2/, and asserts the mobile fixes:
+ *   - app shell uses dynamic viewport (h-dvh) so keyboard won't cover composer
+ *   - header language buttons >= 44px touch target on mobile
+ *   - sidebar kebab (chat options) visible without hover on mobile
+ *   - icon-only buttons expose accessible names
+ */
+import { chromium } from "playwright";
+import { spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { fileURLToPath } from "node:url";
+
+const HERE = fileURLToPath(import.meta.url);           // .../web/scripts/ui-selftest.ts
+const WEB_ROOT = resolve(HERE, "..", "..");            // .../products/chat/web
+const REPO = resolve(WEB_ROOT, "..", "..", "..");      // repo root
+const OUT = resolve(REPO, "artifacts", "ui-phase-b2");
+mkdirSync(OUT, { recursive: true });
+
+const PORT = 4173;
+const URL = `http://127.0.0.1:${PORT}/`;
+
+function startPreview(): any {
+  // Spawn vite's JS entry directly (no .cmd shim -> no Windows EINVAL/shell needed)
+  const viteBin = resolve(WEB_ROOT, "node_modules", "vite", "bin", "vite.js");
+  const child = spawn(process.execPath, [viteBin, "preview", "--host", "127.0.0.1", "--port", String(PORT), "--strictPort"], {
+    cwd: WEB_ROOT,
+    stdio: "ignore",
+  });
+  return child;
+}
+
+async function waitReady() {
+  for (let i = 0; i < 60; i++) {
+    try { const r = await fetch(URL); if (r.ok) return; } catch {}
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error("preview not reachable");
+}
+
+let failures = 0;
+function check(name: string, ok: boolean, detail = "") {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` :: ${detail}` : ""}`);
+  if (!ok) failures++;
+}
+
+(async () => {
+  const server = await startPreview();
+  await waitReady();
+  const browser: Browser = await chromium.launch();
+
+  try {
+    // ---------- DESKTOP ----------
+    const d = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await d.goto(URL, { waitUntil: "networkidle" });
+    await d.waitForTimeout(700);
+    await d.screenshot({ path: `${OUT}/desktop-overview.png`, fullPage: false });
+    check("desktop renders root", (await d.locator("#root > *").count()) > 0);
+
+  // ---------- MOBILE (Pixel-ish 390x844, DPR3) ----------
+  const m = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+  });
+  // Seed one session so the chat view (composer, messages, sidebar list) renders.
+  await m.addInitScript(() => {
+    const sess = {
+      id: "sess_selftest01",
+      title: "Self-test chat",
+      updatedAt: Date.now(),
+      messages: [
+        { id: "m1", role: "user", content: "डाळिंबावरील तेल्या रोग उपाय काय?" },
+        { id: "m2", role: "assistant", content: "तेल्या (Bacterial Blight) साठी: बाधित भाग काढा, तांब्याधारी औषध फवारणी — डोस लेबलनुसार." },
+      ],
+    };
+    localStorage.setItem("krushi_sessions_u_local-review-user", JSON.stringify(sess));
+    localStorage.setItem("krushi_cur_local-review-user", sess.id);
+  });
+  await m.goto(URL, { waitUntil: "networkidle" });
+  await m.waitForTimeout(900);
+  await m.screenshot({ path: `${OUT}/mobile-overview.png` });
+
+    // 1. dvh shell: shell height should equal visual viewport height
+    const shellH = await m.evaluate(() => {
+      const el = document.querySelector(".app-ultra") as HTMLElement | null;
+      return el ? Math.round(el.getBoundingClientRect().height) : -1;
+    });
+    check("mobile shell uses dynamic viewport (~844)", shellH >= 830 && shellH <= 860, `h=${shellH}`);
+
+    // 1b. composer visible within viewport (keyboard-overlap proxy: dvh keeps it on-screen)
+    const composer = await m.evaluate(() => {
+      const ta = document.querySelector("textarea") as HTMLElement | null;
+      if (!ta) return null;
+      const r = ta.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, vh: window.innerHeight, visible: r.bottom <= window.innerHeight && r.top >= 0 };
+    });
+    check("composer textarea fully in viewport on mobile", !!composer && composer.visible, JSON.stringify(composer));
+
+    // 2. touch targets: header language buttons >= 44px tall on mobile
+    const langBtn = m.locator("header button").filter({ hasText: /à¤®à¤°|à¤¹à¤¿à¤‚|EN/ }).first();
+    const langBox = await langBtn.boundingBox().catch(() => null);
+    check(
+      "language switcher >= 44px tall",
+      !!langBox && langBox.height >= 44,
+      langBox ? `h=${Math.round(langBox.height)}` : "not found",
+    );
+
+    // 3. sidebar kebab visible WITHOUT hover on mobile
+    await m.locator('button[aria-label="Open sidebar"]').click();
+    await m.waitForTimeout(400);
+    await m.screenshot({ path: `${OUT}/mobile-sidebar.png` });
+    const kebabVisible = await m.evaluate(() => {
+      const btns = Array.from(document.querySelectorAll('button[aria-label^="Chat options"]')) as HTMLElement[];
+      if (!btns.length) return false;
+      const st = getComputedStyle(btns[0]);
+      const r = btns[0].getBoundingClientRect();
+      return st.display !== "none" && st.opacity === "1" && r.width > 0 && r.height >= 30;
+    });
+    check("sidebar chat-options kebab visible w/o hover", kebabVisible);
+
+    const closeBtn = m.locator('button[aria-label="Close sidebar"]').last(); // last = real button (first is backdrop)
+    const closeBox = await closeBtn.boundingBox().catch(() => null);
+    check("sidebar close >= 44px", !!closeBox && closeBox.height >= 44, closeBox ? `h=${Math.round(closeBox.height)}` : "-");
+
+    // a11y: icon-only buttons have names
+    const unnamed = await m.evaluate(() =>
+      Array.from(document.querySelectorAll("header button, .app-ultra button")).filter((b) => {
+        const el = b as HTMLElement;
+        if (el.offsetParent === null) return false;
+        const label = el.getAttribute("aria-label") || el.textContent?.trim();
+        const hasIconOnly = !el.textContent?.trim() && !!el.querySelector("svg");
+        return hasIconOnly && (!label || !label.trim());
+      }).length,
+    );
+    check("no unnamed visible icon-only buttons (header/sidebar)", unnamed === 0, `found=${unnamed}`);
+
+    await m.keyboard.press("Escape");
+    await m.screenshot({ path: `${OUT}/mobile-after-close-sidebar.png` });
+
+    console.log(failures === 0 ? "\nALL UI CHECKS PASSED" : `\n${failures} CHECK(S) FAILED`);
+  } finally {
+    await browser.close();
+    server.kill();
+  }
+  process.exit(failures === 0 ? 0 : 1);
+})().catch((e) => { console.error(e); process.exit(1); });

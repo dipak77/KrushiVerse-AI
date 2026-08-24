@@ -24,7 +24,14 @@ export function MessageList({
   cropPestAnimation?: boolean;
 }) {
   const endRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, loading]);
+  // B2: only autoscroll when the user is already near the bottom — re-reading an
+  // earlier answer must not be yanked away when a reply arrives.
+  useEffect(() => {
+    const root = endRef.current?.closest(".chat-scroll") as HTMLElement | null;
+    if (!root) return;
+    const nearBottom = root.scrollHeight - root.scrollTop - root.clientHeight < 160;
+    if (nearBottom) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, loading]);
 
   const lastAssistantIdx = (() => { for (let i = messages.length - 1; i >= 0; i--) { if (messages[i]?.role === "assistant") return i; } return -1; })();
 

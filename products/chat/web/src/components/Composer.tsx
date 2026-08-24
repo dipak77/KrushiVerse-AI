@@ -299,7 +299,8 @@ export function Composer({
                 }
                 onAttachImage?.(null);
               }}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-400 transition hover:border-red-500/40 hover:bg-red-500/20 hover:text-red-300"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-400 transition hover:border-red-500/40 hover:bg-red-500/20 hover:text-red-300"
+              aria-label="Remove attached image"
               title="Remove image"
             >
               ✕
