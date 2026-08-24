@@ -13,6 +13,9 @@ duckduckgo-search>=6.0.0
 rank-bm25==0.2.2
 asgiref==3.8.1
 google-cloud-storage>=2.14.0
+# Real-CV vision + Soil OCR (headless keeps CI/docker slim; matches edge functions)
+opencv-python-headless==4.9.0.80
+Pillow==10.4.0
 
 # Offline lake/factory only. Cloud inference uses serve/infer/requirements.txt.
 pandas==2.2.3
