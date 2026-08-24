@@ -273,14 +273,14 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </div>
 
       {/* ═══ 2. HERO SECTION ═══ */}
-      <section className="relative overflow-hidden pt-16 pb-24 sm:pt-24 sm:pb-32 lg:pt-32 lg:pb-40">
+      <section className="relative overflow-hidden pt-6 pb-16 sm:pt-8 sm:pb-24 lg:pt-10 lg:pb-28">
         <div className="mx-auto max-w-[1400px] px-6 lg:px-8">
-          <div className="grid items-center gap-16 lg:grid-cols-12 lg:gap-12">
+          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
 
             {/* Left: Hero Content */}
             <div className="relative lg:col-span-6">
               {/* Premium badge */}
-              <div className="inline-flex items-center gap-3 rounded-full border border-emerald-500/20 bg-gradient-to-r from-emerald-500/[0.08] to-lime-500/[0.05] px-4 py-2 backdrop-blur-md">
+              <div className="inline-flex items-center gap-3 rounded-full border border-emerald-500/20 bg-gradient-to-r from-emerald-500/[0.08] to-lime-500/[0.05] px-4 py-1.5 backdrop-blur-md">
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#D6FF3A] opacity-75" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-[#D6FF3A]" />
@@ -299,7 +299,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               </div>
 
               {/* Main headline */}
-              <h1 className="mt-8">
+              <h1 className="mt-5 sm:mt-6">
                 <span className="block text-[clamp(2.5rem,6vw,4.5rem)] font-bold leading-[0.95] tracking-tight text-white">
                   <span className="bg-gradient-to-br from-white via-white to-zinc-400 bg-clip-text text-transparent">
                     {COMPANY.product}
