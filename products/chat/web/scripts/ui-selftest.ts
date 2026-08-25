@@ -225,6 +225,47 @@ function check(name: string, ok: boolean, detail = "") {
     await m2.screenshot({ path: `${OUT}/mobile-longchat.png` });
     await m2.close();
 
+    // ---------- D4 PWA / OFFLINE ----------
+    const m3 = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await m3.addInitScript(() => {
+      const sess = { id: "sess_selftest01", title: "t", updatedAt: Date.now(), messages: [{ id: "m1", role: "user", content: "नमस्कार" }] };
+      localStorage.setItem("krushi_sessions_u_local-review-user", JSON.stringify({ [sess.id]: sess }));
+      localStorage.setItem("krushi_cur_local-review-user", sess.id);
+    });
+    await m3.goto(URL, { waitUntil: "networkidle" });
+    const manifestOk = await m3.evaluate(async () => {
+      const link = document.querySelector('link[rel="manifest"]') as HTMLLinkElement | null;
+      if (!link) return false;
+      try { const r = await fetch(link.href); return r.ok; } catch { return false; }
+    });
+    check("web manifest linked + fetchable", manifestOk);
+
+    const themeColor = await m3.evaluate(() => !!document.querySelector('meta[name="theme-color"]'));
+    check("theme-color meta present", themeColor);
+
+    // SW registration (prod build registers on load)
+    await m3.waitForTimeout(1200);
+    const swOk = await m3.evaluate(async () => {
+      if (!("serviceWorker" in navigator)) return false;
+      const reg = await navigator.serviceWorker.getRegistration();
+      return !!reg || !!(await navigator.serviceWorker.ready.catch(() => null));
+    });
+    check("service worker registered", swOk);
+
+    // Offline banner
+    await m3.context().setOffline(true);
+    await m3.waitForTimeout(400);
+    const banner = await m3.evaluate(() => {
+      const el = Array.from(document.querySelectorAll('[role="status"]')).find((e) =>
+        /offline|ऑफलाइन|ऑफलाइन/i.test(e.textContent || ""),
+      );
+      return !!el && (el as HTMLElement).offsetParent !== null;
+    });
+    await m3.screenshot({ path: `${OUT}/mobile-offline.png` });
+    await m3.context().setOffline(false);
+    check("offline banner appears when offline", banner);
+    await m3.close();
+
     console.log(failures === 0 ? "\nALL UI CHECKS PASSED (final)" : `\n${failures} CHECK(S) FAILED`);
   } finally {
     await browser.close();

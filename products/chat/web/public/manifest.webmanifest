@@ -1,0 +1,22 @@
+{
+  "name": "AI Krushi Mitra — कृषी AI सहाय्यक",
+  "short_name": "Krushi Mitra",
+  "description": "Marathi/Hindi/English agriculture assistant — crop disease, fertilizer, weather, schemes, market.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#040805",
+  "theme_color": "#040805",
+  "lang": "mr",
+  "dir": "ltr",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

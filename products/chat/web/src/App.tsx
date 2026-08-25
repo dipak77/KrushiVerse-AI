@@ -76,6 +76,18 @@ export default function App() {
   // D1: polite live-region announcements for async chat state changes
   const [liveMsg, setLiveMsg] = useState("");
   const announce = (m: string) => setLiveMsg(m);
+  // D4: offline awareness for rural/low connectivity
+  const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
+  useEffect(() => {
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  }, []);
   // B2: mirror of sessions for pure transitions + stale-write detection
   const sessionsRef = useRef(sessions);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -723,6 +735,21 @@ export default function App() {
               >
                 ✕
               </button>
+            </div>
+          </div>
+        )}
+
+        {!online && (
+          <div className="mx-auto w-full max-w-[720px] px-3 pt-2.5 sm:px-5" role="status">
+            <div className="flex items-center gap-2.5 rounded-2xl border border-zinc-500/25 bg-zinc-500/10 px-3.5 py-2.5 text-xs text-zinc-200">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-400" />
+              <span className="min-w-0 break-words leading-relaxed">
+                {settings.language === "en"
+                  ? "You are offline — your draft is saved. Answers need a connection."
+                  : settings.language === "hi"
+                  ? "आप ऑफ़लाइन हैं — आपका ड्राफ़्ट सुरक्षित है। उत्तरों के लिए कनेक्शन चाहिए।"
+                  : "तुम्ही ऑफलाइन आहात — मसुदा जतन झाला आहे. उत्तरांसाठी नेटवर्क लागेल."}
+              </span>
             </div>
           </div>
         )}
