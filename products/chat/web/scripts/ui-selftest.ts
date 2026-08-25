@@ -102,7 +102,7 @@ function check(name: string, ok: boolean, detail = "") {
     check("composer textarea fully in viewport on mobile", !!composer && composer.visible, JSON.stringify(composer));
 
     // 2. touch targets: header language buttons >= 44px tall on mobile
-    const langBtn = m.locator("header button").filter({ hasText: /à¤®à¤°|à¤¹à¤¿à¤‚|EN/ }).first();
+    const langBtn = m.locator("header button").filter({ hasText: /मर|à¤¹à¤¿à¤‚|EN/ }).first();
     const langBox = await langBtn.boundingBox().catch(() => null);
     check(
       "language switcher >= 44px tall",

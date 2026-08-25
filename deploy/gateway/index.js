@@ -69,7 +69,7 @@ app.use(
   })
 );
 
-// 2. CORS Policy â€” Phase C: explicit allowlist instead of '*'.
+// 2. CORS Policy — Phase C: explicit allowlist instead of '*'.
 const CORS_ORIGINS = String(process.env.GATEWAY_CORS_ORIGINS || '')
   .split(',')
   .map((s) => s.trim())
@@ -155,7 +155,7 @@ const queryCache = new LRUCache({
   ttl: 10 * 60 * 1000, // 10 minutes
 });
 
-// Phase C (S3): cache keys are per-user â€” a premium/personalized answer for user A
+// Phase C (S3): cache keys are per-user — a premium/personalized answer for user A
 // must never be served to user B as cached:true.
 function buildCacheKey(language, sanitizedQuery, uid) {
   return `v3_${language}_${uid || 'anon'}_${sanitizedQuery.toLowerCase()}`;
@@ -301,16 +301,16 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(PUBLIC_PATH, 'index.html'));
 });
 
-// Start Node Gateway Server (only when run directly â€” tests import the app)
+// Start Node Gateway Server (only when run directly — tests import the app)
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`=======================================================`);
-    console.log(`ðŸš€ KrushiVerse-AI Node Gateway running on http://localhost:${PORT}`);
-    console.log(`ðŸ”’ Security: Rate Limiting (60 req/min), Helmet, Auth=${REQUIRE_AUTH ? 'REQUIRED' : 'optional'}`);
-    console.log(`âš¡ Cost Saving: LRU Memory Cache Active (500 items, 10 min TTL, per-user keys)`);
-    console.log(`ðŸŒ¿ Streamlit UI: Active on http://localhost:8501`);
-    console.log(`ðŸŒ Static UI: Serving Vite React App from ui/web/dist`);
-    console.log(`ðŸ Proxy: Forwarding /api/* -> ${backendUrl()} (chat/proxy timeouts via env)`);
+    console.log(`🚀 KrushiVerse-AI Node Gateway running on http://localhost:${PORT}`);
+    console.log(`🔒 Security: Rate Limiting (60 req/min), Helmet, Auth=${REQUIRE_AUTH ? 'REQUIRED' : 'optional'}`);
+    console.log(`⚡ Cost Saving: LRU Memory Cache Active (500 items, 10 min TTL, per-user keys)`);
+    console.log(`🌿 Streamlit UI: Active on http://localhost:8501`);
+    console.log(`🌐 Static UI: Serving Vite React App from ui/web/dist`);
+console.log(`🐍 Proxy: Forwarding /api/* -> ${backendUrl()} (chat/proxy timeouts via env)`);
     console.log(`=======================================================`);
   });
 }

@@ -1,4 +1,4 @@
-import type { ChatResponse, ResponseItem, ResponseModule } from "../types";
+﻿import type { ChatResponse, ResponseItem, ResponseModule } from "../types";
 import { formatSourceLabel, renderSafeInline } from "../lib/format";
 import { cn } from "../lib/cn";
 import { WeatherCard } from "./WeatherCard";
@@ -45,11 +45,25 @@ const kindLabelsMr: Record<string, string> = {
   fertilizer: "खत नियोजन",
   irrigation: "सिंचन",
   crop_advisory: "पीक सल्ला",
-  weather: "थेट हवामान",
+  weather: "हवामान ताज्या",
   market: "बाजार माहिती",
   scheme: "शासकीय योजना",
-  identity: "परिचय",
+  identity: "माहिती",
   greeting: "सहाय्यक",
+  general: "उत्तर",
+};
+
+// D2 fix: Hindi users were served Marathi labels (kindLabelsMr handled both).
+const kindLabelsHi: Record<string, string> = {
+  crop_disease: "फ़सल स्वास्थ्य",
+  fertilizer: "उर्वरक योजना",
+  irrigation: "सिंचाई",
+  crop_advisory: "फ़सल सलाह",
+  weather: "मौसम लाइव",
+  market: "ब़ाज़ार जानकारी",
+  scheme: "सरकारी योजना",
+  identity: "जानकारी",
+  greeting: "सहायक",
   general: "उत्तर",
 };
 
@@ -67,6 +81,13 @@ function legacyTypeLabel(type?: string) {
 function confidenceText(data: ChatResponse, language: string) {
   const confidence = data.summary?.confidence;
   if (!confidence?.level) return "";
+  if (language === "hi") {
+    // D2: Hindi confidence wording (was inheriting Marathi)
+    if (confidence.basis === "live_data") return "लाइव डेटा";
+    if (confidence.level === "supported") return "स्रोत-समर्थित";
+    if (confidence.level === "guidance") return "सामान्य मार्गदर्शन";
+    return confidence.level === "high" ? "उच्च विश्वास" : confidence.level === "moderate" ? "मध्यम विश्वास" : "कम विश्वास";
+  }
   if (language !== "en") {
     if (confidence.basis === "live_data") return "थेट माहिती";
     if (confidence.level === "supported") return "स्रोत-आधारित";
@@ -103,7 +124,11 @@ export function PremiumAnswer({
   const answerText = data.summary?.answer || p?.direct_answer || data.answer || "";
   const title = data.summary?.title || p?.title;
   const responseLanguage = data.language || langKey;
-  const labels = responseLanguage === "en" ? kindLabels : kindLabelsMr;
+  // D2: per-language labels — hi no longer falls back to Marathi text
+  const labels =
+    responseLanguage === "en" ? kindLabels
+    : responseLanguage === "hi" ? kindLabelsHi
+    : kindLabelsMr;
   const kindLabel = data.kind ? labels[data.kind] || labels.general : legacyTypeLabel(p?.type);
   const sourceLabel = data.trace?.model || formatSourceLabel(p?.meta);
   const canonicalModules = data.schema_version === "2.0" ? data.modules || [] : [];
@@ -347,7 +372,7 @@ function Sources({ data, language }: { data: ChatResponse; language: string }) {
   return (
     <details className="border-t border-white/[0.08] py-4">
       <summary className="cursor-pointer select-none text-[11px] font-medium uppercase text-zinc-500 hover:text-zinc-300">
-        {language === "en" ? "Sources" : "स्रोत"} ({data.sources.length})
+        {language === "en" ? "Sources" : language === "hi" ? "स्रोत" : "स्रोत"} ({data.sources.length})
       </summary>
       <ol className="mt-3 space-y-2">
         {data.sources.map((source, index) => (
