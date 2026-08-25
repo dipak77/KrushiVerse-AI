@@ -432,4 +432,28 @@ body {
   .thinker-shimmer {
     animation: none !important;
   }
+  /* D1: cover the remaining animated pieces (laser sweep, tailwind utilities) */
+  .laser-sweep-smooth,
+  .laser-sweep,
+  .animate-bounce,
+  .animate-pulse,
+  .animate-spin,
+  .msg-enter,
+  .live-dot {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* D1: screen-reader-only utility for the live region */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
 }

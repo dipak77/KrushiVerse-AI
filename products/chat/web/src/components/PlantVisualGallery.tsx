@@ -342,6 +342,7 @@ export function PlantVisualGallery({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md"
           role="dialog"
           aria-modal="true"
+          aria-label={selectedImage.title}
           onClick={() => setSelectedImage(null)}
         >
           <div
@@ -356,6 +357,8 @@ export function PlantVisualGallery({
               <button
                 type="button"
                 onClick={() => setSelectedImage(null)}
+                aria-label="Close image preview"
+                autoFocus
                 className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-white/5 text-lg text-white hover:bg-white hover:text-black"
               >
                 ✕

@@ -73,6 +73,9 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   // B3: monotonically increasing token; async chat handlers compare before writing state
   const sendSeqRef = useRef(0);
+  // D1: polite live-region announcements for async chat state changes
+  const [liveMsg, setLiveMsg] = useState("");
+  const announce = (m: string) => setLiveMsg(m);
   // B2: mirror of sessions for pure transitions + stale-write detection
   const sessionsRef = useRef(sessions);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -428,6 +431,9 @@ export default function App() {
     if (!forced) setInput("");
     setAttachedImage(null);
     setLoading(true);
+    announce(
+      settings.language === "en" ? "Thinking…" : settings.language === "hi" ? "सोच रहा है…" : "विचार करत आहे…",
+    );
     setError(null);
 
     try {
@@ -446,12 +452,16 @@ export default function App() {
         updatedAt: Date.now(),
       };
       commit({ ...sessionsRef.current, [cur]: nextSess }, cur);
+      announce(
+        settings.language === "en" ? "Answer ready" : settings.language === "hi" ? "उत्तर तैयार" : "उत्तर तयार",
+      );
       if (settings.notifications && "Notification" in window && Notification.permission === "granted") {
         new Notification("Krushi Mitra", { body: "Answer ready" });
       }
     } catch (e: any) {
       const status = e?.status;
       const msg = String(e?.message || e);
+      announce(msg || "Error");
       if (status === 401) {
         setShowLoginGate(true);
         setError("Unauthorized (401) — कृपया Google ने पुन्हा लॉगिन करा.");
@@ -764,6 +774,11 @@ export default function App() {
         onClearHistory={() => void clearAll()}
         onExport={exportChats}
       />
+
+      {/* D1: screen-reader live region - loading/answer/error are now announced */}
+      <div aria-live="polite" role="status" className="sr-only">
+        {liveMsg}
+      </div>
     </div>
   );
 }

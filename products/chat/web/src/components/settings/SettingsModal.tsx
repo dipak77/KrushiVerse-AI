@@ -1,21 +1,28 @@
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { FreeTierInfo, UserInfo } from "../../types";
 import { SETTINGS_NAV, type AppSettings, type SettingsTab } from "../../lib/settings";
 import { getRuntimeInfo } from "../../lib/config";
 import { cn } from "../../lib/cn";
+import { useA11yDialog } from "../../lib/useA11yDialog";
 import { Toggle } from "../ui/Toggle";
 import { SelectRow } from "../ui/SelectRow";
 
 export function SettingsModal({ open, tab, onTab, onClose, settings, onChange, user, freeTier, healthOk, onLogin, onLogout, onClearHistory, onExport }: {
   open: boolean; tab: SettingsTab; onTab: (t: SettingsTab) => void; onClose: () => void; settings: AppSettings; onChange: (patch: Partial<AppSettings>) => void; user: UserInfo | null; freeTier: FreeTierInfo | null; healthOk: boolean | null; onLogin: () => void; onLogout: () => void; onClearHistory: () => void; onExport: () => void;
 }) {
-  useEffect(() => { if (!open) return; const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [open, onClose]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const dialogProps = useA11yDialog(open, onClose, panelRef);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-6">
-      <button type="button" className="absolute inset-0 bg-[#030a05]/80 backdrop-blur-[16px] backdrop-saturate-[140%]" onClick={onClose} aria-label="Close" />
-      <div className="glass-strong relative flex h-[min(720px,92vh)] w-full max-w-5xl overflow-hidden rounded-[24px] border border-white/[0.08] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.7),inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-[32px] backdrop-saturate-[160%] animate-[msg-in_0.32s_cubic-bezier(0.22,1,0.36,1)]">
+      <button type="button" className="absolute inset-0 bg-[#030a05]/80 backdrop-blur-[16px] backdrop-saturate-[140%]" onClick={onClose} aria-label="Close settings" />
+      <div
+        {...dialogProps}
+        ref={panelRef}
+        className="glass-strong relative flex h-[min(720px,92vh)] w-full max-w-5xl overflow-hidden rounded-[24px] border border-white/[0.08] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.7),inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-[32px] backdrop-saturate-[160%] animate-[msg-in_0.32s_cubic-bezier(0.22,1,0.36,1)]"
+        aria-label="Settings"
+      >
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#D6FF3A]/[0.03] via-transparent to-emerald-500/[0.02]" />
         <nav className="relative hidden w-64 shrink-0 flex-col border-r border-white/[0.06] bg-[rgba(4,10,5,0.6)] backdrop-blur-2xl sm:flex">
           <div className="border-b border-white/[0.06] px-5 py-5"><div className="brand-text text-[15px] font-bold tracking-tight">Settings</div><div className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-500"><div className="h-1 w-1 rounded-full bg-[#D6FF3A] live-dot" /> AI Krushi Mitra • Ultra</div></div>

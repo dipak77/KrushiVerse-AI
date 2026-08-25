@@ -139,8 +139,54 @@ function check(name: string, ok: boolean, detail = "") {
     );
     check("no unnamed visible icon-only buttons (header/sidebar)", unnamed === 0, `found=${unnamed}`);
 
-    await m.keyboard.press("Escape");
+    await m.locator('button[aria-label="Close sidebar"]').last().click();
+    await m.waitForTimeout(300);
     await m.screenshot({ path: `${OUT}/mobile-after-close-sidebar.png` });
+
+    // ---------- D1 ACCESSIBILITY ----------
+    // 1. aria-live region exists
+    const hasLive = await m.evaluate(() => !!document.querySelector('[aria-live="polite"][role="status"]'));
+    check("aria-live status region present", hasLive);
+
+    // 2. Settings dialog: role/aria-modal + focus trap + Escape + focus restore
+    await m.locator('button[aria-label="Settings"]').first().click();
+    await m.waitForTimeout(400);
+    await m.screenshot({ path: `${OUT}/mobile-settings.png` });
+    const dlg = await m.evaluate(() => {
+      const el = document.querySelector('[role="dialog"][aria-modal="true"]') as HTMLElement | null;
+      if (!el) return null;
+      const st = getComputedStyle(el);
+      return { visible: st.display !== "none", label: el.getAttribute("aria-label") };
+    });
+    check("settings dialog role=dialog aria-modal", !!dlg && dlg.visible, dlg ? dlg.label || "" : "-");
+
+    // focus trap: hammer Tab 25x; activeElement must stay inside the dialog
+    let trapped = true;
+    for (let i = 0; i < 25; i++) {
+      await m.keyboard.press("Tab");
+      const inside = await m.evaluate(() => {
+        const el = document.querySelector('[role="dialog"][aria-modal="true"]');
+        return !!el && el.contains(document.activeElement);
+      });
+      if (!inside) { trapped = false; break; }
+    }
+    check("focus trapped inside settings dialog (25 tabs)", trapped);
+
+    const toggleState = await m.evaluate(() => {
+      const sw = document.querySelector('[role="switch"]') as HTMLElement | null;
+      return sw ? { checked: sw.getAttribute("aria-checked") } : null;
+    });
+    check("toggle exposes role=switch + aria-checked", !!toggleState, toggleState ? `checked=${toggleState.checked}` : "-");
+
+    // Escape closes and focus returns to the opener (gear button)
+    await m.keyboard.press("Escape");
+    await m.waitForTimeout(250);
+    const closedAndRestored = await m.evaluate(() => {
+      const dlgGone = !document.querySelector('[role="dialog"][aria-modal="true"]');
+      const ae = document.activeElement as HTMLElement | null;
+      return dlgGone && !!ae && ae.getAttribute("aria-label") === "Settings";
+    });
+    check("Escape closes dialog + focus restored to opener", closedAndRestored);
 
     console.log(failures === 0 ? "\nALL UI CHECKS PASSED" : `\n${failures} CHECK(S) FAILED`);
   } finally {
