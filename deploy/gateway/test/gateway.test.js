@@ -50,7 +50,7 @@ test('invalid Bearer token -> 401 even when REQUIRE_AUTH=false', async () => {
     assert.strictEqual(r.status, 401);
     const j = await r.json();
     assert.strictEqual(j.error, 'invalid_token');
-  } finally { server.close(); }
+  } finally { server.close(); process.env.PYTHON_BACKEND_URL = 'http://localhost:8000'; }
 });
 
 test('valid token attaches user; missing token allowed when REQUIRE_AUTH=false', async () => {
@@ -61,6 +61,7 @@ test('valid token attaches user; missing token allowed when REQUIRE_AUTH=false',
   const server = await listen(app);
   try {
     // No auth header -> passes through (dev mode); backend offline -> 503 from chat forwarder
+    process.env.PYTHON_BACKEND_URL = 'http://127.0.0.1:9'; // dead port: deterministic 503
     const r1 = await req(server, 'POST', '/api/chat', {
       headers: { 'Content-Type': 'application/json' },
       body: { query: 'x' },
@@ -72,7 +73,7 @@ test('valid token attaches user; missing token allowed when REQUIRE_AUTH=false',
       body: { query: 'x' },
     });
     assert.strictEqual(r2.status, 503);
-  } finally { server.close(); }
+  } finally { server.close(); process.env.PYTHON_BACKEND_URL = 'http://localhost:8000'; }
 });
 
 test('proxy timeout -> 504 (S4)', async () => {
@@ -105,5 +106,26 @@ test('CORS allowlist: disallowed origin gets no CORS header (S2)', async () => {
     assert.notStrictEqual(r.headers.get('access-control-allow-origin'), 'http://evil.example');
     const ok = await req(server, 'GET', '/api/healthz', { headers: { Origin: 'http://allowed.example' } });
     assert.strictEqual(ok.headers.get('access-control-allow-origin'), 'http://allowed.example');
+  } finally { server.close(); }
+});
+
+test('local-review principal accepted in dev, cache key uses its uid', async () => {
+  __setAdminForTests(
+    { auth: () => ({ verifyIdToken: async () => { throw new Error('should not reach admin'); } }), initializeApp: () => {} },
+    false,
+  );
+  const server = await listen(app);
+  try {
+    process.env.PYTHON_BACKEND_URL = 'http://127.0.0.1:9';
+    const r = await req(server, 'POST', '/api/chat', {
+      headers: { Authorization: 'Bearer local-review', 'Content-Type': 'application/json' },
+      body: { query: 'x' },
+    });
+    assert.strictEqual(r.status, 503, 'must pass auth and hit offline backend');
+    const bad = await req(server, 'POST', '/api/chat', {
+      headers: { Authorization: 'Bearer garbage', 'Content-Type': 'application/json' },
+      body: { query: 'x' },
+    });
+    assert.strictEqual(bad.status, 401);
   } finally { server.close(); }
 });

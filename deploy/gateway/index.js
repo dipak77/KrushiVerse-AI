@@ -50,8 +50,13 @@ function ensureAdmin() {
 
 async function verifyIdToken(authorizationHeader) {
   if (!authorizationHeader || !authorizationHeader.startsWith('Bearer ')) return null;
-  if (!ensureAdmin()) throw new Error('admin_sdk_unavailable');
   const token = authorizationHeader.slice(7).trim();
+  // Documented local-review principal (web isLocalReviewMode) — accepted ONLY
+  // when auth enforcement is off (dev). Production (REQUIRE_AUTH=true) rejects.
+  if (!REQUIRE_AUTH && token === 'local-review') {
+    return { uid: 'local-review', local_review: true };
+  }
+  if (!ensureAdmin()) throw new Error('admin_sdk_unavailable');
   const decoded = await admin.auth().verifyIdToken(token);
   return decoded; // { uid, ... }
 }

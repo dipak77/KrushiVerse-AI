@@ -344,6 +344,44 @@ class V3ChatRequest(BaseModel):
     query: str
     language: Optional[str] = "en"
 
+@app.post("/api/chat")
+def api_chat_alias(request: V3ChatRequest):
+    """Local/dev compatibility route matching the Node gateway contract.
+
+    Production serves /api/chat from the hardened infer server; locally the
+    gateway forwards here. Returns the field subset the web client consumes
+    (answer/answer_clean/kind/language/latency_ms/trace.neural).
+    """
+    try:
+        from core.inference.standalone_generator import get_shared_generator
+        from core.inference.product_router import apply_product_route
+
+        gen = get_shared_generator()
+        res = apply_product_route(gen, request.query, max_tokens=200)
+        intent = res.get("intent")
+        kind = (
+            "greeting" if intent in ("greeting", "identity", "thanks")
+            else "weather" if intent == "weather"
+            else "general"
+        )
+        answer = res.get("answer", "")
+        return {
+            "ok": True,
+            "query": request.query,
+            "answer": answer,
+            "answer_clean": answer,
+            "kind": kind,
+            "language": request.language or "mr",
+            "latency_ms": res.get("latency_ms", 0),
+            "model_variant": "kv-agri-18m@3.0.0",
+            "mode": res.get("mode"),
+            "intent": intent,
+            "neural_used": res.get("neural_used", False),
+            "trace": {"neural": bool(res.get("neural_used")), "mode": res.get("mode"), "cached": False},
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 @app.post("/api/v3/chat")
 def v3_chat_endpoint(request: V3ChatRequest):
     """v3 chat: Phase A product router (weather live / brand router / agri neural only)."""
