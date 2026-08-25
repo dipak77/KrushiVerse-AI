@@ -189,6 +189,43 @@ function check(name: string, ok: boolean, detail = "") {
     check("Escape closes dialog + focus restored to opener", closedAndRestored);
 
     console.log(failures === 0 ? "\nALL UI CHECKS PASSED" : `\n${failures} CHECK(S) FAILED`);
+
+    // ---------- D3 VIRTUALIZATION (separate 60-message session) ----------
+    const m2 = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2,
+      isMobile: true,
+      hasTouch: true,
+    });
+    await m2.addInitScript(() => {
+      const msgs: unknown[] = [];
+      for (let i = 0; i < 60; i++) {
+        msgs.push({ id: `u${i}`, role: "user", content: `प्रश्न क्रमांक ${i + 1} — भुरी उपाय काय?` });
+        msgs.push({ id: `a${i}`, role: "assistant", content: `उत्तर ${i + 1}: भुरीसाठी गंधकयुक्त फवारणी लेबलनुसार करा.` });
+      }
+      const sess = { id: "sess_longtest01", title: "Long chat", updatedAt: Date.now(), messages: msgs };
+      // NOTE: storage shape is a MAP of sessions, not a bare session
+      localStorage.setItem("krushi_sessions_u_local-review-user", JSON.stringify({ [sess.id]: sess }));
+      localStorage.setItem("krushi_cur_local-review-user", sess.id);
+    });
+    await m2.goto(URL, { waitUntil: "networkidle" });
+    await m2.waitForTimeout(900);
+    const vstats = await m2.evaluate(() => {
+      const rendered = document.querySelectorAll("[data-index]").length;
+      const store = JSON.parse(localStorage.getItem("krushi_sessions_u_local-review-user") || "{}");
+      const total = Object.values<any>(store)[0]?.messages?.length ?? 0;
+      const container = document.querySelector("[data-index]")?.parentElement as HTMLElement | null;
+      return { rendered, total, containerH: container ? Math.round(container.getBoundingClientRect().height) : 0 };
+    });
+    check(
+      "long chat virtualized (rendered << total)",
+      vstats.rendered < vstats.total / 2 && vstats.rendered > 3,
+      `rendered=${vstats.rendered}/${vstats.total} containerH=${vstats.containerH}`,
+    );
+    await m2.screenshot({ path: `${OUT}/mobile-longchat.png` });
+    await m2.close();
+
+    console.log(failures === 0 ? "\nALL UI CHECKS PASSED (final)" : `\n${failures} CHECK(S) FAILED`);
   } finally {
     await browser.close();
     server.kill();
