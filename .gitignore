@@ -126,6 +126,9 @@ mini/tokenizer/**/corpus.txt
 # --- Promoted weight copies stay local (manifests may be committed under artifacts/) ---
 artifacts/**/*.pt
 artifacts/**/*.bin
+artifacts/local-run/
+artifacts/ui-phase-b2/
+artifacts/ui-selftest-log.txt
 
 # --- Scratch & dev utility files ---
 scratch/
@@ -155,9 +158,6 @@ apps/factory/logs/
 apps/qa_eval_app/state/
 factory/eval/state/
 apps/qa_eval_app/queries/_tmp_*
-
-
-
 
 # local env overrides (never commit)
 products/chat/web/.env.local
