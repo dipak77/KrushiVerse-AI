@@ -33,24 +33,35 @@ export function Footer({ onNavigate }: { onNavigate: (id: PageId) => void }) {
             </div>
 
             {/* QR + App */}
-            <div className="mt-6 flex gap-3">
-              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] p-3">
-                <div className="h-20 w-20 rounded-xl bg-white flex items-center justify-center text-[10px] font-mono text-black">
-                  QR<br/>WhatsApp<br/>Bot
-                </div>
-                <div className="mt-1 text-center text-[10px] text-zinc-500">Scan to chat</div>
-              </div>
+            <div className="mt-6 flex items-center gap-4">
+              <a
+                href={CHAT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group relative block overflow-hidden rounded-2xl border border-emerald-500/30 bg-white p-2 shadow-[0_0_25px_rgba(0,201,80,0.15)] transition-all hover:scale-105 hover:border-emerald-400 hover:shadow-[0_0_35px_rgba(0,201,80,0.3)]"
+                title="Scan to open Chat Web App"
+              >
+                <img
+                  src="/qr-code.png"
+                  alt="AI Krushi Mitra Chat QR"
+                  className="h-20 w-20 object-contain block"
+                />
+                <span className="absolute inset-x-0 bottom-0 bg-black/75 py-0.5 text-center font-mono text-[9px] font-bold text-emerald-300">
+                  SCAN
+                </span>
+              </a>
               <div className="flex flex-col gap-2">
-                <a href={CHAT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center rounded-xl bg-white px-4 py-2.5 text-[12px] font-semibold text-black hover:bg-zinc-100">
+                <a href={CHAT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center rounded-xl bg-white px-4 py-2 text-[12px] font-bold text-black hover:bg-[#D6FF3A] transition shadow-sm">
                   💬 Open chat.aikrushimitra.in
                 </a>
-                <a href={DASHBOARD_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-[12px] font-medium text-zinc-300 hover:bg-white/[0.08]">
-                  📊 dashboard · Coming soon
+                <a href={DASHBOARD_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-[12px] font-medium text-zinc-300 hover:bg-white/[0.08] transition">
+                  📊 Dashboard · Coming soon
                 </a>
-                <div className="text-[11px] text-zinc-600">{COMPANY.email}</div>
+                <div className="font-mono text-[11px] text-zinc-500">{COMPANY.email}</div>
               </div>
             </div>
           </div>
+
 
           {/* Links */}
           <div className="lg:col-span-2">

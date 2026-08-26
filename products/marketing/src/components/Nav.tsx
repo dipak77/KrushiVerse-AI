@@ -10,8 +10,12 @@ const NAV_IDS: PageId[] = ["home", "product", "blog", "releases", "about"];
 
 export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageId) => void }) {
   const [open, setOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const isMr = lang === "mr";
+  const isHi = lang === "hi";
+
   const labels: Record<PageId, string> = {
     home: t.nav.home,
     product: t.nav.product,
@@ -64,19 +68,90 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
 
         {/* Actions */}
         <div className="flex shrink-0 items-center gap-2">
+          {/* Header QR Code Access Button */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setQrOpen((v) => !v)}
+              className={cn(
+                "hidden sm:inline-flex items-center gap-2 rounded-full border px-3 py-2 text-[12px] font-bold transition backdrop-blur-md",
+                qrOpen
+                  ? "border-[#D6FF3A] bg-[#D6FF3A]/15 text-[#D6FF3A] shadow-[0_0_20px_rgba(214,255,58,0.25)]"
+                  : "border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:border-emerald-500/40 hover:text-white hover:bg-white/[0.06]"
+              )}
+              title="Scan QR Code to Chat"
+            >
+              <span className="text-[14px]">📱</span>
+              <span>{isMr ? "QR स्कॅन" : isHi ? "QR स्कैन" : "Scan QR"}</span>
+            </button>
+
+            {/* QR Floating Modal/Dropdown */}
+            {qrOpen && (
+              <div className="absolute right-0 top-12 z-50 w-72 rounded-3xl border border-emerald-500/30 bg-[#061008]/95 p-5 shadow-[0_20px_60px_rgba(0,0,0,0.9),0_0_40px_rgba(0,201,80,0.15)] backdrop-blur-2xl animate-[fade-in_0.2s_ease]">
+                <div className="flex items-center justify-between">
+                  <span className="badge-pill-emerald text-[10px]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> Mobile AI Chat
+                  </span>
+                  <button
+                    onClick={() => setQrOpen(false)}
+                    className="h-6 w-6 rounded-full bg-white/[0.06] text-xs text-zinc-400 hover:text-white flex items-center justify-center"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <div className="mt-3 overflow-hidden rounded-2xl bg-white p-3 border border-emerald-500/20 shadow-inner">
+                  <img
+                    src="/qr-code.png"
+                    alt="AI Krushi Mitra QR Code"
+                    className="block aspect-square w-full rounded-lg object-contain"
+                  />
+                </div>
+
+                <p className="mt-3 text-center text-[12px] text-zinc-300">
+                  {isMr
+                    ? "मोबाईल कॅमेऱ्याने स्कॅन करा आणि चॅट सुरू करा."
+                    : isHi
+                    ? "मोबाइल कैमरे से स्कैन करें और तुरंत चैट करें।"
+                    : "Scan with your phone camera to start instant chat."}
+                </p>
+
+                <div className="mt-3 pt-3 border-t border-white/[0.08] flex items-center justify-between text-[11px] font-mono text-zinc-400">
+                  <span>chat.aikrushimitra.in</span>
+                  <a
+                    href={CHAT_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#D6FF3A] font-bold hover:underline"
+                  >
+                    Open Link →
+                  </a>
+                </div>
+              </div>
+            )}
+          </div>
+
           <LangSwitch className="hidden sm:inline-flex" />
-          {page === "home" && (
-            <a href="#mission" className="hidden items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[12px] font-medium text-zinc-400 transition hover:border-emerald-500/30 hover:text-emerald-300 xl:inline-flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              {t.nav.mission}
-            </a>
-          )}
-          <a href={CHAT_URL} target="_blank" rel="noopener noreferrer" className="group relative hidden items-center gap-2 overflow-hidden rounded-full bg-[#D6FF3A] px-5 py-2.5 text-[13px] font-bold text-black shadow-[0_0_30px_rgba(214,255,58,0.25)] transition hover:shadow-[0_0_40px_rgba(214,255,58,0.4)] hover:scale-[1.02] sm:inline-flex">
+
+          {/* Try Chat CTA Button */}
+          <a
+            href={CHAT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group relative hidden items-center gap-2 overflow-hidden rounded-full bg-[#D6FF3A] px-5 py-2.5 text-[13px] font-bold text-black shadow-[0_0_30px_rgba(214,255,58,0.25)] transition hover:shadow-[0_0_40px_rgba(214,255,58,0.4)] hover:scale-[1.02] sm:inline-flex"
+          >
             <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
             <span className="relative">{t.nav.tryChat}</span>
             <span className="relative transition-transform group-hover:translate-x-0.5">→</span>
           </a>
-          <button type="button" className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-400 backdrop-blur hover:bg-white/[0.06] hover:text-white lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="Menu">
+
+          {/* Mobile Hamburger Toggle */}
+          <button
+            type="button"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-400 backdrop-blur hover:bg-white/[0.06] hover:text-white lg:hidden"
+            onClick={() => setOpen((v) => !v)}
+            aria-label="Menu"
+          >
             <span className="text-[16px]">{open ? "✕" : "☰"}</span>
           </button>
         </div>
@@ -85,20 +160,60 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
       {/* Mobile Menu */}
       {open && (
         <div className="animate-[fade-in_0.25s_ease] border-t border-white/[0.06] bg-[#060c08]/95 backdrop-blur-2xl px-4 py-5 lg:hidden">
-          <div className="mb-4 flex justify-center"><LangSwitch /></div>
+          <div className="mb-4 flex items-center justify-between">
+            <LangSwitch />
+            <span className="badge-pill-emerald text-[10px]">18.12M Model Live</span>
+          </div>
+
           <div className="grid gap-1.5">
             {NAV_IDS.map((id) => (
-              <button key={id} type="button" onClick={() => { onNavigate(id); setOpen(false); }} className={cn("flex items-center justify-between rounded-2xl px-4 py-3.5 text-left text-[14px] font-medium transition", page === id ? "bg-[#D6FF3A] text-black" : "bg-white/[0.04] text-zinc-300 hover:bg-white/[0.08] hover:text-white")}>
+              <button
+                key={id}
+                type="button"
+                onClick={() => { onNavigate(id); setOpen(false); }}
+                className={cn(
+                  "flex items-center justify-between rounded-2xl px-4 py-3.5 text-left text-[14px] font-medium transition",
+                  page === id ? "bg-[#D6FF3A] text-black" : "bg-white/[0.04] text-zinc-300 hover:bg-white/[0.08] hover:text-white"
+                )}
+              >
                 <span>{labels[id]}</span>
                 <span className="text-[12px] opacity-60">→</span>
               </button>
             ))}
-            <a href={CHAT_URL} target="_blank" rel="noopener noreferrer" className="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-[#D6FF3A] py-4 text-[15px] font-bold text-black shadow-[0_0_30px_rgba(214,255,58,0.3)]">
+
+            {/* Mobile QR Card */}
+            <div className="mt-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4 flex items-center gap-4">
+              <img
+                src="/qr-code.png"
+                alt="QR Code"
+                className="h-16 w-16 rounded-xl bg-white p-1 object-contain shrink-0"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="font-display text-sm font-bold text-white">
+                  {isMr ? "मोबाईलवरून चॅट करा" : isHi ? "मोबाइल पर चैट करें" : "Scan QR on Mobile"}
+                </div>
+                <div className="mt-0.5 text-[11px] text-zinc-400 truncate">
+                  chat.aikrushimitra.in
+                </div>
+                <a
+                  href={CHAT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-block text-[11px] font-bold text-[#D6FF3A] hover:underline"
+                >
+                  {isMr ? "थेट उघडा →" : isHi ? "सीधे खोलें →" : "Direct Open →"}
+                </a>
+              </div>
+            </div>
+
+            <a
+              href={CHAT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-[#D6FF3A] py-4 text-[15px] font-bold text-black shadow-[0_0_30px_rgba(214,255,58,0.3)]"
+            >
               {t.nav.tryChatLong} <span>→</span>
             </a>
-            <div className="mt-4 flex items-center justify-center gap-2 text-[11px] text-zinc-600">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> KrushiVerseAI Mini v3 · 18.12M · Live
-            </div>
           </div>
         </div>
       )}
