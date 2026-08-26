@@ -3,54 +3,138 @@ import { PrimaryCTA } from "../components/CTA";
 import { useI18n } from "../i18n/context";
 
 export function Releases() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const r = t.releasesPage;
+  const isMr = lang === "mr";
+  const isHi = lang === "hi";
 
   return (
-    <div className="fade-in mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
-      <div className="mx-auto max-w-3xl text-center">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400/90">{r.eyebrow}</p>
-        <h1 className="mt-2 font-display text-4xl font-semibold text-white">{r.title}</h1>
-        <p className="mt-3 text-[15px] text-zinc-500">{r.sub}</p>
-        <div className="mt-6 inline-flex items-center gap-2 rounded-full glass px-4 py-2 text-[12px]"><span className="live-dot h-2 w-2 rounded-full bg-emerald-400" /><span className="text-zinc-300">5 releases · Latest v{RELEASES[0]?.version} · 18.12M Model</span></div>
+    <div className="relative min-h-screen bg-[#030706] font-sans antialiased overflow-hidden py-12 sm:py-16">
+      {/* ═══ AMBIENT GLOW SYSTEM ═══ */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
+        <div className="glow-orb-emerald -top-24 left-1/3 h-[600px] w-[600px] opacity-20" />
+        <div className="glow-orb-lime top-1/2 -right-32 h-[500px] w-[500px] opacity-15" />
       </div>
 
-      <div className="relative mx-auto mt-14 max-w-3xl">
-        <div className="absolute left-4 top-0 bottom-0 w-px bg-gradient-to-b from-emerald-500/40 via-white/10 to-transparent sm:left-6" />
-        <div className="space-y-8">
-          {RELEASES.map((rel, i) => (
-            <article key={rel.version} className="relative pl-12 sm:pl-14">
-              <span className={`absolute left-2 top-2 h-4 w-4 rounded-full border-2 sm:left-4 ${i===0 ? "border-emerald-400 bg-emerald-500 shadow-[0_0_16px_rgba(0,201,80,0.7)]" : "border-zinc-600 bg-zinc-800"}`} />
-              <div className={`glass rounded-3xl p-6 sm:p-7 ${i===0 ? "ring-1 ring-emerald-500/20" : ""}`}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-sm font-bold text-emerald-400">v{rel.version}</span>
-                  <span className="font-mono text-[11px] text-zinc-600">{rel.date}</span>
-                  {i===0 && <span className="rounded-full bg-[#D6FF3A] px-2.5 py-0.5 text-[10px] font-bold uppercase text-black">{r.latest}</span>}
-                  {rel.title.toLowerCase().includes("breaking") && <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-300">Breaking</span>}
-                </div>
-                <h2 className="mt-2 font-display text-xl font-semibold text-white">{rel.title}</h2>
-                <ul className="mt-4 space-y-2">
-                  {rel.highlights.map((h) => (
-                    <li key={h} className="flex gap-2.5 text-[13.5px] leading-relaxed text-zinc-400"><span className="mt-0.5 text-emerald-500">✓</span><span>{h}</span></li>
-                  ))}
-                </ul>
-                {i===0 && (
-                  <div className="mt-4 rounded-xl bg-black/40 border border-white/[0.05] p-3 font-mono text-[11px] text-zinc-500">
-                    <div className="text-zinc-600">// Model: KrushiVerseAI Mini v3 · 18.12M · GQA 8Q/4KV · 12 layers</div>
-                    <div className="mt-1 text-lime-300">npm run deploy:chat -- --model=v3 --rag=3.9k</div>
-                  </div>
-                )}
-              </div>
-            </article>
-          ))}
+      <div className="relative z-10 mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+        {/* ═══ HERO SECTION ═══ */}
+        <div className="mx-auto max-w-4xl text-center fade-in">
+          <div className="page-header-eyebrow">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(0,201,80,0.8)]" />
+            <span>{r.eyebrow}</span>
+          </div>
+
+          <h1 className="mt-4 page-header-title">
+            <span className="brand-text">{r.title}</span>
+          </h1>
+
+          <p className="page-header-sub mx-auto">
+            {r.sub}
+          </p>
+
+          <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-4 py-1.5 text-[12px] font-bold backdrop-blur-md">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-emerald-300">
+              5 Production Releases · Current: v{RELEASES[0]?.version} · 18.12M Model
+            </span>
+          </div>
         </div>
-      </div>
 
-      <div className="mx-auto mt-16 max-w-2xl rounded-[2rem] border border-emerald-500/20 bg-gradient-to-br from-emerald-500/[0.08] to-lime-500/[0.05] p-1">
-        <div className="rounded-[1.8rem] bg-black/60 p-8 text-center">
-          <p className="text-sm text-zinc-400">{r.try}</p>
-          <div className="mt-5 flex justify-center"><PrimaryCTA label={t.home.ctaChat} /></div>
-          <p className="mt-3 text-[11px] text-zinc-600">chat.aikrushimitra.in · No install · Marathi/Hindi/English</p>
+        {/* ═══ RELEASES TIMELINE ═══ */}
+        <div className="relative mx-auto mt-14 max-w-4xl">
+          {/* Vertical Spine Line */}
+          <div className="absolute left-4 sm:left-6 top-0 bottom-0 w-px bg-gradient-to-b from-emerald-400 via-emerald-500/30 to-transparent" />
+
+          <div className="space-y-10">
+            {RELEASES.map((rel, i) => {
+              const isLatest = i === 0;
+              return (
+                <article key={rel.version} className="relative pl-12 sm:pl-16">
+                  {/* Timeline Node */}
+                  <span
+                    className={`absolute left-2 sm:left-4 top-4 h-5 w-5 rounded-full border-2 transition-all ${
+                      isLatest
+                        ? "border-emerald-400 bg-emerald-500 shadow-[0_0_20px_rgba(0,201,80,0.9)] scale-110"
+                        : "border-zinc-600 bg-[#07100b]"
+                    }`}
+                  />
+
+                  {/* Release Card */}
+                  <div className={`card-luxury p-6 sm:p-8 ${isLatest ? "border-emerald-500/30 bg-gradient-to-b from-emerald-500/[0.06] to-transparent" : ""}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="font-mono text-lg font-extrabold text-emerald-400">
+                          v{rel.version}
+                        </span>
+                        <span className="font-mono text-[11px] text-zinc-500 bg-white/[0.04] px-2.5 py-0.5 rounded-full border border-white/[0.06]">
+                          {rel.date}
+                        </span>
+                        {isLatest && (
+                          <span className="badge-pill-lime text-[10px] font-extrabold uppercase">
+                            {r.latest}
+                          </span>
+                        )}
+                        {rel.title.toLowerCase().includes("breaking") && (
+                          <span className="rounded-full bg-amber-500/20 border border-amber-500/30 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-300">
+                            Breaking Change
+                          </span>
+                        )}
+                      </div>
+
+                      <span className="font-mono text-[11px] text-zinc-500">
+                        Production Gate Passed
+                      </span>
+                    </div>
+
+                    <h2 className="mt-3 font-display text-2xl font-bold text-white">
+                      {rel.title}
+                    </h2>
+
+                    {/* Highlights List */}
+                    <div className="mt-5 space-y-2.5">
+                      {rel.highlights.map((h, idx) => (
+                        <div key={idx} className="flex items-start gap-3 text-[14px] leading-relaxed text-zinc-300">
+                          <span className="mt-1 text-emerald-400 font-bold text-xs">✓</span>
+                          <span>{h}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Code Snippet Widget for Latest */}
+                    {isLatest && (
+                      <div className="mt-6 card-luxury-inner font-mono text-[12px]">
+                        <div className="text-zinc-500">// KrushiVerseAI Production Deployment Target</div>
+                        <div className="mt-1 text-emerald-400">
+                          curl -X GET https://chat.aikrushimitra.in/health
+                        </div>
+                        <div className="mt-1 text-lime-300">
+                          {`{"ok":true,"service":"krushi-api-node","version":"${rel.version}","gateway":"node"}`}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ═══ BOTTOM CTA CARD ═══ */}
+        <div className="mt-16 mx-auto max-w-2xl text-center">
+          <div className="card-luxury p-8 sm:p-10 border-emerald-500/30 bg-gradient-to-br from-emerald-500/[0.10] via-black to-lime-500/[0.05]">
+            <h3 className="font-display text-2xl font-bold text-white">
+              {isMr ? "नवीनतम आवृत्ती वापरून पहा" : isHi ? "नवीनतम संस्करण आज़माएं" : "Test the Latest Production Release"}
+            </h3>
+            <p className="mt-3 text-sm text-zinc-400">
+              {r.try}
+            </p>
+            <div className="mt-6 flex flex-col items-center gap-3">
+              <PrimaryCTA label={t.home.ctaChat} />
+              <span className="font-mono text-[11px] text-zinc-500">
+                chat.aikrushimitra.in · Zero Configuration
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -1,82 +1,248 @@
+import { useState } from "react";
 import { BLOG_POSTS } from "../data/content";
 import type { PageId } from "../data/content";
 import { useI18n } from "../i18n/context";
+import { PrimaryCTA } from "../components/CTA";
 
 function renderBody(md: string) {
   return md.trim().split(/\n\n+/).map((block, i) => {
     if (block.startsWith("**") && block.endsWith("**") && !block.includes("\n")) {
-      return <h2 key={i} className="mt-8 mb-3 font-display text-xl font-semibold text-white">{block.replace(/\*\*/g,"")}</h2>;
+      return (
+        <h2 key={i} className="mt-8 mb-4 font-display text-2xl font-bold tracking-tight text-white border-b border-white/[0.08] pb-2">
+          {block.replace(/\*\*/g, "")}
+        </h2>
+      );
     }
     if (block.startsWith("- ")) {
       const items = block.split("\n").filter((l) => l.startsWith("- "));
-      return <ul key={i} className="mb-4 list-disc space-y-1.5 pl-5 text-[15px] text-zinc-400">{items.map((it) => <li key={it}>{formatInline(it.replace(/^- /,""))}</li>)}</ul>;
+      return (
+        <ul key={i} className="mb-5 list-none space-y-2 pl-1 text-[15px] text-zinc-300">
+          {items.map((it, idx) => (
+            <li key={idx} className="flex items-start gap-2.5">
+              <span className="mt-1 text-emerald-400 font-bold text-sm">✓</span>
+              <span>{formatInline(it.replace(/^- /, ""))}</span>
+            </li>
+          ))}
+        </ul>
+      );
     }
     if (/^\d+\./.test(block)) {
       const items = block.split("\n").filter((l) => /^\d+\./.test(l));
-      return <ol key={i} className="mb-4 list-decimal space-y-1.5 pl-5 text-[15px] text-zinc-400">{items.map((it) => <li key={it}>{formatInline(it.replace(/^\d+\.\s*/,""))}</li>)}</ol>;
+      return (
+        <ol key={i} className="mb-5 list-decimal space-y-2 pl-5 text-[15px] text-zinc-300">
+          {items.map((it, idx) => (
+            <li key={idx} className="leading-relaxed">
+              {formatInline(it.replace(/^\d+\.\s*/, ""))}
+            </li>
+          ))}
+        </ol>
+      );
     }
-    return <p key={i} className="mb-4 text-[15px] leading-relaxed text-zinc-400">{formatInline(block)}</p>;
+    return (
+      <p key={i} className="mb-5 text-[15.5px] leading-relaxed text-zinc-300">
+        {formatInline(block)}
+      </p>
+    );
   });
 }
+
 function formatInline(text: string) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
   return parts.map((p, i) => {
-    if (p.startsWith("**") && p.endsWith("**")) return <strong key={i} className="font-semibold text-zinc-100">{p.slice(2,-2)}</strong>;
+    if (p.startsWith("**") && p.endsWith("**")) {
+      return (
+        <strong key={i} className="font-bold text-white">
+          {p.slice(2, -2)}
+        </strong>
+      );
+    }
     return <span key={i}>{p}</span>;
   });
 }
 
 export function Blog({ slug, onNavigate }: { slug?: string | null; onNavigate: (id: PageId, slug?: string) => void }) {
   const post = slug ? BLOG_POSTS.find((p) => p.slug === slug) : null;
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const isMr = lang === "mr";
+  const isHi = lang === "hi";
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedTag, setSelectedTag] = useState("All");
+
+  const tags = ["All", "Product", "Engineering", "Roadmap"];
+
+  const filteredPosts = BLOG_POSTS.filter((p) => {
+    const matchesTag = selectedTag === "All" || p.tag.toLowerCase() === selectedTag.toLowerCase();
+    const matchesSearch =
+      searchQuery.trim() === "" ||
+      p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.excerpt.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesTag && matchesSearch;
+  });
 
   if (post) {
     return (
-      <article className="fade-in mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
-        <button type="button" onClick={() => onNavigate("blog")} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[13px] font-medium text-zinc-400 hover:text-white">← {t.blogPage.allPosts}</button>
-        <div className="mt-8 overflow-hidden rounded-[2rem] border border-white/[0.06] bg-white/[0.02]">
-          <div className="h-48 bg-gradient-to-br from-emerald-500/20 via-lime-500/10 to-amber-500/10 flex items-center justify-center text-4xl">📝</div>
-          <div className="p-8">
-            <div className="flex items-center gap-2 text-[12px] text-zinc-600"><span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-emerald-400">{post.tag}</span><span className="font-mono">{post.date}</span><span>· 5 min read</span></div>
-            <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">{post.title}</h1>
-            <p className="mt-4 text-[16px] leading-relaxed text-zinc-500">{post.excerpt}</p>
-            <div className="prose-kv mt-8 border-t border-white/[0.06] pt-8">{renderBody(post.body)}</div>
-          </div>
+      <div className="relative min-h-screen bg-[#030706] font-sans antialiased overflow-hidden py-12 sm:py-16">
+        {/* Ambient Glow */}
+        <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
+          <div className="glow-orb-emerald -top-24 left-1/3 h-[500px] w-[500px] opacity-20" />
         </div>
-      </article>
+
+        <article className="relative z-10 mx-auto max-w-3xl px-4 sm:px-6">
+          <button
+            type="button"
+            onClick={() => onNavigate("blog")}
+            className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-[13px] font-bold text-zinc-300 backdrop-blur hover:bg-white/[0.08] hover:text-white transition"
+          >
+            ← {t.blogPage.allPosts}
+          </button>
+
+          <div className="mt-8 card-luxury p-6 sm:p-10 border-white/[0.08]">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="badge-pill-emerald text-[11px] font-bold">{post.tag}</span>
+              <span className="font-mono text-[12px] text-zinc-500">{post.date}</span>
+              <span className="text-zinc-600">·</span>
+              <span className="font-mono text-[12px] text-zinc-400">5 min read</span>
+            </div>
+
+            <h1 className="mt-4 font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
+              {post.title}
+            </h1>
+
+            <p className="mt-4 text-[16px] leading-relaxed text-zinc-400 italic border-l-2 border-emerald-400/50 pl-4 py-1">
+              {post.excerpt}
+            </p>
+
+            <div className="mt-8 pt-8 border-t border-white/[0.08] prose-kv">
+              {renderBody(post.body)}
+            </div>
+
+            {/* Author / DipTech Card */}
+            <div className="mt-10 card-luxury-inner flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-emerald-400 to-[#D6FF3A] flex items-center justify-center text-xl">
+                  🌾
+                </div>
+                <div>
+                  <div className="font-display text-[14px] font-bold text-white">DipTech AI Engineering</div>
+                  <div className="text-[12px] text-emerald-400">Pune, Maharashtra · Bharat</div>
+                </div>
+              </div>
+              <PrimaryCTA label={t.home.ctaChat} className="text-[12px] px-5 py-2.5" />
+            </div>
+          </div>
+        </article>
+      </div>
     );
   }
 
   return (
-    <div className="fade-in mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-xl">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400/90">{t.blogPage.eyebrow}</p>
-          <h1 className="mt-2 font-display text-4xl font-semibold text-white">{t.blogPage.title}</h1>
-          <p className="mt-3 text-[15px] text-zinc-500">{t.blogPage.sub}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-[13px] text-zinc-400">🔍 Search posts...</div>
-          <div className="hidden sm:flex gap-1.5">
-            {["All","Architecture","Roadmap","Engineering"].map((cat) => (
-              <span key={cat} className={`rounded-full px-3 py-1.5 text-[11px] font-semibold ${cat==="All" ? "bg-[#D6FF3A] text-black" : "bg-white/[0.06] text-zinc-400"}`}>{cat}</span>
-            ))}
-          </div>
-        </div>
+    <div className="relative min-h-screen bg-[#030706] font-sans antialiased overflow-hidden py-12 sm:py-16">
+      {/* Ambient Glow */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
+        <div className="glow-orb-emerald -top-24 left-1/4 h-[600px] w-[600px] opacity-20" />
+        <div className="glow-orb-lime top-1/2 -right-32 h-[500px] w-[500px] opacity-15" />
       </div>
 
-      <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {BLOG_POSTS.map((p) => (
-          <button key={p.slug} type="button" onClick={() => onNavigate("blog", p.slug)} className="group flex flex-col overflow-hidden rounded-3xl border border-white/[0.07] bg-white/[0.025] text-left transition hover:-translate-y-1 hover:border-emerald-500/30">
-            <div className="h-36 bg-gradient-to-br from-emerald-500/15 to-lime-500/10 flex items-center justify-center text-3xl group-hover:from-emerald-500/25 group-hover:to-lime-500/15 transition">🌾</div>
-            <div className="p-6 flex-1 flex flex-col">
-              <div className="flex items-center gap-2 text-[11px] text-zinc-600"><span className="text-emerald-400/90">{p.tag}</span><span>·</span><span className="font-mono">{p.date}</span></div>
-              <h2 className="mt-3 font-display text-[18px] font-semibold leading-tight text-white group-hover:text-emerald-100">{p.title}</h2>
-              <p className="mt-2 flex-1 text-[13px] leading-relaxed text-zinc-500 line-clamp-3">{p.excerpt}</p>
-              <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-emerald-400">{t.blogPage.read} <span className="transition group-hover:translate-x-0.5">→</span></span>
-            </div>
-          </button>
-        ))}
+      <div className="relative z-10 mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+        {/* ═══ HERO SECTION ═══ */}
+        <div className="mx-auto max-w-4xl text-center fade-in">
+          <div className="page-header-eyebrow">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(0,201,80,0.8)]" />
+            <span>{t.blogPage.eyebrow}</span>
+          </div>
+
+          <h1 className="mt-4 page-header-title">
+            <span className="brand-text">{t.blogPage.title}</span>
+          </h1>
+
+          <p className="page-header-sub mx-auto">
+            {t.blogPage.sub}
+          </p>
+        </div>
+
+        {/* ═══ SEARCH & FILTER CONTROLS ═══ */}
+        <div className="mt-10 mx-auto max-w-3xl flex flex-col sm:flex-row items-center justify-between gap-4">
+          {/* Tag Pills */}
+          <div className="inline-flex rounded-full border border-white/[0.08] bg-white/[0.03] p-1.5 backdrop-blur-2xl">
+            {tags.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => setSelectedTag(tag)}
+                className={`rounded-full px-4 py-1.5 text-[12px] font-bold transition-all ${
+                  selectedTag === tag
+                    ? "bg-[#D6FF3A] text-black shadow-[0_0_20px_rgba(214,255,58,0.3)]"
+                    : "text-zinc-400 hover:text-white hover:bg-white/[0.06]"
+                }`}
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
+
+          {/* Search Input */}
+          <div className="relative w-full sm:w-64">
+            <input
+              type="text"
+              placeholder={isMr ? "लेख शोधा..." : isHi ? "लेख खोजें..." : "Search articles..."}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full rounded-full border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] text-white placeholder-zinc-500 backdrop-blur focus:border-emerald-400 focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className="absolute right-3 top-2.5 text-xs text-zinc-400 hover:text-white"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* ═══ POSTS GRID ═══ */}
+        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {filteredPosts.map((p) => (
+            <button
+              key={p.slug}
+              type="button"
+              onClick={() => onNavigate("blog", p.slug)}
+              className="card-luxury p-6 sm:p-7 text-left flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="badge-pill-emerald text-[11px] font-bold">{p.tag}</span>
+                  <span className="font-mono text-[11px] text-zinc-500">{p.date}</span>
+                </div>
+
+                <h2 className="mt-4 font-display text-xl font-bold text-white group-hover:text-emerald-300 transition leading-snug">
+                  {p.title}
+                </h2>
+
+                <p className="mt-3 text-[13.5px] leading-relaxed text-zinc-400 line-clamp-3">
+                  {p.excerpt}
+                </p>
+              </div>
+
+              <div className="mt-6 pt-4 border-t border-white/[0.06] flex items-center justify-between">
+                <span className="text-[12px] font-bold text-emerald-400 flex items-center gap-1">
+                  {t.blogPage.read}
+                  <span className="transition-transform group-hover:translate-x-1">→</span>
+                </span>
+                <span className="font-mono text-[11px] text-zinc-500">5 min read</span>
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {filteredPosts.length === 0 && (
+          <div className="mt-12 card-luxury p-12 text-center">
+            <p className="text-zinc-400">
+              {isMr ? "कोणतेही लेख आढळले नाहीत." : isHi ? "कोई लेख नहीं मिला।" : "No articles match your search."}
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
