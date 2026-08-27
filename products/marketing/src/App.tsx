@@ -46,9 +46,9 @@ function Shell() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
   return (
-    <div className="site-bg flex min-h-screen flex-col text-slate-100">
+    <div className="site-bg flex min-h-screen flex-col text-slate-100 w-full max-w-[100vw] overflow-x-hidden">
       <Nav page={page} onNavigate={navigate} />
-      <main className="flex-1 relative z-10">
+      <main className="flex-1 relative z-10 w-full max-w-[100vw] overflow-x-hidden">
         {page === "home" && <Home onNavigate={navigate} />}
         {page === "product" && <Product />}
         {page === "blog" && <Blog slug={slug} onNavigate={navigate} />}
@@ -58,6 +58,7 @@ function Shell() {
       <Footer onNavigate={navigate} />
     </div>
   );
+
 }
 export default function App() {
   return <LanguageProvider><Shell /></LanguageProvider>;

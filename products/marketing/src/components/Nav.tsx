@@ -32,19 +32,20 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
 
   return (
     <header className={cn(
-      "sticky top-0 z-50 transition-all duration-300",
+      "sticky top-0 z-50 transition-all duration-300 w-full max-w-[100vw] pt-[env(safe-area-inset-top)]",
       scrolled 
-        ? "border-b border-white/[0.08] bg-[#040805]/92 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.6)]" 
-        : "border-b border-white/[0.04] bg-[#040805]/75 backdrop-blur-xl"
+        ? "border-b border-white/[0.08] bg-[#040805]/95 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.6)]" 
+        : "border-b border-white/[0.04] bg-[#040805]/85 backdrop-blur-xl"
     )}>
       {/* Top Glow Line */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D6FF3A]/60 via-emerald-500/50 to-transparent" />
       
-      <div className="mx-auto flex h-[62px] max-w-[1280px] items-center justify-between gap-3 px-4 sm:h-[72px] sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[60px] max-w-[1280px] items-center justify-between gap-2.5 px-3.5 sm:h-[72px] sm:px-6 lg:px-8">
         {/* Logo */}
-        <button type="button" onClick={() => onNavigate("home")} className="group flex min-w-0 items-center gap-3">
+        <button type="button" onClick={() => onNavigate("home")} className="group flex min-w-0 items-center gap-2 sm:gap-3">
           <BrandLogo size="md" />
         </button>
+
 
         {/* Desktop Nav */}
         <nav className="hidden items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.03] p-1 backdrop-blur-xl lg:flex">

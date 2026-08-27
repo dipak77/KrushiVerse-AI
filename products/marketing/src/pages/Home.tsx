@@ -289,11 +289,11 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
   };
 
   return (
-    <div className="relative overflow-hidden bg-[#030706] min-h-screen font-sans antialiased">
+    <div className="relative overflow-hidden bg-[#030706] min-h-screen font-sans antialiased w-full max-w-[100vw]">
       {/* ═══ PREMIUM AMBIENT LIGHTING SYSTEM (POINTER-EVENTS-NONE) ═══ */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0 max-w-full">
         <div
-          className="absolute top-[-20%] left-[-10%] h-[800px] w-[800px] rounded-full opacity-[0.08]"
+          className="hidden sm:block absolute top-[-20%] left-[-10%] h-[600px] lg:h-[800px] w-[600px] lg:w-[800px] rounded-full opacity-[0.08]"
           style={{
             background: "radial-gradient(circle, #10b981 0%, transparent 70%)",
             transform: `translate(${mousePosition.x * 0.5}px, ${mousePosition.y * 0.5}px)`,
@@ -301,7 +301,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
           }}
         />
         <div
-          className="absolute top-[30%] right-[-10%] h-[700px] w-[700px] rounded-full opacity-[0.06]"
+          className="hidden sm:block absolute top-[30%] right-[-10%] h-[500px] lg:h-[700px] w-[500px] lg:w-[700px] rounded-full opacity-[0.06]"
           style={{
             background: "radial-gradient(circle, #84cc16 0%, transparent 70%)",
             transform: `translate(${mousePosition.x * -0.3}px, ${mousePosition.y * -0.3}px)`,
@@ -309,7 +309,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
           }}
         />
         <div
-          className="absolute bottom-[-10%] left-[30%] h-[600px] w-[600px] rounded-full opacity-[0.04]"
+          className="absolute bottom-[-10%] left-[10%] sm:left-[30%] h-[400px] sm:h-[600px] w-[400px] sm:w-[600px] rounded-full opacity-[0.04]"
           style={{
             background: "radial-gradient(circle, #06b6d4 0%, transparent 70%)",
           }}
@@ -318,43 +318,43 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
       {/* Premium grain texture overlay */}
       <div
-        className="pointer-events-none fixed inset-0 opacity-[0.015] z-0"
+        className="pointer-events-none fixed inset-0 opacity-[0.015] z-0 max-w-full"
         style={{
           backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
         }}
       />
 
       {/* ═══ 1. LIVE APMC MANDI TICKER BAR ═══ */}
-      <div className="relative z-30 border-b border-white/[0.06] bg-black/60 backdrop-blur-xl">
-        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
-          <div className="marquee relative overflow-hidden py-3">
+      <div className="relative z-30 border-b border-white/[0.06] bg-black/60 backdrop-blur-xl w-full max-w-[100vw] overflow-hidden">
+        <div className="mx-auto max-w-[1400px] px-3.5 sm:px-6 lg:px-8">
+          <div className="marquee relative overflow-hidden py-2.5 sm:py-3 w-full">
             {/* Gradient masks */}
-            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-20 bg-gradient-to-r from-black to-transparent" />
-            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-20 bg-gradient-to-l from-black to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 sm:w-20 bg-gradient-to-r from-black to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 sm:w-20 bg-gradient-to-l from-black to-transparent" />
 
-            <div className="marquee-track flex gap-12">
+            <div className="marquee-track flex gap-8 sm:gap-12">
               {[...TICKER_ITEMS, ...TICKER_ITEMS, ...TICKER_ITEMS].map((it: any, i: number) => (
-                <div key={i} className="flex shrink-0 items-center gap-3">
-                  <div className="flex items-center gap-2">
+                <div key={i} className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+                  <div className="flex items-center gap-1.5 sm:gap-2">
                     <span className="relative flex h-2 w-2">
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                       <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
                     </span>
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                    <span className="font-mono text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-emerald-400">
                       {h.ticker?.liveLabel || (lKey === "hi" ? "लाइव" : lKey === "en" ? "Live" : "लाइव्ह")}
                     </span>
                   </div>
-                  <span className="font-medium text-[13px] text-white">
+                  <span className="font-medium text-[12.5px] sm:text-[13px] text-white">
                     {it.crop[lKey]}
                   </span>
-                  <span className="font-mono text-[11px] text-zinc-500">
+                  <span className="font-mono text-[10.5px] sm:text-[11px] text-zinc-500">
                     {it.location[lKey]}
                   </span>
-                  <span className="font-mono text-[13px] font-semibold text-zinc-200">
+                  <span className="font-mono text-[12.5px] sm:text-[13px] font-semibold text-zinc-200">
                     {it.price}
                   </span>
                   <span
-                    className={`flex items-center gap-0.5 font-mono text-[11px] font-bold ${
+                    className={`flex items-center gap-0.5 font-mono text-[10.5px] sm:text-[11px] font-bold ${
                       it.trend === "up" ? "text-emerald-400" : "text-rose-400"
                     }`}
                   >
@@ -369,39 +369,38 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </div>
 
       {/* ═══ 2. HERO SECTION ═══ */}
-      <section className="relative z-10 overflow-hidden pt-6 pb-16 sm:pt-8 sm:pb-24 lg:pt-10 lg:pb-28">
-        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
-
-          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+      <section className="relative z-10 overflow-hidden pt-5 pb-14 sm:pt-8 sm:pb-24 lg:pt-10 lg:pb-28 w-full max-w-[100vw]">
+        <div className="mx-auto max-w-[1400px] px-3.5 sm:px-6 lg:px-8">
+          <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
             {/* Left: Hero Content */}
             <div className="relative z-20 lg:col-span-6">
               {/* Premium badge */}
-              <div className="inline-flex items-center gap-3 rounded-full border border-emerald-500/20 bg-gradient-to-r from-emerald-500/[0.08] to-lime-500/[0.05] px-4 py-1.5 backdrop-blur-md">
-                <span className="relative flex h-2 w-2">
+              <div className="inline-flex items-center gap-2 sm:gap-3 rounded-full border border-emerald-500/20 bg-gradient-to-r from-emerald-500/[0.08] to-lime-500/[0.05] px-3.5 py-1.5 backdrop-blur-md max-w-full">
+                <span className="relative flex h-2 w-2 shrink-0">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#D6FF3A] opacity-75" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-[#D6FF3A]" />
                 </span>
-                <span className="font-mono text-[11px] font-bold uppercase tracking-[0.15em] text-white">
+                <span className="font-mono text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-white shrink-0">
                   {COMPANY.product} V2.0
                 </span>
                 <span className="h-3 w-px bg-white/20" />
-                <span className="font-mono text-[11px] font-medium text-[#D6FF3A]">
+                <span className="font-mono text-[10.5px] sm:text-[11px] font-medium text-[#D6FF3A] truncate">
                   18.12M Edge SLM
                 </span>
-                <span className="h-3 w-px bg-white/20" />
-                <span className="text-[11px] text-zinc-400">
+                <span className="hidden sm:inline-block h-3 w-px bg-white/20" />
+                <span className="hidden sm:inline-block text-[11px] text-zinc-400 shrink-0">
                   {lKey === "hi" ? "12k+ किसान" : lKey === "en" ? "12k+ Farmers" : "12k+ शेतकरी"}
                 </span>
               </div>
 
               {/* Main headline */}
-              <h1 className="mt-5 sm:mt-6">
-                <span className="block text-[clamp(2.5rem,6vw,4.5rem)] font-bold leading-[0.95] tracking-tight text-white">
+              <h1 className="mt-4 sm:mt-6">
+                <span className="block text-[clamp(2.1rem,6.5vw,4.5rem)] font-bold leading-[0.98] tracking-tight text-white break-words">
                   <span className="bg-gradient-to-br from-white via-white to-zinc-400 bg-clip-text text-transparent">
                     {COMPANY.product}
                   </span>
                 </span>
-                <span className="mt-4 block text-[clamp(1.75rem,4vw,2.75rem)] font-bold leading-tight tracking-tight">
+                <span className="mt-3 sm:mt-4 block text-[clamp(1.4rem,4.2vw,2.75rem)] font-bold leading-tight tracking-tight break-words">
                   <span className="bg-gradient-to-r from-emerald-300 via-[#D6FF3A] to-lime-300 bg-clip-text text-transparent">
                     {lKey === "hi"
                       ? "किसानों का सबसे बुद्धिमान"
@@ -409,7 +408,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                       ? "Intelligent Agri AI Companion"
                       : "महाराष्ट्रातील शेतकऱ्यांचे"}
                   </span>
-                  <br />
+                  <br className="hidden sm:block" />{" "}
                   <span className="text-white">
                     {lKey === "hi"
                       ? "विश्वसनीय AI साथी"
@@ -421,7 +420,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               </h1>
 
               {/* Description */}
-              <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-zinc-400">
+              <p className="mt-4 sm:mt-6 max-w-lg text-[15px] sm:text-[17px] leading-relaxed text-zinc-400">
                 {h.heroSub ||
                   (lKey === "hi"
                     ? "फसल रोग पहचान, मंडी भाव, मौसम और सटीक स्प्रे सलाह — सीधे खेत पर ऑफलाइन और बिना इंटरनेट।"
@@ -431,22 +430,22 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               </p>
 
               {/* Trust badge */}
-              <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] px-3 py-1.5">
+              <div className="mt-3.5 sm:mt-4 inline-flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] px-3 py-1.5 max-w-full">
                 <svg className="h-4 w-4 text-emerald-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                 </svg>
-                <span className="font-mono text-[12px] font-semibold text-emerald-300">
+                <span className="font-mono text-[11px] sm:text-[12px] font-semibold text-emerald-300 truncate">
                   {lKey === "hi" ? "ICAR · CIBRC प्रमाणित · शून्य भ्रम" : lKey === "en" ? "ICAR · CIBRC Certified · Zero Hallucination" : "ICAR · CIBRC प्रमाणित · Zero Hallucination"}
                 </span>
               </div>
 
               {/* CTAs */}
-              <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center relative z-20">
+              <div className="mt-7 sm:mt-10 flex flex-col gap-3 sm:flex-row sm:items-center relative z-20 w-full">
                 <a
                   href={CHAT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 px-8 py-4 text-[15px] font-bold text-black shadow-[0_0_40px_rgba(132,204,22,0.3)] transition-all hover:shadow-[0_0_60px_rgba(132,204,22,0.5)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                  className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 px-6 sm:px-8 py-3.5 sm:py-4 text-[14.5px] sm:text-[15px] font-bold text-black shadow-[0_0_40px_rgba(132,204,22,0.3)] transition-all hover:shadow-[0_0_60px_rgba(132,204,22,0.5)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer w-full sm:w-auto"
                 >
                   <span className="relative z-10">
                     {h.ctaChat || (lKey === "hi" ? "AI Krushi Mitra मुफ्त आज़माएँ" : lKey === "en" ? "Try AI Krushi Mitra Chat Free" : "AI Krushi Mitra मोफत वापरा")}
@@ -459,7 +458,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
                 <a
                   href="#vision-demo"
-                  className="group inline-flex items-center justify-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.03] px-7 py-4 text-[15px] font-semibold text-zinc-200 backdrop-blur-md transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08] hover:text-white"
+                  className="group inline-flex items-center justify-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.03] px-6 sm:px-7 py-3.5 sm:py-4 text-[14.5px] sm:text-[15px] font-semibold text-zinc-200 backdrop-blur-md transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08] hover:text-white w-full sm:w-auto"
                 >
                   <span className="text-lg">🔬</span>
                   <span>{lKey === "hi" ? "Vision AI V2 परीक्षण" : lKey === "en" ? "Test Vision AI V2" : "Vision AI V2 चाचणी"}</span>
@@ -468,7 +467,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               </div>
 
               {/* Quick trust pills */}
-              <div className="mt-8 flex flex-wrap items-center gap-2.5">
+              <div className="mt-6 sm:mt-8 flex flex-wrap items-center gap-2 sm:gap-2.5">
                 {[
                   { icon: "⚡", text: "20ms Edge SLM" },
                   { icon: "🎙️", text: lKey === "hi" ? "मल्टीलिंगुअल वॉइस" : lKey === "en" ? "Marathi/Hindi/EN Voice" : "मराठी व्हॉईस" },
@@ -477,7 +476,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 ].map((pill) => (
                   <span
                     key={pill.text}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.02] px-3 py-1.5 text-[12px] text-zinc-400 backdrop-blur-sm"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.02] px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-[12px] text-zinc-400 backdrop-blur-sm"
                   >
                     <span>{pill.icon}</span>
                     <span>{pill.text}</span>
@@ -486,7 +485,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               </div>
 
               {/* Metrics */}
-              <div className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <div className="mt-8 sm:mt-12 grid grid-cols-2 gap-2.5 sm:gap-4 sm:grid-cols-4">
                 {[
                   { icon: "🌾", value: "98.4%", label: lKey === "hi" ? "Vision सटीकता" : lKey === "en" ? "Vision Accuracy" : "Vision अचूकता" },
                   { icon: "⚡", value: "<50ms", label: lKey === "hi" ? "सुपरफास्ट परिणाम" : lKey === "en" ? "Sub-50ms Speed" : "अतिजलद निकाल" },
@@ -495,59 +494,60 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 ].map((s) => (
                   <div
                     key={s.label}
-                    className="group relative overflow-hidden rounded-2xl border border-white/[0.06] bg-gradient-to-b from-white/[0.04] to-transparent p-5 backdrop-blur-md transition-all hover:border-white/[0.12] hover:from-white/[0.06]"
+                    className="group relative overflow-hidden rounded-2xl border border-white/[0.06] bg-gradient-to-b from-white/[0.04] to-transparent p-3.5 sm:p-5 backdrop-blur-md transition-all hover:border-white/[0.12] hover:from-white/[0.06]"
                   >
                     <div className="pointer-events-none absolute -right-6 -top-6 h-16 w-16 rounded-full bg-gradient-to-br from-emerald-500/20 to-transparent opacity-0 blur-xl transition-opacity group-hover:opacity-100" />
-                    <div className="text-2xl">{s.icon}</div>
-                    <div className="mt-2 font-mono text-2xl font-bold tracking-tight text-white">
+                    <div className="text-xl sm:text-2xl">{s.icon}</div>
+                    <div className="mt-1.5 sm:mt-2 font-mono text-xl sm:text-2xl font-bold tracking-tight text-white">
                       {s.value}
                     </div>
-                    <div className="mt-1 text-[11px] text-zinc-500">{s.label}</div>
+                    <div className="mt-0.5 sm:mt-1 text-[10.5px] sm:text-[11px] text-zinc-500">{s.label}</div>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Right: INTERACTIVE VISION V2 PLAYGROUND */}
-            <div id="vision-demo" className="relative z-10 lg:col-span-6">
+            <div id="vision-demo" className="relative z-10 lg:col-span-6 w-full max-w-full">
               {/* Decorative glow behind terminal (POINTER-EVENTS-NONE) */}
               <div
-                className="pointer-events-none absolute -inset-8 rounded-[3rem] opacity-50 blur-3xl"
+                className="hidden sm:block pointer-events-none absolute -inset-8 rounded-[3rem] opacity-50 blur-3xl"
                 style={{
                   background: `radial-gradient(circle at center, ${selectedCrop.accent}22, transparent 70%)`,
                   transition: "background 0.5s ease",
                 }}
               />
 
+
               {/* Terminal container */}
               <div className="relative overflow-hidden rounded-[2rem] border border-white/[0.08] bg-gradient-to-b from-[#0a0f0b] to-[#040604] p-1 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.8)]">
                 <div className="pointer-events-none absolute inset-0 rounded-[2rem] bg-gradient-to-b from-white/[0.05] to-transparent" />
 
-                <div className="relative rounded-[1.75rem] bg-[#060907] p-5">
+                <div className="relative rounded-[1.5rem] sm:rounded-[1.75rem] bg-[#060907] p-3.5 sm:p-5">
                   {/* Header bar */}
-                  <div className="flex items-center justify-between border-b border-white/[0.06] pb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center gap-1.5">
+                  <div className="flex items-center justify-between border-b border-white/[0.06] pb-3 sm:pb-4 gap-2">
+                    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                      <div className="hidden sm:flex items-center gap-1.5 shrink-0">
                         <div className="h-3 w-3 rounded-full bg-rose-500/80" />
                         <div className="h-3 w-3 rounded-full bg-amber-500/80" />
                         <div className="h-3 w-3 rounded-full bg-emerald-500/80" />
                       </div>
-                      <div className="ml-3 flex items-center gap-2">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400 to-lime-300 text-[14px] shadow-lg shadow-emerald-500/20">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400 to-lime-300 text-[13px] sm:text-[14px] shadow-lg shadow-emerald-500/20">
                           🔬
                         </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[13px] font-bold text-white">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[12px] sm:text-[13px] font-bold text-white truncate">
                               Vision Intelligence
                             </span>
-                            <span className="rounded-full bg-[#D6FF3A] px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-black">
+                            <span className="rounded-full bg-[#D6FF3A] px-1.5 py-0.2 text-[8px] font-black uppercase tracking-wider text-black shrink-0">
                               Live
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                            <span className="font-mono text-[10px] text-emerald-400/80">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                            <span className="font-mono text-[9.5px] sm:text-[10px] text-emerald-400/80 truncate">
                               Multi-Organ Localizer · V2
                             </span>
                           </div>
@@ -558,7 +558,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                     <button
                       type="button"
                       onClick={() => setShowHeatmap(!showHeatmap)}
-                      className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold border transition-all ${
+                      className={`flex items-center gap-1.5 rounded-lg px-2.5 sm:px-3 py-1 sm:py-1.5 text-[10.5px] sm:text-[11px] font-semibold border transition-all shrink-0 ${
                         showHeatmap
                           ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
                           : "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:bg-white/[0.06] hover:text-white"
@@ -570,19 +570,19 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                   </div>
 
                   {/* Crop switcher */}
-                  <div className="mt-4 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                  <div className="mt-3.5 sm:mt-4 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar max-w-full">
                     {VISION_DEMO_CROPS.map((crop, idx) => (
                       <button
                         key={crop.id}
                         type="button"
                         onClick={() => handleCropSelect(idx)}
-                        className={`relative shrink-0 flex items-center gap-2 rounded-xl px-4 py-2 text-[12px] font-semibold transition-all ${
+                        className={`relative shrink-0 flex items-center gap-1.5 sm:gap-2 rounded-xl px-3 sm:px-4 py-1.5 sm:py-2 text-[11.5px] sm:text-[12px] font-semibold transition-all ${
                           selectedCropIndex === idx
                             ? "bg-white text-black shadow-lg"
                             : "border border-white/[0.06] bg-white/[0.02] text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200"
                         }`}
                       >
-                        <span className="text-[14px]">{crop.icon}</span>
+                        <span className="text-[13px] sm:text-[14px]">{crop.icon}</span>
                         <span>{crop.name[lKey].split(" ")[0]}</span>
                         {selectedCropIndex === idx && (
                           <span className="absolute inset-x-0 -bottom-px h-0.5 bg-gradient-to-r from-emerald-400 to-lime-300" />
@@ -592,7 +592,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                   </div>
 
                   {/* Scan viewport */}
-                  <div className="relative mt-4 overflow-hidden rounded-2xl border border-white/[0.08] bg-black/50">
+                  <div className="relative mt-3.5 sm:mt-4 overflow-hidden rounded-2xl border border-white/[0.08] bg-black/50">
                     {isScanning && (
                       <>
                         <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent animate-scan-line" />
@@ -601,7 +601,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                     )}
 
                     <div
-                      className="relative flex min-h-[220px] flex-col justify-between p-5 transition-all duration-500"
+                      className="relative flex min-h-[200px] sm:min-h-[220px] flex-col justify-between p-4 sm:p-5 transition-all duration-500"
                       style={{
                         background: `linear-gradient(135deg, ${selectedCrop.accent}18, transparent 60%), linear-gradient(to bottom, #0a120c, #060907)`,
                       }}
@@ -609,25 +609,25 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                       {showHeatmap && (
                         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                           <div
-                            className="h-32 w-32 rounded-full animate-pulse"
+                            className="h-28 w-28 sm:h-32 sm:w-32 rounded-full animate-pulse"
                             style={{
                               background: `radial-gradient(circle, ${selectedCrop.accent}80, ${selectedCrop.accent}40 40%, transparent 70%)`,
                             }}
                           />
-                          <div className="absolute font-mono text-[10px] text-white/80">
+                          <div className="absolute font-mono text-[9px] sm:text-[10px] text-white/80">
                             HEATMAP ACTIVE · GRAD-CAM++
                           </div>
                         </div>
                       )}
 
                       {/* Top badges */}
-                      <div className="relative z-10 flex items-start justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="rounded-lg border border-white/10 bg-black/60 px-2.5 py-1 font-mono text-[10px] text-emerald-300 backdrop-blur-md">
+                      <div className="relative z-10 flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                          <span className="rounded-lg border border-white/10 bg-black/60 px-2 py-0.5 sm:px-2.5 sm:py-1 font-mono text-[9.5px] sm:text-[10px] text-emerald-300 backdrop-blur-md">
                             {selectedCrop.organ[lKey]} · {selectedCrop.organConf}%
                           </span>
                           <span
-                            className={`rounded-lg border px-2.5 py-1 font-mono text-[10px] backdrop-blur-md ${
+                            className={`rounded-lg border px-2 py-0.5 sm:px-2.5 sm:py-1 font-mono text-[9.5px] sm:text-[10px] backdrop-blur-md ${
                               selectedCrop.severityLevel === "early"
                                 ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
                                 : selectedCrop.severityLevel === "moderate"
@@ -638,46 +638,46 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                             {selectedCrop.severity}% · {selectedCrop.severityLabel[lKey]}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 backdrop-blur-md">
+                        <div className="flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 sm:px-2.5 sm:py-1 backdrop-blur-md shrink-0">
                           <svg className="h-3 w-3 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
                             <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                           </svg>
-                          <span className="font-mono text-[11px] font-bold text-emerald-300">
+                          <span className="font-mono text-[10.5px] sm:text-[11px] font-bold text-emerald-300">
                             {selectedCrop.confidence}%
                           </span>
                         </div>
                       </div>
 
                       {/* Diagnosis result */}
-                      <div className="relative z-10 mt-auto">
-                        <div className="flex items-center gap-2 font-mono text-[10px] text-zinc-500">
-                          <span className="inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                      <div className="relative z-10 mt-auto pt-4">
+                        <div className="flex items-center gap-2 font-mono text-[9.5px] sm:text-[10px] text-zinc-500 truncate">
+                          <span className="inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400 shrink-0" />
                           <span>{selectedCrop.route}</span>
                           <span className="text-zinc-700">·</span>
-                          <span>{selectedCrop.routeDetails}</span>
+                          <span className="truncate">{selectedCrop.routeDetails}</span>
                         </div>
-                        <div className="mt-1.5 flex items-center gap-2">
-                          <h3 className="text-lg font-bold text-white">{selectedCrop.disease[lKey]}</h3>
+                        <div className="mt-1 flex items-center gap-2">
+                          <h3 className="text-base sm:text-lg font-bold text-white">{selectedCrop.disease[lKey]}</h3>
                         </div>
-                        <div className="text-[12px] text-zinc-400 font-mono">{selectedCrop.diseaseEn}</div>
-                        <p className="mt-2 text-[12px] leading-relaxed text-zinc-400 line-clamp-2">
+                        <div className="text-[11px] sm:text-[12px] text-zinc-400 font-mono">{selectedCrop.diseaseEn}</div>
+                        <p className="mt-1.5 text-[11.5px] sm:text-[12px] leading-relaxed text-zinc-400 line-clamp-2">
                           {selectedCrop.symptoms[lKey]}
                         </p>
                       </div>
                     </div>
 
                     {/* IPM Prescription Card */}
-                    <div className="border-t border-white/[0.06] bg-gradient-to-b from-emerald-950/30 to-transparent p-5">
-                      <div className="flex items-center justify-between">
+                    <div className="border-t border-white/[0.06] bg-gradient-to-b from-emerald-950/30 to-transparent p-4 sm:p-5">
+                      <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/15 text-[12px]">
+                          <div className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg bg-emerald-500/15 text-[11px] sm:text-[12px]">
                             💊
                           </div>
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-400">
                             ICAR-CIBRC Prescription
                           </span>
                         </div>
-                        <div className="flex items-center gap-3 font-mono text-[10px] text-zinc-500">
+                        <div className="flex items-center gap-2 sm:gap-3 font-mono text-[9px] sm:text-[10px] text-zinc-500 shrink-0">
                           <span className="flex items-center gap-1">
                             <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
                             PHI: {selectedCrop.phi[lKey]}
@@ -688,11 +688,11 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                           </span>
                         </div>
                       </div>
-                      <div className="mt-3 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] p-3.5">
-                        <div className="text-[13px] font-semibold text-white">
+                      <div className="mt-2.5 sm:mt-3 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] p-3 sm:p-3.5">
+                        <div className="text-[12px] sm:text-[13px] font-semibold text-white">
                           {selectedCrop.cibrcSpray[lKey]}
                         </div>
-                        <div className="mt-1 text-[11px] text-zinc-400">
+                        <div className="mt-0.5 sm:mt-1 text-[10.5px] sm:text-[11px] text-zinc-400">
                           {lKey === "hi" ? "अथवा: " : lKey === "en" ? "Alt: " : "किंवा: "} {selectedCrop.altSpray[lKey]}
                         </div>
                       </div>
@@ -700,30 +700,31 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                   </div>
 
                   {/* Actions */}
-                  <div className="mt-4 flex items-center gap-3">
+                  <div className="mt-3.5 sm:mt-4 flex items-center gap-2 sm:gap-3">
                     <button
                       type="button"
                       onClick={() => handleCropSelect(selectedCropIndex)}
-                      className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] py-3 text-[13px] font-semibold text-zinc-300 transition-all hover:border-white/[0.16] hover:bg-white/[0.06] hover:text-white cursor-pointer"
+                      className="flex flex-1 items-center justify-center gap-1.5 sm:gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] py-2.5 sm:py-3 text-[12px] sm:text-[13px] font-semibold text-zinc-300 transition-all hover:border-white/[0.16] hover:bg-white/[0.06] hover:text-white cursor-pointer"
                     >
-                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                       </svg>
-                      {lKey === "hi" ? "फिर से स्कैन करें" : lKey === "en" ? "Scan Again" : "पुन्हा स्कॅन करा"}
+                      <span>{lKey === "hi" ? "फिर से स्कैन करें" : lKey === "en" ? "Scan Again" : "पुन्हा स्कॅन करा"}</span>
                     </button>
                     <a
                       href={CHAT_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group relative flex flex-1 items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#D6FF3A] to-emerald-300 py-3 text-[13px] font-bold text-black shadow-lg shadow-[#D6FF3A]/20 transition-all hover:shadow-[#D6FF3A]/40 cursor-pointer"
+                      className="group relative flex flex-1 items-center justify-center gap-1.5 sm:gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#D6FF3A] to-emerald-300 py-2.5 sm:py-3 text-[12px] sm:text-[13px] font-bold text-black shadow-lg shadow-[#D6FF3A]/20 transition-all hover:shadow-[#D6FF3A]/40 cursor-pointer"
                     >
                       <span className="relative z-10">{lKey === "hi" ? "अपना फोटो भेजें" : lKey === "en" ? "Send Your Photo" : "तुमचा फोटो पाठवा"}</span>
-                      <svg className="relative z-10 h-4 w-4 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <svg className="relative z-10 h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
                       </svg>
                     </a>
                   </div>
                 </div>
+
               </div>
             </div>
           </div>
