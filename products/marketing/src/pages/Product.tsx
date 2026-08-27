@@ -66,8 +66,8 @@ export function Product() {
         </div>
 
         {/* ═══ NAVIGATION TABS ═══ */}
-        <div className="mt-12 flex justify-center">
-          <div className="inline-flex rounded-full border border-white/[0.08] bg-white/[0.03] p-1.5 backdrop-blur-2xl">
+        <div className="mt-10 sm:mt-12 flex justify-start sm:justify-center overflow-x-auto no-scrollbar pb-2 px-1">
+          <div className="inline-flex rounded-full border border-white/[0.08] bg-white/[0.03] p-1.5 backdrop-blur-2xl shrink-0">
             {[
               { id: "arch", label: isMr ? "मॉडेल आर्किटेक्चर" : isHi ? "मॉडल आर्किटेक्चर" : "Model Architecture" },
               { id: "agents", label: isMr ? "मल्टी-एजंट स्टॅक" : isHi ? "मल्टी-एजेंट स्टैक" : "Multi-Agent Stack" },
@@ -78,7 +78,7 @@ export function Product() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`rounded-full px-5 py-2 text-[13px] font-bold transition-all duration-300 ${
+                className={`rounded-full px-4 sm:px-5 py-2 text-[12px] sm:text-[13px] font-bold transition-all duration-300 shrink-0 whitespace-nowrap ${
                   activeTab === tab.id
                     ? "bg-[#D6FF3A] text-black shadow-[0_0_25px_rgba(214,255,58,0.35)]"
                     : "text-zinc-400 hover:text-white hover:bg-white/[0.06]"
@@ -89,6 +89,7 @@ export function Product() {
             ))}
           </div>
         </div>
+
 
         {/* ═══ TAB 1: MODEL ARCHITECTURE BENTO ═══ */}
         {activeTab === "arch" && (

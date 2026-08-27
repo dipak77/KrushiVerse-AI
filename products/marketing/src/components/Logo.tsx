@@ -114,10 +114,10 @@ export function BrandLogo({
 
       {/* ─── TYPOGRAPHY BRAND WORDMARK ─── */}
       {showText && (
-        <div className="flex flex-col text-left">
+        <div className="flex flex-col text-left min-w-0">
           {/* Main Title with Luxury Specular Gradient */}
           <div className="flex items-center gap-1.5">
-            <span className={`font-luxury font-black tracking-tight ${textTitle} text-transparent bg-clip-text bg-gradient-to-r from-white via-[#e8ffb3] to-[#D6FF3A] group-hover:from-white group-hover:via-[#D6FF3A] group-hover:to-[#00E55B] transition-all`}>
+            <span className={`font-luxury font-black tracking-tight ${textTitle} text-transparent bg-clip-text bg-gradient-to-r from-white via-[#e8ffb3] to-[#D6FF3A] group-hover:from-white group-hover:via-[#D6FF3A] group-hover:to-[#00E55B] transition-all truncate`}>
               AI KRUSHI MITRA
             </span>
             <span className="hidden sm:inline-flex rounded-full bg-[#D6FF3A] px-1.5 py-0.2 text-[9px] font-black text-black tracking-wider uppercase">
@@ -126,13 +126,14 @@ export function BrandLogo({
           </div>
 
           {/* Sub-label with high-tech mono styling */}
-          <div className={`flex items-center gap-2 font-mono ${textSub} text-zinc-400 group-hover:text-zinc-300 transition`}>
-            <span className="font-semibold text-emerald-400">DipTech AI</span>
-            <span className="text-zinc-600">•</span>
-            <span className="text-zinc-400">18.12M Edge Intelligence</span>
+          <div className={`flex items-center gap-1.5 font-mono ${textSub} text-zinc-400 group-hover:text-zinc-300 transition truncate`}>
+            <span className="font-semibold text-emerald-400 shrink-0">DipTech AI</span>
+            <span className="hidden sm:inline text-zinc-600">•</span>
+            <span className="hidden sm:inline text-zinc-400 truncate">18.12M Edge Intelligence</span>
           </div>
         </div>
       )}
     </div>
+
   );
 }

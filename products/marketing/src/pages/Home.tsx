@@ -326,7 +326,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
       {/* ═══ 1. LIVE APMC MANDI TICKER BAR ═══ */}
       <div className="relative z-30 border-b border-white/[0.06] bg-black/60 backdrop-blur-xl">
-        <div className="mx-auto max-w-[1400px] px-6">
+        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
           <div className="marquee relative overflow-hidden py-3">
             {/* Gradient masks */}
             <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-20 bg-gradient-to-r from-black to-transparent" />
@@ -370,7 +370,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
       {/* ═══ 2. HERO SECTION ═══ */}
       <section className="relative z-10 overflow-hidden pt-6 pb-16 sm:pt-8 sm:pb-24 lg:pt-10 lg:pb-28">
-        <div className="mx-auto max-w-[1400px] px-6 lg:px-8">
+        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
+
           <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
             {/* Left: Hero Content */}
             <div className="relative z-20 lg:col-span-6">
@@ -730,8 +731,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </section>
 
       {/* ═══ 3. VOICE ASSISTANT DEMO ═══ */}
-      <section className="relative border-y border-white/[0.06] bg-gradient-to-b from-black/40 via-[#050a07] to-black/40 py-20 sm:py-28">
-        <div className="mx-auto max-w-[1200px] px-6">
+      <section className="relative border-y border-white/[0.06] bg-gradient-to-b from-black/40 via-[#050a07] to-black/40 py-16 sm:py-28">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
             {/* Left */}
             <div className="lg:col-span-5">
@@ -925,8 +926,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </section>
 
       {/* ═══ 4. ROI CALCULATOR ═══ */}
-      <section className="relative py-20 sm:py-28">
-        <div className="mx-auto max-w-[1100px] px-6">
+      <section className="relative py-16 sm:py-28">
+        <div className="mx-auto max-w-[1100px] px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/20 bg-amber-500/[0.06] px-4 py-1.5">
               <span className="text-[14px]">💰</span>
@@ -1063,8 +1064,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </section>
 
       {/* ═══ 5. TECH PILLARS & MISSION ═══ */}
-      <section id="mission" className="relative border-y border-white/[0.06] bg-gradient-to-b from-black/50 via-[#040806] to-black/50 py-20 sm:py-28">
-        <div className="mx-auto max-w-[1200px] px-6">
+      <section id="mission" className="relative border-y border-white/[0.06] bg-gradient-to-b from-black/50 via-[#040806] to-black/50 py-16 sm:py-28">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">
               {h.bharatEyebrow || "Engineered for Bharat"}
@@ -1145,8 +1146,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </section>
 
       {/* ═══ 6. PRODUCT ECOSYSTEM ═══ */}
-      <section className="relative py-20 sm:py-28">
-        <div className="mx-auto max-w-[1200px] px-6">
+      <section className="relative py-16 sm:py-28">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
           <div className="flex items-end justify-between">
             <div>
               <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">
@@ -1285,8 +1286,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </section>
 
       {/* ═══ 7. TESTIMONIALS ═══ */}
-      <section className="relative border-y border-white/[0.06] bg-gradient-to-b from-black/40 via-[#050a07] to-black/40 py-20 sm:py-28">
-        <div className="mx-auto max-w-[1200px] px-6">
+      <section className="relative border-y border-white/[0.06] bg-gradient-to-b from-black/40 via-[#050a07] to-black/40 py-16 sm:py-28">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">
               {h.testiEyebrow || "Testimonials"}
@@ -1372,8 +1373,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </section>
 
       {/* ═══ 8. QR SCAN ═══ */}
-      <section className="relative py-20 sm:py-28">
-        <div className="mx-auto max-w-[1100px] px-6">
+      <section className="relative py-16 sm:py-28">
+        <div className="mx-auto max-w-[1100px] px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             {/* Left */}
             <div className="lg:col-span-6">
@@ -1452,11 +1453,11 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </section>
 
       {/* ═══ 9. FINAL CTA ═══ */}
-      <section className="relative overflow-hidden border-t border-white/[0.06] bg-gradient-to-b from-[#040806] to-[#030706] py-24 sm:py-32">
+      <section className="relative overflow-hidden border-t border-white/[0.06] bg-gradient-to-b from-[#040806] to-[#030706] py-16 sm:py-32">
         <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[500px] w-[800px] rounded-full bg-emerald-500/[0.07] blur-[100px]" />
         <div className="pointer-events-none absolute left-1/4 top-1/3 h-[300px] w-[400px] rounded-full bg-lime-500/[0.05] blur-[80px]" />
 
-        <div className="relative mx-auto max-w-3xl px-6 text-center z-10">
+        <div className="relative mx-auto max-w-3xl px-4 sm:px-6 text-center z-10">
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/[0.06] px-4 py-1.5">
             <span className="text-[14px]">🌱</span>
             <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-400">

@@ -35,6 +35,10 @@ html {
   scroll-behavior: smooth;
   scrollbar-width: thin;
   scrollbar-color: rgba(0,201,80,0.3) transparent;
+  overflow-x: hidden;
+  max-width: 100vw;
+  width: 100%;
+  -webkit-text-size-adjust: 100%;
 }
 html::-webkit-scrollbar { width: 6px; height: 6px; }
 html::-webkit-scrollbar-thumb { background: rgba(0,201,80,0.25); border-radius: 999px; }
@@ -49,10 +53,30 @@ body {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
+  max-width: 100vw;
+  width: 100%;
+  position: relative;
   font-feature-settings: "ss01" 1, "ss02" 1, "cv01" 1;
 }
-#root { min-height: 100vh; isolation: isolate; }
+#root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  isolation: isolate;
+  overflow-x: hidden;
+  max-width: 100vw;
+  width: 100%;
+}
 ::selection { background: rgba(214,255,58,0.22); color: #000; }
+
+/* Utility: hide scrollbars while allowing smooth touch swiping on mobile */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 
 /* ===========================
    SITE BG - MESH + GRAIN
