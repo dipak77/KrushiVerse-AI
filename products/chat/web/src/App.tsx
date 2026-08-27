@@ -101,6 +101,19 @@ export default function App() {
   const [showLoginGate, setShowLoginGate] = useState(false);
   const [localGuest, setLocalGuest] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
+  const [mobileLangOpen, setMobileLangOpen] = useState(false);
+  const mobileLangRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (mobileLangRef.current && !mobileLangRef.current.contains(e.target as Node)) {
+        setMobileLangOpen(false);
+      }
+    };
+    if (mobileLangOpen) document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [mobileLangOpen]);
+
 
   // One-time sanitize of legacy "undefined" titles / corrupt sessions.
   // B2 fix: no side effects inside the updater — persistence happens below, outside.
@@ -421,6 +434,8 @@ export default function App() {
       // Keep base64 for retry after failures (P1.7)
       ...(imgBase64 ? { imageBase64: imgBase64 } as any : {}),
       id: `usr_${Date.now()}`,
+      timestamp: Date.now(),
+      status: "sent",
     };
     const sess = sessions[cur] || createEmptySession();
     const prior = sess.messages || [];
@@ -456,6 +471,9 @@ export default function App() {
         role: "assistant",
         content: data.answer || data.answer_clean || "",
         data,
+        id: data.id || `ast_${Date.now()}`,
+        timestamp: Date.now(),
+        status: "delivered",
       };
       const base = sessionsRef.current[cur] || updatedSess;
       const nextSess = {
@@ -489,7 +507,9 @@ export default function App() {
         failedImage: (imgBase64 as any) || undefined,
         error: true,
         id: `err-${Date.now().toString(36)}`,
+        timestamp: Date.now(),
       } as any;
+
       if (seq !== sendSeqRef.current) return; // superseded - do not record stale error
       const base = sessionsRef.current[cur] || updatedSess;
       const next = {
@@ -663,16 +683,15 @@ export default function App() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {/* Header Language Segment Switcher */}
-            <div className="flex items-center rounded-full border border-white/[0.08] bg-black/40 p-0.5 backdrop-blur-xl">
+            {/* Desktop Language Segment Switcher */}
+            <div className="hidden sm:flex items-center rounded-full border border-white/[0.08] bg-black/40 p-0.5 backdrop-blur-xl">
               {(["mr", "hi", "en"] as const).map((lang) => (
                 <button
                   key={lang}
                   type="button"
                   onClick={() => patchSettings({ language: lang })}
                   className={cn(
-                    // B2: >=44px touch target on mobile (was ~20px tall)
-                    "min-h-[44px] min-w-[44px] rounded-full px-3 py-2 text-[11.5px] font-bold transition-all sm:min-h-0 sm:min-w-0 sm:px-2.5 sm:py-0.5 sm:text-[11px]",
+                    "rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-all",
                     settings.language === lang
                       ? "bg-[#D6FF3A] text-black shadow-[0_0_12px_rgba(214,255,58,0.4)]"
                       : "text-zinc-400 hover:text-white"
@@ -682,6 +701,59 @@ export default function App() {
                 </button>
               ))}
             </div>
+
+            {/* Mobile Language Icon Box Dropdown */}
+            <div className="relative sm:hidden" ref={mobileLangRef}>
+              <button
+                type="button"
+                onClick={() => setMobileLangOpen((v) => !v)}
+                className={cn(
+                  "flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[12px] font-bold backdrop-blur-xl transition-all shadow-sm",
+                  mobileLangOpen
+                    ? "border-[#D6FF3A] bg-[#D6FF3A]/20 text-[#D6FF3A]"
+                    : "border-white/[0.10] bg-black/50 text-zinc-200 hover:border-emerald-500/40"
+                )}
+                aria-label="Change language"
+              >
+                <span>🌐</span>
+                <span>{settings.language === "hi" ? "हिं" : settings.language === "en" ? "EN" : "म"}</span>
+                <span className="text-[10px] text-zinc-400">▾</span>
+              </button>
+
+              {mobileLangOpen && (
+                <div className="absolute right-0 top-11 z-50 w-44 rounded-2xl border border-emerald-500/30 bg-[#061008]/98 p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.9),0_0_24px_rgba(0,201,80,0.15)] backdrop-blur-3xl animate-[fade-in_0.15s_ease]">
+                  {[
+                    { id: "mr" as const, label: "मराठी", sub: "Marathi" },
+                    { id: "hi" as const, label: "हिंदी", sub: "Hindi" },
+                    { id: "en" as const, label: "English", sub: "English" },
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        patchSettings({ language: item.id });
+                        setMobileLangOpen(false);
+                      }}
+                      className={cn(
+                        "w-full flex items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] font-bold transition",
+                        settings.language === item.id
+                          ? "bg-[#D6FF3A] text-black shadow-sm"
+                          : "text-zinc-300 hover:bg-white/[0.06] hover:text-white"
+                      )}
+                    >
+                      <div>
+                        <div>{item.label}</div>
+                        <div className={cn("text-[10px] font-normal", settings.language === item.id ? "text-black/70" : "text-zinc-500")}>
+                          {item.sub}
+                        </div>
+                      </div>
+                      {settings.language === item.id && <span className="font-bold">✓</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
 
             {freeTier && !freeTier.unlimited && (
               <span className="hidden rounded-full border border-white/[0.06] bg-white/[0.03] px-2 py-1 font-mono text-[10px] text-zinc-500 sm:inline-block sm:px-2.5">

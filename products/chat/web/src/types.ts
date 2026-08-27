@@ -8,7 +8,10 @@ export interface ChatMessage {
   failedQuery?: string;
   id?: string;
   imageUrl?: string;
+  timestamp?: number;
+  status?: "sent" | "delivered" | "received";
 }
+
 
 export interface Session {
   id: string;

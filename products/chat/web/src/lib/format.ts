@@ -55,8 +55,68 @@ export function formatRelativeTime(ts: number): string {
   return new Date(ts).toLocaleDateString("en-IN", { month: "short", day: "numeric" });
 }
 
+export function formatMessageTime(ts?: number | string, lang: string = "mr"): string {
+  if (!ts) return "";
+  const d = typeof ts === "number" ? new Date(ts) : new Date(ts);
+  if (isNaN(d.getTime())) return "";
+
+  const hours = d.getHours();
+  const minutes = d.getMinutes();
+  const period = hours >= 12 ? (lang === "en" ? "PM" : "PM") : (lang === "en" ? "AM" : "AM");
+  const formattedHours = hours % 12 || 12;
+  const formattedMinutes = minutes < 10 ? `0${minutes}` : `${minutes}`;
+
+  return `${formattedHours}:${formattedMinutes} ${period}`;
+}
+
+export function formatDateDivider(ts?: number | string, lang: string = "mr"): string {
+  if (!ts) return "";
+  const d = typeof ts === "number" ? new Date(ts) : new Date(ts);
+  if (isNaN(d.getTime())) return "";
+
+  const today = new Date();
+  const isToday =
+    d.getDate() === today.getDate() &&
+    d.getMonth() === today.getMonth() &&
+    d.getFullYear() === today.getFullYear();
+
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  const isYesterday =
+    d.getDate() === yesterday.getDate() &&
+    d.getMonth() === yesterday.getMonth() &&
+    d.getFullYear() === yesterday.getFullYear();
+
+  if (isToday) {
+    if (lang === "hi") return `आज · ${d.toLocaleDateString("hi-IN", { day: "numeric", month: "long" })}`;
+    if (lang === "en") return `Today · ${d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`;
+    return `आज · ${d.toLocaleDateString("mr-IN", { day: "numeric", month: "long" })}`;
+  }
+
+  if (isYesterday) {
+    if (lang === "hi") return "कल (Yesterday)";
+    if (lang === "en") return "Yesterday";
+    return "काल (Yesterday)";
+  }
+
+  const locale = lang === "hi" ? "hi-IN" : lang === "en" ? "en-IN" : "mr-IN";
+  return d.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
+}
+
+export function isDifferentDay(ts1?: number, ts2?: number): boolean {
+  if (!ts1 || !ts2) return true;
+  const d1 = new Date(ts1);
+  const d2 = new Date(ts2);
+  return (
+    d1.getDate() !== d2.getDate() ||
+    d1.getMonth() !== d2.getMonth() ||
+    d1.getFullYear() !== d2.getFullYear()
+  );
+}
+
 export function formatTokenCount(text: string): string {
   const tokens = Math.ceil(text.length / 4);
   if (tokens < 1000) return `${tokens}`;
   return `${(tokens/1000).toFixed(1)}k`;
 }
+
