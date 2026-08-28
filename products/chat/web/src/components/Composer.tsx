@@ -427,9 +427,9 @@ export function Composer({
 
               {/* ═══ VERTICAL FLOATING ATTACHMENT MENU (UPPER DRAWER) ═══ */}
               {menuOpen && (
-                <div className="absolute bottom-[calc(100%+12px)] left-0 z-50 w-72 sm:w-80 rounded-3xl border border-emerald-500/30 bg-[#07100b]/98 p-3 shadow-[0_20px_60px_rgba(0,0,0,0.9),0_0_40px_rgba(0,201,80,0.25)] backdrop-blur-3xl animate-[slide-up_0.2s_cubic-bezier(0.22,1,0.36,1)]">
+                <div className="absolute bottom-[calc(100%+12px)] left-0 z-50 w-72 sm:w-80 rounded-3xl border border-emerald-500/40 bg-[#08120a] p-3 shadow-[0_24px_70px_rgba(0,0,0,0.95),0_0_35px_rgba(0,201,80,0.2)] backdrop-blur-3xl animate-[slide-up_0.2s_cubic-bezier(0.22,1,0.36,1)]">
                   {/* Subtle bottom indicator notch */}
-                  <div className="pointer-events-none absolute -bottom-2 left-4 h-3 w-3 rotate-45 border-b border-r border-emerald-500/30 bg-[#07100b]" />
+                  <div className="pointer-events-none absolute -bottom-2 left-4 h-3 w-3 rotate-45 border-b border-r border-emerald-500/40 bg-[#08120a]" />
 
                   <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400 flex items-center justify-between">
                     <span>{isMr ? "पर्याय निवडा" : isHi ? "विकल्प चुनें" : "Attach or Inspect"}</span>

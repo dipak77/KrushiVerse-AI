@@ -721,7 +721,7 @@ export default function App() {
               </button>
 
               {mobileLangOpen && (
-                <div className="absolute right-0 top-11 z-50 w-44 rounded-2xl border border-emerald-500/30 bg-[#061008]/98 p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.9),0_0_24px_rgba(0,201,80,0.15)] backdrop-blur-3xl animate-[fade-in_0.15s_ease]">
+                <div className="absolute right-0 top-11 z-50 w-44 rounded-2xl border border-emerald-500/30 bg-[#061008] p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.9),0_0_24px_rgba(0,201,80,0.15)] backdrop-blur-3xl animate-[fade-in_0.15s_ease]">
                   {[
                     { id: "mr" as const, label: "मराठी", sub: "Marathi" },
                     { id: "hi" as const, label: "हिंदी", sub: "Hindi" },
