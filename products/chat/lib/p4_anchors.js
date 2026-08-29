@@ -11,6 +11,14 @@
 const fs = require("fs");
 const path = require("path");
 
+let extractCropFromUserMessage = () => null;
+let cropHasWordBoundary = null;
+try {
+  const cropCtx = require("./crop_context_extractor");
+  extractCropFromUserMessage = cropCtx.extractCropFromUserMessage;
+  cropHasWordBoundary = cropCtx.hasWordBoundary;
+} catch { /* isolated tests may omit extractor */ }
+
 let GATEWAY_VERSION = "2.0.0";
 try {
   GATEWAY_VERSION = require("../package.json").version || GATEWAY_VERSION;
@@ -103,8 +111,8 @@ function getSkillCard(query) {
     };
   }
 
-  // 3. Soybean Yellow Mosaic & Whitefly - STRICT: require mosaic/yellow terms, not just any pest
-  if (mentions(q, ["सोयाबीन", "soybean"]) && mentions(q, ["मोझॅक", "mosaic", "पिवळा mosaic", "yellow mosaic"])) {
+  // 3. Soybean Yellow Mosaic & Whitefly — text advisory (not vision). Inflected forms like सोयाबीनवरील match via includes().
+  if (mentions(q, ["सोयाबीन", "soybean"]) && mentions(q, ["मोझॅक", "mosaic", "पिवळा mosaic", "yellow mosaic", "पांढरी माशी", "पांढऱ्या माशी", "whitefly", "सफेद मक्खी"])) {
     return {
       title: "🌱 सोयाबीन पिवळा मोझॅक (Yellow Mosaic Virus) व पांढरी माशी नियंत्रण",
       direct_answer: "सोयाबीनवरील पिवळा मोझॅक हा विषाणूजन्य (Viral) रोग असून त्याचा प्रसार 'पांढरी माशी' (Whitefly) या रसशोषक किडीमुळे होतो. यासाठी नियंत्रणाचा मुख्य भर पांढऱ्या माशीचे नियंत्रण आणि प्रादुर्भावग्रस्त रोपे उपटून नष्ट करण्यावर असावा.",
@@ -766,9 +774,17 @@ function getSkillCard(query) {
     };
   }
 
-  // 21. Unspecified Crop Pest / Disease Clarification (Safe IPM & Diagnostic Intake)
-  if (mentions(q, ["पांढरी माशी", "मोझॅक", "whitefly", "mosaic", "सफेद मक्खी", "इल्ली", "कीट", "रोग", "फवारणी", "औषध", "अळी", "दवा", "छिड़काव"]) && (mentions(q, ["उपाय", "डोस", "नियंत्रण", "spray", "इलाज", "रोकथाम", "उपचार"]))) {
-    const detectedCrop = extractCropFromUserMessage(q);
+  // 21. Unspecified crop pest — TEXT advisory only. Never photo-gate; vision is image-only.
+  // Named crop+disease pairs (soybean mosaic, cotton bollworm, …) are handled by cards above.
+  if (mentions(q, ["पांढरी माशी", "पांढऱ्या माशी", "मोझॅक", "whitefly", "mosaic", "सफेद मक्खी", "इल्ली", "कीट", "रोग", "फवारणी", "औषध", "अळी", "दवा", "छिड़काव"]) && (mentions(q, ["उपाय", "डोस", "नियंत्रण", "spray", "इलाज", "रोकथाम", "उपचार"]))) {
+    const namedCovered =
+      (mentions(q, ["सोयाबीन", "soybean"]) && mentions(q, ["मोझॅक", "mosaic", "पांढरी माशी", "पांढऱ्या माशी", "whitefly"])) ||
+      (mentions(q, ["कापूस", "कापस", "cotton"]) && mentions(q, ["बोंड", "अळी", "bollworm"]));
+    if (!namedCovered) {
+    const detectedCrop = extractCropFromUserMessage(q)
+      || (mentions(q, ["सोयाबीन", "soybean"]) ? "soybean" : null)
+      || (mentions(q, ["कापूस", "कापस", "cotton"]) ? "cotton" : null)
+      || (mentions(q, ["टोमॅटो", "tomato"]) ? "tomato" : null);
     if (detectedCrop) {
       const cropNameDisplay = detectedCrop === "cotton" ? "कापूस (Cotton)" : detectedCrop === "soybean" ? "सोयाबीन (Soybean)" : detectedCrop === "tomato" ? "टोमॅटो (Tomato)" : detectedCrop;
       return {
@@ -823,6 +839,7 @@ function getSkillCard(query) {
       ],
       reference: "ICAR / राज्य कृषी विद्यापीठे (SAUs) एकात्मिक कीड व्यवस्थापन (IPM) मार्गदर्शक",
     };
+    }
   }
 
   // 22. Mango Alphonso APEDA Export Registration (हापूस आंबा निर्यात APEDA नोंदणी)
@@ -1339,16 +1356,24 @@ function detectEducationIntent(q) {
 }
 
 function hasWordBoundary(text, token) {
+  if (cropHasWordBoundary) return cropHasWordBoundary(text, token);
   const isDevanagari = /[\u0900-\u097F]/.test(token);
   const esc = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pat = isDevanagari ? `(?<![\\p{L}\\p{N}])${esc}(?![\\p{L}\\p{N}])` : `\\b${esc}\\b`;
+  const suffix = "(?:वरील|वरून|मधील|मध्ये|साठी|पासून|पर्यंत|मधून|कडे|वर|ने|चा|ची|चे|ला|शी|हून)?";
+  const pat = isDevanagari
+    ? `(?<![\\p{L}\\p{N}])${esc}\\p{M}*${suffix}(?![\\p{L}\\p{N}])`
+    : `\\b${esc}\\b`;
   try { return new RegExp(pat, "iu").test(text); } catch { return String(text).toLowerCase().includes(token.toLowerCase()); }
 }
 
 const fsImg=require("fs");
 const pathImg=require("path");
 function imgFileExists(u){ if(!u) return false; try{ return fsImg.existsSync(pathImg.join(__dirname,"../web/public",u)); }catch{ return false; } }
-function liveImages(a){ return Array.isArray(a)?a.filter(im=>imgFileExists(im&&im.url)):[]; }
+function liveImages(a, healthyOnly = false){
+  const list = Array.isArray(a) ? a.filter((im) => imgFileExists(im && im.url)) : [];
+  if (healthyOnly) return list.filter((im) => im.stage === "healthy_reference");
+  return list;
+}
 
 function getImagesForQuery(query, card, opts = {}) {
   if (card && Array.isArray(card.images) && card.images.length > 0) {
@@ -1387,36 +1412,38 @@ function getImagesForQuery(query, card, opts = {}) {
   if (isPureDripOrFertilizerHour) return [];
 
   // Crop name alone without disease or agronomy — return healthy only, not disease
+  // Symptom galleries belong to the vision/photo path. Text advisory uses healthy_reference only.
+  const healthyOnly = !opts.hasPhoto;
   const hasCropName = ["कापूस","cotton","सोयाबीन","soybean","ऊस","sugarcane","भात","धान","rice","गहू","wheat","मका","maize","वांगी","brinjal","डाळिंब","pomegranate","द्राक्ष","grape","केळी","banana","कांदा","onion","मिरची","chilli","हरभरा","gram","तूर","groundnut","आले","ginger","हळद","turmeric","लसूण","garlic","आंबा","mango","सीताफळ","custard","कडधान्य","pulses","संत्रा","मोसंबी","citrus","टोमॅटो","tomato"].some(tok => hasWordBoundary(rawQuery, tok));
   if (hasCropName) {
     // Use word-boundary crop detection for image selection
-    if (hasWordBoundary(rawQuery, "कापूस") || hasWordBoundary(rawQuery, "cotton") || hasWordBoundary(rawQuery, "बोंड") || hasWordBoundary(rawQuery, "bollworm")) return liveImages(CROP_DISEASE_IMAGES.cotton);
-    if (hasWordBoundary(rawQuery, "सोयाबीन") || hasWordBoundary(rawQuery, "soybean") || hasWordBoundary(rawQuery, "मोझॅक") || hasWordBoundary(rawQuery, "mosaic")) return liveImages(CROP_DISEASE_IMAGES.soybean);
-    if (hasWordBoundary(rawQuery, "ऊस") || hasWordBoundary(rawQuery, "sugarcane")) return liveImages(CROP_DISEASE_IMAGES.sugarcane);
-    if (hasWordBoundary(rawQuery, "भात") || hasWordBoundary(rawQuery, "धान") || hasWordBoundary(rawQuery, "rice") || hasWordBoundary(rawQuery, "paddy")) return liveImages(CROP_DISEASE_IMAGES.rice);
-    if (hasWordBoundary(rawQuery, "गहू") || hasWordBoundary(rawQuery, "wheat") || hasWordBoundary(rawQuery, "तांबेरा") || hasWordBoundary(rawQuery, "rust")) return liveImages(CROP_DISEASE_IMAGES.wheat);
-    if (hasWordBoundary(rawQuery, "मका") || hasWordBoundary(rawQuery, "maize") || hasWordBoundary(rawQuery, "corn") || hasWordBoundary(rawQuery, "लष्करी") || hasWordBoundary(rawQuery, "armyworm")) return liveImages(CROP_DISEASE_IMAGES.maize);
-    if (hasWordBoundary(rawQuery, "वांगी") || hasWordBoundary(rawQuery, "brinjal")) return liveImages(CROP_DISEASE_IMAGES.brinjal);
-    if (hasWordBoundary(rawQuery, "डाळिंब") || hasWordBoundary(rawQuery, "pomegranate") || hasWordBoundary(rawQuery, "तेल्या")) return liveImages(CROP_DISEASE_IMAGES.pomegranate);
-    if (hasWordBoundary(rawQuery, "द्राक्ष") || hasWordBoundary(rawQuery, "grape") || hasWordBoundary(rawQuery, "भुरी") || hasWordBoundary(rawQuery, "mildew")) return liveImages(CROP_DISEASE_IMAGES.grape);
-    if (hasWordBoundary(rawQuery, "केळी") || hasWordBoundary(rawQuery, "banana") || hasWordBoundary(rawQuery, "सिगाटोका")) return liveImages(CROP_DISEASE_IMAGES.banana);
-    if (hasWordBoundary(rawQuery, "कांदा") || hasWordBoundary(rawQuery, "onion")) return liveImages(CROP_DISEASE_IMAGES.onion);
-    if (hasWordBoundary(rawQuery, "मिरची") || hasWordBoundary(rawQuery, "chilli")) return liveImages(CROP_DISEASE_IMAGES.chilli);
+    if (hasWordBoundary(rawQuery, "कापूस") || hasWordBoundary(rawQuery, "cotton") || hasWordBoundary(rawQuery, "बोंड") || hasWordBoundary(rawQuery, "bollworm")) return liveImages(CROP_DISEASE_IMAGES.cotton, healthyOnly);
+    if (hasWordBoundary(rawQuery, "सोयाबीन") || hasWordBoundary(rawQuery, "soybean") || hasWordBoundary(rawQuery, "मोझॅक") || hasWordBoundary(rawQuery, "mosaic")) return liveImages(CROP_DISEASE_IMAGES.soybean, healthyOnly);
+    if (hasWordBoundary(rawQuery, "ऊस") || hasWordBoundary(rawQuery, "sugarcane")) return liveImages(CROP_DISEASE_IMAGES.sugarcane, healthyOnly);
+    if (hasWordBoundary(rawQuery, "भात") || hasWordBoundary(rawQuery, "धान") || hasWordBoundary(rawQuery, "rice") || hasWordBoundary(rawQuery, "paddy")) return liveImages(CROP_DISEASE_IMAGES.rice, healthyOnly);
+    if (hasWordBoundary(rawQuery, "गहू") || hasWordBoundary(rawQuery, "wheat") || hasWordBoundary(rawQuery, "तांबेरा") || hasWordBoundary(rawQuery, "rust")) return liveImages(CROP_DISEASE_IMAGES.wheat, healthyOnly);
+    if (hasWordBoundary(rawQuery, "मका") || hasWordBoundary(rawQuery, "maize") || hasWordBoundary(rawQuery, "corn") || hasWordBoundary(rawQuery, "लष्करी") || hasWordBoundary(rawQuery, "armyworm")) return liveImages(CROP_DISEASE_IMAGES.maize, healthyOnly);
+    if (hasWordBoundary(rawQuery, "वांगी") || hasWordBoundary(rawQuery, "brinjal")) return liveImages(CROP_DISEASE_IMAGES.brinjal, healthyOnly);
+    if (hasWordBoundary(rawQuery, "डाळिंब") || hasWordBoundary(rawQuery, "pomegranate") || hasWordBoundary(rawQuery, "तेल्या")) return liveImages(CROP_DISEASE_IMAGES.pomegranate, healthyOnly);
+    if (hasWordBoundary(rawQuery, "द्राक्ष") || hasWordBoundary(rawQuery, "grape") || hasWordBoundary(rawQuery, "भुरी") || hasWordBoundary(rawQuery, "mildew")) return liveImages(CROP_DISEASE_IMAGES.grape, healthyOnly);
+    if (hasWordBoundary(rawQuery, "केळी") || hasWordBoundary(rawQuery, "banana") || hasWordBoundary(rawQuery, "सिगाटोका")) return liveImages(CROP_DISEASE_IMAGES.banana, healthyOnly);
+    if (hasWordBoundary(rawQuery, "कांदा") || hasWordBoundary(rawQuery, "onion")) return liveImages(CROP_DISEASE_IMAGES.onion, healthyOnly);
+    if (hasWordBoundary(rawQuery, "मिरची") || hasWordBoundary(rawQuery, "chilli")) return liveImages(CROP_DISEASE_IMAGES.chilli, healthyOnly);
     // Strict word boundary for tur/gram/rice to avoid future/price/program false positives
-    if (hasWordBoundary(rawQuery, "हरभरा") || hasWordBoundary(rawQuery, "चना") || hasWordBoundary(rawQuery, "gram") || hasWordBoundary(rawQuery, "chickpea")) return liveImages(CROP_DISEASE_IMAGES.gram);
-    if (hasWordBoundary(rawQuery, "तूर") || hasWordBoundary(rawQuery, "अरहर") || (hasWordBoundary(rawQuery, "tur") && !/\b(future|culture|picture|feature|nature|mature)\b/i.test(rawQuery)) ) return liveImages(CROP_DISEASE_IMAGES.tur);
-    if (hasWordBoundary(rawQuery, "भुईमूग") || hasWordBoundary(rawQuery, "groundnut")) return liveImages(CROP_DISEASE_IMAGES.groundnut);
-    if (hasWordBoundary(rawQuery, "आले") || hasWordBoundary(rawQuery, "ginger")) return liveImages(CROP_DISEASE_IMAGES.ginger);
-    if (hasWordBoundary(rawQuery, "हळद") || hasWordBoundary(rawQuery, "turmeric")) return liveImages(CROP_DISEASE_IMAGES.turmeric);
-    if (hasWordBoundary(rawQuery, "लसूण") || hasWordBoundary(rawQuery, "garlic")) return liveImages(CROP_DISEASE_IMAGES.garlic);
-    if (hasWordBoundary(rawQuery, "आंबा") || hasWordBoundary(rawQuery, "mango")) return liveImages(CROP_DISEASE_IMAGES.mango);
-    if (hasWordBoundary(rawQuery, "सीताफळ") || hasWordBoundary(rawQuery, "custard")) return liveImages(CROP_DISEASE_IMAGES.custard_apple);
-    if (hasWordBoundary(rawQuery, "कडधान्य") || hasWordBoundary(rawQuery, "pulses")) return liveImages(CROP_DISEASE_IMAGES.pulses);
-    if (hasWordBoundary(rawQuery, "संत्रा") || hasWordBoundary(rawQuery, "मोसंबी") || hasWordBoundary(rawQuery, "citrus")) return liveImages(CROP_DISEASE_IMAGES.citrus);
-    if (hasWordBoundary(rawQuery, "टोमॅटो") || hasWordBoundary(rawQuery, "tomato")) return liveImages(CROP_DISEASE_IMAGES.tomato);
-    if (hasWordBoundary(rawQuery, "भाजी") || hasWordBoundary(rawQuery, "vegetable")) return liveImages(CROP_DISEASE_IMAGES.vegetable);
+    if (hasWordBoundary(rawQuery, "हरभरा") || hasWordBoundary(rawQuery, "चना") || hasWordBoundary(rawQuery, "gram") || hasWordBoundary(rawQuery, "chickpea")) return liveImages(CROP_DISEASE_IMAGES.gram, healthyOnly);
+    if (hasWordBoundary(rawQuery, "तूर") || hasWordBoundary(rawQuery, "अरहर") || (hasWordBoundary(rawQuery, "tur") && !/\b(future|culture|picture|feature|nature|mature)\b/i.test(rawQuery)) ) return liveImages(CROP_DISEASE_IMAGES.tur, healthyOnly);
+    if (hasWordBoundary(rawQuery, "भुईमूग") || hasWordBoundary(rawQuery, "groundnut")) return liveImages(CROP_DISEASE_IMAGES.groundnut, healthyOnly);
+    if (hasWordBoundary(rawQuery, "आले") || hasWordBoundary(rawQuery, "ginger")) return liveImages(CROP_DISEASE_IMAGES.ginger, healthyOnly);
+    if (hasWordBoundary(rawQuery, "हळद") || hasWordBoundary(rawQuery, "turmeric")) return liveImages(CROP_DISEASE_IMAGES.turmeric, healthyOnly);
+    if (hasWordBoundary(rawQuery, "लसूण") || hasWordBoundary(rawQuery, "garlic")) return liveImages(CROP_DISEASE_IMAGES.garlic, healthyOnly);
+    if (hasWordBoundary(rawQuery, "आंबा") || hasWordBoundary(rawQuery, "mango")) return liveImages(CROP_DISEASE_IMAGES.mango, healthyOnly);
+    if (hasWordBoundary(rawQuery, "सीताफळ") || hasWordBoundary(rawQuery, "custard")) return liveImages(CROP_DISEASE_IMAGES.custard_apple, healthyOnly);
+    if (hasWordBoundary(rawQuery, "कडधान्य") || hasWordBoundary(rawQuery, "pulses")) return liveImages(CROP_DISEASE_IMAGES.pulses, healthyOnly);
+    if (hasWordBoundary(rawQuery, "संत्रा") || hasWordBoundary(rawQuery, "मोसंबी") || hasWordBoundary(rawQuery, "citrus")) return liveImages(CROP_DISEASE_IMAGES.citrus, healthyOnly);
+    if (hasWordBoundary(rawQuery, "टोमॅटो") || hasWordBoundary(rawQuery, "tomato")) return liveImages(CROP_DISEASE_IMAGES.tomato, healthyOnly);
+    if (hasWordBoundary(rawQuery, "भाजी") || hasWordBoundary(rawQuery, "vegetable")) return liveImages(CROP_DISEASE_IMAGES.vegetable, healthyOnly);
     // Fallback general only for broad topics without specific crop, but still healthy only per strict
-    return liveImages(CROP_DISEASE_IMAGES.general);
+    return liveImages(CROP_DISEASE_IMAGES.general, true);
   }
   return [];
 }

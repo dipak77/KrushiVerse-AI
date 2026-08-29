@@ -17,11 +17,24 @@ class DiseaseAgent(BaseAgriAgent):
         humidity = context.get("humidity_pct")
         rainfall = context.get("rainfall_mm")
 
-        diagnosis = vision_classifier.diagnose_image(
-            filename=context.get("image_filename", "sample.jpg"),
-            crop_hint=crop,
-            query=query
-        )
+        image_bytes = context.get("image_bytes") or context.get("image")
+        if image_bytes:
+            diagnosis = vision_classifier.diagnose_image(
+                image_bytes=image_bytes,
+                filename=context.get("image_filename", "sample.jpg"),
+                crop_hint=crop,
+                query=query,
+            )
+        else:
+            # Text-only pest/disease questions are not vision. Do not return needs_photo.
+            diagnosis = {
+                "needs_photo": False,
+                "image_bytes_used": False,
+                "text_only": True,
+                "detected_crop": crop,
+                "disease_id": None,
+                "match_reason": "text_query_not_vision",
+            }
 
         risk = pest_outbreak_model.calculate_outbreak_risk(crop, temp, humidity, rainfall)
 

@@ -343,10 +343,12 @@ function normalizeSources(response = {}) {
   return sources.slice(0, 8);
 }
 
-function localizedSuggestions(kind, crop, language) {
+function localizedSuggestions(kind, crop, language, { isVision = false } = {}) {
   const cropLabel = crop || (language === "en" ? "this crop" : language === "hi" ? "इस फसल का" : "या पिकाचे");
   const english = {
-    crop_disease: ["What photos are needed to confirm this?", `Build a 7-day monitoring plan for ${cropLabel}`, "Which treatments require label verification?"],
+    crop_disease: isVision
+      ? ["What photos are needed to confirm this?", `Build a 7-day monitoring plan for ${cropLabel}`, "Which treatments require label verification?"]
+      : ["What is the first IPM step I should take?", `Build a 7-day monitoring plan for ${cropLabel}`, "Which treatments require label verification?"],
     fertilizer: ["Calculate this for my acreage", "Adjust this using my soil-test values", "Create a stage-wise fertigation schedule"],
     weather: ["Show the safest spray window", "Should I irrigate this week?", "Summarize rain risk by day"],
     market: ["Compare nearby markets", "What costs should I deduct before selling?", "Show the source and data time"],
@@ -466,7 +468,9 @@ function refineChatResponse(response = {}, context = {}) {
     safety: safetyBlock(kind, safeResponse, language),
     suggestions: Array.isArray(safeResponse.suggestions) && safeResponse.suggestions.length
       ? safeResponse.suggestions.slice(0, 6)
-      : localizedSuggestions(kind, crop, language),
+      : localizedSuggestions(kind, crop, language, {
+        isVision: Boolean(safeResponse.is_vision_diagnosis || safeResponse.needs_more_photos || String(safeResponse.mode || "").includes("vision")),
+      }),
     trace: {
       mode: text(safeResponse.trace?.mode || safeResponse.mode || traceMeta.mode, 80),
       model: text(safeResponse.trace?.model || safeResponse.model_variant || traceMeta.model_variant || traceMeta.model_name, 140),

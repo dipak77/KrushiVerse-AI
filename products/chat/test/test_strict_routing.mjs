@@ -65,3 +65,27 @@ test("isFollowUpQuery recognizes strong continuation signals", () => {
   assert.equal(isFollowUpQuery("हवामान काय आहे?"), false);
   assert.equal(isFollowUpQuery("नमस्कार"), false);
 });
+
+test("text soybean mosaic+whitefly is crop_health, not vision/diagnostic", () => {
+  const { shouldUseVisionRoute, routeIntent } = require("../lib/intent_router.js");
+  const q = "सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?";
+  assert.equal(shouldUseVisionRoute({}), false);
+  assert.equal(shouldUseVisionRoute({ has_photo: true }), false, "client has_photo flag must not trigger vision");
+  assert.equal(shouldUseVisionRoute({ image_valid: true }), true);
+  const res = routeIntent(q, { last_crop_id: "soybean" });
+  assert.equal(res.kind, "crop_health");
+  assert.equal(res.needs_photo, false);
+  const diagnostic = routeIntent(q, { last_crop_id: "soybean", image_valid: true });
+  assert.equal(diagnostic.kind, "diagnostic");
+});
+
+test("inflected soybean mosaic text query stays on skill advisory, not photo-gate", () => {
+  const q = "सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?";
+  const payload = skillChatPayload(q, {});
+  assert.ok(payload);
+  assert.match(payload.answer_clean, /पिवळा मोझॅक/);
+  assert.match(payload.answer, /थायमेथॉक्झम|पांढरी माशी|निंबोळी/);
+  assert.equal(payload.mode, "phase_f_skill_anchor");
+  assert.doesNotMatch(payload.answer_clean, /झाडाचा स्पष्ट फोटो|3 फोटो|needs_photo|व्हिजन/);
+  assert.equal(payload.status, "complete");
+});

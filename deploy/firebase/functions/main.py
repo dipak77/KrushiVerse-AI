@@ -257,11 +257,23 @@ def _build_identity_greeting_payload(p_type: str, query: str, lang: str) -> dict
     tmpl = templates.get(lang, templates["en"])
     return {"answer": tmpl["direct_answer"], "answer_clean": tmpl["raw_clean"], "premium": {"title": tmpl["title"], "direct_answer": tmpl["direct_answer"], "type": p_type, "sections": tmpl["sections"], "reference": tmpl.get("ref", "AI Krushi Mitra Help Desk"), "raw_clean": tmpl["raw_clean"], "profile": tmpl.get("profile"), "meta": {"intent": p_type, "confidence": 0.98, "latency_ms": 5, "latency_class": "fast", "cache_hit": True, "device": "edge-cache", "mode": f"{p_type}_cache", "neural": False, "model_name": "node-fast-path", "extra": {"language": lang, "founder": "Dipak Harane", "company": "DipTech AI Pune"} if p_type == "identity" else {"language": lang}}}, "latency_ms": 5, "mode": f"{p_type}_cache", "gen_tokens": 60, "think": f"Edge {p_type} cache ({lang})"}
 
+def _has_validated_photo(raw: dict) -> bool:
+    """Vision only when the request actually includes image bytes. Never from disease keywords."""
+    img = None
+    if isinstance(raw, dict):
+        img = raw.get("image_base64") or raw.get("imageBase64") or raw.get("image")
+    if not img or not isinstance(img, str):
+        return False
+    s = img.strip()
+    if s.startswith("data:image/") and "base64," in s:
+        s = s.split("base64,", 1)[-1]
+    s = "".join(s.split())
+    return len(s) >= 80
+
+
 def _try_vision_diagnosis(req: https_fn.Request, ctx: RequestContext) -> Optional[https_fn.Response]:
-    has_photo = bool(ctx.raw.get("has_photo") or ctx.raw.get("has_photo_verified") or ctx.raw.get("image_base64"))
-    q = ctx.query.lower()
-    is_vision_query = has_photo or any(w in q for w in ("फोटो", "photo", "image", "disease", "रोग", "पान", "leaf", "symptom", "find", "check"))
-    if not (has_photo or (is_vision_query and any(w in q for w in ("disease", "रोग", "check", "find", "photo", "leaf", "सल्ला")))):
+    # Text pest/disease queries (e.g. soybean mosaic + whitefly) must NOT enter vision.
+    if not _has_validated_photo(ctx.raw if isinstance(ctx.raw, dict) else {}):
         return None
     try:
         from vision_safe import build_vision_payload
@@ -1286,7 +1298,9 @@ def api(req: https_fn.Request) -> https_fn.Response:
         if not is_admin: raw["force_infer"] = False; raw["_force_infer_denied"] = True
         
     ctx = RequestContext(raw=raw or {}, query=query or "", intent=intent, lang=lang, is_admin=is_admin)
-    handlers = [_try_vision_diagnosis, _try_live_weather, _try_identity_greeting, _try_knowledge_graph_grounding, _try_product_skill_anchors, _try_agri_scripted, _try_flagship_rag, _try_python_neural_infer]
+    # Vision only runs when a validated photo is present (handler no-ops otherwise).
+    # Skill anchors before knowledge-graph so named crop+disease text hits ICAR cards, not photo-gate/experimental KG.
+    handlers = [_try_live_weather, _try_identity_greeting, _try_product_skill_anchors, _try_vision_diagnosis, _try_knowledge_graph_grounding, _try_agri_scripted, _try_flagship_rag, _try_python_neural_infer]
     for handler in handlers:
         try:
             if response := handler(req, ctx):

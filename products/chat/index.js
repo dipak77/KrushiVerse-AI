@@ -62,6 +62,7 @@ const {
 } = require("./lib/p4_anchors");
 const { analyzeCropVision, analyzeCropVisionAuto } = require("./lib/vision_engine");
 const { refineChatResponse } = require("./lib/response_schema");
+const { shouldUseVisionRoute } = require("./lib/intent_router");
 
 // ─── CONFIG ──────────────────────────────────────────────────────────
 const parseBooleanEnv = (val, defaultVal = false) => {
@@ -915,8 +916,8 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     const forceInfer = Boolean(req.body?.force_infer) && isAdminUser(req);
     // hasPhoto/hasPhotoVerified/imageHash already derived from validatedImage above (server-verified)
 
-    // ─── AI VISION LEAF PHOTO DIAGNOSIS PATH (HIGHEST PRIORITY) ────────
-    if (hasPhoto && validatedImage.valid) {
+    // ─── AI VISION: validated image only. Text pest/disease queries stay on the regular skill/agri route.
+    if (shouldUseVisionRoute({ image_valid: validatedImage.valid, validatedImage })) {
       const visionResult = await analyzeCropVisionAuto(req.body?.image_base64, query, {
         language: req.body?.language || detectLanguage(query),
         cropId: req.body?.crop_id || req.body?.cropId || null,

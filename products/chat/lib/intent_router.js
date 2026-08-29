@@ -1,6 +1,9 @@
 /**
  * Strict Intent Router — v12
- * 4 categories: agronomy, crop_health (needs_photo), diagnostic (has_photo), general
+ * 4 categories: agronomy, crop_health (text advisory), diagnostic (validated photo), general
+ *
+ * Vision is NEVER selected from disease/pest keywords. A text query such as
+ * "सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय" is crop_health, not vision.
  */
 "use strict";
 
@@ -52,12 +55,26 @@ function getHealthyOnly(cropId) {
   return img ? [img] : [];
 }
 
+/**
+ * Vision / diagnostic route requires a server-validated image.
+ * Client booleans (has_photo) and disease keywords must not trigger vision.
+ */
+function hasValidatedPhoto(context = {}) {
+  if (context.validatedImage && context.validatedImage.valid) return true;
+  if (context.image_valid === true) return true;
+  return false;
+}
+
+function shouldUseVisionRoute(context = {}) {
+  return hasValidatedPhoto(context);
+}
+
 function routeIntent(query, context = {}) {
   const qLower = String(query || "").toLowerCase();
-  const hasPhoto = Boolean(context.has_photo);
+  const hasPhoto = shouldUseVisionRoute(context);
   const cropId = context.last_crop_id || context.crop_id || null;
 
-  // 1. Photo verification diagnostic (when image is uploaded)
+  // 1. Photo verification diagnostic (when a validated image is uploaded)
   if (hasPhoto && cropId) {
     return {
       kind: "diagnostic",
@@ -94,4 +111,4 @@ function routeIntent(query, context = {}) {
   return { kind: "general", crop_id: cropId, images: [], modules: [], needs_photo: false };
 }
 
-module.exports = { INTENT_RULES, routeIntent, getHealthyOnly };
+module.exports = { INTENT_RULES, routeIntent, getHealthyOnly, shouldUseVisionRoute, hasValidatedPhoto };

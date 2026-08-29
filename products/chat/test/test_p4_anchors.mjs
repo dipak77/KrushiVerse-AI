@@ -75,6 +75,7 @@ test("soybean whitefly mosaic anchor", () => {
   assert.equal(p.status, "complete");
   assert.equal(p.needs_more_evidence, false);
   assert.ok(p.premium.meta.confidence >= 0.90);
+  assert.doesNotMatch(p.answer_clean, /झाडाचा स्पष्ट फोटो|3 फोटो पाठवा/);
 });
 
 test("no false positive on empty unrelated", () => {

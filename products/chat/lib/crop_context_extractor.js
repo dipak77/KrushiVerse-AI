@@ -12,13 +12,35 @@ function escapeRegExp(string) {
   return String(string).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+// Marathi case/postposition endings that attach to crop names:
+// सोयाबीनवरील, कापसावर (stem + vowel sign + वर), ऊसाला
+const DEVANAGARI_CROP_SUFFIX =
+  "(?:वरील|वरून|मधील|मध्ये|साठी|पासून|पर्यंत|मधून|कडे|वर|ने|चा|ची|चे|ला|शी|हून)?";
+
+function cropTokenPattern(token) {
+  const escaped = escapeRegExp(token);
+  const isDevanagari = /[\u0900-\u097F]/.test(token);
+  if (isDevanagari) {
+    return `(?<![\\p{L}\\p{N}])${escaped}\\p{M}*${DEVANAGARI_CROP_SUFFIX}(?![\\p{L}\\p{N}])`;
+  }
+  return `(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`;
+}
+
+function hasWordBoundary(text, token) {
+  if (!token) return false;
+  try {
+    return new RegExp(cropTokenPattern(token), "iu").test(String(text || ""));
+  } catch {
+    return String(text || "").toLowerCase().includes(String(token).toLowerCase());
+  }
+}
+
 // Build precompiled regex patterns with Unicode lookaround boundaries for each crop
 const COMPILED_CROP_PATTERNS = CROP_TAXONOMY.map((entry) => {
   const tokens = [...(entry.mr || []), ...(entry.en || []), ...(entry.hi || []), ...(entry.aliases || [])];
   
   const compiledPatterns = tokens.map((tok) => {
-    const escaped = escapeRegExp(tok);
-    return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "iu");
+    return new RegExp(cropTokenPattern(tok), "iu");
   });
 
   const negativeStrings = [];
@@ -174,4 +196,6 @@ module.exports = {
   isFollowUpQuery,
   getLastCropFromHistoryStrict,
   getStructuredContext,
+  hasWordBoundary,
+  cropTokenPattern,
 };

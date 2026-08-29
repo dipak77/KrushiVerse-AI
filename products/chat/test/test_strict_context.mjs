@@ -58,6 +58,11 @@ test("cotton spacing should be detected as cotton", () => {
   assert.equal(extractCropFromUserMessage("कापूस लागवड अंतर"), "cotton");
 });
 
+test("Marathi inflected crop names still extract (सोयाबीनवरील, कापसावर)", () => {
+  assert.equal(extractCropFromUserMessage("सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?"), "soybean");
+  assert.equal(extractCropFromUserMessage("कापसावर बोंड अळी"), "cotton");
+});
+
 test("legacy p1_chat extractCropId also uses word boundaries", () => {
   assert.equal(extractCropId("price of cotton"), "cotton");
   assert.equal(extractCropId("future farming"), null);
