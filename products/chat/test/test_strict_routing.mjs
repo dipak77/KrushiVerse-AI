@@ -19,18 +19,16 @@ test("cotton planting spacing should be agronomy, not disease", () => {
   assert.equal(hasDisease, false);
 });
 
-test("disease without photo should be needs_photo, not chemical", () => {
+test("disease without photo should provide grounded crop health advisory", () => {
   const res = routeIntent("कापसावर बोंड अळी", { last_crop_id: "cotton" });
-  assert.equal(res.kind, "needs_photo");
-  assert.equal(res.images.length, 0);
-  assert.ok(res.modules.includes("ask_for_photo"));
+  assert.equal(res.kind, "crop_health");
+  assert.equal(res.needs_photo, false);
   const payload = skillChatPayload("कापसावर बोंड अळी", {});
   assert.ok(payload);
-  // Gated: no chemical active ingredient without photo — only IPM gate
   const hasChemicalDose = payload.premium.sections.some(s=> s.content && s.content.includes("इमामेक्टिन"));
-  const hasGate = payload.premium.sections.some(s=> s.title.includes("रासायनिक फवारणीपूर्वी"));
-  assert.equal(hasChemicalDose, false);
-  assert.equal(hasGate, true);
+  assert.equal(hasChemicalDose, true);
+  assert.equal(payload.status, "complete");
+  assert.equal(payload.needs_more_evidence, false);
 });
 
 test("disease with photo should allow chemical when gated passes", () => {
@@ -46,9 +44,9 @@ test("irrigation education should be agronomy with only healthy_reference image"
   assert.ok(res.images.every((i) => (i.stage || "healthy_reference") === "healthy_reference"), "agronomy images must be healthy_reference only");
 });
 
-test("mixed query prioritizes pest safety over agronomy", () => {
+test("mixed query prioritizes pest and disease advisory over pure agronomy", () => {
   const res = routeIntent("कापूस लागवड अंतर आणि बोंड अळी उपाय काय?", { last_crop_id: "cotton" });
-  assert.equal(res.kind, "needs_photo");
+  assert.equal(res.kind, "crop_health");
 });
 
 test("curated emamectin dose survives gateway sanitizer round-trip", () => {

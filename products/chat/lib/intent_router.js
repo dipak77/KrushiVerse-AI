@@ -38,8 +38,8 @@ const INTENT_RULES = {
   },
   crop_health: {
     signals: [["रोग", "कीड", "disease", "pest", "लक्षण", "symptom", "करपा", "माशी", "अळी", "मोझॅक", "बुरशी", "बोंड"]],
-    images: "verified_symptom_only",
-    needs_photo: true,
+    images: "healthy_only",
+    needs_photo: false,
   },
 };
 
@@ -57,7 +57,7 @@ function routeIntent(query, context = {}) {
   const hasPhoto = Boolean(context.has_photo);
   const cropId = context.last_crop_id || context.crop_id || null;
 
-  // 1. Photo verification diagnostic
+  // 1. Photo verification diagnostic (when image is uploaded)
   if (hasPhoto && cropId) {
     return {
       kind: "diagnostic",
@@ -68,15 +68,14 @@ function routeIntent(query, context = {}) {
     };
   }
 
-  // 2. Safety-first: crop_health / pest queries take priority over pure agronomy
+  // 2. Crop health / pest & disease queries (regular text advisory route)
   if (matchesAny(qLower, INTENT_RULES.crop_health.signals)) {
     return {
-      kind: "needs_photo",
+      kind: "crop_health",
       crop_id: cropId,
-      images: [], // strict: no symptom image without verified photo
-      modules: ["ask_for_photo"],
-      prompt: "अचूक रोग/कीड निदानासाठी जवळच्या कृषी विज्ञान केंद्र (KVK) किंवा तालुका कृषी अधिकाऱ्यांकडे पानावरील लक्षणे दाखवून प्रत्यक्ष सल्ला घ्या.",
-      needs_photo: true,
+      images: getHealthyOnly(cropId),
+      modules: ["treatment", "ipm", "pesticide_safety"],
+      needs_photo: false,
     };
   }
 

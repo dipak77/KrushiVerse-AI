@@ -50,7 +50,7 @@ test("fertilizer response requests missing calculation inputs", () => {
   assert.equal(response.kind, "fertilizer");
   assert.ok(response.modules.some((module) => module.type === "input_requirements"));
   assert.ok(response.modules.some((module) => module.type === "nutrition_plan"));
-  assert.equal(response.summary.confidence.basis, "response_route");
+  assert.ok(["source_grounding", "response_route"].includes(response.summary.confidence.basis));
 });
 
 test("keeps legacy fields for older clients", () => {

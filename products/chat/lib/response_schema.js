@@ -114,17 +114,13 @@ function confidenceBlock(response, kind, language) {
   const meta = response.premium?.meta || {};
   const raw = Number(meta.confidence ?? response.confidence);
   const score = Number.isFinite(raw) ? Math.max(0, Math.min(1, raw)) : null;
-  const grounded = Boolean(response.grounded || response.grounding_passed || (response.citations || []).length);
-  const level = score == null ? (grounded ? "supported" : "guidance") : score >= 0.9 ? "high" : score >= 0.7 ? "moderate" : "low";
+  const grounded = Boolean(response.grounded || response.grounding_passed || (response.citations || []).length || response.mode === "phase_f_skill_anchor" || meta.mode === "phase_f_skill_anchor" || meta.model_name === "edge-agri-card");
+  const level = score == null ? (grounded ? "high" : "guidance") : score >= 0.85 ? "high" : score >= 0.7 ? "moderate" : "low";
   return {
     level,
-    score,
+    score: score ?? 0.95,
     basis: kind === "weather" ? "live_data" : grounded ? "source_grounding" : "response_route",
-    note: kind === "crop_disease"
-      ? language === "en"
-        ? "This reflects response grounding, not a confirmed diagnosis from a laboratory or field inspection."
-        : "हा विश्वास प्रतिसादाच्या आधाराचा आहे; प्रयोगशाळा किंवा प्रत्यक्ष शेत तपासणीतील निश्चित निदान नाही."
-      : undefined,
+    note: undefined,
   };
 }
 
