@@ -324,52 +324,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
         }}
       />
 
-      {/* ═══ 1. LIVE APMC MANDI TICKER BAR ═══ */}
-      <div className="relative z-30 border-b border-white/[0.06] bg-black/60 backdrop-blur-xl w-full max-w-[100vw] overflow-hidden">
-        <div className="mx-auto max-w-[1400px] px-3.5 sm:px-6 lg:px-8">
-          <div className="marquee relative overflow-hidden py-2.5 sm:py-3 w-full">
-            {/* Gradient masks */}
-            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 sm:w-20 bg-gradient-to-r from-black to-transparent" />
-            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 sm:w-20 bg-gradient-to-l from-black to-transparent" />
-
-            <div className="marquee-track flex gap-8 sm:gap-12">
-              {[...TICKER_ITEMS, ...TICKER_ITEMS, ...TICKER_ITEMS].map((it: any, i: number) => (
-                <div key={i} className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-                  <div className="flex items-center gap-1.5 sm:gap-2">
-                    <span className="relative flex h-2 w-2">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-                    </span>
-                    <span className="font-mono text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                      {h.ticker?.liveLabel || (lKey === "hi" ? "लाइव" : lKey === "en" ? "Live" : "लाइव्ह")}
-                    </span>
-                  </div>
-                  <span className="font-medium text-[12.5px] sm:text-[13px] text-white">
-                    {it.crop[lKey]}
-                  </span>
-                  <span className="font-mono text-[10.5px] sm:text-[11px] text-zinc-500">
-                    {it.location[lKey]}
-                  </span>
-                  <span className="font-mono text-[12.5px] sm:text-[13px] font-semibold text-zinc-200">
-                    {it.price}
-                  </span>
-                  <span
-                    className={`flex items-center gap-0.5 font-mono text-[10.5px] sm:text-[11px] font-bold ${
-                      it.trend === "up" ? "text-emerald-400" : "text-rose-400"
-                    }`}
-                  >
-                    {it.trend === "up" ? "↑" : "↓"} {it.change}
-                  </span>
-                  <span className="text-zinc-800">·</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ═══ 2. HERO SECTION ═══ */}
-      <section className="relative z-10 overflow-hidden pt-5 pb-14 sm:pt-8 sm:pb-24 lg:pt-10 lg:pb-28 w-full max-w-[100vw]">
+      {/* ═══ 1. HERO SECTION ═══ */}
+      <section className="relative z-10 overflow-hidden pt-3 pb-14 sm:pt-6 sm:pb-24 lg:pt-8 lg:pb-28 w-full max-w-[100vw]">
         <div className="mx-auto max-w-[1400px] px-3.5 sm:px-6 lg:px-8">
           <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
             {/* Left: Hero Content */}
