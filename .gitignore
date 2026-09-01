@@ -34,6 +34,8 @@ data/
 data/**
 !data/.gitkeep
 !data/truth_sources_whitelist_v3.json
+!data/okf_registry/
+!data/okf_registry/**
 !products/chat/data/skills_db.json
 !deploy/firebase/functions/data/skills_db.json
 

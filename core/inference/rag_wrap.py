@@ -1,11 +1,14 @@
-"""W-RAG wrap: platform advanced_rag + local Mini context packs (Sprint 15)."""
+"""W-RAG wrap: platform advanced_rag + DECG 2.0 + local Mini context packs (Sprint 15)."""
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from core.eval.gold_sets import load_all_gold
 from core.inference.context import normalize_sources
+
+logger = logging.getLogger("RAG_Wrap")
 
 
 def _local_mini_hits(query: str, *, top_k: int = 2) -> list[dict[str, Any]]:
@@ -13,7 +16,6 @@ def _local_mini_hits(query: str, *, top_k: int = 2) -> list[dict[str, Any]]:
     q = (query or "").lower()
     q_tokens = set(q.replace("?", " ").split())
     rows = load_all_gold()
-    # extra evergreen facts for cotton demo
     extra = [
         {
             "id": "mini-fact-cotton-pbw",
@@ -50,7 +52,6 @@ def _local_mini_hits(query: str, *, top_k: int = 2) -> list[dict[str, Any]]:
         ).lower()
         tokens = set(blob.split())
         inter = len(q_tokens & tokens) if q_tokens else 0
-        # substring boosts
         boost = 0.0
         for t in ("cotton", "bollworm", "disease", "pink", "ipm", "vidarbha", "pesticide"):
             if t in q and t in blob:
@@ -88,7 +89,7 @@ def retrieve_for_mini(
     enable_tools: bool = True,
     use_platform_rag: bool = True,
 ) -> dict[str, Any]:
-    """Retrieve multi-source context; always merge mini-local hits for reliability."""
+    """Retrieve multi-source context; merges DECG 2.0, platform RAG, and local hits."""
     plan_dict: dict[str, Any] = {}
     platform: dict[str, Any] = {}
     citations: list[dict[str, Any]] = []
@@ -114,6 +115,45 @@ def retrieve_for_mini(
         plan_dict = {"error": str(e), "crops": [crop] if crop else [], "intents": ["general"]}
 
     if use_platform_rag:
+        # 1. Primary: DECG 2.0 Dual-Engine Context Gateway
+        try:
+            import asyncio
+            from core.gateway.decg import DualEngineContextGateway
+
+            decg_gateway = DualEngineContextGateway()
+            try:
+                loop = asyncio.get_event_loop()
+                if loop.is_running():
+                    import concurrent.futures
+                    with concurrent.futures.ThreadPoolExecutor() as pool:
+                        decg_res = pool.submit(asyncio.run, decg_gateway.route_and_retrieve(query)).result()
+                else:
+                    decg_res = loop.run_until_complete(decg_gateway.route_and_retrieve(query))
+            except Exception:
+                decg_res = asyncio.run(decg_gateway.route_and_retrieve(query))
+
+            if decg_res and decg_res.context_payload:
+                backends.append("decg_2.0")
+                for p_doc in decg_res.context_payload:
+                    fused.append({
+                        "id": p_doc.id,
+                        "title": p_doc.title,
+                        "text": p_doc.content,
+                        "origin": p_doc.source_type,
+                        "score": p_doc.score,
+                        "dosage_verified": p_doc.dosage_verified,
+                        "authority": p_doc.metadata.get("authority", "ICAR/SAU")
+                    })
+                    citations.append({
+                        "id": p_doc.id,
+                        "title": p_doc.title,
+                        "source": p_doc.metadata.get("source", p_doc.source_type),
+                        "authority": p_doc.metadata.get("authority", "ICAR/SAU")
+                    })
+        except Exception as e:
+            logger.warning(f"DECG retrieval skipped: {e}")
+
+        # 2. Secondary: Advanced RAG fallback
         try:
             from products.farmer.knowledge.advanced_rag import advanced_rag
 
@@ -127,15 +167,14 @@ def retrieve_for_mini(
             )
             backends.append("advanced_rag")
             context_text = str(platform.get("context_text") or "")
-            citations = list(platform.get("citations") or [])
-            fused = list(platform.get("fused_documents") or [])
+            citations.extend(list(platform.get("citations") or []))
+            fused.extend(list(platform.get("fused_documents") or []))
             if not plan_dict.get("crops"):
                 plan_dict = platform.get("query_plan") or plan_dict
         except Exception as e:
             platform = {"error": str(e)}
 
     local = _local_mini_hits(query, top_k=top_k)
-    # Prefer structured docs for context builder
     docs: list[dict[str, Any]] = []
     for d in fused:
         if not isinstance(d, dict):
@@ -150,7 +189,7 @@ def retrieve_for_mini(
                 "score": d.get("score"),
             }
         )
-    # citations often lack full text — keep as secondary
+
     for c in citations:
         if isinstance(c, dict):
             docs.append(
@@ -165,7 +204,7 @@ def retrieve_for_mini(
             )
     docs.extend(local)
 
-    # de-dupe by title+origin
+    # De-dupe by title + text preview
     seen: set[str] = set()
     uniq: list[dict[str, Any]] = []
     for d in docs:
@@ -173,10 +212,10 @@ def retrieve_for_mini(
         if key in seen:
             continue
         seen.add(key)
-        if (d.get("text") or d.get("title")):
+        if d.get("text") or d.get("title"):
             uniq.append(d)
 
-    sources = normalize_sources(uniq[: max(top_k, 4)])
+    sources = normalize_sources(uniq[: max(top_k, 6)])
     return {
         "query": query,
         "query_plan": plan_dict,
