@@ -63,15 +63,17 @@ class QueryPlannerAndGuardrails:
         crops = [e["canonical_name"] for e in entities if e["entity_type"] == "crop"]
         primary_crop = crops[0] if crops else None
 
-        # Intent signals
+        has_pest_disease = any(e["entity_type"] in ["pest", "disease", "disorder"] for e in entities)
         has_volatile_signals = any(tok in q_lower for tok in [
-            "भाव", "दर", "बाजारभाव", "market", "mandi", "price", "rate", "हवामान", "weather", "पाऊस", "rain", "forecast"
+            "भाव", "दर", "बाजारभाव", "मंडी", "market", "mandi", "price", "rate", "हवामान", "मौसम", "weather", "पाऊस", "बारिश", "rain", "forecast"
         ])
-        has_canonical_signals = any(tok in q_lower for tok in [
-            "dosage", "dose", "औषध", "फवारणी", "खत", "प्रमाण", "नियोजन", "अंतर", "बियाणे", "spacing", "seed rate", "पिवळा मोझॅक", "बोंड अळी", "लाल्या"
+        has_canonical_signals = has_pest_disease or any(tok in q_lower for tok in [
+            "dosage", "dose", "औषध", "फवारणी", "खत", "प्रमाण", "नियोजन", "अंतर", "बियाणे", "spacing", "seed rate",
+            "उपाय", "नियंत्रण", "रोकथाम", "इलाज", "छिड़काव", "दवाई", "दवा", "खाद", "सुंडी", "इल्ली", "मोजेक", "करपा", "झुलसा",
+            "management", "control", "spray", "ipm", "pest", "disease", "treatment", "solution"
         ])
         has_exploratory_signals = any(tok in q_lower for tok in [
-            "कसे", "का", "why", "how", "तुलना", "compare", "फायदे", "benefits", "history", "माहिती", "drone", "डबल", "intercropping"
+            "का", "why", "तुलना", "compare", "फायदे", "benefits", "history", "माहिती", "drone", "डबल", "intercropping"
         ])
 
         subtasks: List[SubTask] = []

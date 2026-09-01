@@ -22,13 +22,14 @@ class RetrievedDocument:
     id: str
     title: str
     content: str
-    source_type: str  # 'okf_graph', 'hybrid_rag', 'live_feed'
+    source_type: str  # 'okf_canonical', 'hybrid_rag', 'live_feed'
     score: float = 0.0
     rank: int = 0
     metadata: Dict[str, Any] = field(default_factory=dict)
     dosage_verified: bool = False
     is_live: bool = False
     stale_warning: Optional[str] = None
+    route_type: Optional[RouteType] = None
 
 
 @dataclass

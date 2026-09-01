@@ -75,20 +75,44 @@ class OKFGraphCompiler:
                 val = line_str.lstrip("- ").strip().strip('"\'')
                 doc_dict[current_list_key].append(val)
 
+        # Extract multilingual body sections if separated by ## headers
+        body_mr = ""
+        body_hi = ""
+        body_en = ""
+
+        mr_match = re.search(r"##\s*Marathi[^\n]*\n(.*?)(?=\n##|\Z)", body_text, re.DOTALL | re.IGNORECASE)
+        hi_match = re.search(r"##\s*Hindi[^\n]*\n(.*?)(?=\n##|\Z)", body_text, re.DOTALL | re.IGNORECASE)
+        en_match = re.search(r"##\s*English[^\n]*\n(.*?)(?=\n##|\Z)", body_text, re.DOTALL | re.IGNORECASE)
+
+        if mr_match:
+            body_mr = mr_match.group(1).strip()
+        if hi_match:
+            body_hi = hi_match.group(1).strip()
+        if en_match:
+            body_en = en_match.group(1).strip()
+
+        if not body_mr and not body_hi and not body_en:
+            body_mr = body_text
+
         doc_id = doc_dict.get("id", file_path.stem)
         doc = OKFDocument(
             id=doc_id,
             title=doc_dict.get("title", file_path.stem),
             title_mr=doc_dict.get("title_mr", doc_dict.get("title", file_path.stem)),
+            title_hi=doc_dict.get("title_hi", doc_dict.get("title", file_path.stem)),
             crop_id=doc_dict.get("crop_id", "crop_general"),
             crop_name_en=doc_dict.get("crop_name_en", "Crop"),
             crop_name_mr=doc_dict.get("crop_name_mr", "पीक"),
+            crop_name_hi=doc_dict.get("crop_name_hi", doc_dict.get("crop_name_mr", "फसल")),
             domain=doc_dict.get("domain", "crop_protection"),
             target_problem_id=doc_dict.get("target_problem_id"),
             target_problem_en=doc_dict.get("target_problem_en"),
             target_problem_mr=doc_dict.get("target_problem_mr"),
+            target_problem_hi=doc_dict.get("target_problem_hi", doc_dict.get("target_problem_mr")),
             problem_type=doc_dict.get("problem_type", "pest"),
-            body_markdown=body_text,
+            body_mr=body_mr,
+            body_hi=body_hi,
+            body_en=body_en,
             authority=doc_dict.get("authority", "ICAR / State Agricultural Universities"),
             source_doc=doc_dict.get("source_doc", "Package of Practices (PoP)"),
             version=doc_dict.get("version", "2026.1"),
@@ -101,6 +125,7 @@ class OKFGraphCompiler:
                 ChemicalTreatment(
                     chemical_name=doc_dict["treatment_chemical"],
                     chemical_name_mr=doc_dict.get("treatment_chemical_mr", doc_dict["treatment_chemical"]),
+                    chemical_name_hi=doc_dict.get("treatment_chemical_hi", doc_dict.get("treatment_chemical_mr", doc_dict["treatment_chemical"])),
                     dosage=doc_dict["treatment_dosage"],
                     dosage_per_10l=doc_dict.get("treatment_dosage_10l", doc_dict["treatment_dosage"]),
                     phi_days=int(doc_dict.get("treatment_phi", 14)) if doc_dict.get("treatment_phi") else None

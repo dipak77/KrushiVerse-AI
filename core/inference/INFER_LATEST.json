@@ -3,56 +3,47 @@
   "dry_run": false,
   "sprint": "S15",
   "feature_phase": "FP-8",
-  "query": "सोयाबीन पिवळा मोझॅक नियंत्रण उपाय",
+  "query": "कपास में गुलाबी सुंडी का नियंत्रण कैसे करें?",
   "mode": "instruct",
-  "answer": "### 🩺 **सोयाबीन - कृषी तज्ञ मार्गदर्शक सल्ला (Pune)**\n\n**१. तात्काळ उपाय (24 तासात):**\n• बाधित पाने, रोपे व फळे काढून प्लास्टिक पिशवीत भरून शेताबाहेर जाळा\n• छाटणीची औजारे निर्जंतुक करा\n\n**३. हवामान अंदाज व फवारणी नियोजन:**\n• 28.3°C, आर्द्रता 81%, पाऊस 0.0mm — जास्त आर्द्रतेमुळे रोग वाढीचा धोका, पाऊस थांबल्यावर 2 दिवसांनी फवारा.\n\n**४. सुरक्षा काळजी:** लेबल डोस पाळा, PPE किट (मास्क, ग्लोव्हज) वापरा, डोस दुप्पट करू नका.\n\n**स्रोत:** ICAR-IISR SOP: सोयाबीन पिवळा मोझॅक (Yellow Mosaic Virus) नियंत्रण\n\n**Sources:**\n[1] ICAR-IISR SOP: सोयाबीन पिवळा मोझॅक (Yellow Mosaic Virus) नियंत्रण — okf_graph\n[2] Disease & Pest: Soybean Rust (Tambera) in Soybean — local_hybrid\n[3] Disease & Pest: Yellow Mosaic Virus (पिवळा मोझॅक) in Soybean — local_hybrid",
-  "raw_mini": "the <unk> : follow # # # # # # # <unk> , answer , stages : answer the : tomato : : loam when source control . # # # # # # <unk> : ? <unk> : downy on borer : . # <unk> : do : on source : / मिली : : major note : on लिटर aphids ? # <unk> : - chemical . sugarcane virus : on . .",
+  "answer": "### 🩺 **Cotton - Advisory (Pune)**\n\n**1. Immediate Control:** Remove infected plant parts\n\n**3. Weather Advisory:** 28.3°C, 81% RH, rain 0.0mm\n\n**4. Safety:** Follow label rate, wear PPE.\n\n**Source:** ICAR-CICR SOP: कपास गुलाबी सुंडी (Pink Bollworm) एकीकृत कीट प्रबंधन (IPM)\n\n**Sources:**\n[1] ICAR-CICR SOP: कपास गुलाबी सुंडी (Pink Bollworm) एकीकृत कीट प्रबंधन (IPM) — okf_graph\n[2] Disease & Pest: Cotton Pink Bollworm (गुलाबी बोंड अळी) in Cotton — local_hybrid",
+  "raw_mini": "<unk> : ? # # # # # # # # # <unk> in . stages : ( & # # # # <unk> and लिटर and . # # # # # # # # # <unk> : when - phi : . # <unk> : your : on source : & # # # # # #",
   "engine": "template_fallback",
   "used_fallback": true,
   "citations": [
     {
-      "id": "sop_soybean_yellow_mosaic",
+      "id": "sop_cotton_bollworm_hi",
       "marker": "[1]",
-      "title": "ICAR-IISR SOP: सोयाबीन पिवळा मोझॅक (Yellow Mosaic Virus) नियंत्रण",
-      "text": "पिवळा मोझॅक हा विषाणूजन्य रोग असून पांढऱ्या माशीद्वारे (Whitefly) पसरतो.\nउपाययोजना:\n१. प्रादुर्भावग्रस्त झाडे उपटून नष्ट करावीत (Rogueing).\n२. पांढरी माशी नियंत्रणासाठी पिवळे चिकट सापळे (Yellow Sticky Traps) १० प्रति एकर लावावेत.\n३. फवारणी: थायमेथॉक्झाम २५% डब्ल्यूजी (Thiamethoxam 25% WG) @ ३ ग्रॅम प्रति १० लिटर पाणी, किंवा असिटामिप्रिड २०% एसपी @ ४ ग्रॅम/१० लिटर.",
+      "title": "ICAR-CICR SOP: कपास गुलाबी सुंडी (Pink Bollworm) एकीकृत कीट प्रबंधन (IPM)",
+      "text": "1. निगरानी: फसल 45 दिन की होने पर प्रति एकड़ 2-3 फेरोमोन ट्रैप (Pheromone Traps) लगाएं।\n2. जैविक नियंत्रण: ट्राइकोग्रामा (Trichogramma) परजीवी मित्रकीट 60,000 अंडे प्रति एकड़ छोड़ें।\n3. रासायनिक छिड़काव (आर्थिक क्षति स्तर - ETL पार होने पर):\n   - प्रोफेनोफॉस 50% ईसी (Profenofos 50% EC) @ 2 मिली प्रति लीटर पानी (20 मिली प्रति 10 लीटर पानी), या\n   - इमामेक्टिन बेंजोएट 5% एसजी (Emamectin Benzoate 5% SG) @ 4 ग्राम प्रति 10 लीटर पानी।\n4. सुरक्षा: छिड़काव शांत मौसम में शाम के समय करें और सुरक्षा किट (दस्ताने/मास्क) अवश्य पहनें।",
       "origin": "okf_graph",
       "url": null,
       "score": 0.04098360655737705
     },
     {
-      "id": "adv_adv_soybean_soybean_rust_tambera_",
+      "id": "adv_adv_cotton_pink_bollworm_cicr",
       "marker": "[2]",
-      "title": "Disease & Pest: Soybean Rust (Tambera) in Soybean",
-      "text": "Disease & Pest: Soybean Rust (Tambera) in Soybean / सोयाबीनवरील तांबेरा रोग (सोयाबीन). Soybean Rust (Tambera) in Soybean: Reddish-brown pustules on lower side of leaves leading to premature leaf drop. Organic/IPM: प्रतिकारक जाती वापरा; ट्रायकोडेर्मा ५ ग्रॅम/लिटर फवारा. Chemical: हेक्साकोनाझोल १ मिली/लिटर किंवा प्रोपिकॉनाझोल १ मिली/लिटर (१० लिटर पाण्यात १० मिली) फवारा. सोयाबीन - सोयाबीनवरील तांबेरा रोग. लक्षणे: पानांच्या खालच्या बाजूवर तांबूस-तपकिरी रंगाचे पुरळ/ठिपके; पाने गळून पडणे.. सेंद्रिय उपाय: प्रतिकारक जाती वापरा; ट्रायकोडेर्मा ५ ग्रॅम/लिटर फवारा.. रासायनिक उपाय: हेक्साकोनाझोल १ मिली/लिट",
-      "origin": "local_hybrid",
-      "url": null,
-      "score": null
-    },
-    {
-      "id": "disease_d3",
-      "marker": "[3]",
-      "title": "Disease & Pest: Yellow Mosaic Virus (पिवळा मोझॅक) in Soybean",
-      "text": "Disease/Pest: Yellow Mosaic Virus (पिवळा मोझॅक) affecting Soybean. Symptoms (English): Yellow mosaic patterns on leaves; stunting; reduced pod set.. Symptoms (Marathi): पानांवर पिवळे चित्ते; वाढ खुंटणे; शेंगा कमी.. Organic Control: Resistant varieties; whitefly control with yellow sticky traps; neem oil. / प्रतिकारक जाती; पांढरी माशी नियंत्रण; निंबोळी तेल.. Chemical Control: Manage whitefly vectors with recommended insecticides early. / पांढरी माशी वाहकांचे शिफारसकृत कीटकनाशकांनी नियंत्रण.. Source: ICAR-IISR YMV advisory.",
+      "title": "Disease & Pest: Cotton Pink Bollworm (गुलाबी बोंड अळी) in Cotton",
+      "text": "Disease & Pest: Cotton Pink Bollworm (गुलाबी बोंड अळी) in Cotton / कपाशीवरील गुलाबी बोंड अळी (Pink Bollworm). Pink Bollworm (Pectinophora gossypiella) larvae bore into bolls causing stained lint and premature opening. Control: Pheromone traps 5/acre; Emamectin benzoate 5% SG @ 0.5g/L (5g per 10L bucket). कापूस - कपाशीवरील गुलाबी बोंड अळी (Pink Bollworm). लक्षणे: अळी बोंडात शिरते, कापूस डागाळतो व बोंडे वेळेआधी फुटतात. उपाय: १. फेरोमोन सापळे ५/एकर लावा | २. रासायनिक नियंत्रण: इमामेक्टिन बेंझोएट ५% SG ०.५ ग्रॅम/लिटर (१० लिटर पाण्यात ५ ग्रॅम) फवारा | ३. गुलाबी फुले नष्ट करा.. Category: Disease. So",
       "origin": "local_hybrid",
       "url": null,
       "score": null
     }
   ],
-  "n_sources": 3,
+  "n_sources": 2,
   "query_plan": {
     "crops": [
-      "Soybean"
+      "Cotton"
     ],
     "intents": [
       "general"
     ],
     "expanded_queries": [
-      "सोयाबीन पिवळा मोझॅक नियंत्रण उपाय",
-      "Soybean सोयाबीन पिवळा मोझॅक नियंत्रण उपाय"
+      "कपास में गुलाबी सुंडी का नियंत्रण कैसे करें?",
+      "Cotton कपास में गुलाबी सुंडी का नियंत्रण कैसे करें?"
     ],
     "needs_web": false,
     "needs_live_tools": false,
-    "language_hint": "mr",
+    "language_hint": "hi",
     "categories": [
       "general"
     ]
@@ -76,7 +67,7 @@
     }
   },
   "generation": {
-    "latency_ms": 10080.075899953954,
+    "latency_ms": 6866.924400033895,
     "model_dir": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\core\\models\\v0.4-agri-qa",
     "load": {
       "model_dir": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\core\\models\\v0.4-agri-qa",
@@ -88,9 +79,9 @@
     "ok": true,
     "mode": "instruct",
     "grounding": {
-      "score": 0.1149,
-      "context_f1": 0.1388,
-      "source_f1": 0.1286,
+      "score": 0.1294,
+      "context_f1": 0.1514,
+      "source_f1": 0.1538,
       "citation_markers": [],
       "cite_bonus": 0.0
     },
@@ -98,8 +89,8 @@
     "reasons": [],
     "min_grounding": 0.02
   },
-  "context_preview": "[1] ICAR-IISR SOP: सोयाबीन पिवळा मोझॅक (Yellow Mosaic Virus) नियंत्रण — okf_graph\nपिवळा मोझॅक हा विषाणूजन्य रोग असून पांढऱ्या माशीद्वारे (Whitefly) पसरतो.\nउपाययोजना:\n१. प्रादुर्भावग्रस्त झाडे उपटून नष्ट करावीत (Rogueing).\n२. पांढरी माशी नियंत्रणासाठी पिवळे चिकट सापळे (Yellow Sticky Traps) १० प्रति एकर लावावेत.\n३. फवारणी: थायमेथॉक्झाम २५% डब्ल्यूजी (Thiamethoxam 25% WG) @ ३ ग्रॅम प्रति १० लिटर पाणी, किंवा असिटामिप्रिड २०% एसपी @ ४ ग्रॅम/१० लिटर.\n\n[2] Disease & Pest: Soybean Rust (Tambera) in Soyb",
-  "created_at": "2026-09-01T08:02:38Z",
+  "context_preview": "[1] ICAR-CICR SOP: कपास गुलाबी सुंडी (Pink Bollworm) एकीकृत कीट प्रबंधन (IPM) — okf_graph\n1. निगरानी: फसल 45 दिन की होने पर प्रति एकड़ 2-3 फेरोमोन ट्रैप (Pheromone Traps) लगाएं।\n2. जैविक नियंत्रण: ट्राइकोग्रामा (Trichogramma) परजीवी मित्रकीट 60,000 अंडे प्रति एकड़ छोड़ें।\n3. रासायनिक छिड़काव (आर्थिक क्षति स्तर - ETL पार होने पर):\n   - प्रोफेनोफॉस 50% ईसी (Profenofos 50% EC) @ 2 मिली प्रति लीटर पानी (20 मिली प्रति 10 लीटर पानी), या\n   - इमामेक्टिन बेंजोएट 5% एसजी (Emamectin Benzoate 5% SG) @ 4 ग्",
+  "created_at": "2026-09-01T10:09:37Z",
   "artifacts": [
     "core\\inference\\INFER_LATEST.json"
   ]

@@ -91,10 +91,8 @@ class QueryUnderstanding:
         needs_web = self._needs_web(lower, intents)
         needs_live = any(i in intents for i in ("weather", "market")) or needs_web
 
-        if re.search(r"[\u0900-\u097F]", normalized):
-            lang = "mr"
-        else:
-            lang = "en"
+        from core.gateway.decg.lang_detect import detect_query_language
+        lang = detect_query_language(normalized).value
 
         return QueryPlan(
             original=query,

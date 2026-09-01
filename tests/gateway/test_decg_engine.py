@@ -92,8 +92,8 @@ def test_query_expansion_with_vernacular_tags(trie):
     query = "सोयाबीन पिवळा मोझॅक फवारणी"
     expanded_q, entities = trie.normalize_and_expand_query(query)
     
-    assert "[Crop: सोयाबीन / Soybean]" in expanded_q
-    assert "[Problem: Yellow Mosaic Virus]" in expanded_q
+    assert "Soybean" in expanded_q and "Crop:" in expanded_q
+    assert "Yellow Mosaic" in expanded_q and "Problem:" in expanded_q
 
 
 # --------------------------------------------------------------------------

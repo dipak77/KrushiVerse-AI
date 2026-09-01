@@ -74,12 +74,14 @@ class DualEngineContextGateway:
         # 2. Decompose query into multi-intent task DAG
         normalized_query, subtasks, entities = self.planner.decompose_query(sanitized_query)
         routing_paths = [task.route for task in subtasks]
+        from core.gateway.decg.lang_detect import detect_query_language
+        query_lang = detect_query_language(sanitized_query).value
 
         # 3. Concurrent Dispatch to Execution Engines
         dispatch_tasks = []
         for task in subtasks:
             if task.route in [RouteType.CANONICAL, RouteType.HYBRID]:
-                dispatch_tasks.append(self.okf.fetch_canonical(task.sub_query, entities=entities))
+                dispatch_tasks.append(self.okf.fetch_canonical(task.sub_query, entities=entities, lang=query_lang))
             if task.route in [RouteType.EXPLORATORY, RouteType.HYBRID]:
                 dispatch_tasks.append(self.rag.hybrid_search(task.sub_query, limit=5))
             if task.route in [RouteType.VOLATILE, RouteType.HYBRID]:
