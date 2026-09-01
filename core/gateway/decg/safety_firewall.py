@@ -22,14 +22,18 @@ class AgronomicSafetyFirewall:
 
     BANNED_OR_RESTRICTED_CHEMICALS = {
         "monocrotophos": "Banned for use on vegetables and pulses by CIBRC.",
+        "मोनोक्रोटोफॉस": "Banned for use on vegetables and pulses by CIBRC.",
         "endosulfan": "Completely banned in India under Supreme Court ruling.",
+        "एंडोसल्फान": "Completely banned in India under Supreme Court ruling.",
         "paraquat": "Highly toxic; restricted strictly to certified non-crop plantation use.",
         "phorate": "Banned/restricted high-toxicity granule; prohibited on short-cycle vegetables.",
     }
 
     ANTIBIOTIC_RULES = {
         "streptocycline": "Antibiotics (Streptocycline) are strictly authorized for bacterial diseases only (e.g. Citrus Canker, Bacterial Blight). Prohibited for fungal or viral infections.",
-        "streptomycin": "Restricted to bacterial infections only."
+        "streptomycin": "Restricted to bacterial infections only.",
+        "स्ट्रेप्टोसायक्लिन": "Antibiotics are strictly authorized for bacterial diseases only.",
+        "स्ट्रेप्टोसाइक्लिन": "Antibiotics are strictly authorized for bacterial diseases only.",
     }
 
     # Max safe threshold per liter of water
@@ -38,9 +42,19 @@ class AgronomicSafetyFirewall:
 
     def __init__(self):
         # Regex patterns for dosage extraction
-        self.ml_per_l_pattern = re.compile(r"(\d+(?:\.\d+)?)\s*(?:ml|मिली|मि\.ली)\s*(?:per|\/|प्रति)?\s*(?:l|liter|लिटर)", re.IGNORECASE)
-        self.g_per_l_pattern = re.compile(r"(\d+(?:\.\d+)?)\s*(?:g|gm|ग्रॅम|ग्राम)\s*(?:per|\/|प्रति)?\s*(?:l|liter|लिटर)", re.IGNORECASE)
-        self.ml_per_10l_pattern = re.compile(r"(\d+(?:\.\d+)?)\s*(?:ml|मिली)\s*(?:per|\/|प्रति)?\s*10\s*(?:l|liter|लिटर)", re.IGNORECASE)
+        unit_l = r"(?:l|liter|litre|लिटर|लीटर)"
+        self.ml_per_l_pattern = re.compile(
+            rf"(\d+(?:\.\d+)?)\s*(?:ml|मिली|मि\.ली)\s*(?:per|\/|प्रति)?\s*{unit_l}",
+            re.IGNORECASE,
+        )
+        self.g_per_l_pattern = re.compile(
+            rf"(\d+(?:\.\d+)?)\s*(?:g|gm|ग्रॅम|ग्राम)\s*(?:per|\/|प्रति)?\s*{unit_l}",
+            re.IGNORECASE,
+        )
+        self.ml_per_10l_pattern = re.compile(
+            rf"(\d+(?:\.\d+)?)\s*(?:ml|मिली)\s*(?:per|\/|प्रति)?\s*10\s*{unit_l}",
+            re.IGNORECASE,
+        )
 
     def validate_document(self, doc: RetrievedDocument) -> Tuple[bool, List[SafetyViolation]]:
         """
@@ -67,8 +81,12 @@ class AgronomicSafetyFirewall:
         for antibiotic, rule in self.ANTIBIOTIC_RULES.items():
             if antibiotic in content_low:
                 # If associated with viral (mosaic) or fungal (mildew, rust, blight) without bacterial mention
-                is_viral_or_fungal = any(k in content_low for k in ["mosaic", "मोझॅक", "virus", "भुरी", "mildew", "rust", "तांबेरा"])
-                has_bacterial = any(k in content_low for k in ["bacterial", "जिवाणू", "canker", "blight"])
+                is_viral_or_fungal = any(
+                    k in content_low for k in ["mosaic", "मोझॅक", "मोजेक", "virus", "भुरी", "mildew", "rust", "तांबेरा"]
+                )
+                has_bacterial = any(
+                    k in content_low for k in ["bacterial", "जिवाणू", "जीवाणु", "canker", "blight", "तेल्या"]
+                )
                 if is_viral_or_fungal and not has_bacterial:
                     violations.append(
                         SafetyViolation(

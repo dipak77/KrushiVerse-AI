@@ -48,7 +48,12 @@ class ReciprocalRankFusionEngine:
                 return True
         return False
 
-    def fuse(self, candidate_groups: List[List[RetrievedDocument]], top_n: int = 10) -> List[RetrievedDocument]:
+    def fuse(
+        self,
+        candidate_groups: List[List[RetrievedDocument]],
+        top_n: int = 10,
+        preferred_lang: Optional[str] = None,
+    ) -> List[RetrievedDocument]:
         """
         Applies Authority-Biased RRF across candidate groups and suppresses near-duplicates.
         """
@@ -59,8 +64,9 @@ class ReciprocalRankFusionEngine:
             for rank, doc in enumerate(group):
                 doc_registry[doc.id] = doc
                 weight = self.weights.get(doc.source_type, 1.0)
-                # Authority-biased RRF formula: w * 1/(k + rank + 1)
                 increment = weight * (1.0 / (self.rrf_k + rank + 1))
+                if preferred_lang and (doc.metadata or {}).get("language") == preferred_lang:
+                    increment *= 1.15
                 rrf_scores[doc.id] = rrf_scores.get(doc.id, 0.0) + increment
 
         # Sort candidate IDs by total RRF score descending

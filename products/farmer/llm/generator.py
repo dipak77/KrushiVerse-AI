@@ -85,8 +85,11 @@ class MarathiResponseSynthesizer:
         # Fallback template-based synthesis with complete citations
         self.last_meta = self.last_meta or {"synthesizer": "template", "use_mini_llm": False}
 
-        if language.lower() in ["mr", "marathi"]:
+        lang = language.lower()
+        if lang in ("mr", "marathi"):
             text = self._synthesize_marathi(plan_summary, agent_outputs, citations=citations)
+        elif lang in ("hi", "hindi"):
+            text = self._synthesize_hindi(plan_summary, agent_outputs, citations=citations)
         else:
             text = self._synthesize_english(plan_summary, agent_outputs, citations=citations)
         # Phase 7-D02: ensure safety footer even on template path
@@ -107,7 +110,7 @@ class MarathiResponseSynthesizer:
         if not citations:
             return ""
         lines = []
-        title = "**स्रोत / Sources:**" if language == "mr" else "**Sources:**"
+        title = "**स्रोत / Sources:**" if language in ("mr", "hi", "marathi", "hindi") else "**Sources:**"
         lines.append(title)
         for i, c in enumerate(citations[:6], 1):
             url = c.get("url") or ""
@@ -193,6 +196,32 @@ class MarathiResponseSynthesizer:
             parts.append("")
 
         parts.append("⚠️ **सुरक्षा सल्ला:** लेबल डोस पाळा, पीपीई किट (मास्क, हँडग्लोव्हज) वापरा, औषध डोस दुप्पट करू नका.")
+        return "\n".join(parts)
+
+    def _synthesize_hindi(self, plan_summary: str, agent_outputs: dict, citations: list | None = None) -> str:
+        parts = [f"### 🩺 **{plan_summary}**\n"]
+        if "disease" in agent_outputs:
+            d = agent_outputs["disease"]
+            parts.append("🔬 **रोग व कीट निदान:**")
+            parts.append(
+                f"- **निदान/कीट:** {d.get('disease_identified_hi', d.get('disease_identified_mr', d.get('disease_identified_en')))} ({d.get('detected_crop')})"
+            )
+            org_block = d.get("organic_treatment") or {}
+            org = org_block.get("hi") or org_block.get("mr") or org_block.get("en")
+            if org:
+                parts.append(f"- 🌿 **जैविक उपाय:** {org}")
+            chem_block = d.get("chemical_treatment") or {}
+            chem = chem_block.get("hi") or chem_block.get("mr") or chem_block.get("en") if isinstance(chem_block, dict) else chem_block
+            if chem:
+                parts.append(f"- 🧪 **रासायनिक उपाय:** {chem}")
+                parts.append("- ⚠️ **सुरक्षा:** मात्रा/PPE/PHI स्थानीय कृषि विशेषज्ञ या लेबल से जाँचें।")
+            parts.append("")
+        cite_srcs = citations or (agent_outputs.get("advanced_rag") or {}).get("citations") or []
+        cite = self._format_citations(cite_srcs[:2], language="hi")
+        if cite:
+            parts.append(cite)
+            parts.append("")
+        parts.append("⚠️ **सुरक्षा सलाह:** लेबल डोज पाएँ, PPE पहनें, दवा की मात्रा दोगुनी न करें।")
         return "\n".join(parts)
 
     def _synthesize_english(self, plan_summary: str, agent_outputs: dict, citations: list | None = None) -> str:

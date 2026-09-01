@@ -14,11 +14,12 @@ from typing import Any, Dict, List, Optional
 from core.gateway.decg.compactor import ExtractiveContextCompactor
 from core.gateway.decg.fusion import ReciprocalRankFusionEngine
 from core.gateway.decg.hybrid_rag import HybridRAGEngine
+from core.gateway.decg.lang_detect import resolve_content_language
 from core.gateway.decg.live_adapter import LiveFeedEngine
 from core.gateway.decg.okf_router import OKFGraphRouter
 from core.gateway.decg.query_planner import QueryPlannerAndGuardrails
 from core.gateway.decg.safety_firewall import AgronomicSafetyFirewall
-from core.gateway.decg.types import GatewayResult, RetrievedDocument, RouteType, SafetyViolation
+from core.gateway.decg.types import GatewayResult, RetrievedDocument, RouteType
 from core.gateway.decg.vernacular_trie import VernacularAgriTrie
 
 logger = logging.getLogger("DECG_Gateway")
@@ -68,37 +69,36 @@ class DualEngineContextGateway:
         t_start = time.perf_counter()
         session_context = session_context or {}
 
-        # 1. P0 Security Guardrails
         sanitized_query, p0_violations = self.planner.sanitize_input(user_query)
 
-        # 2. Decompose query into multi-intent task DAG
         normalized_query, subtasks, entities = self.planner.decompose_query(sanitized_query)
         routing_paths = [task.route for task in subtasks]
-        from core.gateway.decg.lang_detect import detect_query_language
-        query_lang = detect_query_language(sanitized_query).value
+        query_lang = resolve_content_language(sanitized_query)
 
-        # 3. Concurrent Dispatch to Execution Engines
         dispatch_tasks = []
         for task in subtasks:
-            if task.route in [RouteType.CANONICAL, RouteType.HYBRID]:
-                dispatch_tasks.append(self.okf.fetch_canonical(task.sub_query, entities=entities, lang=query_lang))
-            if task.route in [RouteType.EXPLORATORY, RouteType.HYBRID]:
-                dispatch_tasks.append(self.rag.hybrid_search(task.sub_query, limit=5))
-            if task.route in [RouteType.VOLATILE, RouteType.HYBRID]:
-                dispatch_tasks.append(self.live.fetch_live_data(task.sub_query))
+            if task.route in (RouteType.CANONICAL, RouteType.HYBRID):
+                dispatch_tasks.append(
+                    self.okf.fetch_canonical(task.sub_query, entities=entities, lang=query_lang)
+                )
+            if task.route in (RouteType.EXPLORATORY, RouteType.HYBRID):
+                dispatch_tasks.append(self.rag.hybrid_search(task.sub_query, limit=5, lang=query_lang))
+            if task.route in (RouteType.VOLATILE, RouteType.HYBRID):
+                dispatch_tasks.append(self.live.fetch_live_data(task.sub_query, lang=query_lang))
 
-        # Execute all retrieval branches in parallel
-        results = await asyncio.gather(*dispatch_tasks, return_exceptions=True)
+        if dispatch_tasks:
+            results = await asyncio.gather(*dispatch_tasks, return_exceptions=True)
+        else:
+            results = []
 
         candidate_groups: List[List[RetrievedDocument]] = []
         for res in results:
             if isinstance(res, Exception):
-                logger.error(f"Error during parallel engine dispatch: {res}", exc_info=True)
+                logger.error("Error during parallel engine dispatch: %s", res, exc_info=True)
             elif isinstance(res, list):
                 candidate_groups.append(res)
 
-        # 4. Authority-Biased Reciprocal Rank Fusion & Deduplication
-        fused_docs = self.fusion.fuse(candidate_groups, top_n=10)
+        fused_docs = self.fusion.fuse(candidate_groups, top_n=10, preferred_lang=query_lang)
 
         # 5. Agronomic Safety Firewall (CIBRC / Dosages / Restrictions)
         safe_docs, safety_violations = self.safety.filter_documents(fused_docs)
@@ -121,5 +121,6 @@ class DualEngineContextGateway:
             safety_violations=all_violations,
             citations=citations,
             tokens_used=tokens_used,
-            is_fully_grounded=is_grounded
+            is_fully_grounded=is_grounded,
+            language=query_lang,
         )

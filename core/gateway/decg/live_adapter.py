@@ -111,14 +111,17 @@ class LiveFeedEngine:
             }
         }
 
-    async def fetch_live_data(self, query: str) -> List[RetrievedDocument]:
+    async def fetch_live_data(self, query: str, lang: Optional[str] = None) -> List[RetrievedDocument]:
         """
         Asynchronously fetches real-time data or gracefully degrades to validated cache.
         """
         q_low = query.lower()
         results: List[RetrievedDocument] = []
-        is_weather = any(w in q_low for w in ["हवामान", "पाऊस", "weather", "rain", "forecast"])
-        is_mandi = any(w in q_low for w in ["भाव", "दर", "बाजारभाव", "mandi", "price", "rate", "market"])
+        is_weather = any(w in q_low for w in ["हवामान", "पाऊस", "weather", "rain", "forecast", "मौसम", "बारिश"])
+        is_mandi = any(
+            w in q_low
+            for w in ["भाव", "बाजारभाव", "मंडी", "mandi", "price", "rate", "market", "कीमत", "दाम"]
+        )
 
         if not (is_weather or is_mandi):
             return results
@@ -149,13 +152,17 @@ class LiveFeedEngine:
                         rank=1,
                         is_live=is_fresh,
                         stale_warning=None if is_fresh else "Snapshot slightly delayed (>30m)",
-                        metadata={"source": cached["data"]["source"], "authority": "IMD"}
+                        metadata={"source": cached["data"]["source"], "authority": "IMD", "language": lang or "mr"}
                     )
                 )
 
         # Mandi lookup
         if is_mandi:
-            key = "mandi_cotton_akola" if any(w in q_low for w in ["cotton", "कापूस", "कपाशी"]) else "mandi_soybean_latur"
+            key = (
+                "mandi_cotton_akola"
+                if any(w in q_low for w in ["cotton", "कापूस", "कपाशी", "कपास"])
+                else "mandi_soybean_latur"
+            )
             cached = self.cache.get(key)
             if cached:
                 is_fresh = (time.time() - cached["timestamp"]) < cached["ttl"]
@@ -169,7 +176,7 @@ class LiveFeedEngine:
                         rank=len(results) + 1,
                         is_live=is_fresh,
                         stale_warning=None if is_fresh else "Market rate snapshot from earlier session",
-                        metadata={"source": cached["data"]["source"], "authority": "Agmarknet"}
+                        metadata={"source": cached["data"]["source"], "authority": "Agmarknet", "language": lang or "mr"}
                     )
                 )
 

@@ -16,13 +16,40 @@ class RouteType(str, Enum):
     HYBRID = "HYBRID"            # Composite multi-branch retrieval
 
 
+def entity_get(entity: Any, key: str, default: Any = None) -> Any:
+    """Read a field from an entity dict or dataclass without assuming the contract."""
+    if entity is None:
+        return default
+    if isinstance(entity, dict):
+        return entity.get(key, default)
+    return getattr(entity, key, default)
+
+
+def entity_as_dict(entity: Any) -> Dict[str, Any]:
+    """Normalize trie/planner entities to a dict the rest of DECG can index."""
+    if entity is None:
+        return {}
+    if isinstance(entity, dict):
+        return entity
+    return {
+        "entity_id": getattr(entity, "entity_id", ""),
+        "entity_type": getattr(entity, "entity_type", ""),
+        "canonical_name": getattr(entity, "canonical_name", ""),
+        "matched_tokens": getattr(entity, "matched_term", getattr(entity, "matched_tokens", "")),
+        "matched_term": getattr(entity, "matched_term", getattr(entity, "matched_tokens", "")),
+        "start_idx": getattr(entity, "start_idx", 0),
+        "end_idx": getattr(entity, "end_idx", 0),
+        "metadata": getattr(entity, "metadata", {}) or {},
+    }
+
+
 @dataclass
 class RetrievedDocument:
     """Represents an atomic context chunk retrieved from any engine."""
     id: str
     title: str
     content: str
-    source_type: str  # 'okf_canonical', 'hybrid_rag', 'live_feed'
+    source_type: str  # 'okf_graph', 'hybrid_rag', 'live_feed'
     score: float = 0.0
     rank: int = 0
     metadata: Dict[str, Any] = field(default_factory=dict)
@@ -74,3 +101,4 @@ class GatewayResult:
     citations: List[CitationSpan]
     tokens_used: int = 0
     is_fully_grounded: bool = True
+    language: str = "en"

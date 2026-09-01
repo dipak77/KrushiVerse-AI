@@ -5,6 +5,35 @@ from __future__ import annotations
 import re
 from typing import Any
 
+CROP_HINDI_MAP = {
+    "grapes": "अंगूर",
+    "pomegranate": "अनार",
+    "chilli": "मिर्च",
+    "cotton": "कपास",
+    "tomato": "टमाटर",
+    "soybean": "सोयाबीन",
+    "mustard": "सरसों",
+    "banana": "केला",
+    "groundnut": "मूंगफली",
+    "tur": "अरहर",
+    "pigeonpea": "अरहर",
+    "onion": "प्याज",
+    "wheat": "गेहूं",
+    "rice": "धान",
+    "paddy": "धान",
+    "maize": "मक्का",
+    "chickpea": "चना",
+    "sugarcane": "गन्ना",
+    "turmeric": "हल्दी",
+    "mango": "आम",
+    "papaya": "पपीता",
+    "ginger": "अदरक",
+    "green gram": "मूंग",
+    "gram": "चना",
+    "orange": "संतरा",
+    "brinjal": "बैंगन",
+}
+
 CROP_MARATHI_MAP = {
     "grapes": "द्राक्ष",
     "pomegranate": "डाळिंब",
@@ -367,6 +396,34 @@ def template_synthesize(
             parts.append("**४. सुरक्षा काळजी:** लेबल डोस पाळा, PPE किट (मास्क, ग्लोव्हज) वापरा, डोस दुप्पट करू नका.\n")
             parts.append(f"**स्रोत:** {doc_title}")
             body = "\n".join(parts)
+    elif language in {"hi", "hindi"}:
+        crop_hi = CROP_HINDI_MAP.get(str(crop).lower(), CROP_MARATHI_MAP.get(str(crop).lower(), crop))
+        hi_titles = {
+            "irrigation": "ड्रिप सिंचाई समय-सारणी",
+            "fertilizer": "उर्वरक प्रबंधन",
+            "market": "मंडी भाव सलाह",
+            "scheme": "सरकारी योजना जानकारी",
+            "innovation": "उन्नत कृषि तकनीक",
+        }
+        hi_title = hi_titles.get(intent_type, "विशेषज्ञ सलाह")
+        grounded = (context_text or "").strip()
+        if not grounded and primary_cites:
+            grounded = str(
+                primary_cites[0].get("content")
+                or primary_cites[0].get("text")
+                or ""
+            ).strip()
+        parts = [f"### **{crop_hi} - {hi_title}{loc_str}**\n"]
+        parts.append(f"**संदर्भ:** {doc_title}\n")
+        if grounded:
+            parts.append(grounded[:2500] + "\n")
+        elif formatted_treatment:
+            parts.append(f"**उपचार:** {formatted_treatment}\n")
+        else:
+            parts.append("सत्यापित स्रोत उपलब्ध होने पर विस्तृत सलाह दी जाएगी। स्थानीय कृषि विशेषज्ञ से पुष्टि करें।\n")
+        parts.append("**सुरक्षा:** लेबल डोज का पालन करें, PPE पहनें, मात्रा दोगुनी न करें।\n")
+        parts.append(f"**स्रोत:** {doc_title}")
+        body = "\n".join(parts)
     else: # English
         if intent_type == "irrigation":
             parts = [f"### 💧 **{crop} - Drip Irrigation Schedule{loc_str}**\n"]

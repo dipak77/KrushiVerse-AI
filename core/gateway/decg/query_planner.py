@@ -9,7 +9,7 @@ import logging
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-from core.gateway.decg.types import RouteType, SafetyViolation, SubTask
+from core.gateway.decg.types import RouteType, SafetyViolation, SubTask, entity_as_dict, entity_get
 from core.gateway.decg.vernacular_trie import VernacularAgriTrie
 
 logger = logging.getLogger("DECG_QueryPlanner")
@@ -57,23 +57,24 @@ class QueryPlannerAndGuardrails:
         """
         Decomposes query into targeted atomic subtasks and normalizes vernacular terms.
         """
-        normalized_query, entities = self.trie.normalize_and_expand_query(user_query)
+        normalized_query, raw_entities = self.trie.normalize_and_expand_query(user_query)
+        entities = [entity_as_dict(e) for e in raw_entities]
         q_lower = user_query.lower()
 
-        crops = [e["canonical_name"] for e in entities if e["entity_type"] == "crop"]
+        crops = [entity_get(e, "canonical_name") for e in entities if entity_get(e, "entity_type") == "crop"]
         primary_crop = crops[0] if crops else None
 
-        has_pest_disease = any(e["entity_type"] in ["pest", "disease", "disorder"] for e in entities)
+        has_pest_disease = any(entity_get(e, "entity_type") in ["pest", "disease", "disorder"] for e in entities)
         has_volatile_signals = any(tok in q_lower for tok in [
-            "भाव", "दर", "बाजारभाव", "मंडी", "market", "mandi", "price", "rate", "हवामान", "मौसम", "weather", "पाऊस", "बारिश", "rain", "forecast"
+            "भाव", "बाजारभाव", "मंडी भाव", "market", "mandi", "price", "हवामान", "मौसम", "weather", "पाऊस", "बारिश", "rain", "forecast", "कीमत", "दाम"
         ])
         has_canonical_signals = has_pest_disease or any(tok in q_lower for tok in [
             "dosage", "dose", "औषध", "फवारणी", "खत", "प्रमाण", "नियोजन", "अंतर", "बियाणे", "spacing", "seed rate",
             "उपाय", "नियंत्रण", "रोकथाम", "इलाज", "छिड़काव", "दवाई", "दवा", "खाद", "सुंडी", "इल्ली", "मोजेक", "करपा", "झुलसा",
-            "management", "control", "spray", "ipm", "pest", "disease", "treatment", "solution"
+            "management", "control", "spray", "ipm", "pest", "disease", "treatment", "solution", "कैसे", "करावे"
         ])
         has_exploratory_signals = any(tok in q_lower for tok in [
-            "का", "why", "तुलना", "compare", "फायदे", "benefits", "history", "माहिती", "drone", "डबल", "intercropping"
+            "why", "क्यों", "तुलना", "compare", "फायदे", "benefits", "history", "माहिती", "drone", "ड्रोन", "intercropping"
         ])
 
         subtasks: List[SubTask] = []

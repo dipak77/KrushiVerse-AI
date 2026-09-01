@@ -38,6 +38,8 @@ class HybridRAGEngine:
                 "id": "rag_kb_001",
                 "title": "Integrated Pest Management (IPM) in Soybean & Cotton",
                 "content": "Intercropping soybean with maize (2:1 ratio) or cotton with pigeonpea (6:1 ratio) serves as a trap crop, substantially reducing early-stage pest pressure from whitefly and bollworms.",
+                "content_mr": "सोयाबीन + मका (२:१) किंवा कापूस + तूर (६:१) आंतरपीक पांढरी माशी व बोंडअळीचा प्रारंभिक दाब कमी करते.",
+                "content_hi": "सोयाबीन के साथ मक्का (2:1) या कपास के साथ अरहर (6:1) अंतर-फसल सफेद मक्खी और सुंडी का प्रारंभिक दबाव कम करती है.",
                 "source": "ICAR Kharif Crop Production Manual 2025",
                 "crop": "soybean, cotton",
                 "tags": ["ipm", "intercropping", "pest"]
@@ -46,6 +48,8 @@ class HybridRAGEngine:
                 "id": "rag_kb_002",
                 "title": "Drip Fertigation Runtime & Water Scheduling in Black Cotton Soil",
                 "content": "For black cotton soils (heavy clay), apply drip irrigation for 1.5 to 2 hours every alternate day during vegetative stage. Over-irrigation causes root asphyxiation and promotes wilt/damping-off fungal pathogens.",
+                "content_mr": "काळ्या कापूस जमिनीत फुलोऱ्यापूर्वी दर एक दिवसाआड १.५ ते २ तास ठिबक सिंचन द्यावे. अतिपाणी मुळे कुजवते.",
+                "content_hi": "काली कपास मिट्टी में वानस्पतिक अवस्था में एक दिन छोड़कर 1.5 से 2 घंटे ड्रिप सिंचाई करें। अधिक पानी जड़ सड़न बढ़ाता है.",
                 "source": "MPKV Rahuri Micro-Irrigation Bulletin",
                 "crop": "cotton, sugarcane",
                 "tags": ["irrigation", "drip", "water"]
@@ -54,6 +58,8 @@ class HybridRAGEngine:
                 "id": "rag_kb_003",
                 "title": "Soybean Yellow Mosaic Vector Whitefly Dynamics",
                 "content": "Whitefly (Bemisia tabaci) populations surge in hot and dry spells following initial monsoon rains. Installing yellow sticky traps at canopy level (10-12 traps/acre) provides early warning before viral transmission.",
+                "content_mr": "मान्सूननंतरच्या कोरड्या उष्ण दिवसांत पांढरी माशी वाढते. प्रति एकर १०-१२ पिवळे चिकट सापळे विषाणू प्रसार आधी इशारा देतात.",
+                "content_hi": "मानसून के बाद गर्म-सूखे मौसम में सफेद मक्खी बढ़ती है। प्रति एकड़ 10-12 पीले चिपचिपे ट्रैप वायरस फैलने से पहले चेतावनी देते हैं.",
                 "source": "Directorate of Soybean Research (IISR)",
                 "crop": "soybean",
                 "tags": ["whitefly", "vector", "yellow_mosaic"]
@@ -62,6 +68,8 @@ class HybridRAGEngine:
                 "id": "rag_kb_004",
                 "title": "Nutrient Deficiency Diagnosis: Reddening in Bt Cotton",
                 "content": "Leaf reddening (लाल्या) occurs due to sudden drop in night temperatures combined with nitrogen and magnesium leaching. Foliar spray of Magnesium Sulphate (MgSO4) 1% along with 19:19:19 water soluble fertilizer restores leaf chlorophyll.",
+                "content_mr": "लाल्या रात्रीचे तापमान अचानक घसरल्यावर व नत्र/मॅग्नेशियम गळतीने होते. MgSO4 १% + १९:१९:१९ फवारणी करा.",
+                "content_hi": "कपास में लाल पत्ती रात के तापमान गिरने व नाइट्रोजन/मैग्नीशियम कमी से होती है। MgSO4 1% + 19:19:19 का छिड़काव करें.",
                 "source": "CICR Nagpur Technical Bulletin",
                 "crop": "cotton",
                 "tags": ["cotton", "deficiency", "magnesium", "reddening"]
@@ -70,6 +78,8 @@ class HybridRAGEngine:
                 "id": "rag_kb_005",
                 "title": "Chemical Compatibility and Drone Spray Guidelines",
                 "content": "When using agricultural drones for pesticide application, maintain 10-12 liters of water per acre with ultra-low volume (ULV) nozzles. Never mix systemic organophosphates with alkaline copper fungicides.",
+                "content_mr": "ड्रोन फवारणीत प्रति एकर १०-१२ लिटर पाणी (ULV नोझल) वापरा. सिस्टेमिक ऑर्गनोफॉस्फेट व अल्कधर्मी कॉपर बुरशीनाशके एकत्र मिसळू नका.",
+                "content_hi": "ड्रोन छिड़काव में प्रति एकड़ 10-12 लीटर पानी (ULV नोजल) रखें। सिस्टमिक ऑर्गेनोफॉस्फेट को क्षारीय कॉपर फफूंदनाशक के साथ न मिलाएं.",
                 "source": "Ministry of Agriculture SOP for Drone Spraying",
                 "crop": "general",
                 "tags": ["drone", "spray", "safety"]
@@ -77,10 +87,14 @@ class HybridRAGEngine:
         ]
 
     def _tokenize(self, text: str) -> List[str]:
-        """Multilingual tokenizer extracting alphanumeric words and Devanagari tokens."""
+        """Word tokens plus Devanagari character 3-grams for sparse vernacular match."""
         clean = text.lower()
         tokens = re.findall(r"[\w\u0900-\u097F]+", clean)
-        return tokens
+        extra: List[str] = []
+        for tok in tokens:
+            if any("\u0900" <= ch <= "\u097F" for ch in tok) and len(tok) >= 3:
+                extra.extend(tok[i:i + 3] for i in range(len(tok) - 2))
+        return tokens + extra
 
     def _build_bm25_index(self, k1: float = 1.5, b: float = 0.75):
         """Constructs an in-memory BM25 index over the corpus."""
@@ -92,7 +106,11 @@ class HybridRAGEngine:
         total_len = 0
 
         for doc in self.corpus:
-            combined_text = f"{doc.get('title', '')} {doc.get('content', '')} {' '.join(doc.get('tags', []))}"
+            combined_text = (
+                f"{doc.get('title', '')} {doc.get('content', '')} "
+                f"{doc.get('content_mr', '')} {doc.get('content_hi', '')} "
+                f"{' '.join(doc.get('tags', []))}"
+            )
             tokens = self._tokenize(combined_text)
             self.doc_lengths.append(len(tokens))
             total_len += len(tokens)
@@ -158,9 +176,9 @@ class HybridRAGEngine:
         boost = 0.0
         if any(w in query.lower() for w in ["soya", "soybean"]) and "soybean" in combined:
             boost += 0.25
-        if any(w in query.lower() for w in ["cotton", "कापूस", "कपाशी"]) and "cotton" in combined:
+        if any(w in query.lower() for w in ["cotton", "कापूस", "कपाशी", "कपास"]) and "cotton" in combined:
             boost += 0.25
-        if any(w in query.lower() for w in ["spray", "फवारणी", "drone"]) and "drone" in combined:
+        if any(w in query.lower() for w in ["spray", "फवारणी", "छिड़काव", "drone", "ड्रोन"]) and "drone" in combined:
             boost += 0.25
 
         return min(1.0, (jaccard * 1.5) + boost)
@@ -198,7 +216,14 @@ class HybridRAGEngine:
 
         return candidates
 
-    async def hybrid_search(self, query: str, limit: int = 5) -> List[RetrievedDocument]:
+    def _content_for_lang(self, doc_data: Dict[str, Any], lang: Optional[str]) -> str:
+        if lang == "hi" and doc_data.get("content_hi"):
+            return str(doc_data["content_hi"])
+        if lang == "mr" and doc_data.get("content_mr"):
+            return str(doc_data["content_mr"])
+        return str(doc_data.get("content") or "")
+
+    async def hybrid_search(self, query: str, limit: int = 5, lang: Optional[str] = None) -> List[RetrievedDocument]:
         """
         Executes concurrent BM25 and Dense search, aggregates candidates, and applies Cross-Encoder reranking.
         """
@@ -220,10 +245,14 @@ class HybridRAGEngine:
                 RetrievedDocument(
                     id=doc_data["id"],
                     title=doc_data["title"],
-                    content=doc_data["content"],
+                    content=self._content_for_lang(doc_data, lang),
                     source_type="hybrid_rag",
                     score=initial_score,
-                    metadata={"source": doc_data["source"], "crop": doc_data.get("crop", "general")}
+                    metadata={
+                        "source": doc_data["source"],
+                        "crop": doc_data.get("crop", "general"),
+                        "language": lang or "en",
+                    }
                 )
             )
 

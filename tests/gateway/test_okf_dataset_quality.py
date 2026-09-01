@@ -26,12 +26,20 @@ def test_okf_markdown_registry_validation(compiler):
 
 def test_okf_graph_compilation(compiler):
     """Compiles OKF documents into graph nodes, edges, and streaming triples."""
+    nodes_file = compiler.kg_dir / "kg_v3_nodes.json"
+    prior_nodes = 0
+    if nodes_file.exists():
+        import json
+        prior = json.loads(nodes_file.read_text(encoding="utf-8"))
+        prior_nodes = len(prior.get("nodes") or []) if isinstance(prior, dict) else 0
+
     compiler.load_and_validate_registry()
     num_nodes, num_edges, num_triples = compiler.compile_graph()
 
     assert num_nodes >= 5
     assert num_edges >= 5
     assert num_triples >= 3
+    assert num_nodes >= prior_nodes, "OKF compile must merge into AgriKG v3, not replace it"
 
     # Check files exist on disk
     kg_dir = compiler.kg_dir
@@ -94,12 +102,17 @@ def test_validator_allows_antibiotic_on_bacterial_blight():
         id="valid_blight",
         title="Bacterial Blight SOP",
         title_mr="जिवाणू करपा",
+        title_hi="जीवाणु झुलसा",
         crop_id="crop_pomegranate",
         crop_name_en="Pomegranate",
         crop_name_mr="डाळिंब",
         domain="crop_protection",
         target_problem_en="Bacterial Blight",
         target_problem_mr="जिवाणू करपा",
+        target_problem_hi="जीवाणु झुलसा",
+        body_en="Apply streptocycline only for bacterial blight.",
+        body_mr="स्ट्रेप्टोसायक्लिन फक्त जिवाणू करपासाठी.",
+        body_hi="स्ट्रेप्टोसाइक्लिन केवल जीवाणु झुलसा के लिए।",
         treatments=[
             ChemicalTreatment(
                 chemical_name="Streptocycline",

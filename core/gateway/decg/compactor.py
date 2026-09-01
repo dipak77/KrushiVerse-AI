@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import re
+from copy import copy
 from typing import List, Tuple
 
 from core.gateway.decg.types import CitationSpan, RetrievedDocument
@@ -80,8 +81,9 @@ class ExtractiveContextCompactor:
                             break
 
                     if partial_content:
-                        doc.content = " ".join(partial_content) + " ... [trimmed to fit context budget]"
-                        compacted_docs.append(doc)
+                        trimmed = copy(doc)
+                        trimmed.content = " ".join(partial_content) + " ... [trimmed to fit context budget]"
+                        compacted_docs.append(trimmed)
                         current_tokens += partial_tokens
 
                         source_uri = doc.metadata.get("source", doc.source_type)

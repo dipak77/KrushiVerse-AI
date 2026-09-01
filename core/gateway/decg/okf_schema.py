@@ -1,6 +1,5 @@
 """
-Dual-Engine Context Gateway (DECG 2.0) — OKF Trilingual Knowledge Asset Schema & Quality Gate
-Validates Markdown YAML frontmatter, chemical dosages, CIBRC compliance, and trilingual parity (MR, HI, EN).
+OKF trilingual knowledge asset schema and CIBRC quality gate.
 """
 
 from __future__ import annotations
@@ -8,7 +7,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
 
 
 class CropCategory(str, Enum):
@@ -27,12 +26,22 @@ class TreatmentCategory(str, Enum):
     CULTURAL = "cultural"
 
 
+LIQUID_DOSE_RE = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(?:ml|मिली|मि\.ली)\s*(?:\/|per|प्रति)?\s*(?:l|liter|litre|लिटर|लीटर)",
+    re.IGNORECASE,
+)
+SOLID_DOSE_RE = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(?:g|gm|ग्रॅम|ग्राम)\s*(?:\/|per|प्रति)?\s*(?:l|liter|litre|लिटर|लीटर)",
+    re.IGNORECASE,
+)
+
+
 @dataclass
 class ChemicalTreatment:
     chemical_name: str
     chemical_name_mr: str = ""
     chemical_name_hi: str = ""
-    dosage: str = ""  # e.g., "2 ml/L", "4 g/10L"
+    dosage: str = ""
     dosage_per_10l: str = ""
     cibrc_approved: bool = True
     phi_days: Optional[int] = None
@@ -55,7 +64,7 @@ class OKFDocument:
     target_problem_en: Optional[str] = None
     target_problem_mr: Optional[str] = None
     target_problem_hi: Optional[str] = None
-    problem_type: Optional[str] = None  # 'pest', 'disease', 'disorder'
+    problem_type: Optional[str] = None
     body_markdown: str = ""
     treatments: List[ChemicalTreatment] = field(default_factory=list)
     symptoms_en: List[str] = field(default_factory=list)
@@ -70,28 +79,31 @@ class OKFDocument:
     effective_date: str = "2026-06-01"
 
     def get_content_by_language(self, lang: str = "mr") -> str:
-        """Returns the appropriate advisory text according to requested language."""
-        if lang == "hi" and self.body_hi:
-            return self.body_hi
-        elif lang == "en" and self.body_en:
-            return self.body_en
-        elif self.body_mr:
-            return self.body_mr
-        return self.body_en or self.body_hi or self.body_mr
+        """Return advisory text for lang. Hindi falls back to English, never silently to Marathi."""
+        code = (lang or "mr").lower()
+        if code in ("hi", "hindi"):
+            return self.body_hi or self.body_en or self.body_mr
+        if code in ("en", "english"):
+            return self.body_en or self.body_mr or self.body_hi
+        return self.body_mr or self.body_en or self.body_hi
 
     def get_title_by_language(self, lang: str = "mr") -> str:
-        if lang == "hi" and self.title_hi:
-            return self.title_hi
-        elif lang == "en" and self.title:
-            return self.title
+        code = (lang or "mr").lower()
+        if code in ("hi", "hindi"):
+            return self.title_hi or self.title or self.title_mr
+        if code in ("en", "english"):
+            return self.title or self.title_en_fallback()
         return self.title_mr or self.title
+
+    def title_en_fallback(self) -> str:
+        return self.title or self.title_mr or self.title_hi
 
 
 class OKFQualityValidator:
-    """Validates OKF documents against CIBRC safety rules, dosage thresholds, and regulatory bans."""
+    """Validates OKF documents against CIBRC safety rules, dosage caps, and trilingual parity."""
 
-    BANNED_CHEMICALS = {"monocrotophos", "endosulfan", "paraquat", "phorate"}
-    ANTIBIOTICS = {"streptocycline", "streptomycin"}
+    BANNED_CHEMICALS = {"monocrotophos", "endosulfan", "paraquat", "phorate", "मोनोक्रोटोफॉस", "एंडोसल्फान"}
+    ANTIBIOTICS = {"streptocycline", "streptomycin", "स्ट्रेप्टोसायक्लिन", "स्ट्रेप्टोसाइक्लिन"}
 
     MAX_LIQUID_DOSE_ML_L = 20.0
     MAX_SOLID_DOSE_G_L = 25.0
@@ -105,33 +117,59 @@ class OKFQualityValidator:
 
         if not doc.title:
             errors.append(f"Document {doc.id}: Missing English title.")
+        if not (doc.title_mr or "").strip():
+            errors.append(f"Document {doc.id}: Missing Marathi title (title_mr).")
+        if not (doc.title_hi or "").strip():
+            errors.append(f"Document {doc.id}: Missing Hindi title (title_hi).")
+        if not (doc.body_mr or "").strip():
+            errors.append(f"Document {doc.id}: Missing Marathi body.")
+        if not (doc.body_hi or "").strip():
+            errors.append(f"Document {doc.id}: Missing Hindi body.")
+        if not (doc.body_en or "").strip():
+            errors.append(f"Document {doc.id}: Missing English body.")
 
         for tr in doc.treatments:
-            chem_low = tr.chemical_name.lower()
+            chem_low = (tr.chemical_name or "").lower()
+            chem_hi = tr.chemical_name_hi or ""
+            chem_mr = tr.chemical_name_mr or ""
+            chem_blob = f"{chem_low} {chem_mr} {chem_hi}".lower()
 
-            # 1. Banned Chemical Check
             for banned in cls.BANNED_CHEMICALS:
-                if banned in chem_low:
+                if banned in chem_blob:
                     errors.append(f"Document {doc.id}: Contains banned chemical '{banned}'.")
 
-            # 2. Antibiotic Misuse Check
             for ab in cls.ANTIBIOTICS:
-                if ab in chem_low:
-                    is_bacterial = any("bacterial" in str(x).lower() or "जिवाणू" in str(x).lower() or "जीवाणु" in str(x).lower()
-                                       for x in [doc.target_problem_en, doc.target_problem_mr, doc.target_problem_hi, doc.body_mr, doc.body_hi])
+                if ab in chem_blob:
+                    context = " ".join(
+                        str(x or "")
+                        for x in [
+                            doc.target_problem_en,
+                            doc.target_problem_mr,
+                            doc.target_problem_hi,
+                            doc.body_mr,
+                            doc.body_hi,
+                            doc.body_en,
+                        ]
+                    ).lower()
+                    is_bacterial = any(
+                        token in context
+                        for token in ("bacterial", "जिवाणू", "जीवाणु", "canker", "telya", "तेल्या")
+                    )
                     if not is_bacterial:
                         errors.append(f"Document {doc.id}: Antibiotic '{ab}' used for non-bacterial disease.")
 
-            # 3. Liquid Dosage Bounds Check
-            ml_matches = re.findall(r"(\d+(?:\.\d+)?)\s*(?:ml|मिली)\s*(?:\/|per|प्रति)?\s*(?:l|liter|लिटर|लीटर)", tr.dosage, re.IGNORECASE)
-            for m in ml_matches:
-                if float(m) > cls.MAX_LIQUID_DOSE_ML_L:
-                    errors.append(f"Document {doc.id}: Toxic liquid dosage {m} ml/L exceeds cap of {cls.MAX_LIQUID_DOSE_ML_L} ml/L.")
+            for match in LIQUID_DOSE_RE.findall(tr.dosage or ""):
+                if float(match) > cls.MAX_LIQUID_DOSE_ML_L:
+                    errors.append(
+                        f"Document {doc.id}: Toxic liquid dosage {match} ml/L exceeds cap of {cls.MAX_LIQUID_DOSE_ML_L} ml/L."
+                    )
 
-            # 4. Solid Dosage Bounds Check
-            g_matches = re.findall(r"(\d+(?:\.\d+)?)\s*(?:g|gm|ग्रॅम|ग्राम)\s*(?:\/|per|प्रति)?\s*(?:l|liter|लिटर|लीटर)", tr.dosage, re.IGNORECASE)
-            for g in g_matches:
-                if float(g) > cls.MAX_SOLID_DOSE_G_L and not any(f in chem_low for f in ["19:19:19", "mgso4", "urea", "potash"]):
-                    errors.append(f"Document {doc.id}: High pesticide dosage {g} g/L exceeds cap of {cls.MAX_SOLID_DOSE_G_L} g/L.")
+            for match in SOLID_DOSE_RE.findall(tr.dosage or ""):
+                if float(match) > cls.MAX_SOLID_DOSE_G_L and not any(
+                    token in chem_low for token in ("19:19:19", "mgso4", "urea", "potash")
+                ):
+                    errors.append(
+                        f"Document {doc.id}: High pesticide dosage {match} g/L exceeds cap of {cls.MAX_SOLID_DOSE_G_L} g/L."
+                    )
 
         return errors

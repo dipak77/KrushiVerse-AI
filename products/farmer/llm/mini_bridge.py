@@ -187,7 +187,7 @@ def run_mini_chat(
             if needs_inject:
                 note_title = (
                     "🔬 **तज्ञ कृषी शिफारशी (Expert Agent Advisory):**"
-                    if language in ("mr", "marathi")
+                    if language in ("mr", "marathi", "hi", "hindi")
                     else "🔬 **Expert Agent Advisory:**"
                 )
                 injected = "\n".join(f"• {n}" for n in agent_notes[:4])
@@ -266,7 +266,7 @@ def run_mini_chat(
     if needs_inject:
         note_title = (
             "🔬 **तज्ञ कृषी शिफारशी (Expert Agent Advisory):**"
-            if language in ("mr", "marathi")
+            if language in ("mr", "marathi", "hi", "hindi")
             else "🔬 **Expert Agent Advisory:**"
         )
         injected = "\n".join(f"• {n}" for n in agent_notes[:4])
