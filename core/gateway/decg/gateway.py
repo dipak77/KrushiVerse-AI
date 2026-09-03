@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional
 
 from core.gateway.decg.compactor import ExtractiveContextCompactor
 from core.gateway.decg.fusion import ReciprocalRankFusionEngine
+from core.gateway.decg.gap_tracker import KnowledgeGapTracker
 from core.gateway.decg.hybrid_rag import HybridRAGEngine
 from core.gateway.decg.lang_detect import resolve_content_language
 from core.gateway.decg.live_adapter import LiveFeedEngine
@@ -40,6 +41,7 @@ class DualEngineContextGateway:
         fusion_engine: Optional[ReciprocalRankFusionEngine] = None,
         safety_firewall: Optional[AgronomicSafetyFirewall] = None,
         compactor: Optional[ExtractiveContextCompactor] = None,
+        gap_tracker: Optional[KnowledgeGapTracker] = None,
         data_dir: Optional[Path] = None,
     ):
         self.trie = trie or VernacularAgriTrie()
@@ -50,6 +52,7 @@ class DualEngineContextGateway:
         self.fusion = fusion_engine or ReciprocalRankFusionEngine()
         self.safety = safety_firewall or AgronomicSafetyFirewall()
         self.compactor = compactor or ExtractiveContextCompactor()
+        self.gap_tracker = gap_tracker or KnowledgeGapTracker(data_dir=data_dir)
 
     async def route_and_retrieve(
         self,
@@ -111,6 +114,14 @@ class DualEngineContextGateway:
         latency_ms = (time.perf_counter() - t_start) * 1000.0
 
         is_grounded = len(final_payload) > 0 and not any(v.severity == "CRITICAL" for v in p0_violations)
+        if not is_grounded or tokens_used < 50:
+            self.gap_tracker.record_gap(
+                query=sanitized_query,
+                entities=entities,
+                language=query_lang,
+                reason="ungrounded" if not is_grounded else "sparse_context",
+                retrieval_count=len(safe_docs),
+            )
 
         return GatewayResult(
             query=sanitized_query,

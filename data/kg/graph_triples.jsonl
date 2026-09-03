@@ -10020,3 +10020,6 @@
 {"subject": "pest_onion_thrips", "predicate": "TREATED_BY", "object": "chem_fipronil_5__sc", "dosage": "1.5 ml/L", "authority": "ICAR-Directorate of Onion and Garlic Research (DOGR) Pune"}
 {"subject": "dis_bacterial_blight_pomegranate", "predicate": "TREATED_BY", "object": "chem_streptocycline___copper_oxychloride", "dosage": "0.5 g/L + 2.5 g/L", "authority": "ICAR-NRC on Pomegranate Solapur"}
 {"subject": "dis_yellow_mosaic", "predicate": "TREATED_BY", "object": "chem_thiamethoxam_25__wg", "dosage": "0.3 g/L", "authority": "ICAR-IISR Indore"}
+{"source": "sugarcane", "relation": "managed_by_sop", "target": "red_rot", "authority": "MPKV Rahuri / ICAR-SBI", "timestamp": 1788422057.940609}
+{"source": "banana", "relation": "managed_by_sop", "target": "sigatoka", "authority": "ICAR-NRCB / MPKV", "timestamp": 1788422057.9425824}
+{"source": "chilli", "relation": "managed_by_sop", "target": "thrips_mites", "authority": "ICAR-IIHR / MPKV", "timestamp": 1788422057.944536}

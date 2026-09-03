@@ -1,0 +1,33 @@
+{
+  "model_name": "krushivision_mobilenet_v3_small",
+  "backbone": "mobilenet_v3_small",
+  "torchscript_path": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\core\\vision\\compiled\\krushivision_mobilenet_v3_small.pt",
+  "torchscript_size_mb": 4.52,
+  "onnx_exported": false,
+  "input_shape": [
+    1,
+    3,
+    224,
+    224
+  ],
+  "num_classes": 16,
+  "disease_classes": [
+    "healthy",
+    "cotton_bollworm",
+    "cotton_bacterial_blight",
+    "soybean_yellow_mosaic",
+    "soybean_rust",
+    "tomato_early_blight",
+    "tomato_late_blight",
+    "tomato_leaf_curl",
+    "pomegranate_bacterial_blight",
+    "grape_powdery_mildew",
+    "grape_downy_mildew",
+    "sugarcane_red_rot",
+    "wheat_rust",
+    "rice_blast",
+    "chilli_leaf_curl",
+    "onion_purple_blotch"
+  ],
+  "exported_at": "2026-09-03T08:09:58Z"
+}

@@ -1,7 +1,7 @@
 {
-  "total_crops": 22,
-  "total_existing_disease_records": 91,
-  "total_advisories": 153,
+  "total_crops": 28,
+  "total_existing_disease_records": 94,
+  "total_advisories": 158,
   "checklist_count": 50,
   "disease_advisories_count": 75,
   "crop_coverage": {
