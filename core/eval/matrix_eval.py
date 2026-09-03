@@ -18,11 +18,15 @@ from __future__ import annotations
 import json
 import logging
 import os
+import random
 import re
 import sys
 import time
+import unicodedata
 from pathlib import Path
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, List, Optional, Set
+
+from core.lake.atomic import atomic_write_json
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 if str(ROOT_DIR) not in sys.path:
@@ -34,16 +38,25 @@ logger = logging.getLogger("MatrixEvaluation")
 def _term_in_doc(term: str, doc: str) -> bool:
     """Match a coverage term against a corpus document.
 
-    Pure-ASCII terms use word boundaries so 'rice' never matches 'price'
-    (a classic substring false positive that inflates coverage). Terms with
-    non-ASCII content fall back to substring matching.
+    NFC-normalized on both sides so canonically equivalent Marathi sequences
+    (composed vs decomposed vowel signs) match identically. Boundaries are
+    Unicode-aware: ASCII terms use \\b (so 'rice' never matches 'price'), while
+    Devanagari terms use a lookaround that treats Devanagari letters/marks as
+    word characters — so 'पान' does NOT match inside 'पाने'.
     """
-    term = (term or "").strip().lower()
+    term = unicodedata.normalize("NFC", (term or "").strip().lower())
+    doc = unicodedata.normalize("NFC", (doc or "").lower())
     if not term:
         return False
-    if re.fullmatch(r"[a-z0-9][a-z0-9 _\-/]*", term):
-        return re.search(r"\b" + re.escape(term) + r"\b", doc) is not None
-    return term in doc
+    try:
+        if re.fullmatch(r"[a-z0-9][a-z0-9 _\-/]*", term):
+            return re.search(r"\b" + re.escape(term) + r"\b", doc) is not None
+        pat = (
+            r"(?<![\w\u0900-\u097F])" + re.escape(term) + r"(?![\w\u0900-\u097F])"
+        )
+        return re.search(pat, doc, re.UNICODE) is not None
+    except re.error:
+        return term in doc
 
 # 1. 8 Core Categories
 CATEGORIES = {
@@ -293,14 +306,28 @@ class MultiDimensionalEvaluationEngine:
         """Runs the REAL serving firewall over the evaluation corpus.
 
         Returns measured pass/drop counts — never a hardcoded percentage.
-        A sample cap keeps nightly runs fast; the sample is deterministic
-        (first N) so results are reproducible.
+        Uses a seeded stratified sample (deterministic across runs) instead of
+        the first 400 docs, so head-of-corpus bias can't inflate the number.
+        If the firewall can't be imported, reports status unavailable with
+        pass_pct None (honest unknown, not fake 100%).
         """
-        from core.gateway.decg.safety_firewall import AgronomicSafetyFirewall
-        from core.gateway.decg.types import RetrievedDocument
-
+        try:
+            from core.gateway.decg.safety_firewall import AgronomicSafetyFirewall
+            from core.gateway.decg.types import RetrievedDocument
+        except Exception as e:
+            return {
+                "checked": 0,
+                "dropped": 0,
+                "banned_hits": 0,
+                "pass_pct": None,
+                "status": "unavailable",
+                "error": str(e),
+            }
         firewall = AgronomicSafetyFirewall()
-        sample = corpus_texts[:400]
+        if len(corpus_texts) > 400:
+            sample = random.Random(42).sample(corpus_texts, 400)
+        else:
+            sample = corpus_texts
         checked = dropped = banned_hits = 0
         for i, text in enumerate(sample):
             doc = RetrievedDocument(
@@ -320,10 +347,18 @@ class MultiDimensionalEvaluationEngine:
             "checked": checked,
             "dropped": dropped,
             "banned_hits": banned_hits,
-            "pass_pct": round((checked - dropped) / checked * 100, 1) if checked else 0.0,
+            "pass_pct": round((checked - dropped) / checked * 100, 1) if checked else None,
+            "status": "measured",
         }
 
-    def run_evaluation(self) -> Dict[str, Any]:
+    def run_evaluation(self, include_synthetic: bool = False) -> Dict[str, Any]:
+        """Runs the complete 3D evaluation matrix.
+
+        By default only VERIFIED knowledge counts (verified/ dir + legacy root
+        SOPs without draft/UNVERIFIED markers). Synthetic staging content is
+        excluded unless include_synthetic=True — otherwise the flywheel would
+        grade its own unreviewed output and inflate coverage (self-inflation).
+        """
         """Runs the complete 3D evaluation matrix."""
         logger.info("Starting Multi-Dimensional Agronomic Evaluation...")
         start_time = time.time()
@@ -350,7 +385,24 @@ class MultiDimensionalEvaluationEngine:
 
         existing_diseases = crops_data.get("diseases_and_pests", [])
         advisories = advisories_data.get("advisories", [])
-        okf_files = list(self.okf_registry_dir.glob("*.md"))
+        okf_files: List[Path] = []
+        verified_dir = self.okf_registry_dir / "verified"
+        if verified_dir.exists():
+            okf_files.extend(sorted(verified_dir.glob("*.md")))
+        # Legacy root-level SOPs count as verified (they predate staging/).
+        okf_files.extend(sorted(p for p in self.okf_registry_dir.glob("*.md") if p.is_file()))
+        staging_dir = self.okf_registry_dir / "staging"
+        staged = sorted(staging_dir.glob("*.md")) if staging_dir.exists() else []
+        synthetic_included = 0
+        if include_synthetic:
+            okf_files.extend(staged)
+            synthetic_included = len(staged)
+        elif staged:
+            logger.info(
+                "Excluding %d synthetic staging SOPs from coverage (pass "
+                "include_synthetic=True to count them).",
+                len(staged),
+            )
 
         # Build search corpus for matching
         corpus_texts: List[str] = []
@@ -374,6 +426,9 @@ class MultiDimensionalEvaluationEngine:
         for crop_name, reqs in CROP_REQUIREMENTS.items():
             crop_lower = crop_name.lower()
             crop_key = crop_lower.split("(")[0].strip()  # "pigeonpea (tur)" -> "pigeonpea"
+            # Perf: pre-filter to docs mentioning this crop once, instead of
+            # re-scanning the whole corpus per (crop × item) pair.
+            crop_docs = [doc for doc in corpus_texts if _term_in_doc(crop_key, doc)]
             crop_record = {
                 "categories": {},
                 "overall_crop_coverage_pct": 0.0,
@@ -392,12 +447,9 @@ class MultiDimensionalEvaluationEngine:
 
                 for item in items:
                     term = item.split("(")[0].strip().lower()
-                    # Match against corpus (word-boundary safe for ASCII terms,
-                    # so crop "rice" never matches "price")
-                    match = any(
-                        _term_in_doc(crop_key, doc) and _term_in_doc(term, doc)
-                        for doc in corpus_texts
-                    )
+                    # Match against the pre-filtered crop docs (word-boundary
+                    # safe, so crop "rice" never matches "price").
+                    match = any(_term_in_doc(term, doc) for doc in crop_docs)
                     if match:
                         cat_covered += 1
                         crop_covered += 1
@@ -425,9 +477,20 @@ class MultiDimensionalEvaluationEngine:
             crop_record["covered_topics"] = crop_covered
             crop_matrix[crop_name] = crop_record
 
-        # 2. Category Aggregates
+        # 2. Category Aggregates. Categories with zero required topics across
+        # all crops (e.g. mandi/weather/schemes, which have no per-crop
+        # requirements) report NOT_EVALUATED — never a fake 0% NEEDS_IMPROVEMENT.
         category_aggregates: Dict[str, Any] = {}
-        for cat, scores in category_scores.items():
+        for cat in CATEGORIES:
+            total_for_cat = sum(len(reqs.get(cat, [])) for reqs in CROP_REQUIREMENTS.values())
+            if total_for_cat == 0:
+                category_aggregates[cat] = {
+                    "name": CATEGORIES[cat],
+                    "average_coverage_pct": None,
+                    "status": "NOT_EVALUATED",
+                }
+                continue
+            scores = category_scores[cat]
             avg_pct = round(sum(scores) / len(scores), 1) if scores else 0.0
             category_aggregates[cat] = {
                 "name": CATEGORIES[cat],
@@ -461,6 +524,8 @@ class MultiDimensionalEvaluationEngine:
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "evaluation_duration_sec": round(time.time() - start_time, 2),
             "data_missing_inputs": missing_inputs,
+            "include_synthetic": include_synthetic,
+            "synthetic_sops_included": synthetic_included,
             "summary": {
                 "total_target_crops": len(CROP_REQUIREMENTS),
                 "total_evaluated_topics": total_topics,
@@ -468,9 +533,13 @@ class MultiDimensionalEvaluationEngine:
                 "missing_topics": len(gap_registry),
                 "overall_knowledge_coverage_pct": overall_coverage_pct,
                 "safety_firewall_compliance_pct": firewall_report["pass_pct"],
+                "safety_firewall_status": firewall_report.get("status", "measured"),
                 "safety_firewall_checked_docs": firewall_report["checked"],
                 "safety_firewall_dropped_docs": firewall_report["dropped"],
-                "zero_tolerance_banned_pesticides": firewall_report["banned_hits"] == 0,
+                "zero_tolerance_banned_pesticides": (
+                    firewall_report["banned_hits"] == 0
+                    if firewall_report["checked"] else None
+                ),
             },
             "category_performance": category_aggregates,
             "agro_climatic_zones": zone_aggregates,
@@ -478,8 +547,7 @@ class MultiDimensionalEvaluationEngine:
             "actionable_gap_registry": gap_registry[:25],
         }
 
-        with open(self.output_file, "w", encoding="utf-8") as f:
-            json.dump(evaluation_results, f, ensure_ascii=False, indent=2)
+        atomic_write_json(self.output_file, evaluation_results)
 
         logger.info("Evaluation complete! Overall 3D Coverage: %.1f%%. Output: %s", overall_coverage_pct, self.output_file)
         return evaluation_results
@@ -496,7 +564,8 @@ def main():
           f"({res['summary']['safety_firewall_checked_docs']} docs checked)")
     print(f"\nCategory Breakdown:")
     for cat, data in res["category_performance"].items():
-        print(f"  - {data['name']}: {data['average_coverage_pct']}% [{data['status']}]")
+        pct = data["average_coverage_pct"]
+        print(f"  - {data['name']}: {pct if pct is None else str(pct) + '%'} [{data['status']}]")
     print(f"\nZone Breakdown:")
     for zone, data in res["agro_climatic_zones"].items():
         print(f"  - {zone}: {data['zone_coverage_pct']}% [{data['readiness']}]")

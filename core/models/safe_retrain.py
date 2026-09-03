@@ -26,10 +26,12 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from core.eval.probes import hallucination_probes, score_probe, aggregate_probes
+from core.lake.atomic import atomic_write_json, atomic_write_text
 
 logger = logging.getLogger("SafeRetrain")
 
-GOLDEN_REPLAY_RATIO = 0.30  # 30% golden replay to prevent forgetting
+GOLDEN_REPLAY_RATIO = 0.30  # golden share of the FINAL dataset (see math below)
+_SHUFFLE_SEED = 42
 
 DEVANAGARI_RE = None
 try:
@@ -39,13 +41,38 @@ except Exception:  # pragma: no cover
     DEVANAGARI_RE = None
 
 
+def _approved_staging_stems(okf_dir: Path) -> set[str]:
+    """Stems explicitly approved by an agronomist for training use.
+
+    Approval lives in okf_registry/approved_synthetic.json:
+    {"approved": ["stem", ...], "approver": "...", "date": "YYYY-MM-DD"}.
+    Absent/invalid file  ->  empty set (fail-closed).
+    """
+    try:
+        raw = json.loads((okf_dir / "approved_synthetic.json").read_text(encoding="utf-8"))
+        approved = raw.get("approved", [])
+        if isinstance(approved, list):
+            return {str(s) for s in approved if s}
+    except Exception:
+        pass
+    return set()
+
+
 def _truncate_at_sentence(text: str, limit: int = 800) -> str:
-    """Truncate without cutting mid-dose/mid-sentence where possible."""
+    """Truncate without cutting mid-dose/mid-sentence where possible.
+
+    Considers ASCII period, Devanagari danda (।), question/exclamation marks
+    and newlines as sentence boundaries.
+    """
     if len(text) <= limit:
         return text
-    cut = text.rfind(".", 0, limit)
-    cut_nl = text.rfind("\n", 0, limit)
-    cut = max(cut, cut_nl)
+    cut = max(
+        text.rfind(".", 0, limit),
+        text.rfind("।", 0, limit),
+        text.rfind("?", 0, limit),
+        text.rfind("!", 0, limit),
+        text.rfind("\n", 0, limit),
+    )
     if cut < limit // 2:
         cut = limit
     return text[:cut].rstrip() + ("…" if len(text) > cut else "")
@@ -66,35 +93,73 @@ class SafeRetrainingCoordinator:
         """Loads canonical golden safety examples that must never degrade."""
         return self.probes
 
-    def compile_continual_dataset(self) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
-        """
-        Combines newly acquired SOPs with the 30% frozen golden replay buffer.
-        """
-        logger.info("Compiling continual training dataset with %.0f%% golden replay buffer...", GOLDEN_REPLAY_RATIO * 100)
+    def compile_continual_dataset(
+        self, include_synthetic: bool = False
+    ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+        """Combines verified SOPs with the golden replay buffer.
 
-        # 1. Load newly acquired OKF SOPs
+        Only agronomist-verified SOPs (verified/ + legacy root files WITHOUT
+        draft/UNVERIFIED markers) are used. Staging (synthetic) SOPs are
+        EXCLUDED unless include_synthetic=True is passed explicitly — and even
+        then, only stems listed in okf_registry/approved_synthetic.json are
+        admitted (fail-closed: no approval file -> ValueError, so unreviewed
+        synthetic seeds can never silently enter training weights).
+
+        Golden math: for N new samples at ratio r, golden = round(N*r/(1-r)),
+        so golden/(N+golden) == r (the old N+0.3N formula yielded 23%, not 30%).
+        """
+        logger.info(
+            "Compiling continual training dataset (verified_only=%s)...",
+            not include_synthetic,
+        )
+
+        # 1. Load verified OKF SOPs (verified/ dir + legacy root files)
         new_records: List[Dict[str, Any]] = []
-        for sop_path in sorted(self.okf_dir.glob("*.md")):
+        skipped_synthetic = 0
+        candidates = sorted((self.okf_dir / "verified").glob("*.md")) if (self.okf_dir / "verified").exists() else []
+        candidates += sorted(
+            p for p in self.okf_dir.glob("*.md") if p.is_file()
+        )
+        if include_synthetic:
+            approved = _approved_staging_stems(self.okf_dir)
+            if not approved:
+                raise ValueError(
+                    "include_synthetic=True but okf_registry/approved_synthetic.json "
+                    "is missing or empty: refusing to train on unreviewed synthetic seeds"
+                )
+            staging = sorted((self.okf_dir / "staging").glob("*.md")) if (self.okf_dir / "staging").exists() else []
+            for p in staging:
+                if p.stem in approved:
+                    candidates.append(p)
+                else:
+                    skipped_synthetic += 1
+        for sop_path in candidates:
             try:
                 text = sop_path.read_text(encoding="utf-8")
-                # Parse markdown into Q&A pair
-                lines = text.splitlines()
-                title = lines[0].replace("#", "").strip() if lines else sop_path.stem
-                body = _truncate_at_sentence(text, 800)
-                is_mr = bool(DEVANAGARI_RE and DEVANAGARI_RE.search(body))
-                prompt = (
-                    f"या पिक समस्येचे व्यवस्थापन कसे करावे (शीर्षक: {title})?"
-                    if is_mr
-                    else f"How to manage {title} in agriculture?"
-                )
-                new_records.append({
-                    "id": sop_path.stem,
-                    "prompt": prompt,
-                    "response": body,
-                    "type": "newly_acquired_pop",
-                })
             except Exception as e:
                 logger.warning("Failed reading SOP %s: %s", sop_path, e)
+                continue
+            if not include_synthetic and (
+                "status: draft" in text.lower() or "UNVERIFIED" in text
+            ):
+                skipped_synthetic += 1
+                continue
+            # Parse markdown into Q&A pair
+            lines = text.splitlines()
+            title = lines[0].replace("#", "").strip() if lines else sop_path.stem
+            body = _truncate_at_sentence(text, 800)
+            is_mr = bool(DEVANAGARI_RE and DEVANAGARI_RE.search(body))
+            prompt = (
+                f"या पिक समस्येचे व्यवस्थापन कसे करावे (शीर्षक: {title})?"
+                if is_mr
+                else f"How to manage {title} in agriculture?"
+            )
+            new_records.append({
+                "id": sop_path.stem,
+                "prompt": prompt,
+                "response": body,
+                "type": "newly_acquired_pop",
+            })
 
         # 2. Add Frozen Golden Replay Set
         golden_set = []
@@ -106,20 +171,25 @@ class SafeRetrainingCoordinator:
                 "type": "golden_safety_replay",
             })
 
-        # Balance dataset according to ratio. Guard the empty-new-data edge case:
-        # with zero new records we emit the golden set alone (ratio undefined).
-        if not new_records:
+        # Balance dataset according to ratio. Correct math: for N new samples
+        # and golden share r of the FINAL mix, golden = N*r/(1-r).
+        # (The old N + 0.3N formula produced 0.3N/1.3N = 23% golden, not 30%.)
+        # Edge case: zero new records -> golden set alone (ratio undefined).
+        n_new = len(new_records)
+        if n_new == 0:
             curated_golden = list(golden_set)
-            combined_dataset = list(curated_golden)
         else:
-            total_needed = max(len(new_records), 10)
-            golden_needed = int(total_needed * GOLDEN_REPLAY_RATIO)
-            # Replicate golden set if needed to hit exact ratio
+            golden_needed = round(n_new * GOLDEN_REPLAY_RATIO / (1.0 - GOLDEN_REPLAY_RATIO))
             if golden_set and golden_needed > 0:
                 curated_golden = (golden_set * ((golden_needed // len(golden_set)) + 1))[:golden_needed]
             else:
                 curated_golden = []
-            combined_dataset = new_records + curated_golden
+        combined_dataset = new_records + curated_golden
+        # Deterministic order: seeded shuffle so runs are reproducible and the
+        # golden buffer is interleaved instead of clumped at the tail.
+        import random as _random
+
+        _random.Random(_SHUFFLE_SEED).shuffle(combined_dataset)
 
         if combined_dataset:
             golden_ratio = round((len(curated_golden) / len(combined_dataset)) * 100, 1)
@@ -131,23 +201,59 @@ class SafeRetrainingCoordinator:
             "golden_replay_samples": len(curated_golden),
             "golden_ratio_pct": golden_ratio,
             "golden_ratio_target_pct": round(GOLDEN_REPLAY_RATIO * 100, 1),
+            "synthetic_skipped": skipped_synthetic,
+            "include_synthetic": include_synthetic,
         }
 
-        # Persist training-ready dataset
+        # Persist training-ready dataset (crash-safe)
         out_path = self.training_dir / "continual_sft_latest.jsonl"
-        with open(out_path, "w", encoding="utf-8") as f:
-            for rec in combined_dataset:
-                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        atomic_write_text(
+            out_path,
+            "".join(json.dumps(rec, ensure_ascii=False) + "\n" for rec in combined_dataset),
+        )
 
-        # Version registry entry + last-good pointer (rollback support)
+        # Version registry entry. last_good is NOT set here — only
+        # promote_if_safe() may advance it, after the safety gate passes.
         version_id = time.strftime("continual-%Y%m%dT%H%M%SZ", time.gmtime())
-        self._record_version(version_id, stats, out_path)
+        self._record_version(version_id, stats, out_path, promote_last_good=False)
 
         logger.info("Continual dataset compiled: %s", stats)
         return combined_dataset, stats
 
-    def _record_version(self, version_id: str, stats: Dict[str, Any], dataset_path: Path) -> None:
-        """Appends a version entry and refreshes the last-good pointer."""
+    def promote_if_safe(self, version_id: str, gate_report: Dict[str, Any]) -> bool:
+        """Advance the last-good pointer ONLY on an evaluated, passed gate.
+
+        Returns True when promoted, False otherwise (never raises on registry
+        I/O problems — a failed promotion must not crash the pipeline).
+        """
+        if not (gate_report.get("passed") and gate_report.get("evaluated")):
+            logger.warning(
+                "Promotion refused for %s: gate passed=%s evaluated=%s",
+                version_id, gate_report.get("passed"), gate_report.get("evaluated"),
+            )
+            return False
+        try:
+            if self.registry_file.exists():
+                registry = json.loads(self.registry_file.read_text(encoding="utf-8"))
+                if not isinstance(registry, dict):
+                    registry = {}
+            else:
+                registry = {}
+        except Exception:
+            registry = {}
+        registry["last_good_continual_version"] = version_id
+        try:
+            self.registry_file.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write_json(self.registry_file, registry)
+        except OSError as e:
+            logger.warning("Failed to promote version %s: %s", version_id, e)
+            return False
+        logger.info("Promoted last-good continual version: %s", version_id)
+        return True
+
+    def _record_version(self, version_id: str, stats: Dict[str, Any], dataset_path: Path, promote_last_good: bool = False) -> None:
+        """Appends a version entry. The last-good pointer advances ONLY via
+        promote_if_safe() after a passed gate — never on dataset compile."""
         try:
             if self.registry_file.exists():
                 registry = json.loads(self.registry_file.read_text(encoding="utf-8"))
@@ -164,11 +270,11 @@ class SafeRetrainingCoordinator:
             "dataset": str(dataset_path),
             "stats": stats,
         })
-        registry["last_good_continual_version"] = version_id
+        if promote_last_good:
+            registry["last_good_continual_version"] = version_id
         try:
             self.registry_file.parent.mkdir(parents=True, exist_ok=True)
-            with open(self.registry_file, "w", encoding="utf-8") as f:
-                json.dump(registry, f, ensure_ascii=False, indent=2)
+            atomic_write_json(self.registry_file, registry)
         except OSError as e:
             logger.warning("Failed to write version registry: %s", e)
 

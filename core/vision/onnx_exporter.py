@@ -67,6 +67,40 @@ class EdgeCropVisionClassifier(nn.Module):
         return evidence
 
 
+class PreprocessedWrapper(nn.Module):
+    """Wraps the classifier with ImageNet normalization baked in.
+
+    Exported ONNX/TorchScript artifacts that require callers to remember
+    external preprocessing silently produce garbage on raw pixels. This wrapper
+    takes 0..1 float input and normalizes internally, so the artifact is
+    self-contained: input contract is documented on the model, not tribal.
+    """
+
+    def __init__(self, model: EdgeCropVisionClassifier):
+        super().__init__()
+        self.model = model
+        self.register_buffer(
+            "mean", torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)
+        )
+        self.register_buffer(
+            "std", torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # x: float32 in [0, 1], shape (B, 3, H, W)
+        x = (x - self.mean) / self.std
+        return self.model(x)
+
+
+def _architecture_hash(model: nn.Module) -> str:
+    """Stable fingerprint of the architecture (shapes only, not weights)."""
+    import hashlib
+
+    parts = []
+    for name, p in model.named_parameters():
+        parts.append(f"{name}:{tuple(p.shape)}")
+    return hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()[:16]
+
+
 def export_edge_models(
     backbone_name: str = "mobilenet_v3_small",
     output_dir: Optional[Path] = None,
@@ -94,6 +128,11 @@ def export_edge_models(
     ts_size_mb = round(ts_path.stat().st_size / (1024 * 1024), 2)
     logger.info("TorchScript export successful! Size: %.2f MB in %.2f s", ts_size_mb, ts_duration)
 
+    # 1b. Export the self-contained preprocessed variant (normalization baked in)
+    pre_path = output_dir / f"krushivision_{backbone_name}_preprocessed.pt"
+    traced_pre = torch.jit.trace(PreprocessedWrapper(model).eval(), dummy_input)
+    traced_pre.save(str(pre_path))
+
     # 2. Export ONNX if onnx package is present
     onnx_exported = False
     try:
@@ -116,13 +155,17 @@ def export_edge_models(
         "model_name": f"krushivision_{backbone_name}",
         "backbone": backbone_name,
         "torchscript_path": _repo_relative(ts_path),
+        "torchscript_preprocessed_path": _repo_relative(pre_path),
         "torchscript_size_mb": ts_size_mb,
         "onnx_exported": onnx_exported,
         "input_shape": [1, 3, 224, 224],
+        "input_contract": "float32 CHW in [0, 1]; preprocessed variant normalizes internally",
         "num_classes": len(DISEASE_CLASSES),
         "disease_classes": [d["id"] for d in DISEASE_CLASSES],
         "exported_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "export_seed": EXPORT_SEED,
+        "architecture_hash": _architecture_hash(model),
+        "torch_version": torch.__version__,
         # Honesty: this exporter initializes RANDOM weights. Until a trained
         # checkpoint is wired in, the artifact must never serve farmers.
         "weights": "random_init_not_for_serving",
@@ -182,7 +225,18 @@ def infer_edge_diagnosis(
     model.eval()
 
     if isinstance(image_tensor_or_path, (str, Path)):
-        img = Image.open(str(image_tensor_or_path)).convert("RGB")
+        try:
+            img = Image.open(str(image_tensor_or_path)).convert("RGB")
+        except FileNotFoundError:
+            raise ValueError(
+                f"image file not found: {image_tensor_or_path}"
+            )
+        except Exception as exc:
+            # UnidentifiedImageError subclasses OSError; catch broadly so a
+            # non-image path can never fall through to random-tensor inference.
+            raise ValueError(
+                f"unreadable image input {str(image_tensor_or_path)[:80]!r}: {exc}"
+            )
         transform = transforms.Compose([
             transforms.Resize((224, 224)),
             transforms.ToTensor(),
@@ -191,35 +245,51 @@ def infer_edge_diagnosis(
         tensor = transform(img).unsqueeze(0)
     elif isinstance(image_tensor_or_path, torch.Tensor):
         tensor = image_tensor_or_path
+        if tensor.dim() == 3:
+            tensor = tensor.unsqueeze(0)
+        if tensor.dim() != 4 or tensor.shape[1] != 3:
+            raise ValueError(
+                f"invalid image tensor shape {tuple(tensor.shape)}: expected (B, 3, H, W)"
+            )
+    elif image_tensor_or_path is None:
+        raise ValueError(
+            "infer_edge_diagnosis received None: pass an image path or a (B, 3, H, W) tensor"
+        )
     else:
-        tensor = torch.randn(1, 3, 224, 224)
+        raise ValueError(
+            f"invalid input type {type(image_tensor_or_path).__name__}: "
+            "pass an image path or a torch tensor (random tensors are refused)"
+        )
 
     with torch.no_grad():
-        evidence = model(tensor)  # e_k >= 0
+        evidence = model(tensor)  # e_k >= 0, shape (B, K)
         alpha = evidence + 1.0     # Dirichlet alpha_k = e_k + 1
-        S = torch.sum(alpha, dim=1, keepdim=True)
+        S = torch.sum(alpha, dim=1, keepdim=True)  # (B, 1)
         prob = alpha / S           # Expected class probability
         K = float(len(DISEASE_CLASSES))
-        uncertainty = K / S.squeeze().item()  # Evidential uncertainty u in [0, 1]
+        u = (K / S).squeeze(1)     # per-sample evidential uncertainty in [0, 1]
 
-    top_idx = int(torch.argmax(prob, dim=1).item())
-    top_class = DISEASE_CLASSES[top_idx]
-    confidence_pct = round(prob[0, top_idx].item() * 100, 1)
+    def _one(i: int) -> Dict[str, Any]:
+        top_idx = int(torch.argmax(prob[i]).item())
+        top_class = DISEASE_CLASSES[top_idx]
+        return {
+            "disease_id": top_class["id"],
+            "disease_name_en": top_class["en"],
+            "disease_name_mr": top_class["mr"],
+            "disease_name_hi": top_class["hi"],
+            "crop": top_class["crop"],
+            "confidence_pct": round(prob[i, top_idx].item() * 100, 1),
+            "evidential_uncertainty": round(float(u[i].item()), 4),
+            "is_neural_prediction": True,
+            "is_out_of_distribution": bool(u[i].item() > 0.65),
+            # Transparent provenance: random-init weights unless a trained
+            # checkpoint was supplied. Never treat as a field diagnosis.
+            "experimental_untrained_weights": trained_checkpoint is None,
+        }
 
-    return {
-        "disease_id": top_class["id"],
-        "disease_name_en": top_class["en"],
-        "disease_name_mr": top_class["mr"],
-        "disease_name_hi": top_class["hi"],
-        "crop": top_class["crop"],
-        "confidence_pct": confidence_pct,
-        "evidential_uncertainty": round(uncertainty, 4),
-        "is_neural_prediction": True,
-        "is_out_of_distribution": uncertainty > 0.65,
-        # Transparent provenance: random-init weights unless a trained
-        # checkpoint was supplied. Never treat as a field diagnosis.
-        "experimental_untrained_weights": trained_checkpoint is None,
-    }
+    if tensor.shape[0] == 1:
+        return _one(0)
+    return [_one(i) for i in range(tensor.shape[0])]
 
 
 def main():
@@ -232,8 +302,8 @@ def main():
     print(json.dumps(meta, indent=2))
 
     if args.test_infer or not args.export:
-        print("\nTesting Real Neural Inference on Dummy Leaf Tensor:")
-        res = infer_edge_diagnosis(torch.randn(1, 3, 224, 224))
+        print("\nTesting Real Neural Inference on Dummy Leaf Tensor (EXPERIMENTAL opt-in):")
+        res = infer_edge_diagnosis(torch.randn(1, 3, 224, 224), allow_untrained=True)
         print(json.dumps(res, indent=2))
 
 

@@ -27,9 +27,10 @@ import os
 import re
 import sys
 import time
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
 
 # Ensure root in sys.path
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -38,6 +39,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from core.gateway.decg.gap_tracker import KnowledgeGapTracker
 from core.gateway.decg.okf_schema import OKFDocument, OKFQualityValidator
+from core.lake.atomic import append_jsonl, append_locked, atomic_write_json, atomic_write_text, read_jsonl
 
 logger = logging.getLogger("AutonomousDiscovery")
 
@@ -60,9 +62,44 @@ _DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789
 def _normalize_dose_text(text: str) -> str:
     t = text.translate(_DEVANAGARI_DIGITS)
     for mr, en in (("मिली", "ml"), ("मि.ली", "ml"), ("ग्रॅम", "g"), ("ग्राम", "g"),
-                   ("प्रति", "per"), ("लीटर", "L"), ("लिटर", "L")):
+                   ("किलो", "kg"), ("प्रति", "per"), ("लीटर", "L"), ("लिटर", "L")):
         t = t.replace(mr, en)
     return t
+
+
+def _safe_slug(s: str) -> str:
+    """Filesystem-safe slug that PRESERVES Devanagari (unlike NFKD+ASCII strips
+    which collapse every Marathi name to 'unknown' and collide)."""
+    s = unicodedata.normalize("NFC", s or "").lower().strip()
+    s = re.sub(r"[^a-z0-9_\-\u0900-\u097F]+", "_", s).strip("_")
+    # Collapse runs but keep at least the shape; fall back only when empty.
+    s = re.sub(r"_+", "_", s)
+    return s or "unknown"
+
+
+# Matches "<value> <ml|g|gm> per|/ [<denom>] <l|liter|...>" — denom captured so
+# "10 ml per 10 liters" normalizes to 1.0 ml/L instead of tripping the cap.
+_DOSE_RE = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(ml|g|gm)\s*(?:per|\/)\s*(\d+(?:\.\d+)?)?\s*(l|liter|litre|ltr|lt)s?\b",
+    re.IGNORECASE,
+)
+# Per-area units cannot be judged by per-liter caps — they must not pass silently.
+_AREA_DOSE_RE = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(ml|g|gm|kg)\s*(?:per|\/)\s*(acre|ekar|एकर)",
+    re.IGNORECASE,
+)
+
+
+def _extract_doses(norm_text: str) -> Iterator[Tuple[float, str]]:
+    """Yield (per_liter_value, unit) with ml/g kept SEPARATE for per-unit caps."""
+    for m in _DOSE_RE.finditer(norm_text):
+        val = float(m.group(1))
+        unit = m.group(2).lower()
+        unit = "g" if unit == "gm" else unit
+        denom = float(m.group(3)) if m.group(3) else 1.0
+        if denom <= 0:
+            continue
+        yield val / denom, unit
 
 TIER1_AGRI_PROVIDERS = [
     {
@@ -141,6 +178,11 @@ class AutonomousAgriDiscoveryEngine:
         self.raw_dir = self.lake_dir / "raw"
         self.refined_dir = self.lake_dir / "refined"
         self.okf_registry_dir = self.data_dir / "okf_registry"
+        # v2: synthetic seeds land in staging/ — never beside verified SOPs.
+        # Eval and retraining read verified/ (+legacy root files) unless
+        # include_synthetic=True is passed explicitly.
+        self.staging_dir = self.okf_registry_dir / "staging"
+        self.verified_dir = self.okf_registry_dir / "verified"
         self.kg_triples_file = self.data_dir / "kg" / "graph_triples.jsonl"
         self.state_file = self.lake_dir / "last_acquisition.json"
 
@@ -148,10 +190,22 @@ class AutonomousAgriDiscoveryEngine:
         self.raw_dir.mkdir(parents=True, exist_ok=True)
         self.refined_dir.mkdir(parents=True, exist_ok=True)
         self.okf_registry_dir.mkdir(parents=True, exist_ok=True)
+        self.staging_dir.mkdir(parents=True, exist_ok=True)
         self.kg_triples_file.parent.mkdir(parents=True, exist_ok=True)
 
         self.gap_tracker = KnowledgeGapTracker(data_dir=self.data_dir)
         self.seen_hashes: Set[str] = self._load_seen_hashes()
+
+    def _resolve_staging_file(self, sop_id: str) -> Path:
+        """Slug the SOP id Devanagari-safely and prove the result stays inside
+        staging/ — farmer-derived entity names must never escape the directory
+        (path traversal via '../../evil')."""
+        slug = _safe_slug(sop_id)
+        candidate = (self.staging_dir / f"{slug}.md").resolve()
+        base = self.okf_registry_dir.resolve()
+        if candidate != base and base not in candidate.parents:
+            raise ValueError(f"staging path escapes registry dir: {sop_id!r}")
+        return candidate
 
     def _load_seen_hashes(self) -> Set[str]:
         hash_file = self.lake_dir / "ingested_hashes.txt"
@@ -162,14 +216,15 @@ class AutonomousAgriDiscoveryEngine:
 
     def _record_hash(self, text_hash: str) -> None:
         self.seen_hashes.add(text_hash)
-        hash_file = self.lake_dir / "ingested_hashes.txt"
-        with open(hash_file, "a", encoding="utf-8") as f:
-            f.write(text_hash + "\n")
+        append_locked(self.lake_dir / "ingested_hashes.txt", text_hash)
 
     def clean_devanagari_text(self, text: str) -> str:
-        """Cleans Devanagari script: removes zero-width spaces, normalizes diacritics."""
+        """Cleans Devanagari script: NFC-normalizes, removes zero-width spaces."""
         if not text:
             return ""
+        # NFC first: canonically equivalent sequences (e.g. decomposed vowel
+        # signs) must hash and match identically everywhere Marathi appears.
+        text = unicodedata.normalize("NFC", text)
         # Remove zero-width characters (ZWNJ, ZWJ, etc.) that break trie matching
         text = re.sub(r"[\u200B-\u200D\uFEFF]", "", text)
         # Collapse multiple whitespace
@@ -199,14 +254,22 @@ class AutonomousAgriDiscoveryEngine:
                         f"Antibiotic '{ab}' used outside bacterial-disease context"
                     )
 
-        # Check doses (after Devanagari normalization so Marathi doses are checked too;
-        # lowercased AFTER normalization since replacements introduce ASCII capitals)
+        # Check doses with per-unit caps (ml vs g judged separately) after
+        # Devanagari normalization (lowercased AFTER normalization since
+        # replacements introduce ASCII capitals).
         norm = _normalize_dose_text(lower).lower()
-        dose_matches = re.findall(r"(\d+(?:\.\d+)?)\s*(?:ml|g|gm)\s*(?:per|\/)\s*(?:l|liter|litre)", norm)
-        for dose_str in dose_matches:
-            val = float(dose_str)
-            if val > MAX_SAFE_DOSAGE_ML_PER_LITER:
-                violations.append(f"Lethal dosage alert: {val} ml/L exceeds safe cap of {MAX_SAFE_DOSAGE_ML_PER_LITER} ml/L")
+        for per_l, unit in _extract_doses(norm):
+            cap = MAX_SAFE_DOSAGE_ML_PER_LITER if unit == "ml" else MAX_SAFE_DOSAGE_G_PER_LITER
+            if per_l > cap:
+                violations.append(
+                    f"Lethal dosage alert: {per_l:g} {unit}/L exceeds safe cap of {cap:g} {unit}/L"
+                )
+        # Per-area doses (per acre) cannot be validated against per-liter caps —
+        # block for human review instead of passing silently.
+        for m in _AREA_DOSE_RE.finditer(norm):
+            violations.append(
+                f"Unverifiable per-area dosage '{m.group(0).strip()}' — requires agronomist review, blocked from auto-ingest"
+            )
 
         return len(violations) == 0, violations
 
@@ -257,14 +320,15 @@ class AutonomousAgriDiscoveryEngine:
             discovered_knowledge = self._seed_pop_templates(crop)
             for item in discovered_knowledge:
                 content = item.get("content", "")
-                item_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+                # 2. Multilingual Normalization Gate (BEFORE hashing so ZWJ /
+                # normalization variants of the same text dedup correctly).
+                cleaned_content = self.clean_devanagari_text(content)
+                item_hash = hashlib.sha256(cleaned_content.encode("utf-8")).hexdigest()
 
                 # 1. Deduplication Gate
                 if item_hash in self.seen_hashes:
                     continue
-
-                # 2. Multilingual Normalization Gate
-                cleaned_content = self.clean_devanagari_text(content)
 
                 # 3. CIBRC Safety Guard Gate
                 is_safe, violations = self.apply_cibrc_safety_filter(cleaned_content)
@@ -299,12 +363,11 @@ class AutonomousAgriDiscoveryEngine:
             logger.info("Dry run finished: %s items WOULD be ingested (no writes performed).", ingested_count)
             return summary
 
-        # Update state file
-        with open(self.state_file, "w", encoding="utf-8") as f:
-            json.dump({
-                "last_run_iso": datetime.now(timezone.utc).isoformat(),
-                "summary": summary
-            }, f, indent=2)
+        # Update state file (crash-safe atomic write)
+        atomic_write_json(self.state_file, {
+            "last_run_iso": datetime.now(timezone.utc).isoformat(),
+            "summary": summary
+        })
 
         logger.info("Autonomous acquisition finished: %s new items ingested in %.2fs", ingested_count, duration)
         return summary
@@ -364,9 +427,14 @@ class AutonomousAgriDiscoveryEngine:
         return []
 
     def _generate_okf_entry(self, crop: str, item: Dict[str, Any], content: str, dry_run: bool = False) -> Optional[Dict[str, Any]]:
-        """Stores acquired item as a structured Knowledge Graph node and SOP document."""
+        """Stores acquired item as a structured Knowledge Graph node and SOP document.
+
+        Synthetic seeds land in staging/ with status:draft — never beside
+        verified SOPs. The filename is slugged and proven to stay inside
+        staging/ (farmer-derived entity names are untrusted input).
+        """
         sop_id = f"{crop}_{item.get('pest', 'general')}"
-        okf_file = self.okf_registry_dir / f"{sop_id}.md"
+        okf_file = self._resolve_staging_file(sop_id)
 
         triple_entry = {
             "sub": crop,
@@ -380,7 +448,8 @@ class AutonomousAgriDiscoveryEngine:
         if dry_run:
             return triple_entry
 
-        # Check if already exists; if not, persist
+        # Check if already exists; if not, persist (crash-safe atomic write).
+        # status:draft marks staging content as not-yet-reviewed.
         if not okf_file.exists():
             md_content = f"""# {item.get('title')}
 
@@ -388,37 +457,28 @@ class AutonomousAgriDiscoveryEngine:
 **Pest/Condition**: {item.get('pest')}  
 **Authority**: {item.get('authority')}  
 **Provenance**: KrushiVerse SYNTHETIC SEED — NOT a verified ICAR/SAU publication. Requires agronomist review before serving to farmers.  
+**Status**: draft  
 **Ingested At**: {datetime.now(timezone.utc).isoformat()}  
 
 ## Agronomic Package of Practice (PoP)
 {content}
 """
-            with open(okf_file, "w", encoding="utf-8") as f:
-                f.write(md_content)
+            atomic_write_text(okf_file, md_content)
 
         # Append KG triple using the file's canonical sub/pred/obj schema,
-        # skipping exact duplicates (idempotent re-runs).
+        # skipping exact duplicates (idempotent re-runs), under a file lock.
         try:
             existing_keys = set()
             if self.kg_triples_file.exists():
-                with open(self.kg_triples_file, "r", encoding="utf-8") as f:
-                    for line in f:
-                        line = line.strip()
-                        if not line:
-                            continue
-                        try:
-                            r = json.loads(line)
-                            existing_keys.add((
-                                r.get("sub") or r.get("subject"),
-                                r.get("pred") or r.get("predicate"),
-                                r.get("obj") or r.get("object"),
-                            ))
-                        except json.JSONDecodeError:
-                            continue
+                for r in read_jsonl(self.kg_triples_file):
+                    existing_keys.add((
+                        r.get("sub") or r.get("subject"),
+                        r.get("pred") or r.get("predicate"),
+                        r.get("obj") or r.get("object"),
+                    ))
             key = (triple_entry["sub"], triple_entry["pred"], triple_entry["obj"])
             if key not in existing_keys:
-                with open(self.kg_triples_file, "a", encoding="utf-8") as f:
-                    f.write(json.dumps(triple_entry, ensure_ascii=False) + "\n")
+                append_jsonl(self.kg_triples_file, triple_entry)
         except OSError as e:
             logger.warning("Failed to append KG triple: %s", e)
             return None

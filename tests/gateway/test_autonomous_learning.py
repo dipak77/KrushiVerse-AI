@@ -71,6 +71,9 @@ def test_autonomous_discovery_daily_cadence_and_filtering(temp_data_dir):
     res = engine.discover_and_acquire(force=True)
     assert res["status"] == "success"
     assert res["new_items_ingested"] >= 1
+    # Synthetic seeds land in staging/ only — never beside verified SOPs.
+    assert list((temp_data_dir / "okf_registry").glob("*.md")) == []
+    assert len(list((temp_data_dir / "okf_registry" / "staging").glob("*.md"))) >= 1
 
     # Second run without force should enforce daily cadence
     res2 = engine.discover_and_acquire(force=False)
@@ -89,6 +92,7 @@ def test_autonomous_discovery_dry_run_writes_nothing(temp_data_dir):
     assert not (temp_data_dir / "lake" / "ingested_hashes.txt").exists()
     assert not (temp_data_dir / "kg" / "graph_triples.jsonl").exists()
     assert list((temp_data_dir / "okf_registry").glob("*.md")) == []
+    assert list((temp_data_dir / "okf_registry" / "staging").glob("*.md")) == []
 
 
 def test_autonomous_discovery_unified_safety_policy(temp_data_dir):
@@ -170,16 +174,26 @@ def test_safe_retraining_golden_replay_and_safety_gate(temp_data_dir, monkeypatc
 
 
 def test_neural_edge_vision_inference():
-    # Prod-grace: random-init weights REFUSE by default (no fake diagnosis).
+    # Prod-grace: random-init weights REFUSE by default (no fake diagnosis),
+    # including for None input (refusal happens before input validation).
     res = infer_edge_diagnosis(None)
     assert res.get("refused") is True
     assert res["reason"] == "no_trained_checkpoint"
     assert res["is_neural_prediction"] is False
 
-    # Explicit experimental opt-in returns the (clearly flagged) shape.
-    res = infer_edge_diagnosis(None, allow_untrained=True)
+    # Explicit experimental opt-in with a REAL tensor returns the flagged shape.
+    import torch
+
+    torch.manual_seed(0)
+    res = infer_edge_diagnosis(torch.rand(1, 3, 224, 224), allow_untrained=True)
     assert res["is_neural_prediction"] is True
     assert res["experimental_untrained_weights"] is True
     assert "confidence_pct" in res
     assert "evidential_uncertainty" in res
     assert res["evidential_uncertainty"] >= 0.0
+
+    # Invalid input raises instead of inferring on a random tensor.
+    import pytest
+
+    with pytest.raises(ValueError):
+        infer_edge_diagnosis(None, allow_untrained=True)
