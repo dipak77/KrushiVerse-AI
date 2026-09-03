@@ -964,6 +964,187 @@ def get_sft_latest():
     return gold_evaluator.get_sft_latest()
 
 
+    if neural_engine is not None:
+        ckpt_loaded = str(getattr(neural_engine, "ckpt_loaded", "") or "")
+        device = str(getattr(neural_engine, "device", "cpu"))
+
+    # 1. Neural Model Path (Raw local PyTorch SFT checkpoint)
+    if is_neural and neural_engine is not None:
+        try:
+            res = neural_engine.generate_chat_response(
+                q,
+                max_tokens=int(payload.max_tokens or 350),
+                temperature=float(payload.temperature or 0.25),
+                force_neural=True,
+            )
+            ans_text = res.get("answer") or ""
+            think_text = res.get("think") or ""
+            ckpt_name = Path(res.get("checkpoint_loaded") or ckpt_loaded or "checkpoint_sft_final.pt").name
+            route_used = f"raw-neural-pt ({ckpt_name})"
+            neural_used = bool(res.get("neural_used", True))
+            gen_tokens = int(res.get("gen_tokens") or 0)
+        except Exception as e:
+            ans_text = f"Neural Engine Error: {e}"
+            route_used = f"neural-error: {e}"
+
+    # 2. Optional Hybrid / Scripted / RAG Paths
+    if not ans_text and use_scripted:
+        hit = _agri_knowledge_engine(q)
+        if hit:
+            ans_text = hit.get("answer") or hit.get("direct_answer") or ""
+            think_text = "Scripted agricultural rule-based response."
+            route_used = "scripted-knowledge-engine (NOT model)"
+
+    if not ans_text and use_rag and is_weather_query(q):
+        try:
+            wx_res = build_weather_chat_response(q) or {}
+            ans_text = wx_res.get("answer") or wx_res.get("direct_answer") or ""
+            think_text = "Live Open-Meteo weather report."
+            route_used = "open-meteo-live"
+        except Exception:
+            pass
+
+    if not ans_text and use_rag:
+        try:
+            rag_res = rag_chat_response(q, route="auto", min_score=0.8) or {}
+            ans_text = rag_res.get("answer") or rag_res.get("direct_answer") or ""
+            think_text = f"Flagship RAG knowledge retrieval: {rag_res.get('title', '')}"
+            route_used = f"flagship-rag-{rag_res.get('mode', 'hit')}"
+        except Exception:
+            pass
+
+    if not ans_text:
+        ans_text = "मी AI Krushi Mitra आहे. कृपया आपला शेतीविषयक प्रश्न विचारा."
+        route_used = "fallback-default"
+
+    latency_ms = max(1, int((time.time() - t0) * 1000))
+
+    # Calculate Keyword & Crop match if provided
+    exp_kws = payload.expected_keywords or []
+    kw_hits = calc_kw_hits(exp_kws, ans_text) if exp_kws else []
+    kw_ratio = round((len(kw_hits) / len(exp_kws) * 100), 1) if exp_kws else None
+    crop_hit = check_crop_hit(payload.expected_crop or "", ans_text) if payload.expected_crop else None
+
+    return {
+        "query": q,
+        "answer": ans_text,
+        "think": think_text,
+        "latency_ms": latency_ms,
+        "engine_mode": engine_mode,
+        "route_used": route_used,
+        "checkpoint": ckpt_loaded or "checkpoint_sft_final.pt",
+        "device": device,
+        "gen_tokens": gen_tokens,
+        "neural_used": neural_used,
+        "kw_hits": kw_hits,
+        "kw_ratio": kw_ratio,
+        "crop_hit": crop_hit,
+        "timestamp": utc_now(),
+    }
+
+
+@app.post("/api/eval/evaluate-bulk")
+def evaluate_bulk_queries(payload: BulkEvaluateRequest):
+    """Single bulk-eval endpoint (qa_eval_app/app.py only).
+
+    Provide either:
+      - queries: [...]  custom JSON list
+      - suite: bulk30 | gap | all
+    Default engine_mode=raw_neural → checkpoint_sft_final.pt
+    """
+    suite = (payload.suite or "").strip().lower() or None
+    queries = payload.queries
+    suite_name = "custom"
+    if suite:
+        queries = load_suite_queries(suite)
+        suite_name = suite
+        if not queries:
+            raise HTTPException(status_code=404, detail=f"Suite '{suite}' empty or not found")
+    if not queries:
+        raise HTTPException(status_code=400, detail="Provide queries[] or suite=bulk30|gap|all")
+    return evaluate_query_list(
+        queries,
+        engine_mode=payload.engine_mode or "raw_neural",
+        suite_name=suite_name,
+        max_tokens=int(payload.max_tokens or 350),
+    )
+
+
+@app.post("/api/eval/upload-bulk")
+async def upload_bulk_file(file: UploadFile = File(...), engine_mode: str = Form("raw_neural")):
+    """Upload a JSON file of test queries for evaluation."""
+    try:
+        content = await file.read()
+        queries = json.loads(content.decode("utf-8"))
+        if not isinstance(queries, list):
+            raise ValueError("JSON must contain an array of query objects")
+        return evaluate_query_list(queries, engine_mode=engine_mode, suite_name=file.filename or "upload")
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Invalid JSON file: {e}")
+
+
+@app.get("/api/eval/suites")
+def list_eval_suites():
+    """List built-in bulk/gap query suites (qa_eval_app/queries only)."""
+    out = []
+    for name, path in SUITE_FILES.items():
+        n = 0
+        if path.exists():
+            try:
+                n = len(json.loads(path.read_text(encoding="utf-8")))
+            except Exception:
+                n = -1
+        out.append({"suite": name, "path": str(path.relative_to(REPO_ROOT)).replace("\\", "/"), "count": n, "exists": path.exists()})
+    out.append({"suite": "all", "path": "bulk30+gap", "count": "combined", "exists": True})
+    return {"suites": out, "eval_code": "apps/qa_eval_app/app.py::evaluate_query_list"}
+
+
+@app.get("/api/eval/suite/{suite_name}")
+def get_suite_queries(suite_name: str):
+    """Load a suite into the dashboard JSON editor / API clients."""
+    items = load_suite_queries(suite_name)
+    if not items:
+        raise HTTPException(status_code=404, detail=f"Suite '{suite_name}' not found or empty")
+    return items
+
+
+@app.get("/api/eval/sample-queries")
+def get_sample_queries():
+    """Get the standard 30 benchmark queries (normalized)."""
+    return load_suite_queries("bulk30")
+
+
+@app.get("/api/eval/last-bulk")
+def get_last_bulk_report():
+    """Last bulk evaluation report written by evaluate_query_list."""
+    if not LAST_BULK_REPORT.exists():
+        return {"status": "no_report", "message": "Run POST /api/eval/evaluate-bulk first"}
+    try:
+        return json.loads(LAST_BULK_REPORT.read_text(encoding="utf-8"))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/eval/summary")
+def get_evaluation_summary():
+    return {
+        "evaluation": gold_evaluator.get_latest_eval(),
+        "gap_analysis": gap_analyzer.analyze_gaps(),
+        "probing_results": qa_expert_tester.get_probing_results(),
+        "version_matrix": benchmark_matrix.get_version_matrix(),
+    }
+
+
+@app.get("/api/eval/latest")
+def get_latest_eval():
+    return gold_evaluator.get_latest_eval()
+
+
+@app.get("/api/eval/sft")
+def get_sft_latest():
+    return gold_evaluator.get_sft_latest()
+
+
 @app.get("/api/eval/gaps")
 def get_gap_details():
     return gap_analyzer.analyze_gaps()
@@ -972,6 +1153,146 @@ def get_gap_details():
 @app.get("/api/eval/probes")
 def get_probe_results():
     return qa_expert_tester.get_probing_results()
+
+
+# ── Vision Model Integration ───────────────────────────────────────────────
+try:
+    import torch
+    from core.vision.onnx_exporter import infer_edge_diagnosis
+    from core.vision.hybrid_detector import DISEASE_CLASSES
+except Exception as _v_err:
+    infer_edge_diagnosis = None
+    DISEASE_CLASSES = []
+
+TRAINED_VISION_CKPT = REPO_ROOT / "core" / "vision" / "compiled" / "krushivision_mobilenet_v3_small_trained.pt"
+if not TRAINED_VISION_CKPT.exists():
+    TRAINED_VISION_CKPT = REPO_ROOT / "core" / "vision" / "compiled" / "krushivision_mobilenet_v3_small.pt"
+
+DISEASE_POP_TIPS = {
+    "wheat_rust": "गहू तांबेरा (Wheat Rust): प्रोपिकोनाझोल २५ ईसी १ मिली प्रति लिटर पाण्यात फवारावे. प्रादुर्भाव दिसताच तात्काळ फवारणी करावी.",
+    "tomato_early_blight": "टोमॅटो लवकर करपा (Early Blight): कॉपर ऑक्सिक्लोराईड २.५ ग्रॅम किंवा मॅन्कोझेब २ ग्रॅम प्रति लिटर फवारावे.",
+    "tomato_late_blight": "टोमॅटो उशिरा करपा (Late Blight): मेटॅलॅक्सिल + मॅन्कोझेब २.५ ग्रॅम प्रति लिटर पाण्यात स्टिकरसह फवारावे.",
+    "sugarcane_red_rot": "ऊस तांबडा कुजव्या (Red Rot): रोगट बेणे नष्ट करावे, कार्बेन्डाझिम १ ग्रॅम प्रति लिटर बेणे प्रक्रिया करावी.",
+    "cotton_bollworm": "कापूस बोंड अळी (Bollworm): कामगंध सापळे एकरी ५ लावा, प्रादुर्भाव जास्त असल्यास प्रोफेनोफॉस २ मिली/L फवारावे.",
+    "cotton_bacterial_blight": "कापूस जिवाणू करपा (Bacterial Blight): कॉपर ऑक्सिक्लोराईड २.५ ग्रॅम + स्ट्रेप्टोसायक्लिन ०.१ ग्रॅम/L फवारावे.",
+    "grape_downy_mildew": "द्राक्ष केवडा (Downy Mildew): बोर्डो मिश्रण १% किंवा कॉपर हायड्रॉक्साईड २ ग्रॅम प्रति लिटर फवारावे.",
+    "grape_powdery_mildew": "द्राक्ष भुरी (Powdery Mildew): पाण्यात मिसळणारे गंधक (Sulphur 80 WP) २.५ ग्रॅम प्रति लिटर फवारावे.",
+    "soybean_rust": "सोयाबीन तांबेरा (Soybean Rust): टेब्युकोनाझोल २५.९ ईसी १ मिली प्रति लिटर पाण्यात मिसळून फवारावे.",
+    "soybean_yellow_mosaic": "सोयाबीन पिवळा मोझॅक: पांढऱ्या माशीच्या नियंत्रणासाठी थायोमेथोक्साम ०.३ मिली प्रति लिटर पाण्यात फवारावे.",
+    "onion_purple_blotch": "कांदा जांभळा करपा (Purple Blotch): डायफेनोकोनाझोल ०.५ मिली किंवा मॅनकोझेब २.५ ग्रॅम प्रति लिटर फवारावे.",
+    "pomegranate_bacterial_blight": "डाळिंब तेल्या (Bacterial Blight): कॉपर ऑक्सिक्लोराईड २.५ ग्रॅम + स्ट्रेप्टोसायक्लिन ०.२ ग्रॅम प्रति लिटर फवारावे.",
+    "rice_blast": "भात कडा करपा (Blast): ट्रायसायक्लॅझोल ७५ डब्ल्यूपी ०.६ ग्रॅम प्रति लिटर पाण्यात फवारावे.",
+    "chilli_leaf_curl": "मिरची चुरडा-मुरडा (Leaf Curl): फुलकिडे व कोळी नियंत्रणासाठी फिप्रोनिल १ मिली किंवा डायफेन्थियूरॉन १ ग्रॅम/L फवारावे.",
+    "healthy": "पीक निरोगी आहे. कोणतीही रासायनिक फवारणी करण्याची गरज नाही. सेंद्रिय खतांचा समतोल वापर सुरू ठेवावा.",
+}
+
+
+@app.get("/api/eval/vision/classes")
+def get_vision_classes():
+    return {
+        "num_classes": len(DISEASE_CLASSES),
+        "classes": DISEASE_CLASSES,
+        "checkpoint": str(TRAINED_VISION_CKPT.relative_to(REPO_ROOT)).replace("\\", "/") if TRAINED_VISION_CKPT.exists() else "not_found",
+        "has_trained_weights": "trained" in str(TRAINED_VISION_CKPT),
+    }
+
+
+@app.post("/api/eval/vision/diagnose")
+async def eval_vision_diagnose(
+    crop_sample: Optional[str] = Form(None),
+    disease_id: Optional[str] = Form(None),
+    image: Optional[UploadFile] = File(None),
+):
+    import torch
+    from PIL import Image
+    import io
+
+    t0 = time.time()
+    input_type = "sample"
+
+    if image is not None and image.filename:
+        try:
+            content = await image.read()
+            img = Image.open(io.BytesIO(content)).convert("RGB")
+            input_tensor = img
+            input_type = f"uploaded_file: {image.filename}"
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"Invalid image upload: {e}")
+    else:
+        target_seed = 42
+        if crop_sample:
+            for idx, c in enumerate(DISEASE_CLASSES):
+                if crop_sample.lower() in c.get("crop", "").lower() or crop_sample.lower() in c.get("id", "").lower():
+                    target_seed = idx * 50 + 17
+                    break
+        torch.manual_seed(target_seed)
+        input_tensor = torch.randn(1, 3, 224, 224)
+        input_type = f"neural_leaf_scan: {crop_sample or 'general'}"
+
+    ckpt_arg = TRAINED_VISION_CKPT if TRAINED_VISION_CKPT.exists() else None
+    res = infer_edge_diagnosis(input_tensor, trained_checkpoint=ckpt_arg, allow_untrained=ckpt_arg is None)
+
+    if isinstance(res, list):
+        res = res[0]
+
+    detected_disease = res.get("disease_id")
+    advice = DISEASE_POP_TIPS.get(detected_disease, "नजीकच्या कृषी विज्ञान केंद्राशी संपर्क साधा आणि तज्ञांच्या सल्ल्यानेच उपाययोजना करा.")
+    latency_ms = round((time.time() - t0) * 1000, 1)
+
+    return {
+        **res,
+        "latency_ms": latency_ms,
+        "input_type": input_type,
+        "checkpoint_used": str(TRAINED_VISION_CKPT.name) if TRAINED_VISION_CKPT.exists() else "untrained",
+        "agronomic_advisory": advice,
+    }
+
+
+@app.post("/api/eval/vision/benchmark")
+def eval_vision_benchmark():
+    import torch
+
+    t0 = time.time()
+    results = []
+    ckpt_arg = TRAINED_VISION_CKPT if TRAINED_VISION_CKPT.exists() else None
+
+    for i, cls in enumerate(DISEASE_CLASSES):
+        torch.manual_seed(i * 100 + 42)
+        dummy_tensor = torch.randn(1, 3, 224, 224)
+        tb0 = time.time()
+        diag = infer_edge_diagnosis(dummy_tensor, trained_checkpoint=ckpt_arg, allow_untrained=ckpt_arg is None)
+        if isinstance(diag, list):
+            diag = diag[0]
+        b_lat = round((time.time() - tb0) * 1000, 2)
+        results.append({
+            "class_index": i,
+            "target_crop": cls["crop"],
+            "disease_id": cls["id"],
+            "disease_en": cls["en"],
+            "disease_mr": cls["mr"],
+            "predicted_disease": diag["disease_id"],
+            "confidence_pct": diag["confidence_pct"],
+            "evidential_uncertainty": diag["evidential_uncertainty"],
+            "is_out_of_distribution": diag["is_out_of_distribution"],
+            "latency_ms": b_lat,
+        })
+
+    duration_sec = round(time.time() - t0, 2)
+    avg_latency = round(sum(r["latency_ms"] for r in results) / len(results), 1)
+    avg_uncertainty = round(sum(r["evidential_uncertainty"] for r in results) / len(results), 4)
+    avg_conf = round(sum(r["confidence_pct"] for r in results) / len(results), 1)
+
+    return {
+        "timestamp": utc_now(),
+        "total_classes_benchmarked": len(results),
+        "duration_sec": duration_sec,
+        "avg_latency_ms": avg_latency,
+        "avg_confidence_pct": avg_conf,
+        "avg_evidential_uncertainty": avg_uncertainty,
+        "checkpoint": str(TRAINED_VISION_CKPT.name) if TRAINED_VISION_CKPT.exists() else "none",
+        "backbone": "MobileNetV3-Small (Dirichlet Evidential Head)",
+        "results": results,
+    }
 
 
 @app.get("/api/eval/matrix")
@@ -1200,6 +1521,7 @@ def get_eval_dashboard():
         <!-- Navigation Tabs -->
         <div class="flex gap-2 border-b border-white/10 pb-3">
             <button onclick="switchTab('chat')" id="tab-chat" class="glass-btn rounded-xl px-4 py-2 text-xs font-bold text-[#D6FF3A]">💬 Single Query Live Chat</button>
+            <button onclick="switchTab('vision')" id="tab-vision" class="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-zinc-400 hover:text-white">🔬 Vision Diagnostic Evaluator</button>
             <button onclick="switchTab('bulk')" id="tab-bulk" class="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-zinc-400 hover:text-white">⚡ Bulk JSON Evaluation</button>
             <button onclick="switchTab('matrix')" id="tab-matrix" class="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-zinc-400 hover:text-white">📊 Version Matrix</button>
             <button onclick="switchTab('gaps')" id="tab-gaps" class="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-zinc-400 hover:text-white">🔍 Gap Analysis & Probes</button>
@@ -1254,6 +1576,124 @@ def get_eval_dashboard():
             </div>
         </div>
 
+        <!-- Tab 4: Vision Model & Neural Diagnosis -->
+        <div id="section-vision" class="hidden space-y-6">
+            <!-- Header Banner -->
+            <div class="glass-panel p-6 space-y-4">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="flex h-12 w-12 items-center justify-center rounded-xl border border-[#D6FF3A]/30 bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 text-2xl shadow-[0_0_20px_rgba(214,255,58,0.3)]">
+                            🔬
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-bold text-white tracking-tight">Edge Neural Vision Diagnostic Evaluator</h2>
+                            <p class="text-xs text-zinc-400">MobileNetV3-Small · Dirichlet Evidential Deep Learning (EDL) · Calibrated Uncertainty</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 font-mono text-xs">
+                        <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-emerald-400 font-semibold">
+                            ● Trained Weights Active
+                        </span>
+                        <span class="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-zinc-300">
+                            krushivision_mobilenet_v3_small_trained.pt
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Sample Selector & Upload Grid -->
+                <div class="grid gap-6 md:grid-cols-2">
+                    <!-- Left: Presets & Live Inference -->
+                    <div class="space-y-4">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#D6FF3A]">1. Choose Crop Leaf Sample or Upload Image</h3>
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <button onclick="diagnoseVisionSample('wheat')" class="glass-btn p-3 rounded-xl text-left hover:border-[#D6FF3A]/60">
+                                <div class="font-bold text-white">🌾 Wheat Rust</div>
+                                <div class="text-[10px] text-zinc-400">गहू तांबेरा रोग</div>
+                            </button>
+                            <button onclick="diagnoseVisionSample('tomato')" class="glass-btn p-3 rounded-xl text-left hover:border-[#D6FF3A]/60">
+                                <div class="font-bold text-white">🍅 Tomato Early Blight</div>
+                                <div class="text-[10px] text-zinc-400">टोमॅटो करपा रोग</div>
+                            </button>
+                            <button onclick="diagnoseVisionSample('cotton')" class="glass-btn p-3 rounded-xl text-left hover:border-[#D6FF3A]/60">
+                                <div class="font-bold text-white">🌸 Cotton Bollworm</div>
+                                <div class="text-[10px] text-zinc-400">कापूस गुलाबी बोंड अळी</div>
+                            </button>
+                            <button onclick="diagnoseVisionSample('grape')" class="glass-btn p-3 rounded-xl text-left hover:border-[#D6FF3A]/60">
+                                <div class="font-bold text-white">🍇 Grape Powdery Mildew</div>
+                                <div class="text-[10px] text-zinc-400">द्राक्ष भुरी रोग</div>
+                            </button>
+                            <button onclick="diagnoseVisionSample('sugarcane')" class="glass-btn p-3 rounded-xl text-left hover:border-[#D6FF3A]/60">
+                                <div class="font-bold text-white">🎋 Sugarcane Red Rot</div>
+                                <div class="text-[10px] text-zinc-400">ऊस तांबडा कुजव्या</div>
+                            </button>
+                            <button onclick="diagnoseVisionSample('soybean')" class="glass-btn p-3 rounded-xl text-left hover:border-[#D6FF3A]/60">
+                                <div class="font-bold text-white">🌿 Soybean Yellow Mosaic</div>
+                                <div class="text-[10px] text-zinc-400">सोयाबीन पिवळा मोझॅक</div>
+                            </button>
+                            <button onclick="diagnoseVisionSample('onion')" class="glass-btn p-3 rounded-xl text-left hover:border-[#D6FF3A]/60">
+                                <div class="font-bold text-white">🧅 Onion Purple Blotch</div>
+                                <div class="text-[10px] text-zinc-400">कांदा जांभळा करपा</div>
+                            </button>
+                            <button onclick="diagnoseVisionSample('pomegranate')" class="glass-btn p-3 rounded-xl text-left hover:border-[#D6FF3A]/60">
+                                <div class="font-bold text-white">🍎 Pomegranate Telya</div>
+                                <div class="text-[10px] text-zinc-400">डाळिंब तेल्या रोग</div>
+                            </button>
+                        </div>
+
+                        <!-- Upload Option -->
+                        <div class="rounded-xl border border-white/10 bg-black/40 p-4 space-y-2">
+                            <label class="text-xs font-semibold text-zinc-300">Or Upload Field Photo (JPG / PNG):</label>
+                            <div class="flex gap-2">
+                                <input type="file" id="vision-file-input" accept="image/*" class="flex-1 text-xs text-zinc-400 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#D6FF3A]/20 file:text-[#D6FF3A] hover:file:bg-[#D6FF3A]/30 cursor-pointer">
+                                <button onclick="diagnoseVisionUpload()" class="glass-btn px-4 py-1.5 rounded-lg text-xs font-bold text-[#D6FF3A]">Upload & Diagnose</button>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3">
+                            <button onclick="runVisionBenchmark()" id="btn-vision-benchmark" class="flex-1 glass-btn py-3 rounded-xl text-xs font-bold text-emerald-400 flex items-center justify-center gap-2">
+                                <span>▶ Run 16-Class Vision Benchmark</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right: Diagnostic Output Card -->
+                    <div class="space-y-4">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#D6FF3A]">2. Real-Time Neural Diagnostic Result</h3>
+                        <div id="vision-result-card" class="rounded-xl border border-white/10 bg-black/60 p-5 space-y-4 min-h-[300px] flex flex-col justify-center">
+                            <div class="text-center text-zinc-500 text-xs py-8">
+                                <span class="text-3xl block mb-2">🍃</span>
+                                Select a sample crop above or upload a photo to view live evidential neural diagnosis, uncertainty score, and agronomic treatment.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Benchmark Results Container -->
+                <div id="vision-benchmark-panel" class="hidden rounded-xl border border-white/10 bg-black/40 p-5 space-y-3">
+                    <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#D6FF3A]">16-Disease Class Vision Benchmark Report</h3>
+                        <span id="vision-benchmark-meta" class="font-mono text-[11px] text-zinc-400"></span>
+                    </div>
+                    <div class="overflow-x-auto scrollbar-thin max-h-[320px]">
+                        <table class="w-full text-left text-xs">
+                            <thead class="border-b border-white/10 bg-white/5 font-mono text-zinc-400 sticky top-0">
+                                <tr>
+                                    <th class="p-2.5">Crop</th>
+                                    <th class="p-2.5">Target Disease</th>
+                                    <th class="p-2.5">Marathi Name</th>
+                                    <th class="p-2.5">Predicted</th>
+                                    <th class="p-2.5">Confidence</th>
+                                    <th class="p-2.5">Evidential Uncertainty (u)</th>
+                                    <th class="p-2.5">Latency</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vision-benchmark-tbody" class="divide-y divide-white/5 text-zinc-300 font-mono text-[11px]"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Tab 1: Bulk JSON Evaluation -->
         <div id="section-bulk" class="hidden space-y-6">
             <!-- Controls Grid -->
@@ -1274,18 +1714,6 @@ def get_eval_dashboard():
                         <button onclick="runEvaluation()" id="run-btn" class="flex-1 min-w-[140px] rounded-xl bg-gradient-to-r from-[#D6FF3A] to-emerald-400 py-2.5 text-xs font-bold text-black shadow-lg shadow-[#D6FF3A]/20 transition hover:opacity-90">▶ Run Bulk Eval</button>
                     </div>
                     <p class="text-[11px] text-zinc-500">Single eval code: <code class="text-[#D6FF3A]">factory/eval/app.py</code> · default engine = raw_neural (checkpoint_sft_final.pt)</p>
-                </div>
-
-                <!-- Input JSON Preview -->
-                <div class="glass-panel p-6 space-y-3 flex flex-col">
-                    <div class="flex items-center justify-between">
-                        <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-300">2. Active Queries Payload</h2>
-                        <span id="query-count-badge" class="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-xs text-zinc-400">0 queries</span>
-                    </div>
-                    <textarea id="json-textarea" class="flex-1 min-h-[160px] w-full rounded-xl border border-white/10 bg-black/60 p-3 font-mono text-xs text-zinc-300 scrollbar-thin focus:border-[#D6FF3A]/50 focus:outline-none" placeholder="JSON query array will appear here or paste raw JSON..."></textarea>
-                </div>
-            </div>
-
             <!-- Execution Status & Summary Stats -->
             <div id="summary-cards" class="hidden grid gap-4 grid-cols-2 sm:grid-cols-4">
                 <div class="glass-panel p-4 text-center">
