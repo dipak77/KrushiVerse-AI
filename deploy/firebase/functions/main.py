@@ -268,7 +268,23 @@ def _has_validated_photo(raw: dict) -> bool:
     if s.startswith("data:image/") and "base64," in s:
         s = s.split("base64,", 1)[-1]
     s = "".join(s.split())
-    return len(s) >= 80
+    if len(s) < 80:
+        return False
+    # Size cap before any decode (~16MB image). Direct function calls bypass
+    # the gateway's 15MB limit, so enforce here to avoid OOM on decode.
+    if len(s) > 22 * 1024 * 1024:
+        return False
+    # Magic-byte gate: only JPEG/PNG/WebP enter vision. Garbage base64 must not
+    # reach the heuristic and come back wearing a template disease name.
+    try:
+        import base64 as _b64
+        head = _b64.b64decode(s[:24])
+    except Exception:
+        return False
+    is_jpeg = head[:3] == b"\xff\xd8\xff"
+    is_png = head[:8] == b"\x89PNG\r\n\x1a\n"
+    is_webp = head[:4] == b"RIFF" and len(head) >= 12 and head[8:12] == b"WEBP"
+    return bool(is_jpeg or is_png or is_webp)
 
 
 def _try_vision_diagnosis(req: https_fn.Request, ctx: RequestContext) -> Optional[https_fn.Response]:

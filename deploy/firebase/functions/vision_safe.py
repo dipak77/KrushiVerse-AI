@@ -250,9 +250,13 @@ def build_vision_payload(ctx, ref_images_getter=None):
         if feat.get("blur_flag"): conf -= 18.0
         if feat.get("exposure_flag") != "ok": conf -= 12.0
         conf = max(20.0, min(82.0, conf))
+        measured = True
     else:
+        # No photo analyzed (missing/undecodable image): fixed template constants,
+        # deterministic — never hash-jittered, never presented as a measurement.
         severity = 14.8
         conf = 58.5
+        measured = False
 
     c_name = tmpl["names"].get(lang, tmpl["names"]["mr"])
     d_name = tmpl["disease"].get(lang, tmpl["disease"]["mr"])
@@ -272,15 +276,20 @@ def build_vision_payload(ctx, ref_images_getter=None):
         quality_line = head + "; ".join(qr_map.get(r, {lang: r}).get(lang, r) for r in quality_reasons) + "\n"
 
     if lang == "mr":
-        direct_answer = f"🔬 **हीउरिस्टिक फोटो स्कॅन (पडताळणी आवश्यक):** {c_name} वर {d_name} ची संभाव्य लक्षणे (~{conf:.0f}% फोटो-योग्यता, तीव्रता ~{severity:.1f}% प्रतिमा-आधारित) दिसतात. हा नक्की निदान नाही — 3 फोटो पाठवा व KVK कडून पडताळा घ्या."
+        basis = "प्रतिमा-आधारित" if measured else "टेम्पलेट अंदाज (मोजलेले नाही)"
+        direct_answer = f"🔬 **हीउरिस्टिक फोटो स्कॅन (पडताळणी आवश्यक):** {c_name} वर {d_name} ची संभाव्य लक्षणे (~{conf:.0f}% फोटो-योग्यता, तीव्रता ~{severity:.1f}% {basis}) दिसतात. हा नक्की निदान नाही — 3 फोटो पाठवा व KVK कडून पडताळा घ्या."
     elif lang == "hi":
-        direct_answer = f"🔬 **हीउरिस्टिक फोटो स्कैन (सत्यापन आवश्यक):** {c_name} पर {d_name} के संभावित लक्षण (~{conf:.0f}% फोटो-योग्यता, तीव्रता ~{severity:.1f}% छवि-आधारित) दिख रहे हैं. यह निश्चित निदान नहीं — 3 फ़ोटो भेजें व KVK से पुष्टि लें."
+        basis = "छवि-आधारित" if measured else "टेम्पलेट अनुमान (मापा नहीं)"
+        direct_answer = f"🔬 **हीउरिस्टिक फोटो स्कैन (सत्यापन आवश्यक):** {c_name} पर {d_name} के संभावित लक्षण (~{conf:.0f}% फोटो-योग्यता, तीव्रता ~{severity:.1f}% {basis}) दिख रहे हैं. यह निश्चित निदान नहीं — 3 फ़ोटो भेजें व KVK से पुष्टि लें."
     else:
-        direct_answer = f"🔬 **Heuristic photo scan (needs verification):** Possible **{d_name}** on **{c_name}** (~{conf:.0f}% photo-usability, ~{severity:.1f}% image-based severity). This is NOT a definitive diagnosis — send 3 photos and verify with your KVK."
+        basis = "image-based" if measured else "template estimate (not measured)"
+        direct_answer = f"🔬 **Heuristic photo scan (needs verification):** Possible **{d_name}** on **{c_name}** (~{conf:.0f}% photo-usability, ~{severity:.1f}% severity, {basis}). This is NOT a definitive diagnosis — send 3 photos and verify with your KVK."
 
     # Never emit chemical section
+    feat_label = "image features" if measured else "template estimate (not measured)"
+    sev_label = "necrosis coverage" if measured else "template placeholder"
     sections = [
-        {"title": "🔬 हीउरिस्टिक स्कॅन — तात्पुरता अंदाज (पडताळणी बाकी)" if lang=="mr" else ("🔬 Heuristic Scan — Provisional (needs verification)" if lang=="en" else "🔬 हीउरिस्टिक स्कैन — अस्थायी अनुमान"), "content": f"• **संभाव्य रोग:** {d_name}\n• **लक्षित पीक:** {c_name}\n• **फोटो-योग्यता (image features):** **{conf:.0f}%** (निश्चित निदान नाही)\n• **अंदाजित तीव्रता (necrosis coverage):** **{severity:.1f}%**\n• **कृती:** 3 फोटो पाठवून KVK कडून पडताळा घ्या", "color": "amber", "icon": "🔬"},
+        {"title": "🔬 हीउरिस्टिक स्कॅन — तात्पुरता अंदाज (पडताळणी बाकी)" if lang=="mr" else ("🔬 Heuristic Scan — Provisional (needs verification)" if lang=="en" else "🔬 हीउरिस्टिक स्कैन — अस्थायी अनुमान"), "content": f"• **संभाव्य रोग:** {d_name}\n• **लक्षित पीक:** {c_name}\n• **फोटो-योग्यता ({feat_label}):** **{conf:.0f}%** (निश्चित निदान नाही)\n• **अंदाजित तीव्रता ({sev_label}):** **{severity:.1f}%**\n• **कृती:** 3 फोटो पाठवून KVK कडून पडताळा घ्या", "color": "amber", "icon": "🔬"},
         {"title": "🌿 संभाव्य लक्षणे (हीउरिस्टिक)", "content": sym_txt, "color": "lime", "icon": "🌿"},
         {"title": "🛡️ जैविक / IPM (रसायनाशिवाय)", "content": ipm_txt, "color": "blue", "icon": "🛡️"},
         {"title": "📸 पुढील पाऊल — 3 फोटो व पडताळणी" if lang=="mr" else ("📸 Next steps — 3 photos & verification" if lang=="en" else "📸 अगला कदम — 3 फ़ोटो और सत्यापन"), "content": quality_line + "• **3 फोटो पाठवा:** 1) संपूर्ण झाड/शेत 2) बाधित पान/फळ क्लोज-अप 3) पानाची खालची बाजू\n• रासायनिक डोस सध्या दिलेला नाही — पडताळणीनंतरच लेबल-सत्यापित डोस दिला जाईल\n• तातडीसाठी: जिल्हा KVK / कृषी अधिकारी", "color": "purple", "icon": "📸"},

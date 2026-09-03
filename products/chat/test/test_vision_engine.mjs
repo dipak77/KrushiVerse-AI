@@ -9,13 +9,17 @@ const { refineChatResponse } = require("../lib/response_schema.js");
 const PNG_1x1 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 const PNG_1x1_ALT = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR42mP8z8BQz0AEYBxVgF+ODO9tEAAAAABJRU5ErkJggg=="; // different 2x2 checker
 
-test("vision engine uses image bytes — same query with different images gives different evidence", () => {
+test("vision engine fallback is deterministic — no hash-jitter fake precision", () => {
   const r1 = analyzeCropVision(PNG_1x1, "कापूस बोंड अळी", { language: "mr" });
   const r2 = analyzeCropVision(PNG_1x1_ALT, "कापूस बोंड अळी", { language: "mr" });
   assert.ok(r1 && r2);
-  // Image hash drives confidence/severity, so they must differ
-  assert.notEqual(r1.confidence_score, r2.confidence_score, "different images must give different confidence");
+  // Fallback numbers are fixed template constants (not image measurements), so they
+  // must NOT vary per photo. Byte-sensitivity is enforced by the magic-byte gate
+  // (corrupt input → null), covered below — not by fake numeric variance.
+  assert.equal(r1.confidence_score, r2.confidence_score, "fallback confidence must be deterministic");
+  assert.equal(r1.severity_percentage, r2.severity_percentage, "fallback severity must be deterministic");
   assert.equal(r1.crop_id, r2.crop_id);
+  assert.match(r1.answer, /टेम्पलेट अंदाज|template estimate/);
 });
 
 test("vision engine is stable for same image with paraphrased same-crop queries", () => {

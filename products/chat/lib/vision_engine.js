@@ -10,7 +10,6 @@ const { extractCropIdStrict, isFollowUpQuery } = require("./crop_context_extract
 const { GATEWAY_VERSION } = require("./p4_anchors");
 const fs = require("fs");
 const path = require("path");
-const crypto = require("crypto");
 // Real-CV feature bridge (graceful: returns null if Python/OpenCV unavailable)
 let _getVisionFeatures = null;
 try { ({ getVisionFeatures: _getVisionFeatures } = require("./vision_features")); } catch { _getVisionFeatures = null; }
@@ -409,11 +408,12 @@ const DISEASE_KNOWLEDGE_BASE = {
 
 /**
  * Analyzes uploaded leaf image and returns heuristic visual assessment.
- * P0.1 FIX: Actually reads image bytes — diagnosis evidence is derived from image hash,
- * not query hash. Different images → different evidence; same image → stable.
- * Until a versioned model checkpoint is integrated, this is a heuristic illustration
- * (is_neural_cv:false) and MUST NOT emit numeric chemical doses — it returns
- * needs_more_photos guidance instead (P0.2).
+ * Makes no definitive diagnosis — evidence is REAL pixel features when the
+ * Python/OpenCV bridge returns them (vegetation/lesion/blur/exposure); otherwise
+ * deterministic per-crop TEMPLATE constants (no image-hash jitter — hash variance
+ * measured nothing and faked precision). Until a versioned model checkpoint is
+ * integrated, this is a heuristic illustration (is_neural_cv:false) and MUST NOT
+ * emit numeric chemical doses — it returns needs_more_photos guidance instead (P0.2).
  */
 function analyzeCropVision(imageBase64, query = "", opts = {}) {
   if (!imageBase64 || typeof imageBase64 !== "string") return null;
@@ -438,8 +438,8 @@ function analyzeCropVision(imageBase64, query = "", opts = {}) {
   if (!(isJpeg || isPng || isWebp)) return null;
   // Basic dimensions / decompression-bomb guard via header parsing (PNG IHDR, JPEG SOF, WebP)
   // For now, approximate pixel count from buffer length vs file size; real model will do precise
-  const imageHash = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 16);
-  const imageHashNum = parseInt(imageHash.slice(0, 8), 16) >>> 0;
+  // NOTE: no image-hash-derived scoring — fallback numbers are fixed template
+  // constants (see below), so there is nothing to compute from the hash here.
 
   const lang = (opts.language === "hi" ? "hi" : opts.language === "en" ? "en" : "mr");
   const rawQuery = String(query || "").trim();
@@ -614,12 +614,17 @@ function analyzeCropVision(imageBase64, query = "", opts = {}) {
     if (dark) qualityReasons.push("too_dark");
     if (bright) qualityReasons.push("overexposed");
   } else {
-    // Fail-safe fallback (no pixel analysis available): honest heuristic, no fabrication
-    confidencePct = (58.5 + (imageHashNum % 70) / 10).toFixed(1);
-    confidenceScore = parseFloat((parseFloat(confidencePct) / 100).toFixed(4));
-    severityPct = (kb.severity + ((imageHashNum % 30) - 15) / 10).toFixed(1);
-    spotCount = kb.spots + (imageHashNum % 5);
+    // Fail-safe fallback (no pixel analysis available): honest TEMPLATE constants,
+    // deterministic per crop. The previous image-hash jitter (58.5-65.5%, ±1.5%)
+    // varied per photo while measuring nothing — fake precision. Fixed constants
+    // matching the Python edge (vision_safe.py: 58.5 / 14.8 baseline) make it
+    // obvious these are placeholders, not measurements. measured=false downstream.
+    confidencePct = (58.5).toFixed(1);
+    confidenceScore = 0.585;
+    severityPct = Number(kb.severity).toFixed(1);
+    spotCount = kb.spots;
   }
+  const measured = Boolean(feat && feat.ok);
 
   const cropName = kb[`name_${lang}`] || kb.name_mr;
   const diseaseName = kb[`disease_${lang}`] || kb.disease_mr;
@@ -628,6 +633,11 @@ function analyzeCropVision(imageBase64, query = "", opts = {}) {
   const symptomsText = kb.symptoms[lang] || kb.symptoms.mr;
   const ipmText = kb.ipm[lang] || kb.ipm.mr;
   const safetyText = kb.safety[lang] || kb.safety.mr;
+
+  // Provenance label for the score: real measurement vs template placeholder.
+  const scoreBasis = measured
+    ? (lang === "hi" ? "मापी गई फोटो विशेषताएं" : lang === "en" ? "measured photo features" : "मोजलेली फोटो वैशिष्ट्ये")
+    : (lang === "hi" ? "टेम्पलेट अनुमान (मापा नहीं)" : lang === "en" ? "template estimate (not measured)" : "टेम्पलेट अंदाज (मोजलेले नाही)");
 
   // P0.2: Heuristic never emits numeric chemical doses — it returns needs_more_photos
   const directAnswer = lang === "hi"
@@ -661,10 +671,10 @@ function analyzeCropVision(imageBase64, query = "", opts = {}) {
       icon: "🔬",
       color: "amber",
       content: lang === "hi"
-        ? `• **संभावित रोग:** ${diseaseName}\n• **लक्षित फसल:** ${cropName}\n• **हीउरिस्टिक स्कोर (image hash):** **${confidencePct}%** (निश्चित निदान नहीं)\n• **अनुमानित तीव्रता:** **${severityPct}%** (~${spotCount} धब्बे heuristic)\n• **जोखिम:** **${risk}**\n• **कार्यवाही:** **${urgency}** — पहले 3 फ़ोटो से पुष्टि लें`
+        ? `• **संभावित रोग:** ${diseaseName}\n• **लक्षित फसल:** ${cropName}\n• **हीउरिस्टिक स्कोर (${scoreBasis}):** **${confidencePct}%** (निश्चित निदान नहीं)\n• **अनुमानित तीव्रता:** **${severityPct}%** (~${spotCount} धब्बे heuristic)\n• **जोखिम:** **${risk}**\n• **कार्यवाही:** **${urgency}** — पहले 3 फ़ोटो से पुष्टि लें`
         : lang === "en"
-        ? `• **Possible condition:** ${diseaseName}\n• **Target crop:** ${cropName}\n• **Heuristic score (image hash):** **${confidencePct}%** (not definitive)\n• **Est. severity:** **${severityPct}%** (~${spotCount} spots heuristic)\n• **Risk:** **${risk}**\n• **Action:** **${urgency}** — verify with 3 photos first`
-        : `• **संभाव्य रोग:** ${diseaseName}\n• **लक्षित पीक:** ${cropName}\n• **हीउरिस्टिक स्कोर (image hash):** **${confidencePct}%** (नक्की निदान नाही)\n• **अंदाजित तीव्रता:** **${severityPct}%** (~${spotCount} ठिपके heuristic)\n• **धोका:** **${risk}**\n• **कृती:** **${urgency}** — आधी 3 फोटोंनी पडताळा`
+        ? `• **Possible condition:** ${diseaseName}\n• **Target crop:** ${cropName}\n• **Heuristic score (${scoreBasis}):** **${confidencePct}%** (not definitive)\n• **Est. severity:** **${severityPct}%** (~${spotCount} spots heuristic)\n• **Risk:** **${risk}**\n• **Action:** **${urgency}** — verify with 3 photos first`
+        : `• **संभाव्य रोग:** ${diseaseName}\n• **लक्षित पीक:** ${cropName}\n• **हीउरिस्टिक स्कोर (${scoreBasis}):** **${confidencePct}%** (नक्की निदान नाही)\n• **अंदाजित तीव्रता:** **${severityPct}%** (~${spotCount} ठिपके heuristic)\n• **धोका:** **${risk}**\n• **कृती:** **${urgency}** — आधी 3 फोटोंनी पडताळा`
     },
     {
       title: lang === "hi" ? "🌿 संभावित लक्षण (Heuristic)" : lang === "en" ? "🌿 Possible Symptoms (heuristic)" : "🌿 संभाव्य लक्षणे (हीउरिस्टिक)",
@@ -756,7 +766,9 @@ function analyzeCropVision(imageBase64, query = "", opts = {}) {
     mode: "vision_heuristic_needs_photos",
     neural_used: false,
     gateway_version: GATEWAY_VERSION,
-    think: `KrushiVision Heuristic: provisional ${diseaseName} on ${cropName} (image hash ${imageHash.slice(0,8)}, ${confidencePct}% photo-usability, ${severityPct}% necrosis coverage) — needs 3 photos + verification.`,
+    think: measured
+      ? `KrushiVision Heuristic: provisional ${diseaseName} on ${cropName} (measured photo features, ${confidencePct}% photo-usability, ${severityPct}% necrosis coverage) — needs 3 photos + verification.`
+      : `KrushiVision Heuristic: provisional ${diseaseName} on ${cropName} (template estimate, NOT measured from this photo) — needs 3 photos + verification.`,
   };
 }
 

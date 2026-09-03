@@ -101,7 +101,7 @@ def test_query_expansion_with_vernacular_tags(trie):
 # --------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_okf_canonical_sop_retrieval(okf_router):
+async def test_okf_canonical_sop_retrieval(okf_router, safety_firewall):
     t0 = time.perf_counter()
     docs = await okf_router.fetch_canonical("कापूस गुलाबी बोंड अळी व्यवस्थापन")
     latency_ms = (time.perf_counter() - t0) * 1000.0
@@ -110,7 +110,28 @@ async def test_okf_canonical_sop_retrieval(okf_router):
     assert latency_ms < 15.0  # Must be fast in-memory
     assert docs[0].source_type == "okf_graph"
     assert "Profenofos" in docs[0].content or "इमामेक्टिन" in docs[0].content
-    assert docs[0].dosage_verified is True
+    # Prod-grace lifecycle: retrieval must NOT pre-verify. Only the safety
+    # firewall may upgrade dosage_verified after caps/banned/antibiotic checks.
+    assert docs[0].dosage_verified is False
+    safe_docs, violations = safety_firewall.filter_documents(docs)
+    assert violations == []
+    assert len(safe_docs) == len(docs)
+    assert all(d.dosage_verified is True for d in safe_docs)
+
+
+@pytest.mark.asyncio
+async def test_okf_graph_fallback_never_preverified(okf_router):
+    # Sugarcane has no SOP card, so this deterministically exercises the
+    # kg_edge_* graph-fallback branch (in-memory fallback graph).
+    docs = await okf_router.fetch_canonical("sugarcane fertilizer schedule", lang="en")
+    graph_docs = [d for d in docs if d.id.startswith("kg_edge_")]
+    assert len(graph_docs) > 0, "expected graph-fallback docs for sugarcane"
+    for d in graph_docs:
+        # Dose presence alone is not evidence; only the firewall may verify.
+        assert d.dosage_verified is False
+        assert "Approved Dosage" not in d.content
+        assert "अनुमोदित खुराक" not in d.content
+        assert "शिफारशीत प्रमाण" not in d.content
 
 
 @pytest.mark.asyncio

@@ -215,6 +215,7 @@ export interface FreeTierInfo {
 }
 
 export interface ChatResponse {
+  id?: string;
   schema_version?: "2.0" | string;
   response_id?: string;
   request_id?: string;

@@ -230,15 +230,6 @@ const DISEASE_METADATA: Record<string, {
   }
 };
 
-function hashStr(str: string): number {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = (hash << 5) - hash + str.charCodeAt(i);
-    hash |= 0;
-  }
-  return hash;
-}
-
 export function performClientVisionAnalysis(
   _imageBase64: string,
   query: string,
@@ -278,11 +269,16 @@ export function performClientVisionAnalysis(
   const kb = (DISEASE_METADATA as any)[cropId] || DISEASE_METADATA.general;
   const refImages = (VISION_REFERENCE_IMAGES as any)[cropId] || VISION_REFERENCE_IMAGES.general;
 
-  // Offline fallback: truthful low confidence, illustration only (never 94% field_photo)
-  const confPct = (57.5 + (Math.abs(hashStr(query + cropId)) % 18) / 10).toFixed(1);
-  const confScore = parseFloat((parseFloat(confPct) / 100).toFixed(4));
-  const sevPct = (kb.severity + ((Math.abs(hashStr(cropId)) % 24) - 12) / 10).toFixed(1);
-  const spots = kb.spots + (Math.abs(hashStr(query)) % 4);
+  // Offline fallback: fixed TEMPLATE constants, deterministic per crop.
+  // The previous query-hash jitter (57.5–59.2%, severity ±1.2%) varied per
+  // request while measuring nothing — fake precision. These numbers are
+  // placeholders, never measurements; the copy below says so explicitly.
+  const confPct = (58.5).toFixed(1);
+  const confScore = 0.585;
+  const sevPct = Number(kb.severity).toFixed(1);
+  const spots = kb.spots;
+  const scoreBasis =
+    lang === "hi" ? "टेम्पलेट अनुमान (मापा नहीं)" : lang === "en" ? "template estimate (not measured)" : "टेम्पलेट अंदाज (मोजलेले नाही)";
 
   const cropName = lang === "hi" ? kb.name_hi : lang === "en" ? kb.name_en : kb.name_mr;
   const diseaseName = lang === "hi" ? kb.disease_hi : lang === "en" ? kb.disease_en : kb.disease_mr;
@@ -293,11 +289,14 @@ export function performClientVisionAnalysis(
   const chemical = lang === "hi" ? kb.chemical_hi : lang === "en" ? kb.chemical_en : kb.chemical_mr;
   const safety = lang === "hi" ? kb.safety_hi : lang === "en" ? kb.safety_en : kb.safety_mr;
 
+  // NOTE: the uploaded photo bytes are NOT analyzed in this offline path
+  // (server unreachable). Disease/crop come from query keywords only — the copy
+  // below attributes them to the query, never claims photo observation.
   const directAnswer = lang === "hi"
-    ? `🔬 **ऑफलाइन फोटो विश्लेषण (सर्वर से सत्यापन नहीं):** अपलोड फोटो में **${cropName}** पर **${diseaseName}** के संभावित लक्षण दिख रहे हैं। (ऑफलाइन अनुमान: ${confPct}%, तीव्रता: ${sevPct}% — कृपया बेहतर निदान हेतु सर्वर पर मूल फोटो पुनः भेजें)। नीचे IPM सामान्य सुझाव देखें।`
+    ? `🔬 **ऑफलाइन फोटो विश्लेषण (सर्वर से सत्यापन नहीं — फोटो का विश्लेषण नहीं हुआ):** आपके प्रश्न में **${cropName}** का उल्लेख है, इसलिए **${diseaseName}** की सामान्य जानकारी नीचे दी गई है। (ऑफलाइन अनुमान: ${confPct}% [${scoreBasis}], तीव्रता: ${sevPct}% — कृपया बेहतर निदान हेतु सर्वर पर मूल फोटो पुनः भेजें)। नीचे IPM सामान्य सुझाव देखें।`
     : lang === "en"
-    ? `🔬 **Offline photo scan (not server-verified):** The uploaded foliage shows possible **${diseaseName}** on **${cropName}** (offline heuristic: ${confPct}%, severity ${sevPct}% — please retry upload for server-verified diagnosis). See IPM guidance below.`
-    : `🔬 **ऑफलाइन फोटो स्कॅन (सर्व्हर-सत्यापित नाही):** अपलोड फोटोमध्ये **${cropName}** वर **${diseaseName}** ची संभाव्य लक्षणे दिसत आहेत. (ऑफलाइन अंदाज: ${confPct}%, तीव्रता ${sevPct}% — अचूक निदानासाठी फोटो पुन्हा अपलोड करा). खालील IPM सूचना पहा.`;
+    ? `🔬 **Offline photo scan (not server-verified — photo NOT analyzed):** Your query mentions **${cropName}**, so general info on **${diseaseName}** is shown below. (offline heuristic: ${confPct}% [${scoreBasis}], severity ${sevPct}% — please retry upload for server-verified diagnosis). See IPM guidance below.`
+    : `🔬 **ऑफलाइन फोटो स्कॅन (सर्व्हर-सत्यापित नाही — फोटोचे विश्लेषण झालेले नाही):** तुमच्या प्रश्नात **${cropName}** चा उल्लेख आहे, म्हणून **${diseaseName}** ची सामान्य माहिती खाली दिली आहे. (ऑफलाइन अंदाज: ${confPct}% [${scoreBasis}], तीव्रता ${sevPct}% — अचूक निदानासाठी फोटो पुन्हा अपलोड करा). खालील IPM सूचना पहा.`;
 
   const needsMorePhotosContent = lang === "hi"
     ? `• **3 फ़ोटो भेजें:** पूरा पौधा, प्रभावित पत्ती क्लोज़-अप, पत्ती की निचली सतह\n• साफ़ एक पत्ती, अच्छी रोशनी, फोकस — धुंधली/अंधेरी फ़ोटो से बचें\n• **रासायनिक डोस अभी नहीं** — मॉडल पुष्टि + फसल अवस्था के बाद ही लेबल-सत्यापित डोस\n• जिला KVK से संपर्क करें`
@@ -311,10 +310,10 @@ export function performClientVisionAnalysis(
       icon: "🔬",
       color: "amber",
       content: lang === "hi"
-        ? `• **संभावित रोग:** ${diseaseName}\n• **लक्षित फसल:** ${cropName}\n• **हीउरिस्टिक स्कोर (image hash):** **${confPct}%** (निश्चित नहीं)\n• **अनुमानित तीव्रता:** **${sevPct}%** (~${spots} heuristic)\n• **जोखिम:** **${risk}**\n• **कार्यवाही:** **${urgency}** — पहले 3 फ़ोटो से पुष्टि लें`
+        ? `• **संभावित रोग:** ${diseaseName}\n• **लक्षित फसल:** ${cropName}\n• **हीउरिस्टिक स्कोर (${scoreBasis}):** **${confPct}%** (निश्चित नहीं)\n• **अनुमानित तीव्रता:** **${sevPct}%** (~${spots} heuristic)\n• **जोखिम:** **${risk}**\n• **कार्यवाही:** **${urgency}** — पहले 3 फ़ोटो से पुष्टि लें`
         : lang === "en"
-        ? `• **Possible condition:** ${diseaseName}\n• **Target crop:** ${cropName}\n• **Heuristic score (image hash):** **${confPct}%** (not definitive)\n• **Est. severity:** **${sevPct}%** (~${spots} heuristic)\n• **Risk:** **${risk}**\n• **Action:** **${urgency}** — verify with 3 photos`
-        : `• **संभाव्य रोग:** ${diseaseName}\n• **लक्षित पीक:** ${cropName}\n• **हीउरिस्टिक स्कोर (image hash):** **${confPct}%** (नक्की नाही)\n• **अंदाजित तीव्रता:** **${sevPct}%** (~${spots} heuristic)\n• **धोका:** **${risk}**\n• **कृती:** **${urgency}** — आधी 3 फोटोंनी पडताळा`
+        ? `• **Possible condition:** ${diseaseName}\n• **Target crop:** ${cropName}\n• **Heuristic score (${scoreBasis}):** **${confPct}%** (not definitive)\n• **Est. severity:** **${sevPct}%** (~${spots} heuristic)\n• **Risk:** **${risk}**\n• **Action:** **${urgency}** — verify with 3 photos`
+        : `• **संभाव्य रोग:** ${diseaseName}\n• **लक्षित पीक:** ${cropName}\n• **हीउरिस्टिक स्कोर (${scoreBasis}):** **${confPct}%** (नक्की नाही)\n• **अंदाजित तीव्रता:** **${sevPct}%** (~${spots} heuristic)\n• **धोका:** **${risk}**\n• **कृती:** **${urgency}** — आधी 3 फोटोंनी पडताळा`
     },
     {
       title: lang === "hi" ? "🌿 संभावित लक्षण (हीउरिस्टिक)" : lang === "en" ? "🌿 Possible Symptoms (heuristic)" : "🌿 संभाव्य लक्षणे (हीउरिस्टिक)",

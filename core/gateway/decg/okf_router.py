@@ -173,7 +173,6 @@ class OKFGraphRouter:
                 "crop": "cotton",
                 "pest": "pink_bollworm",
                 "authority": "ICAR-CICR",
-                "dosage_verified": True,
             },
             "cotton_leaf_reddening": {
                 "title": "MPKV Rahuri SOP: Cotton Leaf Reddening Physiological Management",
@@ -204,7 +203,6 @@ class OKFGraphRouter:
                 "crop": "cotton",
                 "pest": "leaf_reddening",
                 "authority": "MPKV Rahuri",
-                "dosage_verified": True,
             },
             "soybean_yellow_mosaic": {
                 "title": "ICAR-IISR SOP: Soybean Yellow Mosaic Virus Management",
@@ -237,7 +235,6 @@ class OKFGraphRouter:
                 "crop": "soybean",
                 "pest": "yellow_mosaic",
                 "authority": "ICAR-IISR",
-                "dosage_verified": True,
             },
             "pomegranate_bacterial_blight": {
                 "title": "ICAR-NRCP SOP: Pomegranate Bacterial Blight (Telya) Management",
@@ -262,7 +259,6 @@ class OKFGraphRouter:
                 "crop": "pomegranate",
                 "pest": "bacterial_blight_pomegranate",
                 "authority": "ICAR-NRCP Solapur",
-                "dosage_verified": True,
             },
             "onion_thrips_purple_blotch": {
                 "title": "ICAR-DOGR SOP: Onion Thrips & Purple Blotch IPM",
@@ -284,7 +280,6 @@ class OKFGraphRouter:
                 "crop": "onion",
                 "pest": "thrips",
                 "authority": "ICAR-DOGR Pune",
-                "dosage_verified": True,
             },
         }
 
@@ -314,7 +309,6 @@ class OKFGraphRouter:
                     "crop": crop or existing.get("crop", ""),
                     "pest": pest or existing.get("pest", ""),
                     "authority": doc.authority or existing.get("authority", "ICAR"),
-                    "dosage_verified": True,
                 }
                 self.sop_cache[key] = merged
             logger.info("OKF SOP cache ready: %s cards (%s from registry)", len(self.sop_cache), len(docs))
@@ -439,7 +433,9 @@ class OKFGraphRouter:
                         source_type="okf_graph",
                         route_type=RouteType.CANONICAL,
                         score=1.0,
-                        dosage_verified=bool(sop_data.get("dosage_verified", True)),
+                        # dosage_verified defaults to False: only the safety firewall
+                        # may set it True (after caps/banned/antibiotic checks pass).
+                        dosage_verified=bool(sop_data.get("dosage_verified", False)),
                         metadata={
                             "authority": sop_data.get("authority", "ICAR"),
                             "crop": sop_crop,
@@ -459,13 +455,13 @@ class OKFGraphRouter:
                     props = hit.get("treatment_props") or hit.get("props", {})
                     dose = props.get("dosage") or props.get("dose", "")
                     if lang == "hi":
-                        graph_content = f"फसल: {hit.get('crop')} | संबंध: {rel} | लक्ष्य: {target} | अनुमोदित खुराक: {dose}"
+                        graph_content = f"फसल: {hit.get('crop')} | संबंध: {rel} | लक्ष्य: {target} | सूचीबद्ध खुराक (लेबल पर सत्यापित करें): {dose}"
                         graph_title = f"ज्ञान ग्राफ: {hit.get('crop')} -> {target}"
                     elif lang == "en":
-                        graph_content = f"Crop: {hit.get('crop')} | Relation: {rel} | Target: {target} | Approved Dosage: {dose}"
+                        graph_content = f"Crop: {hit.get('crop')} | Relation: {rel} | Target: {target} | Listed dosage (verify on product label): {dose}"
                         graph_title = f"Knowledge Graph: {hit.get('crop')} -> {target}"
                     else:
-                        graph_content = f"पीक: {hit.get('crop')} | संबंध: {rel} | घटक: {target} | शिफारशीत प्रमाण: {dose}"
+                        graph_content = f"पीक: {hit.get('crop')} | संबंध: {rel} | घटक: {target} | नोंदवलेले प्रमाण (लेबलवर पडताळा): {dose}"
                         graph_title = f"ज्ञान आलेख: {hit.get('crop')} -> {target}"
                     results.append(
                         RetrievedDocument(
@@ -474,8 +470,10 @@ class OKFGraphRouter:
                             content=graph_content,
                             source_type="okf_graph",
                             route_type=RouteType.CANONICAL,
-                            score=0.95,
-                            dosage_verified=bool(dose),
+                        score=0.95,
+                        # Never pre-verified: dose presence is not verification.
+                        # The safety firewall upgrades this after it passes checks.
+                        dosage_verified=False,
                             metadata={
                                 "authority": "Agri Knowledge Graph v3",
                                 "crop": crop_ent,
