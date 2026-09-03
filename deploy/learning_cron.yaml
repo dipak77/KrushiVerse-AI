@@ -1,0 +1,41 @@
+# Cloud Scheduler & Cloud Run Job Specification for Autonomous Learning Flywheel
+apiVersion: run.googleapis.com/v1
+kind: Job
+metadata:
+  name: krushiverse-learning-flywheel-job
+  namespace: default
+  labels:
+    app: krushiverse-ai
+    tier: autonomous-learning
+spec:
+  template:
+    spec:
+      template:
+        spec:
+          containers:
+          - image: gcr.io/krushiverse-ai/engine:prod
+            command: ["python", "-m", "core.orchestrator.learning_loop"]
+            args: ["--execute", "--force-acquire"]
+            env:
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            - name: DECG_ENV
+              value: "production"
+            resources:
+              limits:
+                cpu: "2000m"
+                memory: "4Gi"
+---
+apiVersion: scheduler.cnrm.cloud.google.com/v1beta1
+kind: CloudSchedulerJob
+metadata:
+  name: krushiverse-daily-learning-trigger
+spec:
+  description: "Triggers daily autonomous agricultural knowledge discovery, 3D evaluation, and gated continual retraining."
+  schedule: "0 2 * * *" # Daily at 02:00 UTC (07:30 IST)
+  timeZone: "Asia/Kolkata"
+  httpTarget:
+    httpMethod: POST
+    uri: "https://run.googleapis.com/v1/namespaces/krushiverse-ai/jobs/krushiverse-learning-flywheel-job:run"
+    oidcToken:
+      serviceAccountEmail: "krushiverse-flywheel-sa@krushiverse-ai.iam.gserviceaccount.com"

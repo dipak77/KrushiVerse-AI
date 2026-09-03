@@ -359,7 +359,6 @@ class MultiDimensionalEvaluationEngine:
         excluded unless include_synthetic=True — otherwise the flywheel would
         grade its own unreviewed output and inflate coverage (self-inflation).
         """
-        """Runs the complete 3D evaluation matrix."""
         logger.info("Starting Multi-Dimensional Agronomic Evaluation...")
         start_time = time.time()
 
@@ -386,17 +385,27 @@ class MultiDimensionalEvaluationEngine:
         existing_diseases = crops_data.get("diseases_and_pests", [])
         advisories = advisories_data.get("advisories", [])
         okf_files: List[Path] = []
+        seen_stems: Set[str] = set()
         verified_dir = self.okf_registry_dir / "verified"
         if verified_dir.exists():
-            okf_files.extend(sorted(verified_dir.glob("*.md")))
+            for p in sorted(verified_dir.glob("*.md")):
+                if p.stem not in seen_stems:
+                    okf_files.append(p)
+                    seen_stems.add(p.stem)
         # Legacy root-level SOPs count as verified (they predate staging/).
-        okf_files.extend(sorted(p for p in self.okf_registry_dir.glob("*.md") if p.is_file()))
+        for p in sorted(p for p in self.okf_registry_dir.glob("*.md") if p.is_file()):
+            if p.stem not in seen_stems:
+                okf_files.append(p)
+                seen_stems.add(p.stem)
         staging_dir = self.okf_registry_dir / "staging"
         staged = sorted(staging_dir.glob("*.md")) if staging_dir.exists() else []
         synthetic_included = 0
         if include_synthetic:
-            okf_files.extend(staged)
-            synthetic_included = len(staged)
+            for p in staged:
+                if p.stem not in seen_stems:
+                    okf_files.append(p)
+                    seen_stems.add(p.stem)
+                    synthetic_included += 1
         elif staged:
             logger.info(
                 "Excluding %d synthetic staging SOPs from coverage (pass "

@@ -25,6 +25,7 @@ ROOT_DIR = Path(__file__).resolve().parents[2]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from core.lake.atomic import atomic_write_json
 from core.vision.deep_cnn_branch import DeepCNNBranchV12
 from core.vision.hybrid_detector import DISEASE_CLASSES
 
@@ -173,8 +174,7 @@ def export_edge_models(
     }
 
     meta_file = ROOT_DIR / "core" / "vision" / "MODEL_EDGE_LATEST.json"
-    with open(meta_file, "w", encoding="utf-8") as f:
-        json.dump(meta, f, indent=2)
+    atomic_write_json(meta_file, meta)
 
     return meta
 

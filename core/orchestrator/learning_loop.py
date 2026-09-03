@@ -24,9 +24,11 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import shutil
 import sys
 import tempfile
 import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -99,14 +101,20 @@ def run_learning_cycle(
     _step("acquire", acquired.get("status") in ("success", "dry_run", "skipped"), acquired)
 
     # 3. Evaluate (temp output in dry-run so repo state is untouched).
-    if dry_run:
-        tmp_out = Path(tempfile.mkdtemp(prefix="krushi_eval_")) / "eval_matrix_latest.json"
-    else:
-        tmp_out = None
-    evaluator = MultiDimensionalEvaluationEngine(
-        data_dir=base, output_file=tmp_out or (base / "eval_matrix_latest.json")
-    )
-    evaluation = evaluator.run_evaluation(include_synthetic=include_synthetic)
+    tmp_dir = None
+    try:
+        if dry_run:
+            tmp_dir = tempfile.mkdtemp(prefix="krushi_eval_")
+            tmp_out = Path(tmp_dir) / "eval_matrix_latest.json"
+        else:
+            tmp_out = None
+        evaluator = MultiDimensionalEvaluationEngine(
+            data_dir=base, output_file=tmp_out or (base / "eval_matrix_latest.json")
+        )
+        evaluation = evaluator.run_evaluation(include_synthetic=include_synthetic)
+    finally:
+        if tmp_dir and Path(tmp_dir).exists():
+            shutil.rmtree(tmp_dir, ignore_errors=True)
     _step("evaluate", True, {
         "coverage_pct": evaluation["summary"]["overall_knowledge_coverage_pct"],
         "firewall_pct": evaluation["summary"]["safety_firewall_compliance_pct"],
@@ -170,7 +178,8 @@ def _finish(
         runs_dir = base / "orchestrator_runs"
         runs_dir.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        atomic_write_json(runs_dir / f"learning-{stamp}.json", record)
+        run_uuid = uuid.uuid4().hex[:8]
+        atomic_write_json(runs_dir / f"learning-{stamp}-{run_uuid}.json", record)
     return record
 
 

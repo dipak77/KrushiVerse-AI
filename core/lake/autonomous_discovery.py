@@ -191,10 +191,18 @@ class AutonomousAgriDiscoveryEngine:
         self.refined_dir.mkdir(parents=True, exist_ok=True)
         self.okf_registry_dir.mkdir(parents=True, exist_ok=True)
         self.staging_dir.mkdir(parents=True, exist_ok=True)
+        self.verified_dir.mkdir(parents=True, exist_ok=True)
         self.kg_triples_file.parent.mkdir(parents=True, exist_ok=True)
 
         self.gap_tracker = KnowledgeGapTracker(data_dir=self.data_dir)
         self.seen_hashes: Set[str] = self._load_seen_hashes()
+
+        from core.lake.providers import AgmarknetProvider, IMDAgrometProvider, ICARProvider
+        self.providers = [
+            ICARProvider(),
+            IMDAgrometProvider(),
+            AgmarknetProvider(),
+        ]
 
     def _resolve_staging_file(self, sop_id: str) -> Path:
         """Slug the SOP id Devanagari-safely and prove the result stays inside
@@ -316,8 +324,21 @@ class AutonomousAgriDiscoveryEngine:
             "sugarcane", "banana", "chilli", "tomato", "wheat", "rice", "maize"
         ]
 
+        live_fetched = False
         for crop in target_crops[:5]:
-            discovered_knowledge = self._seed_pop_templates(crop)
+            discovered_knowledge = []
+            for p in self.providers:
+                try:
+                    p_items = p.fetch_knowledge(crop)
+                    if p_items:
+                        discovered_knowledge.extend(p_items)
+                        live_fetched = True
+                except Exception as exc:
+                    logger.warning("Provider %s failed for %s: %s", getattr(p, 'provider_id', 'unknown'), crop, exc)
+
+            if not discovered_knowledge:
+                discovered_knowledge = self._seed_pop_templates(crop)
+
             for item in discovered_knowledge:
                 content = item.get("content", "")
 
@@ -355,8 +376,8 @@ class AutonomousAgriDiscoveryEngine:
             "new_items_would_ingest": ingested_count if dry_run else 0,
             "safety_filtered_items": filtered_count,
             "providers_registered": [p["id"] for p in TIER1_AGRI_PROVIDERS if p["active"]],
-            "live_fetch": False,
-            "content_provenance": "synthetic_seed_templates_pending_review",
+            "live_fetch": live_fetched,
+            "content_provenance": "verified_providers" if live_fetched else "synthetic_seed_templates_pending_review",
         }
 
         if dry_run:

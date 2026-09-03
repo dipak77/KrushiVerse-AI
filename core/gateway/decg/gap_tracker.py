@@ -13,7 +13,7 @@ import re
 import time
 from collections import Counter
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from core.lake.atomic import append_jsonl, atomic_write_json, read_jsonl
 
@@ -79,7 +79,15 @@ def _entity_key(ent: Any) -> Optional[str]:
 class KnowledgeGapTracker:
     """Logs, clusters, and reports gaps in agronomic domain knowledge."""
 
-    def __init__(self, data_dir: Optional[Path] = None, retention_days: int = RETENTION_DAYS_DEFAULT):
+    CAPACITY_THRESHOLD_DEFAULT = 10000
+
+    def __init__(
+        self,
+        data_dir: Optional[Path] = None,
+        retention_days: int = RETENTION_DAYS_DEFAULT,
+        capacity_threshold: int = CAPACITY_THRESHOLD_DEFAULT,
+        dedup_window_sec: float = 3600.0,
+    ):
         if data_dir is None:
             self.data_dir = Path(__file__).resolve().parents[3] / "data"
         else:
@@ -90,6 +98,9 @@ class KnowledgeGapTracker:
         self.log_file = self.gaps_dir / "unresolved_queries.jsonl"
         self.summary_file = self.gaps_dir / "gap_summary.json"
         self.retention_days = retention_days
+        self.capacity_threshold = capacity_threshold
+        self.dedup_window_sec = dedup_window_sec
+        self._recent_gaps: Dict[Tuple[str, Tuple[str, ...], str], float] = {}
 
     def record_gap(
         self,
@@ -101,10 +112,28 @@ class KnowledgeGapTracker:
         metadata: Optional[Dict[str, Any]] = None,
     ) -> None:
         """Records a missing knowledge incident for autonomous acquisition."""
+        scrubbed = scrub_pii(query).strip()
+        norm_entities = tuple(sorted(e for e in (_entity_key(x) for x in (entities or [])) if e))
+        dedup_key = (scrubbed.lower(), norm_entities, reason)
+        now = time.time()
+
+        # Deduplication check within dedup_window_sec to prevent flooding
+        if dedup_key in self._recent_gaps:
+            last_time = self._recent_gaps[dedup_key]
+            if (now - last_time) < self.dedup_window_sec:
+                self._recent_gaps[dedup_key] = now
+                return
+
+        # Prune dedup cache if too large
+        if len(self._recent_gaps) > 5000:
+            cutoff = now - self.dedup_window_sec
+            self._recent_gaps = {k: ts for k, ts in self._recent_gaps.items() if ts >= cutoff}
+        self._recent_gaps[dedup_key] = now
+
         record = {
-            "timestamp": time.time(),
-            "query": scrub_pii(query),
-            "entities": [e for e in (_entity_key(x) for x in (entities or [])) if e],
+            "timestamp": now,
+            "query": scrubbed,
+            "entities": list(norm_entities),
             "language": language,
             "reason": reason,
             "retrieval_count": retrieval_count,
