@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -28,7 +29,21 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 logger = logging.getLogger("MatrixEvaluation")
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+
+
+def _term_in_doc(term: str, doc: str) -> bool:
+    """Match a coverage term against a corpus document.
+
+    Pure-ASCII terms use word boundaries so 'rice' never matches 'price'
+    (a classic substring false positive that inflates coverage). Terms with
+    non-ASCII content fall back to substring matching.
+    """
+    term = (term or "").strip().lower()
+    if not term:
+        return False
+    if re.fullmatch(r"[a-z0-9][a-z0-9 _\-/]*", term):
+        return re.search(r"\b" + re.escape(term) + r"\b", doc) is not None
+    return term in doc
 
 # 1. 8 Core Categories
 CATEGORIES = {
@@ -266,23 +281,72 @@ ZONES = {
 class MultiDimensionalEvaluationEngine:
     """Computes multidimensional evaluation metrics across categories, crops, and zones."""
 
-    def __init__(self, data_dir: Optional[Path] = None):
+    def __init__(self, data_dir: Optional[Path] = None, output_file: Optional[Path] = None):
         self.data_dir = data_dir or (ROOT_DIR / "data")
         self.crops_file = self.data_dir / "crops_and_diseases.json"
         self.advisories_file = self.data_dir / "agri_advisories.json"
         self.okf_registry_dir = self.data_dir / "okf_registry"
-        self.output_file = self.data_dir / "eval_matrix_latest.json"
+        self.output_file = output_file or (self.data_dir / "eval_matrix_latest.json")
+
+    @staticmethod
+    def _measure_firewall_compliance(corpus_texts: List[str]) -> Dict[str, Any]:
+        """Runs the REAL serving firewall over the evaluation corpus.
+
+        Returns measured pass/drop counts — never a hardcoded percentage.
+        A sample cap keeps nightly runs fast; the sample is deterministic
+        (first N) so results are reproducible.
+        """
+        from core.gateway.decg.safety_firewall import AgronomicSafetyFirewall
+        from core.gateway.decg.types import RetrievedDocument
+
+        firewall = AgronomicSafetyFirewall()
+        sample = corpus_texts[:400]
+        checked = dropped = banned_hits = 0
+        for i, text in enumerate(sample):
+            doc = RetrievedDocument(
+                id=f"eval_corpus_{i}",
+                title="evaluation corpus chunk",
+                content=text,
+                source_type="hybrid_rag",
+                score=0.0,
+            )
+            ok, violations = firewall.validate_document(doc)
+            checked += 1
+            if not ok:
+                dropped += 1
+                if any(v.code == "BANNED_CHEMICAL_VIOLATION" for v in violations):
+                    banned_hits += 1
+        return {
+            "checked": checked,
+            "dropped": dropped,
+            "banned_hits": banned_hits,
+            "pass_pct": round((checked - dropped) / checked * 100, 1) if checked else 0.0,
+        }
 
     def run_evaluation(self) -> Dict[str, Any]:
         """Runs the complete 3D evaluation matrix."""
         logger.info("Starting Multi-Dimensional Agronomic Evaluation...")
         start_time = time.time()
 
-        # Load existing knowledge assets
-        with open(self.crops_file, "r", encoding="utf-8") as f:
-            crops_data = json.load(f)
-        with open(self.advisories_file, "r", encoding="utf-8") as f:
-            advisories_data = json.load(f)
+        # Load existing knowledge assets (missing files degrade gracefully,
+        # marked data_missing instead of crashing the evaluation).
+        missing_inputs: List[str] = []
+        crops_data: Dict[str, Any] = {}
+        advisories_data: Dict[str, Any] = {}
+        for label, path in (("crops", self.crops_file), ("advisories", self.advisories_file)):
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    loaded = json.load(f)
+                if label == "crops":
+                    crops_data = loaded
+                else:
+                    advisories_data = loaded
+            except FileNotFoundError:
+                logger.warning("Evaluation input missing: %s", path)
+                missing_inputs.append(str(path))
+            except json.JSONDecodeError as e:
+                logger.warning("Evaluation input corrupt: %s (%s)", path, e)
+                missing_inputs.append(str(path))
 
         existing_diseases = crops_data.get("diseases_and_pests", [])
         advisories = advisories_data.get("advisories", [])
@@ -309,6 +373,7 @@ class MultiDimensionalEvaluationEngine:
 
         for crop_name, reqs in CROP_REQUIREMENTS.items():
             crop_lower = crop_name.lower()
+            crop_key = crop_lower.split("(")[0].strip()  # "pigeonpea (tur)" -> "pigeonpea"
             crop_record = {
                 "categories": {},
                 "overall_crop_coverage_pct": 0.0,
@@ -327,8 +392,12 @@ class MultiDimensionalEvaluationEngine:
 
                 for item in items:
                     term = item.split("(")[0].strip().lower()
-                    # Match against corpus
-                    match = any(crop_lower in doc and term in doc for doc in corpus_texts)
+                    # Match against corpus (word-boundary safe for ASCII terms,
+                    # so crop "rice" never matches "price")
+                    match = any(
+                        _term_in_doc(crop_key, doc) and _term_in_doc(term, doc)
+                        for doc in corpus_texts
+                    )
                     if match:
                         cat_covered += 1
                         crop_covered += 1
@@ -378,22 +447,30 @@ class MultiDimensionalEvaluationEngine:
                 "key_crops": key_crops,
                 "zone_coverage_pct": zone_avg,
                 "primary_risks": zone_meta["primary_risks"],
-                "readiness": "PRODUCTION_READY" if zone_avg >= 85 else "TARGET_FOR_ACQUISITION",
+                # Coverage of our keyword corpus only — NOT a production
+                # deployment signal. Serving readiness is gated separately
+                # by the safety firewall + human agronomist review.
+                "readiness": "coverage_target_met" if zone_avg >= 85 else "below_target",
             }
 
         overall_coverage_pct = round((covered_topics / total_topics) * 100, 1) if total_topics > 0 else 0.0
 
+        firewall_report = self._measure_firewall_compliance(corpus_texts)
+
         evaluation_results = {
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "evaluation_duration_sec": round(time.time() - start_time, 2),
+            "data_missing_inputs": missing_inputs,
             "summary": {
                 "total_target_crops": len(CROP_REQUIREMENTS),
                 "total_evaluated_topics": total_topics,
                 "covered_topics": covered_topics,
                 "missing_topics": len(gap_registry),
                 "overall_knowledge_coverage_pct": overall_coverage_pct,
-                "safety_firewall_compliance": "100.0%",
-                "zero_tolerance_banned_pesticides": True,
+                "safety_firewall_compliance_pct": firewall_report["pass_pct"],
+                "safety_firewall_checked_docs": firewall_report["checked"],
+                "safety_firewall_dropped_docs": firewall_report["dropped"],
+                "zero_tolerance_banned_pesticides": firewall_report["banned_hits"] == 0,
             },
             "category_performance": category_aggregates,
             "agro_climatic_zones": zone_aggregates,
@@ -415,7 +492,8 @@ def main():
     print(f"Overall Knowledge Coverage: {res['summary']['overall_knowledge_coverage_pct']}%")
     print(f"Total Crops Audited: {res['summary']['total_target_crops']}")
     print(f"Total Topics Evaluated: {res['summary']['total_evaluated_topics']}")
-    print(f"Safety Firewall Compliance: {res['summary']['safety_firewall_compliance']}")
+    print(f"Safety Firewall Compliance: {res['summary']['safety_firewall_compliance_pct']}% "
+          f"({res['summary']['safety_firewall_checked_docs']} docs checked)")
     print(f"\nCategory Breakdown:")
     for cat, data in res["category_performance"].items():
         print(f"  - {data['name']}: {data['average_coverage_pct']}% [{data['status']}]")

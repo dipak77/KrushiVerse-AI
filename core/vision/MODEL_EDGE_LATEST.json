@@ -1,7 +1,7 @@
 {
   "model_name": "krushivision_mobilenet_v3_small",
   "backbone": "mobilenet_v3_small",
-  "torchscript_path": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\core\\vision\\compiled\\krushivision_mobilenet_v3_small.pt",
+  "torchscript_path": "core/vision/compiled/krushivision_mobilenet_v3_small.pt",
   "torchscript_size_mb": 4.52,
   "onnx_exported": false,
   "input_shape": [
@@ -29,5 +29,8 @@
     "chilli_leaf_curl",
     "onion_purple_blotch"
   ],
-  "exported_at": "2026-09-03T08:09:58Z"
+  "exported_at": "2026-09-03T08:09:58Z",
+  "export_seed": 42,
+  "weights": "random_init_not_for_serving",
+  "serving_allowed": false
 }

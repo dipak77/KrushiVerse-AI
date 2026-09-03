@@ -29,7 +29,15 @@ from core.vision.deep_cnn_branch import DeepCNNBranchV12
 from core.vision.hybrid_detector import DISEASE_CLASSES
 
 logger = logging.getLogger("VisionEdgeExporter")
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+
+EXPORT_SEED = 42
+
+
+def _repo_relative(path: Path) -> str:
+    try:
+        return str(path.resolve().relative_to(ROOT_DIR))
+    except ValueError:
+        return str(path)
 
 
 class EdgeCropVisionClassifier(nn.Module):
@@ -71,6 +79,7 @@ def export_edge_models(
     onnx_path = output_dir / f"krushivision_{backbone_name}.onnx"
 
     logger.info("Initializing EdgeCropVisionClassifier with backbone %s...", backbone_name)
+    torch.manual_seed(EXPORT_SEED)  # reproducible exports
     model = EdgeCropVisionClassifier(backbone_name=backbone_name)
     model.eval()
 
@@ -106,13 +115,18 @@ def export_edge_models(
     meta = {
         "model_name": f"krushivision_{backbone_name}",
         "backbone": backbone_name,
-        "torchscript_path": str(ts_path),
+        "torchscript_path": _repo_relative(ts_path),
         "torchscript_size_mb": ts_size_mb,
         "onnx_exported": onnx_exported,
         "input_shape": [1, 3, 224, 224],
         "num_classes": len(DISEASE_CLASSES),
         "disease_classes": [d["id"] for d in DISEASE_CLASSES],
         "exported_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "export_seed": EXPORT_SEED,
+        # Honesty: this exporter initializes RANDOM weights. Until a trained
+        # checkpoint is wired in, the artifact must never serve farmers.
+        "weights": "random_init_not_for_serving",
+        "serving_allowed": False,
     }
 
     meta_file = ROOT_DIR / "core" / "vision" / "MODEL_EDGE_LATEST.json"
@@ -125,8 +139,41 @@ def export_edge_models(
 def infer_edge_diagnosis(
     image_tensor_or_path: Any,
     model_path: Optional[Path] = None,
+    *,
+    trained_checkpoint: Optional[Path] = None,
+    allow_untrained: bool = False,
 ) -> Dict[str, Any]:
-    """Runs real neural edge inference with Evidential Deep Learning uncertainty."""
+    """Runs real neural edge inference with Evidential Deep Learning uncertainty.
+
+    PROD-GRACE GATE: the exporter initializes RANDOM weights — there is no
+    trained checkpoint in this repo. Serving argmax from random weights as a
+    "neural diagnosis" would be fabricated. So this function REFUSES by default
+    and only runs when the caller explicitly opts into experimental mode
+    (allow_untrained=True) or supplies a trained checkpoint path.
+    """
+    if trained_checkpoint is None and not allow_untrained:
+        return {
+            "refused": True,
+            "reason": "no_trained_checkpoint",
+            "detail": (
+                "Edge classifier weights are random initialization; no trained "
+                "checkpoint is wired in. Refusing to emit a neural diagnosis. "
+                "Use the heuristic vision pipeline (needs_more_photos) instead, "
+                "or opt into experiments with allow_untrained=True."
+            ),
+            "is_neural_prediction": False,
+            "is_out_of_distribution": True,
+            "evidential_uncertainty": 1.0,
+            "confidence_pct": 0.0,
+            "disease_id": "refused_no_trained_checkpoint",
+        }
+    if trained_checkpoint is not None:
+        model_path = Path(trained_checkpoint)
+    else:
+        logger.warning(
+            "infer_edge_diagnosis running EXPERIMENTAL untrained weights "
+            "(allow_untrained=True). Output is not a diagnosis."
+        )
     model_path = model_path or (ROOT_DIR / "core" / "vision" / "compiled" / "krushivision_mobilenet_v3_small.pt")
     if not model_path.exists():
         export_edge_models()
@@ -169,6 +216,9 @@ def infer_edge_diagnosis(
         "evidential_uncertainty": round(uncertainty, 4),
         "is_neural_prediction": True,
         "is_out_of_distribution": uncertainty > 0.65,
+        # Transparent provenance: random-init weights unless a trained
+        # checkpoint was supplied. Never treat as a field diagnosis.
+        "experimental_untrained_weights": trained_checkpoint is None,
     }
 
 

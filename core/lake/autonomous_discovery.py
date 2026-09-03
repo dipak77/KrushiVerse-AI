@@ -8,12 +8,13 @@ Connects to verified Tier-1 Agronomic Data Providers:
 - AGMARKNET (APMC Mandi Real-Time Data)
 - IMD Agromet Weather & District Advisories
 
-Performs 5-Stage Data Quality Filtering:
+    Performs 5-Stage Data Quality Filtering:
 1. Deduplication & Canonical Hashing
 2. Multilingual Script Normalization (Devanagari Marathi/Hindi & English)
-3. CIBRC Toxicological & Antibiotic Safety Guard
-4. Open Knowledge Farm (OKF) Schema Extraction
-5. Knowledge Graph Triple & SFT QA Ingestion
+3. CIBRC Toxicological & Antibiotic Safety Guard (unified policy — see
+   core.gateway.decg.okf_schema.OKFQualityValidator)
+4. OKF Schema Extraction (synthetic seeds marked synthetic_seed=True)
+5. Knowledge Graph Triple & SFT QA Ingestion (canonical sub/pred/obj schema)
 """
 
 from __future__ import annotations
@@ -36,20 +37,32 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from core.gateway.decg.gap_tracker import KnowledgeGapTracker
-from core.gateway.decg.okf_schema import OKFDocument
+from core.gateway.decg.okf_schema import OKFDocument, OKFQualityValidator
 
 logger = logging.getLogger("AutonomousDiscovery")
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 
-# Banned or heavily restricted pesticides under Indian CIBRC regulations
-CIBRC_BANNED_CHEMICALS = {
-    "endosulfan", "monocrotophos", "carbofuran", "phorate", "methomyl",
-    "methyl parathion", "diazinon", "chlordane", "aldrin", "dieldrin",
-    "heptachlor", "paraquat dichloride", "ddt", "lindane", "streptocycline"
-}
+# Single source of truth for safety policy lives in
+# core.gateway.decg.okf_schema.OKFQualityValidator (caps) and
+# core.gateway.decg.safety_firewall (banned/antibiotic rules).
+# This module mirrors them exactly — never forks thresholds.
+CIBRC_BANNED_CHEMICALS = set(OKFQualityValidator.BANNED_CHEMICALS)
+MAX_SAFE_DOSAGE_ML_PER_LITER = OKFQualityValidator.MAX_LIQUID_DOSE_ML_L
+MAX_SAFE_DOSAGE_G_PER_LITER = OKFQualityValidator.MAX_SOLID_DOSE_G_L
+# Antibiotics are restricted to bacterial context (NOT blanket-banned),
+# mirroring OKFQualityValidator + AgronomicSafetyFirewall.
+ANTIBIOTIC_NAMES = {"streptocycline", "streptomycin", "स्ट्रेप्टोसायक्लिन", "स्ट्रेप्टोसाइक्लिन"}
+BACTERIAL_CONTEXT_TOKENS = ("bacterial", "जिवाणू", "जीवाणु", "canker", "telya", "तेल्या")
 
-# Lethal or dangerous dosage thresholds (ml/L or g/L of water)
-MAX_SAFE_DOSAGE_ML_PER_LITER = 5.0
+# Devanagari dose normalization so "०.३ मिली प्रति लिटर" is checked like "0.3 ml/L".
+_DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+
+
+def _normalize_dose_text(text: str) -> str:
+    t = text.translate(_DEVANAGARI_DIGITS)
+    for mr, en in (("मिली", "ml"), ("मि.ली", "ml"), ("ग्रॅम", "g"), ("ग्राम", "g"),
+                   ("प्रति", "per"), ("लीटर", "L"), ("लिटर", "L")):
+        t = t.replace(mr, en)
+    return t
 
 TIER1_AGRI_PROVIDERS = [
     {
@@ -123,7 +136,7 @@ class AutonomousAgriDiscoveryEngine:
     """Discovers, refines, and ingests agricultural knowledge autonomously."""
 
     def __init__(self, data_dir: Optional[Path] = None):
-        self.data_dir = data_dir or (ROOT_DIR / "data")
+        self.data_dir = Path(data_dir) if data_dir else (ROOT_DIR / "data")
         self.lake_dir = self.data_dir / "lake"
         self.raw_dir = self.lake_dir / "raw"
         self.refined_dir = self.lake_dir / "refined"
@@ -165,7 +178,8 @@ class AutonomousAgriDiscoveryEngine:
 
     def apply_cibrc_safety_filter(self, text: str) -> Tuple[bool, List[str]]:
         """
-        Validates text against CIBRC chemical regulations.
+        Validates text against CIBRC chemical regulations (mirrors
+        OKFQualityValidator caps + firewall antibiotic rules).
         Returns: (is_safe, list_of_violations)
         """
         violations = []
@@ -176,8 +190,19 @@ class AutonomousAgriDiscoveryEngine:
             if re.search(r"\b" + re.escape(banned) + r"\b", lower):
                 violations.append(f"Contains CIBRC banned/restricted chemical: {banned.upper()}")
 
-        # Check for lethal doses
-        dose_matches = re.findall(r"(\d+(?:\.\d+)?)\s*(?:ml|g|gm)\s*(?:per|\/)\s*(?:l|liter|litre)", lower)
+        # Antibiotics: allowed ONLY in bacterial context (not a blanket ban,
+        # consistent with the serving firewall and OKF validator).
+        for ab in ANTIBIOTIC_NAMES:
+            if re.search(r"\b" + re.escape(ab) + r"\b", lower):
+                if not any(tok in lower for tok in BACTERIAL_CONTEXT_TOKENS):
+                    violations.append(
+                        f"Antibiotic '{ab}' used outside bacterial-disease context"
+                    )
+
+        # Check doses (after Devanagari normalization so Marathi doses are checked too;
+        # lowercased AFTER normalization since replacements introduce ASCII capitals)
+        norm = _normalize_dose_text(lower).lower()
+        dose_matches = re.findall(r"(\d+(?:\.\d+)?)\s*(?:ml|g|gm)\s*(?:per|\/)\s*(?:l|liter|litre)", norm)
         for dose_str in dose_matches:
             val = float(dose_str)
             if val > MAX_SAFE_DOSAGE_ML_PER_LITER:
@@ -204,7 +229,7 @@ class AutonomousAgriDiscoveryEngine:
             logger.warning("Failed to parse acquisition state: %s. Proceeding with run.", e)
             return True
 
-    def discover_and_acquire(self, force: bool = False) -> Dict[str, Any]:
+    def discover_and_acquire(self, force: bool = False, dry_run: bool = False) -> Dict[str, Any]:
         """Runs the autonomous acquisition pipeline."""
         if not self.should_run_daily(force=force):
             logger.info("Autonomous acquisition has already executed in the last 24h. Use force=True to override.")
@@ -220,14 +245,16 @@ class AutonomousAgriDiscoveryEngine:
         ingested_count = 0
         filtered_count = 0
 
-        # Discover & Ingest Package-of-Practice knowledge for crops with identified gaps
-        # Simulates live authoritative extraction against our SAU/ICAR registry
+        # Discover & Ingest Package-of-Practice knowledge for crops with identified gaps.
+        # NOTE (honesty): seed templates below are SYNTHETIC bootstrap content, not
+        # live extractions. Live provider fetching is not yet implemented; provider
+        # polling is tracked as a roadmap item, never claimed in the summary.
         target_crops = [e["entity"] for e in top_missing] or [
             "sugarcane", "banana", "chilli", "tomato", "wheat", "rice", "maize"
         ]
 
         for crop in target_crops[:5]:
-            discovered_knowledge = self._synthesize_verified_pop(crop)
+            discovered_knowledge = self._seed_pop_templates(crop)
             for item in discovered_knowledge:
                 content = item.get("content", "")
                 item_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
@@ -247,22 +274,30 @@ class AutonomousAgriDiscoveryEngine:
                     continue
 
                 # 4. OKF Schema Compliance & Ingestion
-                okf_doc = self._generate_okf_entry(crop, item, cleaned_content)
+                okf_doc = self._generate_okf_entry(crop, item, cleaned_content, dry_run=dry_run)
                 if okf_doc:
-                    self._record_hash(item_hash)
+                    if not dry_run:
+                        self._record_hash(item_hash)
                     acquired_items.append(okf_doc)
                     ingested_count += 1
 
         duration = time.time() - start_time
         summary = {
-            "status": "success",
+            "status": "dry_run" if dry_run else "success",
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "duration_sec": round(duration, 2),
             "target_crops_addressed": target_crops[:5],
-            "new_items_ingested": ingested_count,
+            "new_items_ingested": 0 if dry_run else ingested_count,
+            "new_items_would_ingest": ingested_count if dry_run else 0,
             "safety_filtered_items": filtered_count,
-            "providers_polled": [p["id"] for p in TIER1_AGRI_PROVIDERS if p["active"]],
+            "providers_registered": [p["id"] for p in TIER1_AGRI_PROVIDERS if p["active"]],
+            "live_fetch": False,
+            "content_provenance": "synthetic_seed_templates_pending_review",
         }
+
+        if dry_run:
+            logger.info("Dry run finished: %s items WOULD be ingested (no writes performed).", ingested_count)
+            return summary
 
         # Update state file
         with open(self.state_file, "w", encoding="utf-8") as f:
@@ -274,13 +309,18 @@ class AutonomousAgriDiscoveryEngine:
         logger.info("Autonomous acquisition finished: %s new items ingested in %.2fs", ingested_count, duration)
         return summary
 
-    def _synthesize_verified_pop(self, crop: str) -> List[Dict[str, Any]]:
-        """Provides verified ICAR/SAU Package of Practice data for target crop."""
+    def _seed_pop_templates(self, crop: str) -> List[Dict[str, Any]]:
+        """Synthetic bootstrap PoP templates (clearly marked, review-required).
+
+        These are starter templates — NOT live extractions and NOT verified
+        ICAR/SAU publications. Every record carries synthetic_seed=True and must
+        pass the same CIBRC gate as any other content before ingestion.
+        """
         crop_lower = crop.lower()
         if "sugarcane" in crop_lower or "ऊस" in crop_lower:
             return [{
                 "title": "MPKV Sugarcane Red Rot & Smut Integrated Management",
-                "authority": "MPKV Rahuri / ICAR-SBI",
+                "authority": "KrushiVerse synthetic seed (PoP style — UNVERIFIED, review required)",
                 "pest": "red_rot",
                 "content": (
                     "ऊस तांबडा कुजव्या (Red Rot - Colletotrichum falcatum) व्यवस्थापन: "
@@ -295,7 +335,7 @@ class AutonomousAgriDiscoveryEngine:
         elif "chilli" in crop_lower or "मिरची" in crop_lower:
             return [{
                 "title": "ICAR-IIHR Chilli Thrips and Mites IPM SOP",
-                "authority": "ICAR-IIHR / MPKV",
+                "authority": "KrushiVerse synthetic seed (PoP style — UNVERIFIED, review required)",
                 "pest": "thrips_mites",
                 "content": (
                     "मिरची फुलकिडे (Thrips) आणि कोळी (Mites) एकात्मिक नियंत्रण: "
@@ -310,7 +350,7 @@ class AutonomousAgriDiscoveryEngine:
         elif "banana" in crop_lower or "केळी" in crop_lower:
             return [{
                 "title": "ICAR-NRCB Banana Sigatoka Leaf Spot SOP",
-                "authority": "ICAR-NRCB / MPKV",
+                "authority": "KrushiVerse synthetic seed (PoP style — UNVERIFIED, review required)",
                 "pest": "sigatoka",
                 "content": (
                     "केळी सिगाटोका करपा (Sigatoka Leaf Spot) नियंत्रण: "
@@ -323,10 +363,22 @@ class AutonomousAgriDiscoveryEngine:
             }]
         return []
 
-    def _generate_okf_entry(self, crop: str, item: Dict[str, Any], content: str) -> Optional[Dict[str, Any]]:
+    def _generate_okf_entry(self, crop: str, item: Dict[str, Any], content: str, dry_run: bool = False) -> Optional[Dict[str, Any]]:
         """Stores acquired item as a structured Knowledge Graph node and SOP document."""
         sop_id = f"{crop}_{item.get('pest', 'general')}"
         okf_file = self.okf_registry_dir / f"{sop_id}.md"
+
+        triple_entry = {
+            "sub": crop,
+            "pred": "MANAGED_BY_SOP",
+            "obj": str(item.get("pest", "unknown")),
+            "authority": item.get("authority", "KrushiVerse synthetic seed (UNVERIFIED)"),
+            "synthetic_seed": True,
+            "evidence": "none — requires agronomist review before serving",
+        }
+
+        if dry_run:
+            return triple_entry
 
         # Check if already exists; if not, persist
         if not okf_file.exists():
@@ -335,7 +387,7 @@ class AutonomousAgriDiscoveryEngine:
 **Crop**: {crop.capitalize()}  
 **Pest/Condition**: {item.get('pest')}  
 **Authority**: {item.get('authority')}  
-**Verified Source**: Indian Council of Agricultural Research & SAU PoP  
+**Provenance**: KrushiVerse SYNTHETIC SEED — NOT a verified ICAR/SAU publication. Requires agronomist review before serving to farmers.  
 **Ingested At**: {datetime.now(timezone.utc).isoformat()}  
 
 ## Agronomic Package of Practice (PoP)
@@ -344,16 +396,32 @@ class AutonomousAgriDiscoveryEngine:
             with open(okf_file, "w", encoding="utf-8") as f:
                 f.write(md_content)
 
-        # Append KG triple
-        triple_entry = {
-            "source": crop,
-            "relation": "managed_by_sop",
-            "target": item.get("pest", "unknown"),
-            "authority": item.get("authority", "ICAR"),
-            "timestamp": time.time(),
-        }
-        with open(self.kg_triples_file, "a", encoding="utf-8") as f:
-            f.write(json.dumps(triple_entry, ensure_ascii=False) + "\n")
+        # Append KG triple using the file's canonical sub/pred/obj schema,
+        # skipping exact duplicates (idempotent re-runs).
+        try:
+            existing_keys = set()
+            if self.kg_triples_file.exists():
+                with open(self.kg_triples_file, "r", encoding="utf-8") as f:
+                    for line in f:
+                        line = line.strip()
+                        if not line:
+                            continue
+                        try:
+                            r = json.loads(line)
+                            existing_keys.add((
+                                r.get("sub") or r.get("subject"),
+                                r.get("pred") or r.get("predicate"),
+                                r.get("obj") or r.get("object"),
+                            ))
+                        except json.JSONDecodeError:
+                            continue
+            key = (triple_entry["sub"], triple_entry["pred"], triple_entry["obj"])
+            if key not in existing_keys:
+                with open(self.kg_triples_file, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(triple_entry, ensure_ascii=False) + "\n")
+        except OSError as e:
+            logger.warning("Failed to append KG triple: %s", e)
+            return None
 
         return triple_entry
 
@@ -365,7 +433,7 @@ def main():
     args = parser.parse_args()
 
     engine = AutonomousAgriDiscoveryEngine()
-    result = engine.discover_and_acquire(force=args.force)
+    result = engine.discover_and_acquire(force=args.force, dry_run=args.dry_run)
     print(json.dumps(result, indent=2))
 
 
