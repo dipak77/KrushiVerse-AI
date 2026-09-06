@@ -4,13 +4,15 @@ export function BrandLogo({
   className = "",
   variant = "default",
 }: {
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: "sm" | "md" | "lg" | "xl" | "responsive";
   showText?: boolean;
   className?: string;
   variant?: "default" | "minimal" | "hero";
 }) {
+  const isResponsive = size === "responsive";
   const dimensionMap = {
     sm: { box: 36, icon: 22, textTitle: "text-[14px]", textSub: "text-[9.5px]" },
+    responsive: { box: 36, icon: 22, textTitle: "text-[14px] sm:text-[16px]", textSub: "text-[9px] sm:text-[10.5px]" },
     md: { box: 44, icon: 26, textTitle: "text-[16px]", textSub: "text-[10.5px]" },
     lg: { box: 56, icon: 34, textTitle: "text-[19px]", textSub: "text-[11.5px]" },
     xl: { box: 76, icon: 48, textTitle: "text-[26px]", textSub: "text-[13px]" },
@@ -19,25 +21,29 @@ export function BrandLogo({
   const { box, icon, textTitle, textSub } = dimensionMap[size];
 
   return (
-    <div className={`group inline-flex items-center gap-3 select-none ${className}`}>
+    <div className={`group inline-flex items-center ${isResponsive ? "gap-2 sm:gap-3" : "gap-3"} select-none ${className}`}>
       {/* ─── ICON EMBLEM ─── */}
-      <div className="relative flex items-center justify-center">
+      <div className="relative flex items-center justify-center shrink-0">
         {/* Ambient Specular Glow Aura */}
         <div className="absolute -inset-2 rounded-2xl bg-gradient-to-tr from-emerald-500/25 via-[#D6FF3A]/20 to-teal-400/10 blur-md opacity-70 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500" />
 
         {/* Outer Glassmorphic Precision Shield */}
         <div
-          style={{ width: `${box}px`, height: `${box}px` }}
-          className="relative flex items-center justify-center rounded-2xl border border-emerald-400/35 bg-gradient-to-b from-[#0e2213] via-[#07130a] to-[#020603] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_0_24px_rgba(0,229,91,0.2)] group-hover:border-[#D6FF3A]/60 group-hover:shadow-[0_0_32px_rgba(214,255,58,0.35)] transition-all duration-300"
+          style={isResponsive ? undefined : { width: `${box}px`, height: `${box}px` }}
+          className={`relative flex items-center justify-center rounded-2xl border border-emerald-400/35 bg-gradient-to-b from-[#0e2213] via-[#07130a] to-[#020603] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_0_24px_rgba(0,229,91,0.2)] group-hover:border-[#D6FF3A]/60 group-hover:shadow-[0_0_32px_rgba(214,255,58,0.35)] transition-all duration-300 ${
+            isResponsive ? "w-[36px] h-[36px] sm:w-[44px] sm:h-[44px]" : ""
+          }`}
         >
           {/* Master Vector Neural-Leaf SVG */}
           <svg
-            width={icon}
-            height={icon}
+            width={isResponsive ? undefined : icon}
+            height={isResponsive ? undefined : icon}
             viewBox="0 0 48 48"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
-            className="transition-transform duration-300 group-hover:scale-105"
+            className={`transition-transform duration-300 group-hover:scale-105 ${
+              isResponsive ? "w-[22px] h-[22px] sm:w-[26px] sm:h-[26px]" : ""
+            }`}
           >
             <defs>
               {/* Primary Leaf Emerald Gradient */}
