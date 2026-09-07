@@ -67,6 +67,23 @@ core/models/**/pytorch_model.pt
 core/models/**/optimizer.pt
 core/models/**/scaler.pt
 
+core/eval/**
+!core/eval/
+!core/eval/.gitkeep
+!core/eval/__init__.py
+!core/eval/*.py
+!core/eval/EVAL_LATEST.json
+!core/eval/EVAL_LATEST.html
+!core/eval/eval_v0.4-agri-qa_2026-07-21T084012Z.json
+!core/eval/eval_v0.6-base_2026-07-19T132701Z.json
+
+core/inference/**
+!core/inference/
+!core/inference/.gitkeep
+!core/inference/__init__.py
+!core/inference/*.py
+!core/inference/INFER_LATEST.json
+
 mini/datasets/**
 !mini/datasets/
 !mini/datasets/.gitkeep
@@ -99,6 +116,7 @@ mini/inference/**
 
 mini/runs/
 mini/orchestrator/events.jsonl
+core/orchestrator/events.jsonl
 
 # --- Factory runtime state & logs ---
 /factory/TASK_DAG.json

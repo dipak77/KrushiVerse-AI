@@ -1,6 +1,6 @@
 # 🌾 KrushiVerseAI v3 18M Pro — 10 Chat Verification Proof Results
 
-**Generated At:** `2026-07-28T05:12:07Z` | **Model:** `MiniLMPro SFT gold` | **ckpt:** `checkpoint_sft_final.pt`
+**Generated At:** `2026-09-07T12:04:26Z` | **Model:** `MiniLMPro SFT gold` | **ckpt:** `checkpoint_sft_final.pt`
 
 **Mode:** neural_generate + use_rag=False
 
@@ -10,14 +10,12 @@
 
 **User Question:** `तीळ फुलोरा अवस्थेत पाणी द्यावे का? फुलगळ टाळण्यासाठी काय करावे?`
 
-**Latency:** `2185 ms` | **Grounding Verified:** `False`
+**Latency:** `5860 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
-• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2185ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=5860ms)
 </think>
 ```
 
@@ -25,14 +23,15 @@
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• कापूस पिकालालाठीक हरणे; PPE. घाटे अळी) वापरा; गरज ETL वर लेबल + PPE. स्रोत: ICAR-CICR.
+
+🌱 **तीळ फुलोरा सिंचन** • **उत्तर: होय** — फुलोरा व बोंड्या भरण्याच्या मोक्याच्या टप्प्यावर **हलके सिंचन** • **होय:** ~**35°C** व **~90%** (पांग)** • **प्रमाण:** 1% बोर्डो पेस्ट (100 g (लेबल/SAU डोस) + PPE; फायदेशीर 30–35°C** (जास्त: ICAR-NRCP / ICAR/SAU. • **कीवर्ड तथ्य
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
 🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
-**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
+**Checkpoint:** `None` | **Device:** `None` | **Tokenizer:** `None`
 
 
 ---
@@ -41,14 +40,12 @@
 
 **User Question:** `मूग पेरणीची खरीप वेळ व एकरी बियाणे दर किती?`
 
-**Latency:** `1973 ms` | **Grounding Verified:** `False`
+**Latency:** `5776 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
-• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1973ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=5776ms)
 </think>
 ```
 
@@ -56,14 +53,15 @@
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• घाटे अळी) in Maharashtra. **बियाणे / प्रमाण:** बियाणे: ~८–१० किलो/एकर (SRT/प्रचलित पद्धतीनुसार). **खत (माती चाचणी आधारित):** खत: विभागणीत नत्र; स्फुरद-पालाश बेसल; पाणी व्यवस्थापन महत्त्वाचे. **कीड-रोग (IPM):** खोडकिडा/ब्लास्ट: निरीक्षण; रसायन फक्त गरज + PPE. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.
+
+🌾 **ज्वारी खोड माशी — पेरणी वेळ** • **अंतर:** घ्या** 1) तुडतुडेrol · pad196 • **वेळख** • **वेळ:** फांण मातीत साधारण **बियाणे / प्रमाण:** चूर्यफण मातीत साधारण **~2% ते 75%** (लाभार्थ्यानुसार क कृत; फक्त ETL नंतर • **उपाय:** थायामेथॉक्सम 12.6% + लॅम्बडा सायहेलोथ्रिन 9.5%
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
 🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
-**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
+**Checkpoint:** `None` | **Device:** `None` | **Tokenizer:** `None`
 
 
 ---
@@ -72,14 +70,12 @@
 
 **User Question:** `उडीद पिकावर पिवळा मोझॅक विषाणू असल्यास स्ट्रेप्टोसायक्लीन वापरावे का?`
 
-**Latency:** `1941 ms` | **Grounding Verified:** `False`
+**Latency:** `5786 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
-• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1941ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=5786ms)
 </think>
 ```
 
@@ -87,19 +83,14 @@
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-
-🎯 **१. पीक पोषण व खत सल्ला:**
-• माती परीक्षणानुसार नत्र, स्फुरद व पालश खतांचा संतुलित वापर करावा.
-
-🧪 **२. कीड-रोग नियंत्रण:**
-• प्रादुर्भाव दिसताच सेंद्रिय निंबोळी अर्क 5% किंवा शिफारसीत कीटकनाशकाची वेळेवर फवारणी करावी.
+• 🌿 **ज्वारी खोड माशी — पेरणी वेळ** • **उपाय:** थ्रिप्स नियंत्रणासाठी घाटे अळी HaNPV** • **प्रमाण:** HaNPV 250 LE — ** 🐛 **सोयाबीन चक्री भुंगा (Girdle Beetle) ओळख** • **अंतर:** चक्राक जखमान-ै live; नुसार). • **उपाय:** थायामेथॉक्सम 12.6% + लॅम्बडा सायहेलोथ्रिन 9.5% ZC
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
 🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
-**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
+**Checkpoint:** `None` | **Device:** `None` | **Tokenizer:** `None`
 
 
 ---
@@ -108,14 +99,12 @@
 
 **User Question:** `मोहरी पिकात तेलाचे प्रमाण वाढवण्यासाठी गंधक किती किलो प्रति एकर द्यावे?`
 
-**Latency:** `1998 ms` | **Grounding Verified:** `False`
+**Latency:** `5775 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
-• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1998ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=5775ms)
 </think>
 ```
 
@@ -124,18 +113,14 @@
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
 
-🎯 **१. पीक पोषण व खत सल्ला:**
-• माती परीक्षणानुसार नत्र, स्फुरद व पालश खतांचा संतुलित वापर करावा.
-
-🧪 **२. कीड-रोग नियंत्रण:**
-• प्रादुर्भाव दिसताच सेंद्रिय निंबोळी अर्क 5% किंवा शिफारसीत कीटकनाशकाची वेळेवर फवारणी करावी.
+💧 **सोयाबीन चक्री भुंगा (Girdle Beetle) ओळख** • **लक्षणे/ओळख:** फांदीवर दोन चक्राकार खाचा; प्रादुर्भावी फांदी सुकते. • **उपाय:** थायामेथॉक्सम 12.6% + लॅम्बडा सायहेलोथ्रिन 9.5% ZC (2.5 ml / 10 L) ETL नंतर फवारावे; PPE वापरा. 📌 स्रोत: ICAR-IISR / ICAR/
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
 🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
-**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
+**Checkpoint:** `None` | **Device:** `None` | **Tokenizer:** `None`
 
 
 ---
@@ -144,14 +129,12 @@
 
 **User Question:** `बटाटा कंद कापून लागवड करताना डोळे व अंतर काय ठेवावे?`
 
-**Latency:** `1989 ms` | **Grounding Verified:** `False`
+**Latency:** `5737 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
-• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=1989ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=5737ms)
 </think>
 ```
 
@@ -159,14 +142,15 @@
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• सोयाबीन घाटे अळी साठी HaNPV (थोडक्यात) घाटे अळी ची लक्षणे काय?'. सोयाबीन घाटे अळी साठी HaNPV, PPE; monitor pests, avoid spraying, and record interventions. **बियाणे / प्रमाण:** बियाणे: ~८–१० किलो/एकर (SRT/प्रचलित पद्धतीनुसार). **खत (माती चाचणी आधारित):** खत: विभागणीत नत्र; स्फुरद-पालाश बेसल; पाणी व्यवस्थापन महत्त्वाचे. **कीड-रोग (IPM):** खोडकिडा/ब्लास्ट: निरीक्षण; रसायन फक्त गरज + PPE. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति
+
+🌾 **ज्वारी खोड माशी — पेरणी वेळ** • **हिदा:** ~**35°C** व **~90%** आर्द्रता तुडतुड्यांसाठी अनुकूल ठरू शकते. • **उपाय:** पाणी व्यवस्थापन,ETL सर्वेक्षण; ब्युप्रोफेझिन 25% SC (लेबल/SAU डोस) + PPE; नायट्रोजन जास्त टाळा. 📌 स्रोत: ICAR-NRRI / SAU. *(येथे दिलेले °C/आर्द्रता प्रश
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
 🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
-**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
+**Checkpoint:** `None` | **Device:** `None` | **Tokenizer:** `None`
 
 
 ---
@@ -175,14 +159,12 @@
 
 **User Question:** `द्राक्ष छाटणी नंतर १०% बोर्डो पेस्ट कशी बनवावी?`
 
-**Latency:** `2030 ms` | **Grounding Verified:** `False`
+**Latency:** `5649 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
-• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2030ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=5649ms)
 </think>
 ```
 
@@ -190,14 +172,14 @@
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• कापूस पिकाला पाणी पाणी पाणी साधारण ५०–घाटे अळी) वापरा; गरज ETL वर लेबल + PPE. स्रोत: ICAR/SAU.
+• 🐛 **सोयाबीन चक्री भुंगा (Girdle Beetle) ओळख** • **वेळजी:** पिकात पाणी साचू देऊस (चिकण माती)** • **अंतर:** चक्राकार खाचा; प्रादुर्भावी फांदी सुकते. • **उपाय:** थायामेथॉक्सम 12.6% + लॅम्बडा सायहेलोथ्रिन 9.5% ZC (2.5 ml / 10 L) ETL नंतर फवारावे; PPE वापरा.
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
 🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
-**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
+**Checkpoint:** `None` | **Device:** `None` | **Tokenizer:** `None`
 
 
 ---
@@ -206,14 +188,12 @@
 
 **User Question:** `केळी बागेत पिल्ले कशी काढावीत आणि काय टाकावे?`
 
-**Latency:** `2030 ms` | **Grounding Verified:** `False`
+**Latency:** `5657 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
-• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2030ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=5657ms)
 </think>
 ```
 
@@ -221,14 +201,14 @@
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• डाळिंब पिकाला पाणी पाणी पाणी साधारण ५०–२क किलो/मावा: निरीक्षण; रायझोबियम जैविक खत: निरीक्षण; avoid calendar spraying. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):** खत: माती चाचणीनंतर **NPK**; डोस शेतकरी सल्ला/कृषी विभागानुसार. **कीड-रोग (IPM):** कीड-रोग: ETL वर उपाय; रसायन असल्यास मास्क-ग्लोव्हज (PPE) व लेबल डोस. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.
+• 🐛 **सोयाबीन चक्री भुंगा (Girdle Beetle) ओळख** • **लक्षणे/ओळख:** फांदीवर दोन चक्राकार खाचा; प्रादुर्भावी फांदी सुकते. • **उपाय:** थायामेथॉक्सम 12.6% + लॅम्बडा सायहेलोथ्रिन 9.5% ZC (2.5 ml / 10 L) ETL नंतर फवारावे; PPE वापरा. 📌 स्रोत: ICAR-IISR / ICAR
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
 🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
-**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
+**Checkpoint:** `None` | **Device:** `None` | **Tokenizer:** `None`
 
 
 ---
@@ -237,14 +217,12 @@
 
 **User Question:** `कापूस + तूर आंतरपीक ६:१ लागवड कशी करावी?`
 
-**Latency:** `2021 ms` | **Grounding Verified:** `False`
+**Latency:** `5745 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
-• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2021ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=5745ms)
 </think>
 ```
 
@@ -252,21 +230,14 @@
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-
-🎯 **१. बोंड अळी तात्काळ नियंत्रण (Action Steps):**
-• **सेंद्रिय / प्राथमिक फवारणी:** 5% निंबोळी अर्क (50 मिली प्रति **10 लिटर** पाणी किंवा 500 मिली प्रति **200 लिटर** पाणी प्रति एकर) फवारणी करावी.
-• **कामगंध सापळे:** 5 कामगंध सापळे (Pheromone traps) प्रति एकर शेतात लावावेत.
-• **जैविक नियंत्रण:** HaNPV 250 LE किंवा 5 ट्रायकोकार्ड प्रति एकर लावावेत.
-
-🧪 **२. रासायनिक कीड नियंत्रण (Chemical Control):**
-• प्रादुर्भाव 5% पेक्षा जास्त असल्यास प्रोफेनोफॉस 50% EC (20 मिली प्रति **10 लिटर** पाणी) किंवा एमामेक्टिन बेन्झोएट 5% SG (**4 ग्राम** प्रति **10 लिटर** पाणी) फवारावे.
+• ��� स्रोत: ICAR/SAU curated).
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
 🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
-**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
+**Checkpoint:** `None` | **Device:** `None` | **Tokenizer:** `None`
 
 
 ---
@@ -275,14 +246,12 @@
 
 **User Question:** `ड्रोनने कापसावर फवारणी करताना किती उंची व पाणी लागते?`
 
-**Latency:** `2039 ms` | **Grounding Verified:** `False`
+**Latency:** `5724 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
-• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2039ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=5724ms)
 </think>
 ```
 
@@ -290,14 +259,15 @@
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• ऊस पिकालाला पाणी पाणी पाणी • **सुरक्षा:** रसायन वापरताना PPE (मास्क, हातमोजे) वापरा; लेबल डोस पाळा; फवारणीनंतर हात धुवा.
+
+🌾 **ज्वारी खोड माशी — पेरणी वेळ** • **अंतर:** fize + canopy 🌾 **ज्वारी खोड माशी — पेरणी वेळ** • **होय** **सोयाबीन चक्री भुंगा (Girdle Beetle) ओळख** • **लक्षणे/ओळख:** फांदीवर दोन चक्राकार खाचा; प्रादुर्भावी फांदी सुकते. • **उपाय:** थायामेथॉक्सम 12.6% + लॅम्ब
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
 🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
-**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
+**Checkpoint:** `None` | **Device:** `None` | **Tokenizer:** `None`
 
 
 ---
@@ -306,14 +276,12 @@
 
 **User Question:** `३ एकर ऊस ठिबक संचाचा एकूण खर्च व ५०% अनुदान हिशोब करा.`
 
-**Latency:** `2210 ms` | **Grounding Verified:** `False`
+**Latency:** `5736 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.
-• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले.
-[neural_ckpt=C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt latency=2210ms device=cuda rag_docs=0 kg=0 grounding=rag_disabled]
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=5736ms)
 </think>
 ```
 
@@ -321,14 +289,14 @@
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• कापूस घाटे अळी साठी HaNPV. (थोडक्यात) हरभरा घाटे अळी ची लक्षणे काय?'. हरभरा घाटे अळी साठी HaNPV) वापरा; PPE; avoid spraying after parts. **बियाणे / प्रमाण:** बियाणे: ~८–१० किलो/एकर (SRT/प्रचलित पद्धतीनुसार). **खत (माती चाचणी आधारित):** खत: विभागणीत नत्र; स्फुरद-पालाश बेसल; पाणी व्यवस्थापन महत्त्वाचे. **कीड-रोग (IPM):** खोडकिडा/ब्लास्ट: निरीक्षण; रसायन फक्त गरज + PPE. **सिंचन:** हवामान व मातीनुसार ठिबक/वाफसा; अति पाणी टाळा. **सुरक्षा:** रसायन वापरताना PPE (
+• मी##पमान बनवत नाही 📌 स्रोत: ICAR-NRCG / SAU. • **कीवर्ड तथ्य:** झिंक | ऊस (चिकण माती)** • **अंतर:** चिकण मातीत साधारण **12 ते 15 दिवसांनी** पाणी द्यावे. • **काळजी:** पिकात पाणी साचू देऊ नये; वाफसा तपासा; ठिबक असल्यास हलके वारंवार. 📌 स्रोत: ICAR-IISR / ICAR s
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
 🛡️ **सुरक्षा सूचना:** कोणत्याही रासायनिक फवारणीवेळी तोंडावर मास्क व हातामध्ये हातमोजे अनिवार्य वापरा.
 
 
-**Checkpoint:** `C:\Users\haran\source\repos\KrushiVerse-AI\factory\checkpoints\v3_18M_pro_sft\checkpoint_sft_final.pt` | **Device:** `cuda` | **Tokenizer:** `sentencepiece`
+**Checkpoint:** `None` | **Device:** `None` | **Tokenizer:** `None`
 
 
 ---

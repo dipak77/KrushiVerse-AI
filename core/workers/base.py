@@ -17,6 +17,8 @@ def register_worker(cls: type["BaseWorker"]) -> type["BaseWorker"]:
 
 
 def list_workers() -> list[dict[str, Any]]:
+    if not WORKER_REGISTRY:
+        import core.workers.registry  # noqa: F401
     rows = []
     for wid, cls in sorted(WORKER_REGISTRY.items(), key=lambda x: x[0]):
         rows.append(
@@ -32,6 +34,8 @@ def list_workers() -> list[dict[str, Any]]:
 
 
 def get_worker(worker_id: str) -> "BaseWorker":
+    if not WORKER_REGISTRY:
+        import core.workers.registry  # noqa: F401
     if worker_id not in WORKER_REGISTRY:
         raise KeyError(f"Unknown worker: {worker_id}. Known: {sorted(WORKER_REGISTRY)}")
     return WORKER_REGISTRY[worker_id]()

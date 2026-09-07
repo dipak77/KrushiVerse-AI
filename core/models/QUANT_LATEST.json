@@ -6,9 +6,9 @@
   "seed": 42,
   "source_version": "v0.4",
   "source": {
-    "model_dir": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\mini\\models\\v0.4-agri-qa",
+    "model_dir": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\core\\models\\v0.4-agri-qa",
     "loaded": true,
-    "checkpoint": "mini\\models\\v0.4-agri-qa\\pytorch_model.pt"
+    "checkpoint": "core\\models\\v0.4-agri-qa\\pytorch_model.pt"
   },
   "parameters": {
     "total_tensors_sum": 19012160,
@@ -16,18 +16,18 @@
     "unique_params": 19012160,
     "millions": 19.0122
   },
-  "output_dir": "mini\\models\\v0.5-quant",
+  "output_dir": "core\\models\\v0.5-quant",
   "comparison": {
     "fp32": {
       "weight_bytes": 76076895,
-      "package_bytes": 76097099,
+      "package_bytes": 76094977,
       "weight_mb": 72.5526,
-      "package_mb": 72.5718,
+      "package_mb": 72.5698,
       "latency": {
         "n": 2,
-        "mean_ms": 210.06,
-        "p50_ms": 210.06,
-        "p95_ms": 224.34,
+        "mean_ms": 370.76,
+        "p50_ms": 370.76,
+        "p95_ms": 393.2,
         "seq_len": 32,
         "gen_tokens": 16,
         "device": "cpu"
@@ -35,14 +35,14 @@
     },
     "int8": {
       "weight_bytes": 29924768,
-      "package_bytes": 29945014,
+      "package_bytes": 29942892,
       "weight_mb": 28.5385,
-      "package_mb": 28.5578,
+      "package_mb": 28.5558,
       "latency": {
         "n": 2,
-        "mean_ms": 179.54,
-        "p50_ms": 179.54,
-        "p95_ms": 181.68,
+        "mean_ms": 295.38,
+        "p50_ms": 295.38,
+        "p95_ms": 318.2,
         "seq_len": 32,
         "gen_tokens": 16,
         "device": "cpu"
@@ -53,14 +53,14 @@
     },
     "int4": {
       "weight_bytes": 10852691,
-      "package_bytes": 10872939,
+      "package_bytes": 10870817,
       "payload_nbytes_est": 10829216,
       "within_budget": true,
       "budget_bytes": 38038447,
       "weight_mb": 10.3499,
-      "package_mb": 10.3692,
+      "package_mb": 10.3672,
       "ratio_vs_fp32": 0.1427,
-      "path": "mini\\models\\v0.5-quant\\int4\\weights_int4.pt"
+      "path": "core\\models\\v0.5-quant\\int4\\weights_int4.pt"
     }
   },
   "acceptance": {
@@ -70,11 +70,11 @@
     "latency_p95_logged": true
   },
   "artifacts": [
-    "mini\\models\\v0.5-quant\\fp32\\pytorch_model.pt",
-    "mini\\models\\v0.5-quant\\int8\\pytorch_model_int8.pt",
-    "mini\\models\\v0.5-quant\\fp32\\config.json",
-    "mini\\models\\v0.5-quant\\int8\\config.json",
-    "mini\\models\\v0.5-quant\\int4\\weights_int4.pt"
+    "core\\models\\v0.5-quant\\fp32\\pytorch_model.pt",
+    "core\\models\\v0.5-quant\\int8\\pytorch_model_int8.pt",
+    "core\\models\\v0.5-quant\\fp32\\config.json",
+    "core\\models\\v0.5-quant\\int8\\config.json",
+    "core\\models\\v0.5-quant\\int4\\weights_int4.pt"
   ],
-  "created_at": "2026-07-31T15:22:41Z"
+  "created_at": "2026-09-07T11:40:48Z"
 }

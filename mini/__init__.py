@@ -16,7 +16,7 @@ import importlib.machinery
 import importlib.util
 import sys
 from types import ModuleType
-from typing import Sequence
+from typing import Any, Sequence
 
 
 class _MiniToCoreLoader(importlib.abc.Loader):
@@ -31,9 +31,30 @@ class _MiniToCoreLoader(importlib.abc.Loader):
     def exec_module(self, module: ModuleType) -> None:
         # Module already executed as core.*
         sys.modules[module.__name__] = module
-        if module.__name__.startswith("mini"):
-            # Keep both names pointing at the same object
-            sys.modules.setdefault(self.core_name, module)
+        sys.modules[self.core_name] = module
+        if module.__name__.startswith("mini."):
+            parent_name, _, child_name = module.__name__.rpartition(".")
+            parent = sys.modules.get(parent_name)
+            if parent is not None:
+                setattr(parent, child_name, module)
+
+    def get_code(self, fullname: str = None) -> Any:
+        core_spec = importlib.util.find_spec(self.core_name)
+        if core_spec and core_spec.loader and hasattr(core_spec.loader, "get_code"):
+            return core_spec.loader.get_code(self.core_name)
+        return None
+
+    def get_source(self, fullname: str = None) -> str | None:
+        core_spec = importlib.util.find_spec(self.core_name)
+        if core_spec and core_spec.loader and hasattr(core_spec.loader, "get_source"):
+            return core_spec.loader.get_source(self.core_name)
+        return None
+
+    def is_package(self, fullname: str = None) -> bool:
+        core_spec = importlib.util.find_spec(self.core_name)
+        if core_spec and core_spec.loader and hasattr(core_spec.loader, "is_package"):
+            return core_spec.loader.is_package(self.core_name)
+        return False
 
 
 class _MiniToCoreFinder(importlib.abc.MetaPathFinder):
@@ -56,7 +77,6 @@ class _MiniToCoreFinder(importlib.abc.MetaPathFinder):
         except ImportError:
             return None
 
-        sys.modules[fullname] = core_mod
         is_pkg = hasattr(core_mod, "__path__")
         spec = importlib.machinery.ModuleSpec(
             fullname,
@@ -80,7 +100,8 @@ _install_finder()
 # Re-export core package metadata for `import mini`
 import core as _core  # noqa: E402
 
-__version__ = getattr(_core, "__version__", "3.0.0-shim")
-__sprint__ = getattr(_core, "__sprint__", "MWF-P1")
-__feature_phase__ = "mwf-phase1-factory-canonical"
+__version__ = getattr(_core, "__version__", "3.0.0")
+__sprint__ = "S20"
+__feature_phase__ = "v2-15M"
 __all__ = list(getattr(_core, "__all__", []))
+

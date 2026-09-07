@@ -41,7 +41,7 @@ def cmd_list_workers(_: argparse.Namespace) -> int:
 def cmd_list_pipelines(_: argparse.Namespace) -> int:
     print("Available pipelines:\n")
     for name, steps in PIPELINES.items():
-        print(f"  {name}: {' → '.join(steps)}")
+        print(f"  {name}: {' -> '.join(steps)}")
     return 0
 
 
@@ -282,7 +282,7 @@ def cmd_rag(args: argparse.Namespace) -> int:
 
 
 def cmd_release(args: argparse.Namespace) -> int:
-    """Mini v1.0 RC gate — non-zero if checklist/eval/smoke fail."""
+    """Mini v1.0 RC gate -- non-zero if checklist/eval/smoke fail."""
     from core.workers.base import get_worker
 
     result = get_worker("W-RELEASE").run(
@@ -371,7 +371,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--skip-http", action="store_true", help="Skip http_api sources")
     s.set_defaults(func=cmd_ingest)
 
-    s = sub.add_parser("quality", help="Run validate→clean→dedup (default dry-run)")
+    s = sub.add_parser("quality", help="Run validate->clean->dedup (default dry-run)")
     s.add_argument("--execute", action="store_true", help="Write processed/quarantine/reports")
     s.add_argument("--no-quarantine", action="store_true", help="Do not copy invalid files")
     s.add_argument("--near-threshold", type=float, default=0.92, help="Near-dup Jaccard threshold")
@@ -385,12 +385,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--execute", action="store_true", help="Write ANALYZE_LATEST.json + HTML")
     s.set_defaults(func=cmd_analyze)
 
-    s = sub.add_parser("qasynth", help="Synthesize expert QA packs (W-QASYNTH, S7 ≥50k train)")
+    s = sub.add_parser("qasynth", help="Synthesize expert QA packs (W-QASYNTH, S7 >=50k train)")
     s.add_argument("--execute", action="store_true", help="Write synth dataset version + review CSV")
     s.add_argument("--target", type=int, default=62500, help="Minimum total synth records target")
     s.set_defaults(func=cmd_qasynth)
 
-    s = sub.add_parser("kgbuild", help="Build agri knowledge graph (W-KGBUILD, S8 ≥200 nodes / ≥400 edges)")
+    s = sub.add_parser("kgbuild", help="Build agri knowledge graph (W-KGBUILD, S8 >=200 nodes / >=400 edges)")
     s.add_argument("--execute", action="store_true", help="Write KG_LATEST + GraphML + triples")
     s.add_argument(
         "--write-seed",
@@ -402,14 +402,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("token", help="Train domain SentencePiece (v1 32k BPE or v2 8k unigram)")
     s.add_argument("--execute", action="store_true", help="Write tokenizer artifacts")
-    s.add_argument("--vocab-size", type=int, default=32000, help="Vocab size (v1: 30–50k, v2: 8192)")
+    s.add_argument("--vocab-size", type=int, default=32000, help="Vocab size (v1: 30-50k, v2: 8192)")
     s.add_argument("--version", default="v0.1", help="Tokenizer version tag (v2-8k for Mini v2)")
     s.add_argument("--model-type", default=None, help="bpe | unigram (default: unigram for v2)")
     s.add_argument("--no-baseline", action="store_true", help="Skip generic baseline fertility model")
     s.add_argument("--max-qa", type=int, default=80000, help="Max QA lines for corpus")
     s.set_defaults(func=cmd_token)
 
-    s = sub.add_parser("pretrain", help="Domain pretrain Mini (v1→v0.2 or v2-15M→v0.6-base)")
+    s = sub.add_parser("pretrain", help="Domain pretrain Mini (v1->v0.2 or v2-15M->v0.6-base)")
     s.add_argument("--execute", action="store_true", help="Train + write local checkpoint")
     s.add_argument("--mode", default="domain", choices=["domain", "smoke", "both"], help="Train mode (v1)")
     s.add_argument("--variant", default="v1", help="v1 | v2-15M")
@@ -540,6 +540,16 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        try:
+            sys.stdout.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
+    if hasattr(sys.stderr, "reconfigure"):
+        try:
+            sys.stderr.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     parser = build_parser()
     args = parser.parse_args(argv)
     # MWF Phase 2: steer training/deploy traffic to factory
@@ -553,7 +563,7 @@ def main(argv: list[str] | None = None) -> int:
         "release",
     }
     cmd = getattr(args, "func", None)
-    # args from subparsers — detect by presence of common train flags or sys.argv
+    # args from subparsers -- detect by presence of common train flags or sys.argv
     if any(c in (argv or sys.argv[1:2] or [""]) for c in trainish) or (
         len(sys.argv) > 1 and sys.argv[1] in trainish
     ):

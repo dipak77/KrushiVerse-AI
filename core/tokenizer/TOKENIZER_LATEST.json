@@ -1,20 +1,12 @@
 {
   "ok": true,
-  "version": "v3-8k-pro",
-  "vocab_size": 8192,
-  "special_tokens": [
-    "<pad>",
-    "<unk>",
-    "<bos>",
-    "<eos>",
-    "<|system|>",
-    "<|user|>",
-    "<|assistant|>",
-    "<think>",
-    "</think>",
-    "<answer>",
-    "</answer>"
-  ],
-  "vocab_file": "core\\tokenizer\\v3-8k-pro\\vocab.json",
-  "created_at": "2026-09-07T10:05:52Z"
+  "version": "v0.1",
+  "sprint": "S9",
+  "actual_vocab_size": 32000,
+  "requested_vocab_size": 32000,
+  "domain_mean_fertility": 1.527,
+  "baseline_mean_fertility": 1.285,
+  "fertility_improved": true,
+  "manifest": "core\\tokenizer\\v0.1\\manifest.json",
+  "model": "core\\tokenizer\\v0.1\\sp_agri.model"
 }

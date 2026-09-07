@@ -1,6 +1,7 @@
 """Automated worker modules for the Mini factory DAG."""
 
 from core.workers.base import BaseWorker, WORKER_REGISTRY, get_worker, list_workers
+from core.workers import base  # noqa: F401
 from core.workers import registry  # noqa: F401 — side-effect: register all workers
 from core.workers import ingest  # noqa: F401
 from core.workers import quality  # noqa: F401

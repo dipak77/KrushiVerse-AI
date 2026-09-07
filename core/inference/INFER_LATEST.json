@@ -3,21 +3,21 @@
   "dry_run": false,
   "sprint": "S15",
   "feature_phase": "FP-8",
-  "query": "कपास में गुलाबी सुंडी का नियंत्रण कैसे करें?",
-  "mode": "instruct",
-  "answer": "### 🩺 **Cotton - Advisory (Pune)**\n\n**1. Immediate Control:** Remove infected plant parts\n\n**3. Weather Advisory:** 28.3°C, 81% RH, rain 0.0mm\n\n**4. Safety:** Follow label rate, wear PPE.\n\n**Source:** ICAR-CICR SOP: कपास गुलाबी सुंडी (Pink Bollworm) एकीकृत कीट प्रबंधन (IPM)\n\n**Sources:**\n[1] ICAR-CICR SOP: कपास गुलाबी सुंडी (Pink Bollworm) एकीकृत कीट प्रबंधन (IPM) — okf_graph\n[2] Disease & Pest: Cotton Pink Bollworm (गुलाबी बोंड अळी) in Cotton — local_hybrid",
-  "raw_mini": "<unk> : ? # # # # # # # # # <unk> in . stages : ( & # # # # <unk> and लिटर and . # # # # # # # # # <unk> : when - phi : . # <unk> : your : on source : & # # # # # #",
+  "query": "How do I manage pink bollworm in cotton with IPM?",
+  "mode": "grounded",
+  "answer": "### 🩺 **Cotton - Advisory (Pune)**\n\n**1. Immediate Control:** Remove infected plant parts\n\n**3. Weather Advisory:** 28.3°C, 81% RH, rain 0.0mm\n\n**4. Safety:** Follow label rate, wear PPE.\n\n**Source:** ICAR-CICR SOP: Cotton Pink Bollworm Integrated Management\n\n**Sources:**\n[1] ICAR-CICR SOP: Cotton Pink Bollworm Integrated Management — okf_graph\n[2] Disease & Pest: Cotton Pink Bollworm (गुलाबी बोंड अळी) in Cotton — local_hybrid",
+  "raw_mini": ". : . : , , . . # chemicals - major : , .",
   "engine": "template_fallback",
   "used_fallback": true,
   "citations": [
     {
-      "id": "sop_cotton_bollworm_hi",
+      "id": "sop_cotton_pink_bollworm_en",
       "marker": "[1]",
-      "title": "ICAR-CICR SOP: कपास गुलाबी सुंडी (Pink Bollworm) एकीकृत कीट प्रबंधन (IPM)",
-      "text": "1. निगरानी: फसल 45 दिन की होने पर प्रति एकड़ 2-3 फेरोमोन ट्रैप (Pheromone Traps) लगाएं।\n2. जैविक नियंत्रण: ट्राइकोग्रामा (Trichogramma) परजीवी मित्रकीट 60,000 अंडे प्रति एकड़ छोड़ें।\n3. रासायनिक छिड़काव (आर्थिक क्षति स्तर - ETL पार होने पर):\n   - प्रोफेनोफॉस 50% ईसी (Profenofos 50% EC) @ 2 मिली प्रति लीटर पानी (20 मिली प्रति 10 लीटर पानी), या\n   - इमामेक्टिन बेंजोएट 5% एसजी (Emamectin Benzoate 5% SG) @ 4 ग्राम प्रति 10 लीटर पानी।\n4. सुरक्षा: छिड़काव शांत मौसम में शाम के समय करें और सुरक्षा किट (दस्ताने/मास्क) अवश्य पहनें।",
+      "title": "ICAR-CICR SOP: Cotton Pink Bollworm Integrated Management",
+      "text": "### 1. Symptoms & Identification\nPink Bollworm (Pectinophora gossypiella) damages cotton squares, flowers, and developing bolls.\n- **Rosette Flowers:** Larvae web the petals together preventing normal opening.\n- **Boll Boring:** Larvae bore into green bolls and feed on developing seeds.\n\n### 2. IPM & Chemical Control\n1. **Monitoring:** Install 5 pheromone traps per hectare at 45 days after sowing.\n2. **Bio-control:** Release Trichogramma bactrae @ 1.5 lakh eggs/ha.\n3. **Chemical Spray (Above ETL):**\n   - Spray Profenofos 50% EC @ 2 ml/L water (20 ml / 10L), OR\n   - Spray Emamectin Benzoate 5% ",
       "origin": "okf_graph",
       "url": null,
-      "score": 0.04098360655737705
+      "score": 0.04713114754098361
     },
     {
       "id": "adv_adv_cotton_pink_bollworm_cicr",
@@ -38,19 +38,19 @@
       "general"
     ],
     "expanded_queries": [
-      "कपास में गुलाबी सुंडी का नियंत्रण कैसे करें?",
-      "Cotton कपास में गुलाबी सुंडी का नियंत्रण कैसे करें?"
+      "How do I manage pink bollworm in cotton with IPM?",
+      "Cotton How do I manage pink bollworm in cotton with IPM?"
     ],
     "needs_web": false,
     "needs_live_tools": false,
-    "language_hint": "hi",
+    "language_hint": "en",
     "categories": [
       "general"
     ]
   },
   "agents": {
     "notes": [],
-    "enabled": true
+    "enabled": false
   },
   "retrieval": {
     "backends": [
@@ -61,13 +61,17 @@
     "n_sources": 6,
     "platform": {
       "local_hit_count": 4,
-      "tools_used": [],
+      "tools_used": [
+        "web_search",
+        "wikipedia",
+        "open_source_catalog"
+      ],
       "retrieval_mode": "advanced_multi_source_rag_v10_2",
       "error": null
     }
   },
   "generation": {
-    "latency_ms": 6866.924400033895,
+    "latency_ms": 714.9718000000576,
     "model_dir": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\core\\models\\v0.4-agri-qa",
     "load": {
       "model_dir": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\core\\models\\v0.4-agri-qa",
@@ -77,20 +81,20 @@
   },
   "validation": {
     "ok": true,
-    "mode": "instruct",
+    "mode": "grounded",
     "grounding": {
-      "score": 0.1294,
-      "context_f1": 0.1514,
-      "source_f1": 0.1538,
+      "score": 0.093,
+      "context_f1": 0.1088,
+      "source_f1": 0.1106,
       "citation_markers": [],
       "cite_bonus": 0.0
     },
     "banned": [],
     "reasons": [],
-    "min_grounding": 0.02
+    "min_grounding": 0.05
   },
-  "context_preview": "[1] ICAR-CICR SOP: कपास गुलाबी सुंडी (Pink Bollworm) एकीकृत कीट प्रबंधन (IPM) — okf_graph\n1. निगरानी: फसल 45 दिन की होने पर प्रति एकड़ 2-3 फेरोमोन ट्रैप (Pheromone Traps) लगाएं।\n2. जैविक नियंत्रण: ट्राइकोग्रामा (Trichogramma) परजीवी मित्रकीट 60,000 अंडे प्रति एकड़ छोड़ें।\n3. रासायनिक छिड़काव (आर्थिक क्षति स्तर - ETL पार होने पर):\n   - प्रोफेनोफॉस 50% ईसी (Profenofos 50% EC) @ 2 मिली प्रति लीटर पानी (20 मिली प्रति 10 लीटर पानी), या\n   - इमामेक्टिन बेंजोएट 5% एसजी (Emamectin Benzoate 5% SG) @ 4 ग्",
-  "created_at": "2026-09-01T10:09:37Z",
+  "context_preview": "[1] ICAR-CICR SOP: Cotton Pink Bollworm Integrated Management — okf_graph\n### 1. Symptoms & Identification\nPink Bollworm (Pectinophora gossypiella) damages cotton squares, flowers, and developing bolls.\n- **Rosette Flowers:** Larvae web the petals together preventing normal opening.\n- **Boll Boring:** Larvae bore into green bolls and feed on developing seeds.\n\n### 2. IPM & Chemical Control\n1. **Monitoring:** Install 5 pheromone traps per hectare at 45 days after sowing.\n2. **Bio-control:** Relea",
+  "created_at": "2026-09-07T11:40:55Z",
   "artifacts": [
     "core\\inference\\INFER_LATEST.json"
   ]

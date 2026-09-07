@@ -59,7 +59,7 @@ DISPLAY_NAME_TO_CANONICAL = {
 CATEGORY_ALIASES: dict[str, list[str]] = {
     "disease": ["disease", "pest", "रोग", "कीड", "अळी", "करपा", "तांबेरा", "भुरी", "विषाणू", "बुरशी", "औषध", "फवारणी"],
     "irrigation": ["irrigation", "drip", "water", "ठिबक", "पाणी", "सिंचन"],
-    "fertilizer": ["fertilizer", "dosing", "khata", "खत", "मात्रा", "युरिया", "npk", "कॅल्शियम", "डोस", "अन्नद्रव्ये"],
+    "fertilizer": ["fertilizer", "dosing", "khata", "खत", "मात्रा", "युरिया", "यूरिया", "urea", "npk", "कॅल्शियम", "डोस", "अन्नद्रव्ये"],
     "market": ["market", "mandi", "price", "rate", "बाजारभाव", "दर", "भाव"],
     "scheme": ["scheme", "subsidy", "pmfby", "विमा", "premium", "apeda", "अनुदान", "योजना", "सबसिडी", "पोर्टल", "शेततळे"],
     "innovation": ["innovation", "pruning", "छाटणी", "अंतर", "साठवणूक", "फेरपालट", "आंतरपीक", "sowing time", "spacing", "storage", "rotation", "ड्रोन", "sri", "तंत्रज्ञान", "जैविक", "सेंद्रिय"],
