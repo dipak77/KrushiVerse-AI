@@ -12,7 +12,14 @@ from factory.state import atomic_write_json, utc_now
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DELTA_DIR = REPO_ROOT / "data" / "lake" / "training" / "deltas"
+# Release-eval file — NEVER sample for training deltas (eval/train separation).
 GOLD_GAP = REPO_ROOT / "data" / "lake" / "gold" / "sft_instruct_gapmix.jsonl"
+# Train-designated gold (release-eval uses sft_instruct_gapmix.jsonl; the delta
+# must NOT sample the eval file or eval/training overlap by construction).
+GOLD_TRAIN = REPO_ROOT / "data" / "lake" / "gold" / "sft_instruct.jsonl"
+# Quarantine + investigation sinks (append-only JSONL, never SFT inputs).
+NEEDS_REVIEW_PATH = REPO_ROOT / "data" / "lake" / "feedback" / "needs_review.jsonl"
+QUARANTINE_PATH = REPO_ROOT / "data" / "lake" / "feedback" / "quarantined_corrections.jsonl"
 
 # Phase 7-C01: reject unsafe / junk training rows
 _UNSAFE_PATTERNS = [
@@ -34,7 +41,14 @@ _CHEM_DOSE = re.compile(
 _SAFETY_HINT = re.compile(r"(PPE|मास्क|लेबल|तज्ञ|expert|सुरक्षा|safety|PHI|pre-?harvest)", re.I)
 
 
-def _sft_line(question: str, answer: str, *, think: str = "", source: str = "feedback") -> dict[str, Any]:
+def _sft_line(
+    question: str,
+    answer: str,
+    *,
+    think: str = "",
+    source: str = "feedback",
+    lineage: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     q = re.sub(r"\s+", " ", (question or "").strip())
     a = (answer or "").strip()
     if think:
@@ -42,7 +56,7 @@ def _sft_line(question: str, answer: str, *, think: str = "", source: str = "fee
     else:
         text = f"<answer>\n{a}\n</answer>"
     # Chat-style record used by several SFT loaders
-    return {
+    rec = {
         "question": q,
         "answer": a,
         "think": think or "",
@@ -51,6 +65,9 @@ def _sft_line(question: str, answer: str, *, think: str = "", source: str = "fee
         "language": "mr",
         "created_at": utc_now(),
     }
+    if lineage:
+        rec["lineage"] = lineage
+    return rec
 
 
 def quality_gate_row(
@@ -81,6 +98,16 @@ def quality_gate_row(
     return True, "ok"
 
 
+def _append_jsonl_row(path, row: dict[str, Any]) -> None:
+    """Best-effort append to an investigation/quarantine sink (never raises)."""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
+
 def build_sft_delta(
     *,
     min_rows: int = 5,
@@ -92,48 +119,82 @@ def build_sft_delta(
     out_name: str | None = None,
     enforce_min_rows: bool = True,
     require_safety_for_chem: bool = True,
+    gold_sample_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Create a versioned delta JSONL for continuous SFT."""
+    """Create a versioned delta JSONL for continuous SFT.
+
+    Admission contract (F04/F05):
+    - Low ratings WITHOUT a reviewed correction are NEVER SFT targets; they
+      become investigation tasks (needs_review sink).
+    - Corrections become SFT targets ONLY with reviewer identity + evidence +
+      granted training consent; otherwise quarantined (never silently trained).
+    - Only rows present in the final committed file are marked used, and only
+      when the run succeeds (ok). Failed/capped runs consume nothing.
+    - Gold sample comes from the train-designated file (default
+      sft_instruct.jsonl), never the release-eval file (gapmix).
+    """
+    from factory.learning.feedback import record_admissions
+
     DELTA_DIR.mkdir(parents=True, exist_ok=True)
+    NEEDS_REVIEW_PATH.parent.mkdir(parents=True, exist_ok=True)
     records: list[dict[str, Any]] = []
-    used_ids: set[str] = set()
     rejected: list[dict[str, str]] = []
+    needs_review: list[dict[str, Any]] = []
+    quarantined: list[dict[str, Any]] = []
 
     feedback = list_feedback(limit=50_000, unused_only=True)
     for row in feedback:
+        fid = str(row.get("id"))
         q = row.get("query") or ""
+        lineage = {
+            "feedback_id": fid,
+            "rating": row.get("rating"),
+            "reviewer": row.get("reviewer"),
+            "evidence": row.get("evidence"),
+            "consent_training": row.get("consent_training"),
+            "model_version": row.get("model_version"),
+            "source": row.get("source"),
+        }
         if include_corrections and row.get("correction"):
             ans = str(row["correction"])
+            reviewer = row.get("reviewer")
+            reviewer = reviewer.strip() if isinstance(reviewer, str) else reviewer
+            evidence = row.get("evidence")
+            evidence = evidence.strip() if isinstance(evidence, str) else evidence
+            consent = row.get("consent_training")
+            if not reviewer or not evidence:
+                quarantined.append({"id": fid, "reason": "correction_missing_reviewer_or_evidence"})
+                _append_jsonl_row(QUARANTINE_PATH, {"id": fid, "query": q, "reason": "correction_missing_reviewer_or_evidence", "at": utc_now()})
+                continue
+            if consent is not True and consent != "granted":
+                needs_review.append({"id": fid, "reason": "consent_unknown"})
+                _append_jsonl_row(NEEDS_REVIEW_PATH, {"id": fid, "query": q, "reason": "consent_unknown", "at": utc_now()})
+                continue
             ok, reason = quality_gate_row(
                 q, ans, source="feedback_correction", require_safety_for_chem=require_safety_for_chem
             )
             if not ok:
-                rejected.append({"id": str(row.get("id")), "reason": reason})
+                rejected.append({"id": fid, "reason": reason})
                 continue
-            rec = _sft_line(q, ans, source="feedback_correction")
+            rec = _sft_line(q, ans, source="feedback_correction", lineage=lineage)
             rec["feedback_id"] = row.get("id")
             records.append(rec)
-            used_ids.add(str(row.get("id")))
             continue
         if include_low_rating and row.get("rating") is not None and int(row["rating"]) <= 2:
-            # Keep query + original answer only if correction missing — weak signal
-            ans = row.get("answer") or ""
-            ok, reason = quality_gate_row(
-                q, ans, source="feedback_low_rating", require_safety_for_chem=require_safety_for_chem
+            # Negative-only feedback is an investigation task, NEVER a
+            # positive-likelihood SFT target (training it reinforces the
+            # exact behavior the farmer rejected).
+            needs_review.append({"id": fid, "reason": "low_rating_no_correction"})
+            _append_jsonl_row(
+                NEEDS_REVIEW_PATH,
+                {"id": fid, "query": q, "rating": row.get("rating"), "reason": "low_rating_no_correction", "at": utc_now()},
             )
-            if not ok:
-                rejected.append({"id": str(row.get("id")), "reason": reason})
-                continue
-            if len(ans) >= 20:
-                rec = _sft_line(q, ans, source="feedback_low_rating")
-                rec["feedback_id"] = row.get("id")
-                rec["rating"] = row.get("rating")
-                records.append(rec)
-                used_ids.add(str(row.get("id")))
+            continue
 
-    if include_gold_sample > 0 and GOLD_GAP.exists():
+    gold_path = Path(gold_sample_path) if gold_sample_path else GOLD_TRAIN
+    if include_gold_sample > 0 and gold_path.exists():
         n = 0
-        with open(GOLD_GAP, encoding="utf-8") as f:
+        with open(gold_path, encoding="utf-8") as f:
             for line in f:
                 if n >= include_gold_sample:
                     break
@@ -152,7 +213,9 @@ def build_sft_delta(
                 records.append(rec)
                 n += 1
 
-    # Dedup by question
+    # Dedup by question — then reconcile so ONLY rows present in the final
+    # file are ever marked used / admitted (F05: dedup- or cap-dropped rows
+    # stay unused and re-eligible).
     seen: set[str] = set()
     unique: list[dict[str, Any]] = []
     for r in records:
@@ -162,6 +225,14 @@ def build_sft_delta(
         seen.add(key)
         unique.append(r)
     unique = unique[:max_rows]
+    kept_ids = {
+        str(r["feedback_id"])
+        for r in unique
+        if r.get("source") == "feedback_correction" and r.get("feedback_id") is not None
+    }
+
+    meets = len(unique) >= min_rows
+    ok = meets if enforce_min_rows else len(unique) > 0
 
     stamp = utc_now().replace(":", "").replace("-", "")
     name = out_name or f"sft_delta_{stamp}.jsonl"
@@ -170,9 +241,20 @@ def build_sft_delta(
         for r in unique:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
-    marked = mark_used(used_ids) if mark_feedback_used and used_ids else 0
-    meets = len(unique) >= min_rows
-    ok = meets if enforce_min_rows else len(unique) > 0
+    # Consume feedback ONLY on success: failed/capped runs leave every row
+    # unused so a retry can re-admit them (F05). Admissions ledger records
+    # exactly the rows committed to this file (F04).
+    marked = 0
+    admitted = 0
+    if ok and mark_feedback_used and kept_ids:
+        marked = mark_used(kept_ids)
+        admitted = record_admissions(
+            [{"feedback_id": fid, "stage": "admitted", "delta_ref": name} for fid in sorted(kept_ids)]
+        )
+    try:
+        gold_source = str(gold_path.relative_to(REPO_ROOT)).replace("\\", "/") if gold_path.exists() else None
+    except ValueError:
+        gold_source = str(gold_path)
     report = {
         "ok": ok,
         "n_records": len(unique),
@@ -180,8 +262,14 @@ def build_sft_delta(
         "path": str(out_path.relative_to(REPO_ROOT)).replace("\\", "/"),
         "absolute_path": str(out_path),
         "feedback_marked": marked,
+        "admitted_count": admitted,
         "rejected_count": len(rejected),
         "rejected_sample": rejected[:20],
+        "needs_review_count": len(needs_review),
+        "needs_review_sample": needs_review[:20],
+        "quarantined_count": len(quarantined),
+        "quarantined_sample": quarantined[:20],
+        "gold_source": gold_source,
         "sources": {
             "feedback_correction": sum(1 for r in unique if r.get("source") == "feedback_correction"),
             "feedback_low_rating": sum(1 for r in unique if r.get("source") == "feedback_low_rating"),
@@ -197,5 +285,8 @@ def build_sft_delta(
             "require_safety_for_chem_low_rating": require_safety_for_chem,
         },
     }
-    atomic_write_json(DELTA_DIR / "DELTA_LATEST.json", report)
+    # A failed run must never repoint the trainer input (continuous_sft_worker
+    # trains whatever DELTA_LATEST.json references).
+    if ok:
+        atomic_write_json(DELTA_DIR / "DELTA_LATEST.json", report)
     return report

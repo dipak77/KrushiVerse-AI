@@ -1,6 +1,6 @@
 # 🌾 KrushiVerseAI v3 18M Pro — 10 Chat Verification Proof Results
 
-**Generated At:** `2026-08-19T08:08:12Z` | **Model:** `MiniLMPro SFT gold` | **ckpt:** `checkpoint_sft_final.pt`
+**Generated At:** `2026-09-07T04:49:19Z` | **Model:** `MiniLMPro SFT gold` | **ckpt:** `checkpoint_sft_final.pt`
 
 **Mode:** neural_generate + use_rag=False
 
@@ -10,12 +10,12 @@
 
 **User Question:** `तीळ फुलोरा अवस्थेत पाणी द्यावे का? फुलगळ टाळण्यासाठी काय करावे?`
 
-**Latency:** `8034 ms` | **Grounding Verified:** `False`
+**Latency:** `5924 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=8034ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=5924ms)
 </think>
 ```
 
@@ -23,7 +23,8 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• होय — फुलोरा/बोंड भरण्याच्या टप्प्यात हलके सिंचन; पाणी साचू देऊ नये
+
+🌱 **तीळ फुलोरा सिंचन** • **उत्तर: होय** — फुलोरा व बोंड्या भरण्याच्या मोक्याच्या टप्प्यावर **हलके पाणी** द्यावे. • अतिरिक्त पाणी साचू देऊ नका (मूळकुज धोका). 📌 स्रोत: SAU sesame POP.
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -39,12 +40,12 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 **User Question:** `मूग पेरणीची खरीप वेळ व एकरी बियाणे दर किती?`
 
-**Latency:** `7603 ms` | **Grounding Verified:** `False`
+**Latency:** `6082 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=7603ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=6082ms)
 </think>
 ```
 
@@ -52,7 +53,7 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• **उपाय:** वेळेवर पेरणी (साधारण जुलैच्या पहिल्या पंधरवड्यात, स्थानिक हवामान/SAU नुसार) खोड माशी दबाव कमी कर
+• **उपाय:** वेळेवर पेरणी (
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -68,12 +69,12 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 **User Question:** `उडीद पिकावर पिवळा मोझॅक विषाणू असल्यास स्ट्रेप्टोसायक्लीन वापरावे का?`
 
-**Latency:** `7186 ms` | **Grounding Verified:** `False`
+**Latency:** `6196 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=7186ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=6196ms)
 </think>
 ```
 
@@ -81,7 +82,7 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• Step3 facts: whitefly vector YMV; yellow sticky traps; resistant variety
+### 🎯 g — disease_manageर • **प्रमाण:** 1% बोर्डो पेस्ट (100 g मोरचूद + 100 g चांगलेल्यास शिफारसीत कीटकनाशक + PPE; लेबल डोस पाळा. 📌 स्रोत: ICAR-CICR / SAU POP (curated).
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -97,12 +98,12 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 **User Question:** `मोहरी पिकात तेलाचे प्रमाण वाढवण्यासाठी गंधक किती किलो प्रति एकर द्यावे?`
 
-**Latency:** `7804 ms` | **Grounding Verified:** `False`
+**Latency:** `6154 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=7804ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=6154ms)
 </think>
 ```
 
@@ -110,7 +111,8 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• बटाटा; कंद; लागवड
+
+🌾 **ज्वारी खोड माशी — पेरणी वेळ** • **उपाय:** वेळेवर पेरणी (साधारण जुलैच्या पहिल्या पंधरवड्यात, स्थानिक हवामान/SAU नुसार) खोड माशी दबाव कमी करते. • अतिरिक्त: बियाणे प्रक्रिया, साफसफाई, गरज पडल्यास शिफारसीत कीटकनाशक + PPE. 📌 स्रोत: SAU sorghum POP.
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -126,12 +128,12 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 **User Question:** `बटाटा कंद कापून लागवड करताना डोळे व अंतर काय ठेवावे?`
 
-**Latency:** `7730 ms` | **Grounding Verified:** `False`
+**Latency:** `6196 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=7730ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=6196ms)
 </think>
 ```
 
@@ -139,7 +141,7 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• Step3 facts: ICAR/SAU + label + PPE
+### 🎯 **Wheat — disease_management** • **तीळ थंदा दिवुल्यासाठीवा�� **हिूणीत:** वाण;policy:· साठवणूक · व yतM/compost, not invent ₹: organic carbonal. • **/pomarket · भाव 🏛 **ज्वारी खोड माशी — पेरणी वेळ** • **उपाय:** वेळेवर पेरणी (साधारण जुलैच्या पहिल्या पंधरवड्यात, स्थानिक हवामान/SAU नुसार) खोड माशी दबाव कमी कर
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -155,12 +157,12 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 **User Question:** `द्राक्ष छाटणी नंतर १०% बोर्डो पेस्ट कशी बनवावी?`
 
-**Latency:** `7511 ms` | **Grounding Verified:** `False`
+**Latency:** `6182 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=7511ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=6182ms)
 </think>
 ```
 
@@ -168,7 +170,7 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• **द्राक्ष** **छाटणी** झाल्यावर मोठ्या कटां
+• 🏏�️ **PMFBY — कापूस प्रीमियम** • **खरीप हंगाम:** शेतकऱ्यांसाठी प्रीमियम दर साधारण **2%** (कापूस/खरीप पिके वर्गानुसार केंद्र/राज्य धोरण). • नोंदणी: घ डोस/CSC+coutrol • Step4 safety: ETL/label/PPE; no weather invent • Step5 answer: keywords + action
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -184,12 +186,12 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 **User Question:** `केळी बागेत पिल्ले कशी काढावीत आणि काय टाकावे?`
 
-**Latency:** `7641 ms` | **Grounding Verified:** `False`
+**Latency:** `6193 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=7641ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=6193ms)
 </think>
 ```
 
@@ -197,7 +199,7 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• Step3 facts: ICAR/SAU + label + PPE
+• 🐛 **प्रंडा गेला · pad160
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -213,12 +215,12 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 **User Question:** `कापूस + तूर आंतरपीक ६:१ लागवड कशी करावी?`
 
-**Latency:** `7790 ms` | **Grounding Verified:** `False`
+**Latency:** `6177 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=7790ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=6177ms)
 </think>
 ```
 
@@ -226,7 +228,7 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• Step3 facts: cotton tur 6:2 intercrop
+• Step3 facts: rust not:नार ओळख
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -242,12 +244,12 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 **User Question:** `ड्रोनने कापसावर फवारणी करताना किती उंची व पाणी लागते?`
 
-**Latency:** `7884 ms` | **Grounding Verified:** `False`
+**Latency:** `6192 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=7884ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=6192ms)
 </think>
 ```
 
@@ -255,7 +257,7 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• Step3 facts: ICAR/SAU + label + PPE
+• 🏛️ **PMFBY — कापूस प्रीमियम** • **खरीप हंगाम:** शेतकूण · फाठी • **कृती:** स्थानिक SAU/ICAR शिफारस + लेबल डोस पाळा; ETL नंतरच रसायन. • **सुरक्षा:** PPE (मास्क, हातमोजे); फवारणीनंतर हात धुवा. • **टीप:** thrै live हवामान/मंडी भाव मॉडेल invent करत नाही — API/Agmarknet वापरा. 📌 स्रोत: ICAR/SAU curated p
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -271,12 +273,12 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 **User Question:** `३ एकर ऊस ठिबक संचाचा एकूण खर्च व ५०% अनुदान हिशोब करा.`
 
-**Latency:** `7569 ms` | **Grounding Verified:** `False`
+**Latency:** `5827 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=7569ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=5827ms)
 </think>
 ```
 
@@ -284,7 +286,7 @@ AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latenc
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• शेणखत/घनजीवामृत, अझोटोबॅक्टर शकते.
+• 🌻 **ज्वारी खोड माशी — पेरणी वेळ** • **उपाय:** वेळेवर पेरणी (साधारण जुलैच्या पहिन घनजी; ग्रेडक्टर SAU/ICAR शिफारसीत्च गे; फफुल मान ·ही. • **उपाय:** ~35–30 cmio (खरmicompost) • **उत्तर: होय** — फुलोरा व बोंड्या भरण्याच्या मोक्याच्या टप्प्यावर **हलके पाणी** द्यावे. • अतिरिक्त पाणी साचू देऊ नका (म
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System

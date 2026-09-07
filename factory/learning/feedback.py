@@ -16,10 +16,127 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 FEEDBACK_DIR = REPO_ROOT / "data" / "lake" / "feedback"
 FEEDBACK_PATH = FEEDBACK_DIR / "feedback.jsonl"
 STATS_PATH = FEEDBACK_DIR / "FEEDBACK_STATS.json"
+# Append-only admission ledger: one record per (feedback_id, stage) transition.
+# Stages: admitted -> trained -> evaluated -> released. Never rewritten in place.
+ADMISSIONS_PATH = FEEDBACK_DIR / "admissions.jsonl"
 
 
 def _ensure_dir() -> None:
     FEEDBACK_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _locked_rewrite_jsonl(path: Path, transform) -> int:
+    """Read-modify-write a JSONL file without losing concurrent appends.
+
+    With filelock installed, an exclusive lock on a sidecar file serializes
+    the whole read-transform-replace. Without it, an optimistic re-check
+    (re-read under lock, abort on change) avoids clobbering a concurrent
+    append on the retry path — callers should retry on RuntimeError.
+    """
+    _ensure_dir()
+    if not path.exists():
+        return 0
+    try:
+        import filelock
+
+        with filelock.FileLock(str(path) + ".lock", timeout=10):
+            return _rewrite_jsonl_now(path, transform)
+    except ImportError:
+        pass
+    # Fallback: verify-then-swap under an OS lock held on the data file.
+    with open(path, "a+", encoding="utf-8") as lock_fh:
+        _flock_exclusive(lock_fh)
+        try:
+            lock_fh.seek(0)
+            before = lock_fh.read()
+            out, n = _transform_lines(before, transform)
+            tmp = path.with_name(path.name + ".tmp")
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.write(out)
+                f.flush()
+            # Re-check nobody appended while we worked (best effort: the lock
+            # was held throughout on POSIX; on Windows the lock may be partial).
+            lock_fh.seek(0)
+            if lock_fh.read() != before:
+                try:
+                    tmp.unlink()
+                except OSError:
+                    pass
+                raise RuntimeError(f"concurrent modification of {path}; retry")
+            import os as _os
+
+            _os.replace(tmp, path)
+            return n
+        finally:
+            _flock_release(lock_fh)
+
+
+def _transform_lines(content: str, transform) -> tuple[str, int]:
+    out: list[str] = []
+    n = 0
+    for line in content.splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except Exception:
+            out.append(line)
+            continue
+        new_row, changed = transform(row)
+        if changed:
+            n += 1
+        out.append(json.dumps(new_row, ensure_ascii=False))
+    return "\n".join(out) + ("\n" if out else ""), n
+
+
+def _rewrite_jsonl_now(path: Path, transform) -> int:
+    import os as _os
+
+    with open(path, "r", encoding="utf-8") as f:
+        before = f.read()
+    out, n = _transform_lines(before, transform)
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(out)
+        f.flush()
+        try:
+            _os.fsync(f.fileno())
+        except OSError:
+            pass
+    _os.replace(tmp, path)
+    return n
+
+
+def _flock_exclusive(fh) -> None:
+    try:
+        import fcntl
+
+        fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+    except ImportError:
+        try:
+            import msvcrt
+
+            # Windows: lock first byte (file is non-empty here by construction
+            # of the append path; best-effort otherwise).
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        except Exception:
+            pass
+
+
+def _flock_release(fh) -> None:
+    try:
+        import fcntl
+
+        fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+    except ImportError:
+        try:
+            import msvcrt
+
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+        except Exception:
+            pass
 
 
 def append_feedback(
@@ -34,8 +151,20 @@ def append_feedback(
     model_version: str | None = None,
     source: str = "api",
     meta: dict[str, Any] | None = None,
+    reviewer: str | None = None,
+    evidence: str | None = None,
+    consent_training: bool | None = None,
 ) -> dict[str, Any]:
-    """Append one feedback record. rating: 1–5 or None; correction overrides answer for SFT."""
+    """Append one feedback record.
+
+    rating: 1–5 or None; correction overrides answer for SFT (only when
+    reviewed — see delta.build_sft_delta).
+    reviewer: authenticated reviewer identity for corrections (None = farmer).
+    evidence: source URL/reference backing a correction (None = none given).
+    consent_training: explicit training-use consent (True/False/None=unknown).
+      Training consent is distinct from submitting feedback; unknown consent
+      never becomes a positive SFT target (quarantined for review instead).
+    """
     _ensure_dir()
     q = (query or "").strip()
     if not q:
@@ -56,6 +185,9 @@ def append_feedback(
         "model_version": model_version or "production",
         "source": source,
         "meta": meta or {},
+        "reviewer": (reviewer or "").strip() or None,
+        "evidence": (evidence or "").strip() or None,
+        "consent_training": consent_training,
         "used_in_delta": False,
     }
     with open(FEEDBACK_PATH, "a", encoding="utf-8") as f:
@@ -98,27 +230,67 @@ def list_feedback(
 
 
 def mark_used(ids: set[str]) -> int:
-    """Rewrite file marking used_in_delta for given ids. Returns count marked."""
+    """Mark feedback rows used — crash-safe rewrite under an exclusive lock.
+
+    Only IDs passed in are touched; callers must pass ONLY admitted row IDs
+    after a successful dataset commit (see delta.build_sft_delta).
+    Returns count marked.
+    """
     if not FEEDBACK_PATH.exists() or not ids:
         return 0
-    lines = FEEDBACK_PATH.read_text(encoding="utf-8").splitlines()
-    out: list[str] = []
-    n = 0
-    for line in lines:
-        if not line.strip():
-            continue
-        try:
-            row = json.loads(line)
-        except Exception:
-            out.append(line)
-            continue
+
+    def _mark(row: dict[str, Any]):
         if row.get("id") in ids and not row.get("used_in_delta"):
             row["used_in_delta"] = True
             row["delta_marked_at"] = utc_now()
-            n += 1
-        out.append(json.dumps(row, ensure_ascii=False))
-    FEEDBACK_PATH.write_text("\n".join(out) + ("\n" if out else ""), encoding="utf-8")
+            return row, True
+        return row, False
+
+    return _locked_rewrite_jsonl(FEEDBACK_PATH, _mark)
+
+
+def record_admissions(entries: list[dict[str, Any]]) -> int:
+    """Append admission-ledger records (append-only, never rewritten).
+
+    Each entry: {feedback_id, stage, delta_ref, ...}. Stages flow
+    admitted -> trained -> evaluated -> released; admission_status() folds
+    to the latest stage per ID.
+    """
+    if not entries:
+        return 0
+    _ensure_dir()
+    n = 0
+    with open(ADMISSIONS_PATH, "a", encoding="utf-8") as f:
+        try:
+            _flock_exclusive(f)
+            for e in entries:
+                rec = dict(e)
+                rec.setdefault("admitted_at", utc_now())
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                n += 1
+            f.flush()
+        finally:
+            _flock_release(f)
     return n
+
+
+def admission_status(feedback_id: str) -> str | None:
+    """Latest admission stage for a feedback ID, or None if never admitted."""
+    if not ADMISSIONS_PATH.exists():
+        return None
+    stage: str | None = None
+    with open(ADMISSIONS_PATH, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                row = json.loads(line)
+            except Exception:
+                continue
+            if row.get("feedback_id") == feedback_id and row.get("stage"):
+                stage = str(row["stage"])
+    return stage
 
 
 def feedback_stats() -> dict[str, Any]:

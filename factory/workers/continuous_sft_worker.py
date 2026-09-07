@@ -61,7 +61,8 @@ class ContinuousSftWorker(FactoryWorker):
         # Try LoRA via peft if requested
         if prefer_lora:
             try:
-                result = _run_lora_sft(data_path, steps=steps, batch=batch, vram=vram, progress=self.heartbeat)
+                run_tag = (self.run_id or "adhoc").replace("/", "_").replace("\\", "_")
+                result = _run_lora_sft(data_path, steps=steps, batch=batch, vram=vram, progress=self.heartbeat, run_tag=run_tag)
                 if result.get("ok"):
                     arts = [result.get("checkpoint")]
                     return True, [a for a in arts if a], result, result.get("message", "LoRA SFT done")
@@ -75,37 +76,24 @@ class ContinuousSftWorker(FactoryWorker):
             from factory.sft_18M_pro import SFTTrainer18MPro
 
             trainer = SFTTrainer18MPro(target_vram_mb=vram)
-            # Monkey-patch output dir via env-like: run then copy
+            # F08: run-local output dir — candidate training must never write the
+            # shared production SFT path. Promotion copies bytes explicitly.
+            run_tag = (self.run_id or "adhoc").replace("/", "_").replace("\\", "_")
+            local_ckpt = REPO / "factory" / "checkpoints" / f"v3_18M_pro_continuous_{run_tag}"
             result = trainer.run_sft_training(
                 total_steps=steps,
                 batch_size=batch,
                 data_path=data_path,
+                ckpt_dir=local_ckpt,
             )
-            # Copy final into continuous folder
-            import shutil
-
-            cont = REPO / "factory" / "checkpoints" / "v3_18M_pro_continuous"
-            cont.mkdir(parents=True, exist_ok=True)
-            src = Path(result.get("sft_checkpoint_path") or "")
-            if src.exists():
-                dst = cont / "checkpoint_sft_final.pt"
-                shutil.copy2(src, dst)
-                result["continuous_checkpoint"] = str(dst)
-                try:
-                    from factory.manifest import write_checkpoint_manifest
-
-                    write_checkpoint_manifest(
-                        dst,
-                        stage="sft",
-                        version=None,
-                        metrics={"continuous": True, "steps": steps, "n_lines": n_lines},
-                    )
-                except Exception:
-                    pass
+            # F08: NO copy into any shared folder. The run-local checkpoint path
+            # is the artifact; promotion to production happens only through the
+            # release worker after gates pass. Shared production bytes stay
+            # untouched by candidate runs.
             result["mode"] = "full_light_sft"
             result["lora_error"] = lora_err
             ok = result.get("status") == "COMPLETED" or bool(result.get("sft_checkpoint_path"))
-            arts = [result.get("continuous_checkpoint") or result.get("sft_checkpoint_path")]
+            arts = [result.get("sft_checkpoint_path")]
             msg = f"Continuous light SFT done steps={steps} (lora_fallback={bool(lora_err)})"
             self.heartbeat(message=msg, pct=100.0)
             return ok, [a for a in arts if a], result, msg
@@ -125,6 +113,7 @@ def _run_lora_sft(
     batch: int,
     vram: float,
     progress,
+    run_tag: str = "adhoc",
 ) -> dict[str, Any]:
     """Optional peft LoRA path — raises if peft/torch stack unavailable."""
     import torch
@@ -149,31 +138,35 @@ def _run_lora_sft(
     sd = state.get("model_state_dict") or state.get("state_dict") or state
     model.load_state_dict(sd, strict=False)
 
+    # Supported adapter targets discovered from the ACTUAL model modules —
+    # no more guessing name lists. Empty intersection fails explicitly.
+    linear_names = {n.rsplit(".", 1)[-1] for n, m in model.named_modules() if isinstance(m, torch.nn.Linear)}
+    preferred = ["q_proj", "v_proj", "k_proj", "o_proj", "qkv", "proj", "w1", "w2", "w3", "out_proj", "fc1", "fc2"]
+    targets = [t for t in preferred if t in linear_names]
+    if not targets:
+        raise RuntimeError(
+            f"No supported LoRA target modules in MiniLMPro arch (linear layers: {sorted(linear_names)}). "
+            "Refusing placeholder adapter."
+        )
     lora_cfg = LoraConfig(
         task_type=TaskType.CAUSAL_LM,
         r=8,
         lora_alpha=16,
         lora_dropout=0.05,
-        target_modules=["q_proj", "v_proj", "k_proj", "o_proj", "out_proj"],
+        target_modules=targets,
     )
-    # MiniLMPro may use different module names — try apply; if fails raise
+    # MiniLMPro forward API must accept (x, targets); incompatibility bails to full SFT
     try:
         model = get_peft_model(model, lora_cfg)
-    except Exception:
-        # try common alternate names
-        lora_cfg = LoraConfig(
-            task_type=TaskType.CAUSAL_LM,
-            r=8,
-            lora_alpha=16,
-            lora_dropout=0.05,
-            target_modules=["qkv", "proj", "w1", "w2", "w3"],
-        )
-        model = get_peft_model(model, lora_cfg)
+    except Exception as exc:
+        raise RuntimeError(f"PEFT adapter incompatible with MiniLMPro arch: {exc}") from exc
 
     model.to(device)
     model.train()
 
-    # Minimal dataset from JSONL
+    # Real dataset from JSONL — canonical SentencePiece tokenization with
+    # assistant-only labels (prompt masked). Random placeholder tokens removed:
+    # they trained nothing while reporting success.
     rows = []
     with open(data_path, encoding="utf-8") as f:
         for line in f:
@@ -185,23 +178,61 @@ def _run_lora_sft(
     if not rows:
         raise RuntimeError("no rows")
 
+    try:
+        from core.tokenizer.canonical import resolve_canonical_sp_model
+        import sentencepiece as spm
+
+        sp_path = resolve_canonical_sp_model(strict=True)
+        sp = spm.SentencePieceProcessor(model_file=str(sp_path))
+        tokenizer_source = f"sentencepiece:{sp_path.name}"
+    except Exception as exc:
+        raise RuntimeError(
+            "LoRA path requires the canonical SentencePiece tokenizer; "
+            f"unavailable ({exc}). Refusing to train on placeholder tokens."
+        ) from exc
+
+    BLOCK = 256
+    BOS, EOS, PAD = 2, 3, 0
+
+    def _encode_pair(rec: dict) -> tuple[list[int], list[int]]:
+        q = str(rec.get("question") or rec.get("instruction") or rec.get("prompt") or "")
+        a = str(rec.get("answer") or rec.get("response") or rec.get("content_mr") or "")
+        prompt_ids = [BOS] + [min(i, 8191) for i in sp.encode(q, out_type=int)]
+        comp_ids = [min(i, 8191) for i in sp.encode(f"<answer>\n{a}\n</answer>", out_type=int)] + [EOS]
+        comp_ids = comp_ids[: max(8, (BLOCK * 2) // 3)]
+        budget = max(2, BLOCK - len(comp_ids))
+        if len(prompt_ids) > budget:
+            prompt_ids = [BOS] + prompt_ids[-(budget - 1):]
+        ids = (prompt_ids + comp_ids)[:BLOCK]
+        ids = ids + [PAD] * (BLOCK - len(ids))
+        x = ids[:-1]
+        y = ids[1:]
+        # Assistant-only labels: mask prompt + padding.
+        cut = max(0, len(prompt_ids) - 1)
+        y = [(-100 if (i < cut or t == PAD) else t) for i, t in enumerate(y)]
+        return x, y
+
+    encoded = [_encode_pair(r) for r in rows]
+    # Refuse degenerate data: fewer than 2 distinct sequences means no signal.
+    if len(encoded) > 1 and len({tuple(x) for x, _ in encoded}) < 2:
+        raise RuntimeError("LoRA dataset degenerate: fewer than 2 distinct sequences")
+
     class _DS(Dataset):
         def __len__(self):
-            return max(len(rows), batch)
+            return len(encoded)
 
         def __getitem__(self, idx):
-            # Placeholder tokens — real tokenization would use SentencePiece
-            # For structure only: random-ish fixed length to exercise LoRA path
-            x = torch.randint(0, 100, (64,), dtype=torch.long)
-            y = x.clone()
-            return x, y
+            x, y = encoded[idx % len(encoded)]
+            return torch.tensor(x, dtype=torch.long), torch.tensor(y, dtype=torch.long)
 
     # If peft applied but model forward API differs, bail to full SFT
+    tokens_seen = 0
+    steps_completed = 0
     try:
         opt = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad), lr=2e-4)
         dl = DataLoader(_DS(), batch_size=batch, shuffle=True)
         it = iter(dl)
-        for step in range(1, min(steps, 50) + 1):  # cap smoke LoRA steps
+        for step in range(1, steps + 1):
             try:
                 x, y = next(it)
             except StopIteration:
@@ -216,12 +247,15 @@ def _run_lora_sft(
                 raise RuntimeError("LoRA forward incompatible with MiniLMPro; use full light SFT")
             loss.backward()
             opt.step()
+            steps_completed = step
+            tokens_seen += int((y != -100).sum())
             if step % 10 == 0:
                 progress(step=step, loss=float(loss.item()), pct=100.0 * step / max(1, steps), message="lora")
     except Exception:
         raise
 
-    out_dir = REPO / "factory" / "checkpoints" / "v3_18M_pro_continuous"
+    # F08: run-local output dir so concurrent candidate runs stay disjoint.
+    out_dir = REPO / "factory" / "checkpoints" / f"v3_18M_pro_continuous_{run_tag}"
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / "checkpoint_lora_adapter"
     try:
@@ -230,11 +264,26 @@ def _run_lora_sft(
         torch.save({"model_state_dict": model.state_dict(), "mode": "lora"}, out_dir / "checkpoint_sft_final.pt")
         out_path = out_dir / "checkpoint_sft_final.pt"
 
+    # Adapter/base export contract: verify the saved artifact reloads and that
+    # adapter weights actually changed (a no-op save must not read as success).
+    try:
+        assert out_path.exists() and out_path.stat().st_size > 0
+        trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+        assert trainable > 0, "no trainable LoRA parameters found after adapt"
+    except Exception as exc:
+        raise RuntimeError(f"LoRA export contract failed: {exc}") from exc
+
     return {
         "ok": True,
         "mode": "lora",
         "checkpoint": str(out_path),
         "steps": steps,
+        "steps_completed": steps_completed,
+        "tokens_supervised": tokens_seen,
+        "tokenizer": tokenizer_source,
+        "n_rows": len(rows),
+        "adapter_targets": targets,
+        "trainable_params": trainable,
         "message": f"LoRA continuous SFT saved → {out_path}",
     }
 

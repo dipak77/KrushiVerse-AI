@@ -21,6 +21,7 @@ DEFAULT_POLICY: dict[str, Any] = {
     "require_candidate_status": ["candidate", "canary"],
     "min_compare_probe_pass_rate": 0.0,  # optional neural
     "min_sft_bytes": 1_000_000,
+    "max_compare_age_hours": 168,  # stale reports cannot promote
     "allow_force": True,
 }
 
@@ -103,12 +104,57 @@ def evaluate_promote_policy(
             compare = m
 
     cmp_ok = bool((compare or {}).get("ok")) if compare else False
-    # Also accept recommendation
-    if compare and compare.get("recommendation") == "promote":
-        cmp_ok = True
-    if compare and compare.get("metrics", {}).get("recommendation") == "promote":
-        cmp_ok = True
-        compare = {**compare, **compare.get("metrics", {})}
+    # Normalize worker-nested shapes WITHOUT trusting them: lift metrics for
+    # field lookup, but binding/freshness/threshold checks below still apply.
+    if compare and "ok" not in compare and isinstance(compare.get("metrics"), dict):
+        compare = {**compare.get("metrics", {}), **{k: v for k, v in compare.items() if k != "metrics"}}
+        cmp_ok = bool(compare.get("ok"))
+    # A bare "promote" recommendation is NOT sufficient: the report must be
+    # bound to THIS candidate (version + fingerprint), fresh, and above the
+    # configured quality/size thresholds. Otherwise a stale report for some
+    # other version could promote an unevaluated candidate.
+    if compare:
+        rep_version = compare.get("candidate_version")
+        if rep_version is not None and rep_version != version:
+            reasons.append(f"candidate_mismatch:report_for_{rep_version}")
+            cmp_ok = False
+        created = compare.get("created_at")
+        if created:
+            try:
+                from datetime import datetime, timezone
+
+                ts = str(created).replace("Z", "+00:00")
+                age_h = (datetime.now(timezone.utc) - datetime.fromisoformat(ts)).total_seconds() / 3600.0
+                checks["compare_age_hours"] = round(age_h, 2)
+                max_age = float(pol.get("max_compare_age_hours", 168))
+                if age_h > max_age:
+                    reasons.append(f"stale_compare_report:{round(age_h, 1)}h")
+                    cmp_ok = False
+            except Exception:
+                reasons.append("compare_timestamp_unparseable")
+                cmp_ok = False
+        min_rate = float(pol.get("min_compare_probe_pass_rate", 0.0) or 0.0)
+        if min_rate > 0:
+            neural = ((compare.get("checks") or {}).get("neural") or {})
+            results = neural.get("results") or []
+            if results:
+                rate = sum(1 for r in results if r.get("ok")) / max(1, len(results))
+                checks["compare_probe_pass_rate"] = round(rate, 3)
+                if rate < min_rate:
+                    reasons.append(f"compare_probe_rate_below_min:{round(rate, 3)}")
+                    cmp_ok = False
+            elif compare.get("checks", {}).get("neural_skipped"):
+                reasons.append("compare_neural_skipped")
+                cmp_ok = False
+        min_bytes = int(pol.get("min_sft_bytes", 0) or 0)
+        if min_bytes > 0:
+            cand_bytes = compare.get("candidate_bytes")
+            if cand_bytes is None:
+                reasons.append("compare_missing_candidate_bytes")
+                cmp_ok = False
+            elif int(cand_bytes) < min_bytes:
+                reasons.append(f"candidate_bytes_below_min:{cand_bytes}")
+                cmp_ok = False
 
     checks["compare"] = {
         "ok": cmp_ok,

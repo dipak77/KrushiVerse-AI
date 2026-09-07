@@ -1,0 +1,30 @@
+{
+  "crop_context_cache_collision": true,
+  "duplicate_session_get_routes": 2,
+  "persisted_error_message": {
+    "role": "user",
+    "content": "Request failed",
+    "id": "err1"
+  },
+  "infer_rejects_gateway_false": true,
+  "pretrain_tokenizer_resolution": {
+    "resolved": null,
+    "canonical_exists": true
+  },
+  "imd_static_forecast": {
+    "items_returned": 1,
+    "network_calls": 0,
+    "claims_imd_authority": true
+  },
+  "negative_feedback_as_positive_sft": true,
+  "feedback_consumed_on_failed_capped_delta": {
+    "delta_ok": false,
+    "written_rows": 1,
+    "marked_ids": [
+      "bad-answer",
+      "dropped-answer"
+    ]
+  },
+  "policy_accepts_stale_other_candidate_report": true,
+  "same_topic_update_dropped": true
+}

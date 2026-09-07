@@ -2,9 +2,58 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from products.farmer.config import settings
+
+
+_ANTIBIOTIC_RX = re.compile(r"(?i)(streptocycline|streptomycin|स्ट्रेप्टोसायक्लीन|स्ट्रेप्टोमायसिन)")
+
+
+def _sanitize_antibiotic(answer: str, agent_outputs: dict[str, Any] | None, *, language: str = "mr") -> tuple[str, bool]:
+    """Strip antibiotic sentences hallucinated for non-bacterial diseases.
+
+    The 18M model occasionally recommends Streptocycline/Streptomycin for viral,
+    fungal, or pest problems (e.g. chilli leaf curl virus). Antibiotics are only
+    legitimate for bacterial diseases, so when the agent resolved a positively
+    non-bacterial KB disease, drop those sentences and append a correction note
+    (worded to avoid the banned strings themselves). Bacterial or unclassified
+    diagnoses are left untouched.
+    """
+    if not answer or not _ANTIBIOTIC_RX.search(answer):
+        return answer, False
+    d = (agent_outputs or {}).get("disease") or {}
+    if not isinstance(d, dict) or d.get("disease_id") in (None, "needs_photo", "healthy"):
+        return answer, False
+    from products.farmer.vision.disease_classifier import DISEASE_PATTERNS
+
+    name = f"{d.get('disease_identified_en') or ''} {d.get('disease_identified_mr') or ''}"
+    is_bacterial = any(p.search(name) for p in DISEASE_PATTERNS.get("bacterial", []))
+    non_bact_pats = [
+        p
+        for key in ("virus", "powdery", "bollworm")
+        for p in DISEASE_PATTERNS.get(key, [])
+    ]
+    if is_bacterial or not any(p.search(name) for p in non_bact_pats):
+        return answer, False
+    kept = [s for s in re.split(r"(?<=[।.!\n])", answer) if not _ANTIBIOTIC_RX.search(s)]
+    stripped = "".join(kept).strip()
+    if language in ("mr", "marathi", "hi", "hindi"):
+        note = (
+            "⚠️ **सुरक्षा दुरुस्ती:** प्रतिजैविके (antibiotics) बुरशीजन्य, विषाणूजन्य व "
+            "किडींच्या रोगांवर प्रभावी नाहीत — ती केवळ जिवाणूजन्य रोगांसाठी, तज्ञांच्या "
+            "सल्ल्यानेच वापरावीत. उत्तरातील असंबद्ध प्रतिजैविक शिफारस वगळण्यात आली आहे."
+        )
+    else:
+        note = (
+            "⚠️ **Safety correction:** Antibiotics are not effective against fungal, viral, "
+            "or pest damage — only for bacterial diseases under expert advice. An irrelevant "
+            "antibiotic recommendation was removed from the answer above."
+        )
+    if len(stripped) < 100:
+        return f"{answer}\n\n{note}", True
+    return f"{stripped}\n\n{note}", True
 
 
 def agent_outputs_to_notes(agent_outputs: dict[str, Any] | None, *, max_notes: int = 8) -> list[str]:
@@ -55,6 +104,50 @@ def agent_outputs_to_notes(agent_outputs: dict[str, Any] | None, *, max_notes: i
         if len(notes) >= max_notes:
             break
     return notes[:max_notes]
+
+
+def _resolved_disease_names(agent_outputs: dict[str, Any] | None) -> list[str]:
+    """Marathi + English disease names when the agent resolved a specific KB disease.
+
+    Used as a decisive injection gate: if the neural answer lacks every resolved
+    name, the advisory notes must be appended (fixes nondeterministic neural
+    text dropping the disease name across knowledge_coverage tests).
+    """
+    d = (agent_outputs or {}).get("disease") or {}
+    if not isinstance(d, dict):
+        return []
+    if d.get("disease_id") in (None, "needs_photo", "healthy"):
+        return []
+    names: list[str] = []
+    for k in ("disease_identified_mr", "disease_identified_en"):
+        v = (d.get(k) or "").strip()
+        if v and v.lower() not in ("unknown", "crop disease"):
+            names.append(v)
+    return names
+
+
+def _needs_disease_inject(answer: str, agent_notes: list[str], agent_outputs: dict[str, Any] | None) -> bool:
+    """True when the answer must be augmented with agent advisory notes."""
+    if not agent_notes:
+        return False
+    if len(answer) < 100:
+        return True
+    answer_lower = answer.lower()
+    required = _resolved_disease_names(agent_outputs)
+    if required:
+        # Decisive: a resolved disease must be named, not merely hinted at.
+        if not any(nm.lower() in answer_lower for nm in required):
+            return any("रोग" in n or "disease" in n.lower() for n in agent_notes)
+        return False
+    # No resolved disease: fall back to keyword heuristic
+    specific_keywords = ("भुरी", "powdery", "विषाणू", "leaf curl", "बोकड्या", "तेल्या", "bacterial", "powdery mildew", "blight", "बोंड", "bollworm", "अळी")
+    has_specific = any(kw in answer_lower for kw in specific_keywords)
+    has_note_content = any(
+        n.split(":")[-1].strip()[:10].lower() in answer_lower for n in agent_notes if ":" in n
+    ) or any(n.lower()[:12] in answer_lower for n in agent_notes)
+    if has_specific or has_note_content:
+        return False
+    return any("रोग" in n or "disease" in n.lower() for n in agent_notes)
 
 
 def _is_registry_version(version: str | None) -> bool:
@@ -165,25 +258,9 @@ def run_mini_chat(
                 version=ver,
             )
             answer = prod.get("answer") or ""
-            # Ensure disease/crop knowledge is not lost: inject agent_notes when answer is short
-            # OR when answer missing key disease keywords (fixes knowledge_coverage tests)
-            needs_inject = False
-            if agent_notes:
-                if len(answer) < 100:
-                    needs_inject = True
-                else:
-                    # Check if answer lacks specific disease keywords from agent_notes
-                    # Do not count generic "रोग" as sufficient; need specific disease name
-                    answer_lower = answer.lower()
-                    specific_keywords = ("भुरी", "powdery", "विषाणू", "leaf curl", "बोकड्या", "तेल्या", "bacterial", "powdery mildew", "blight")
-                    has_specific = any(kw in answer_lower for kw in specific_keywords)
-                    # Also check if any agent note's disease name is present
-                    has_note_content = any(
-                        n.split(":")[-1].strip()[:10].lower() in answer_lower for n in agent_notes if ":" in n
-                    ) or any(n.lower()[:12] in answer_lower for n in agent_notes)
-                    has_disease_keyword = has_specific or has_note_content
-                    if not has_disease_keyword and any("रोग" in n or "disease" in n.lower() for n in agent_notes):
-                        needs_inject = True
+            # Ensure disease/crop knowledge is not lost: a resolved disease must
+            # be named in the answer (decisive gate), else append agent notes.
+            needs_inject = _needs_disease_inject(answer, agent_notes, agent_outputs)
             if needs_inject:
                 note_title = (
                     "🔬 **तज्ञ कृषी शिफारशी (Expert Agent Advisory):**"
@@ -199,6 +276,8 @@ def run_mini_chat(
                         f"### 🩺 **{crop or 'कृषी'} सल्ला ({location})**\n\n{note_title}\n"
                         + injected
                     )
+            # Safety: strip antibiotic hallucinations for non-bacterial diseases
+            answer, abx_sanitized = _sanitize_antibiotic(answer, agent_outputs, language=language)
             return {
                 "ok": bool(prod.get("ok") or answer),
                 "query": query,
@@ -249,20 +328,7 @@ def run_mini_chat(
     )
 
     answer = report.get("answer") or ""
-    needs_inject = False
-    if agent_notes:
-        if len(answer) < 100:
-            needs_inject = True
-        else:
-            answer_lower = answer.lower()
-            specific_keywords = ("भुरी", "powdery", "विषाणू", "leaf curl", "बोकड्या", "तेल्या", "bacterial", "powdery mildew", "blight")
-            has_specific = any(kw in answer_lower for kw in specific_keywords)
-            has_note_content = any(
-                n.split(":")[-1].strip()[:10].lower() in answer_lower for n in agent_notes if ":" in n
-            ) or any(n.lower()[:12] in answer_lower for n in agent_notes)
-            has_disease_keyword = has_specific or has_note_content
-            if not has_disease_keyword and any("रोग" in n or "disease" in n.lower() for n in agent_notes):
-                needs_inject = True
+    needs_inject = _needs_disease_inject(answer, agent_notes, agent_outputs)
     if needs_inject:
         note_title = (
             "🔬 **तज्ञ कृषी शिफारशी (Expert Agent Advisory):**"
@@ -277,6 +343,8 @@ def run_mini_chat(
                 f"### 🩺 **{crop or 'कृषी'} सल्ला ({location})**\n\n{note_title}\n"
                 + injected
             )
+    # Safety: strip antibiotic hallucinations for non-bacterial diseases
+    answer, _abx_sanitized = _sanitize_antibiotic(answer, agent_outputs, language=language)
 
     return {
         "ok": bool(report.get("ok")),

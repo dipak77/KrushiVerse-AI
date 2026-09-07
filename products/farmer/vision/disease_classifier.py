@@ -43,6 +43,7 @@ DISEASE_PATTERNS = {
     "virus": _compile([r"(?:विषाणू|virus|mosaic|बोकड्या|चुरडा|curl|वांझपणा|ring\s*spot)"]),
     "powdery": _compile([r"(?:भुरी|powdery|bhuri|पांढरी\s*भुकटी|oïdium)"]),
     "bacterial": _compile([r"(?:तेल्या|bacterial|blight|canker|कॅंकर)"]),
+    "bollworm": _compile([r"(?:बोंड\s*अळी|bollworm|गुलाबी\s*बोंड|pink\s*bollworm)"]),
 }
 
 FOLLOW_UP_SIGNALS = _compile([

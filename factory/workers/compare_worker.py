@@ -18,9 +18,21 @@ class CompareWorker(FactoryWorker):
         version = self.task_args.get("version")
         ckpt = self.task_args.get("candidate_checkpoint")
         if not ckpt:
-            cont = Path("factory/checkpoints/v3_18M_pro_continuous/checkpoint_sft_final.pt")
-            prod = Path("factory/checkpoints/v3_18M_pro_sft/checkpoint_sft_final.pt")
-            ckpt = str(cont if cont.exists() else prod)
+            # Prefer the newest run-local continuous candidate (F08 isolation);
+            # never silently self-compare production against itself.
+            cands = sorted(
+                Path("factory/checkpoints").glob("v3_18M_pro_continuous_*/checkpoint_sft_final.pt"),
+                key=lambda p: p.stat().st_mtime,
+                reverse=True,
+            )
+            ckpt = str(cands[0]) if cands else None
+        if not ckpt:
+            return (
+                False,
+                [],
+                {"error": "no candidate checkpoint supplied and no run-local continuous artifact found"},
+                "Compare refused: no candidate (self-compare proves nothing)",
+            )
         run_neural = bool(self.task_args.get("run_neural", False))
         min_pass = float(self.task_args.get("min_pass_rate") or 0.5)
 

@@ -21,19 +21,26 @@ from core.paths import DATASETS_DIR, LAKE_TRAINING, REPO_ROOT, TOKENIZER_DIR
 _WORD = re.compile(r"[\w\u0900-\u097F]+|[^\s\w]", re.UNICODE)
 
 
-def iter_agri_text_lines(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[str]:
-    """Merge all available unique agri text sources (data-first expansion friendly)."""
-    lines: list[str] = []
+def _norm_sig(text: str) -> str:
+    """Normalized signature for near-duplicate family grouping."""
+    t = re.sub(r"\s+", " ", (text or "").strip().lower())
+    return t[:64]
+
+
+def _iter_agri_text_docs(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[tuple[str, str]]:
+    """Yield (source_id, text) pairs. Same order/dedup as iter_agri_text_lines."""
+    docs: list[tuple[str, str]] = []
     seen: set[str] = set()
 
-    def _push(t: str, min_len: int = 12) -> None:
+    def _push(source: str, t: str, min_len: int = 12) -> bool:
         t = re.sub(r"\s+", " ", (t or "").strip())
         if len(t) < min_len or t in seen:
-            return
+            return False
         seen.add(t)
-        lines.append(t)
+        docs.append((source, t))
+        return True
 
-    # Prefer expanded corpus if present, then standard gold/balanced — MERGE all files
+    # Prefer expanded corpus if present, then standard gold/balanced - MERGE all files
     for p in (
         REPO_ROOT / "data" / "lake" / "gold" / "pretrain_corpus_expanded.txt",
         REPO_ROOT / "data" / "lake" / "gold" / "pretrain_corpus.txt",
@@ -47,7 +54,7 @@ def iter_agri_text_lines(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[
         try:
             with open(p, encoding="utf-8", errors="ignore") as f:
                 for i, line in enumerate(f):
-                    _push(line)
+                    _push("corpus:" + p.stem, line)
                     if i >= 400_000:
                         break
         except Exception:
@@ -75,9 +82,7 @@ def iter_agri_text_lines(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[
                         for k in ("question", "answer", "think", "content_mr"):
                             t = str(row.get(k) or "").strip()
                             if len(t) >= 12:
-                                prev = len(lines)
-                                _push(t)
-                                if len(lines) > prev:
+                                if _push(f"qa:{name}", t):
                                     n_qa += 1
             except Exception:
                 continue
@@ -105,12 +110,10 @@ def iter_agri_text_lines(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[
         for s in _walk_strings(obj):
             s = re.sub(r"\s+", " ", s).strip()
             if len(s) >= 20:
-                prev = len(lines)
-                _push(s, min_len=20)
-                if len(lines) > prev:
+                if _push("kb:" + p.stem, s, min_len=20):
                     n_kb += 1
-                if n_kb >= max_kb:
-                    break
+            if n_kb >= max_kb:
+                break
         if n_kb >= max_kb:
             break
 
@@ -127,11 +130,16 @@ def iter_agri_text_lines(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[
                         continue
                     t = str(row.get("text") or row.get("answer") or "").strip()
                     if len(t) >= 12:
-                        _push(t)
+                        _push("kg:triples", t)
         except Exception:
             pass
 
-    return lines
+    return docs
+
+
+def iter_agri_text_lines(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[str]:
+    """Merge all available unique agri text sources (data-first expansion friendly)."""
+    return [t for _, t in _iter_agri_text_docs(max_qa=max_qa, max_kb=max_kb)]
 
 
 def _walk_strings(obj: Any, out: list[str] | None = None) -> list[str]:
@@ -309,53 +317,137 @@ class SentencePieceDomainTokenizer:
 
 
 def _resolve_sp_model() -> Path | None:
-    candidates = [
-        REPO_ROOT / "mini" / "tokenizer" / "v3-8k-gold" / "tok_8k_unigram.model",
-        REPO_ROOT / "artifacts" / "tok_8k_unigram.model",
-        REPO_ROOT / "mini" / "tokenizer" / "tok_8k_unigram.model",
-    ]
-    for p in candidates:
+    """Legacy entry point kept for tooling/probes: canonical first, then legacy mirrors (non-strict)."""
+    from core.tokenizer.canonical import CANONICAL_SP_MODEL, LEGACY_SP_MIRRORS
+
+    if CANONICAL_SP_MODEL.exists():
+        return CANONICAL_SP_MODEL
+    for p in LEGACY_SP_MIRRORS:
         if p.exists():
             return p
     return None
 
 
-def prepare_pretrain_data(*, vocab_size: int = 4096, block_size: int = 512, seed: int = 42, max_qa: int = 30_000):
-    lines = iter_agri_text_lines(max_qa=max_qa)
-    if len(lines) < 50:
+def prepare_pretrain_data(*, vocab_size: int = 4096, block_size: int = 512, seed: int = 42, max_qa: int = 30_000, require_canonical_sp: bool = True, holdout_texts: list[str] | None = None, val_frac: float = 0.1):
+    """Build tokenizer + train/val blocks with source-family isolation.
+
+    Splitting happens at the DOCUMENT-GROUP level (source file + normalized
+    lead-text family) BEFORE tokenization and packing, so fragments of one
+    source document — or its near-duplicates across files — can never land in
+    both train and validation. Packing is then done per partition, so no block
+    straddles the split either.
+
+    holdout_texts: evaluation strings (eval queries/answers, translated
+    variants) that must not appear in train. Matching docs are dropped
+    entirely and reported as held_out_dropped (never silently kept).
+    """
+    docs = _iter_agri_text_docs(max_qa=max_qa)
+    if len(docs) < 50:
         raise RuntimeError(
-            f"Pretraining corpus is too small ({len(lines)} lines; minimum 50). "
+            f"Pretraining corpus is too small ({len(docs)} lines; minimum 50). "
             "Run the lake standardize/QA synthesis pipeline before training."
         )
+    lines = [t for _, t in docs]
+
+    # Holdout exclusion (eval integrity): drop matching docs from BOTH splits.
+    held_out_dropped = 0
+    if holdout_texts:
+        hold_sigs = {_norm_sig(h) for h in holdout_texts if h}
+        kept: list[tuple[str, str]] = []
+        for src, text in docs:
+            if _norm_sig(text) in hold_sigs:
+                held_out_dropped += 1
+                continue
+            kept.append((src, text))
+        docs = kept
+        lines = [t for _, t in docs]
+        if len(docs) < 50:
+            raise RuntimeError(
+                f"Pretraining corpus too small after holdout exclusion ({len(docs)} lines). "
+                "Reduce holdout overlap or expand the corpus."
+            )
 
     sp_path = _resolve_sp_model()
     tokenizer_type = "word"
+    sp_model_recorded: str | None = None
     if sp_path is not None:
         try:
             tok = SentencePieceDomainTokenizer(sp_path, vocab_size=vocab_size)
             tokenizer_type = "sentencepiece"
             vocab_size = tok.vocab_size
+            from core.tokenizer.canonical import tokenizer_digest
+
+            sp_model_recorded = str(sp_path)
+            tok_sp_digest = tokenizer_digest(sp_path)
         except Exception:
             tok = DomainTokenizer(vocab_size=vocab_size).build(lines, min_freq=1 if len(lines) < 500 else 2)
             tokenizer_type = "word"
+            tok_sp_digest = None
     else:
-        tok = DomainTokenizer(vocab_size=vocab_size).build(lines, min_freq=1 if len(lines) < 500 else 2)
+        if require_canonical_sp:
+            from core.tokenizer.canonical import resolve_canonical_sp_model
 
-    docs_ids = [tok.encode(ln) for ln in lines]
-    docs_ids = [d for d in docs_ids if len(d) >= 6]
-    blocks = pack_token_ids(docs_ids, block_size=block_size, pad_id=tok.pad_id, bos_id=tok.bos_id, eos_id=tok.eos_id)
-    train, val = split_blocks(blocks, val_frac=0.1, seed=seed)
+            # Raises TokenizerResolutionError before any optimizer step.
+            resolve_canonical_sp_model(strict=True)
+        tok = DomainTokenizer(vocab_size=vocab_size).build(lines, min_freq=1 if len(lines) < 500 else 2)
+        tok_sp_digest = None
+
+    # Encode + drop short docs, keeping (source, ids) aligned by construction.
+    # Family key joins source file + normalized lead text so near-duplicate
+    # advisories hosted in two files share one family.
+    encoded: list[tuple[str, list[int]]] = []
+    families: list[str] = []
+    for src, text in docs:
+        ids = tok.encode(text)
+        if len(ids) >= 6:
+            encoded.append((src, ids))
+            families.append(src + "::" + _norm_sig(text)[:48])
+    # Source-family split BEFORE packing: group encoded-doc indices by family,
+    # shuffle families, assign whole families. No family straddles train/val,
+    # and packing runs per partition so no block straddles the split either.
+    groups: dict[str, list[int]] = {}
+    for i, fam in enumerate(families):
+        groups.setdefault(fam, []).append(i)
+    rng = random.Random(seed)
+    group_keys = list(groups.keys())
+    rng.shuffle(group_keys)
+    n_val_docs = max(1, int(len(encoded) * val_frac)) if len(encoded) > 10 else max(1, len(encoded) // 10)
+    val_idx: set[int] = set()
+    acc = 0
+    for gk in group_keys:
+        if acc >= n_val_docs:
+            break
+        # Keep at least one doc family in train
+        if len(val_idx) + len(groups[gk]) >= len(encoded):
+            continue
+        val_idx.update(groups[gk])
+        acc += len(groups[gk])
+    train_ids = [encoded[i][1] for i in range(len(encoded)) if i not in val_idx]
+    val_ids = [encoded[i][1] for i in sorted(val_idx)]
+    train = pack_token_ids(train_ids, block_size=block_size, pad_id=tok.pad_id, bos_id=tok.bos_id, eos_id=tok.eos_id)
+    val = pack_token_ids(val_ids, block_size=block_size, pad_id=tok.pad_id, bos_id=tok.bos_id, eos_id=tok.eos_id)
+    split_manifest = {
+        "seed": seed,
+        "val_frac_target": val_frac,
+        "n_groups": len(group_keys),
+        "n_val_groups": sum(1 for gk in group_keys if set(groups[gk]) <= val_idx),
+        "held_out_dropped": held_out_dropped,
+        "group_split": True,
+    }
     return {
         "lines": len(lines),
-        "docs": len(docs_ids),
-        "blocks": len(blocks),
+        "docs": len(encoded),
+        "blocks": len(train) + len(val),
         "train_blocks": len(train),
         "val_blocks": len(val),
         "vocab_size": vocab_size,
         "block_size": block_size,
         "tokenizer": tok,
         "tokenizer_type": tokenizer_type,
-        "sp_model": str(sp_path) if sp_path else None,
+        "sp_model": sp_model_recorded,
+        "tokenizer_digest": tok_sp_digest,
+        "split_manifest": split_manifest,
+        "held_out_dropped": held_out_dropped,
         "train": train,
         "val": val,
     }

@@ -111,7 +111,9 @@ def run_nonregression(
             run_neural = False
 
     if not run_neural:
-        # Structural non-regression: gold loadable + candidate path ok
+        # Structural non-regression: gold loadable + candidate path ok.
+        # This is an inventory check, NOT a quality claim: every probe is
+        # marked structural-only and the report can never recommend promotion.
         for i, p in enumerate(probes):
             # Self-overlap baseline (should be high) — documents probe quality
             self_ov = score_keyword_overlap(p["answer"], p["answer"])
@@ -119,19 +121,23 @@ def run_nonregression(
                 {
                     "question": p["question"][:80],
                     "overlap": round(self_ov, 3),
-                    "pass": True,
+                    "pass": False,
                     "mode": "structural",
-                    "note": "neural off — structural probe inventory only",
+                    "structural_only": True,
+                    "note": "neural off — probe inventory only, not evidence",
                 }
             )
 
     passed = sum(1 for r in results if r.get("pass"))
     total = max(1, len(results))
     pass_rate = passed / total
-    ok = pass_rate >= min_pass_rate and not errors
+    quality_pass = bool(run_neural and not errors and pass_rate >= min_pass_rate)
+    ok = quality_pass
+    recommendation = "pass" if quality_pass else "needs_neural_eval"
 
     report = {
         "ok": ok,
+        "quality_pass": quality_pass,
         "pass_rate": round(pass_rate, 3),
         "min_pass_rate": min_pass_rate,
         "n_probes": len(results),
@@ -141,7 +147,7 @@ def run_nonregression(
         "candidate_checkpoint": str(cand) if cand else None,
         "run_neural": run_neural,
         "created_at": utc_now(),
-        "recommendation": "pass" if ok else "fail",
+        "recommendation": recommendation,
     }
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     atomic_write_json(STATE_DIR / "nonregression_latest.json", report)

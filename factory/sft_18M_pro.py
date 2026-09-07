@@ -9,8 +9,11 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import math
 import os
+import random
 import re
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -114,12 +117,22 @@ class SFTDataset(Dataset):
         self.block_size = block_size
         self.records: list[dict[str, Any]] = []
         self.sp = None
-        for sp_path in (SP_MODEL, SP_MODEL_ALT):
+        self.tokenizer_source = "word-fallback"
+        sp_candidates: list[Path] = []
+        try:
+            from core.tokenizer.canonical import CANONICAL_SP_MODEL
+
+            sp_candidates.append(CANONICAL_SP_MODEL)
+        except Exception:
+            pass
+        sp_candidates.append(SP_MODEL_ALT)
+        for sp_path in sp_candidates:
             if sp_path.exists():
                 try:
                     import sentencepiece as spm
 
                     self.sp = spm.SentencePieceProcessor(model_file=str(sp_path))
+                    self.tokenizer_source = f"sentencepiece:{sp_path.name}"
                     logger.info("SFT using SentencePiece %s vocab=%s", sp_path, self.sp.vocab_size())
                     break
                 except Exception as exc:
@@ -247,6 +260,30 @@ class SFTTrainer18MPro:
                         f"Base checkpoint {base_ckpt.name} has {len(missing)} missing / "
                         f"{len(unexpected)} unexpected tensors (architecture mismatch)"
                     )
+                # F01: tokenizer lineage — a checkpoint trained under a different
+                # vocabulary silently corrupts embedding rows. Mismatch fails
+                # loudly; legacy checkpoints without a digest are flagged for
+                # audit instead of being trusted.
+                from core.tokenizer.canonical import assert_tokenizer_compatible, tokenizer_digest
+
+                ckpt_tok_digest = state.get("tokenizer_digest")
+                try:
+                    verified_digest = assert_tokenizer_compatible(
+                        ckpt_tok_digest, context=f"base checkpoint {base_ckpt.name}"
+                    )
+                except Exception:
+                    raise
+                if ckpt_tok_digest is None:
+                    logger.warning(
+                        "Base checkpoint %s carries no tokenizer_digest (legacy weights): "
+                        "tokenizer lineage UNAUDITED — verify training tokenizer before release. "
+                        "Current artifact digest: %s",
+                        base_ckpt.name, verified_digest,
+                    )
+                    self.tokenizer_lineage = "unaudited_legacy"
+                else:
+                    logger.info("Base checkpoint tokenizer digest verified: %s", verified_digest)
+                    self.tokenizer_lineage = "verified"
                 logger.info(
                     "Loaded base weights from %s (step=%s) arch=%s",
                     base_ckpt,
@@ -271,99 +308,211 @@ class SFTTrainer18MPro:
                     use_lr = pt_lr * 0.35
                 except Exception:
                     pass
+        try:
+            from core.tokenizer.canonical import tokenizer_digest
+
+            self.tokenizer_digest: str | None = tokenizer_digest()
+        except Exception:
+            self.tokenizer_digest = None
+        if not hasattr(self, "tokenizer_lineage"):
+            self.tokenizer_lineage = "verified" if self.tokenizer_digest else "unknown"
 
         self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=use_lr, weight_decay=0.01)
         self.scaler = torch.amp.GradScaler("cuda", enabled=self.device.type == "cuda")
+
+    def _eval_val_loss(self, val_dataset: SFTDataset, max_batches: int = 25) -> float:
+        """Mean eval loss over a bounded slice of the validation set (no grad)."""
+        self.model.eval()
+        loader = DataLoader(val_dataset, batch_size=2, shuffle=False, num_workers=0, drop_last=False)
+        total, n = 0.0, 0
+        with torch.no_grad():
+            for i, (x, y) in enumerate(loader):
+                if i >= max_batches:
+                    break
+                x = x.to(self.device)
+                y = y.to(self.device)
+                with torch.amp.autocast("cuda", enabled=self.device.type == "cuda", dtype=torch.float16):
+                    _, loss = self.model(x, targets=y)
+                v = float(loss.item())
+                if math.isfinite(v):
+                    total += v
+                    n += 1
+        self.model.train()
+        return total / max(1, n)
 
     def run_sft_training(
         self,
         total_steps: int = 9000,
         batch_size: int = 4,
         data_path: str | Path | None = None,
+        *,
+        ckpt_dir: Path | str | None = None,
+        val_data_path: str | Path | None = None,
+        val_every: int = 0,
+        seed: int = 42,
     ) -> dict[str, Any]:
-        """Runs SFT instruction tuning loop with VRAM budget monitoring."""
+        """Runs SFT instruction tuning loop with VRAM budget monitoring.
+
+        ckpt_dir overrides the shared SFT checkpoint dir so candidate/isolated
+        runs never write production paths (F08). val_data_path enables a real
+        validation loop with best-checkpoint selection; without it, "best" is
+        honestly reported as last.
+        """
         if total_steps <= 0:
             raise ValueError("total_steps must be greater than zero")
         if batch_size <= 0:
             raise ValueError("batch_size must be greater than zero")
+        ckpt_dir = Path(ckpt_dir) if ckpt_dir else SFT_CKPT_DIR
+        ckpt_dir.mkdir(parents=True, exist_ok=True)
         jsonl = _resolve_sft_jsonl(prefer=data_path)
-        logger.info("Starting SFT 18M Pro | steps=%s batch=%s data=%s", total_steps, batch_size, jsonl)
+        logger.info("Starting SFT 18M Pro | steps=%s batch=%s data=%s ckpt_dir=%s", total_steps, batch_size, jsonl, ckpt_dir)
 
         dataset = SFTDataset(jsonl, block_size=1024)
-        dataloader = DataLoader(dataset, batch_size=batch_size, shuffle=True, num_workers=0, drop_last=False)
+        data_gen = torch.Generator().manual_seed(seed)
+
+        def _make_loader(bs: int):
+            return DataLoader(dataset, batch_size=bs, shuffle=True, num_workers=0, drop_last=False, generator=data_gen)
+
+        # F17: effective batch is the invariant. Under VRAM pressure we halve
+        # the micro-batch, DOUBLE accumulation, and REBUILD the loader — the
+        # old code only changed the variable while the loader kept yielding
+        # the original batch size (fake OOM mitigation).
+        target_effective = batch_size
+        micro_batch = batch_size
+        accum_steps = 1
+        dataloader = _make_loader(micro_batch)
         data_iter = iter(dataloader)
+
+        val_dataset = SFTDataset(val_data_path, block_size=1024) if val_data_path else None
+        if val_data_path and not len(val_dataset.records):
+            raise ValueError(f"validation data empty: {val_data_path}")
 
         self.model.train()
         loss_history: list[dict[str, Any]] = []
         save_every = max(100, total_steps // 10)
         t0 = time.time()
+        opt_steps = 0
+        micro_steps = 0
+        consec_nonfinite = 0
+        best_val_loss: float | None = None
+        best_ckpt_path: Path | None = None
+        self.optimizer.zero_grad(set_to_none=True)
 
         for step in range(1, total_steps + 1):
             health = self.health_monitor.update_state()
             risk = self.risk_manager.evaluate_vram_risk(
                 current_used_mb=float(health["gpu"]["vram_used_mb"]),
-                est_task_mb=RiskManager.predict_vram_mb(batch_size=batch_size, block_size=1024),
+                est_task_mb=RiskManager.predict_vram_mb(batch_size=micro_batch, block_size=1024),
             )
-            if risk["risk_level"] in {"HIGH", "CRITICAL"} and batch_size > 1:
-                batch_size = max(1, batch_size // 2)
-                logger.warning("VRAM pressure %s — reducing SFT batch to %s", risk["risk_level"], batch_size)
+            if risk["risk_level"] in {"HIGH", "CRITICAL"} and micro_batch > 1:
+                # Halve micro-batch, double accumulation: effective batch stays
+                # at target_effective AND the loader is rebuilt so allocation
+                # actually drops (the old code only changed a variable).
+                micro_batch = max(1, micro_batch // 2)
+                accum_steps = max(1, target_effective // micro_batch)
+                dataloader = _make_loader(micro_batch)
+                data_iter = iter(dataloader)
+                self.optimizer.zero_grad(set_to_none=True)
+                logger.warning(
+                    "VRAM pressure %s — micro-batch %s x accum %s (effective %s)",
+                    risk["risk_level"], micro_batch, accum_steps, micro_batch * accum_steps,
+                )
 
             try:
                 x, y = next(data_iter)
             except StopIteration:
                 data_iter = iter(dataloader)
                 x, y = next(data_iter)
+            micro_steps += 1
 
             x = x.to(self.device)
             y = y.to(self.device)
 
-            self.optimizer.zero_grad(set_to_none=True)
             with torch.amp.autocast("cuda", enabled=self.device.type == "cuda", dtype=torch.float16):
                 _logits, loss = self.model(x, targets=y)
 
-            self.scaler.scale(loss).backward()
+            scaled = loss / max(1, accum_steps)
+            self.scaler.scale(scaled).backward()
+
+            # Finite-loss guard: skip poisoned steps, abort on persistent NaN/Inf.
+            loss_val = float(loss.item())
+            if not math.isfinite(loss_val):
+                consec_nonfinite += 1
+                self.optimizer.zero_grad(set_to_none=True)
+                logger.error("Non-finite loss at micro-step %s (%s in a row) — step skipped", micro_steps, consec_nonfinite)
+                if consec_nonfinite >= 10:
+                    raise RuntimeError(f"Training diverged: 10 consecutive non-finite losses (last micro-step {micro_steps})")
+                continue
+            consec_nonfinite = 0
+
+            if micro_steps % max(1, accum_steps) != 0:
+                continue  # accumulating gradients; no optimizer step yet
+            opt_steps += 1
             self.scaler.unscale_(self.optimizer)
             torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
             self.scaler.step(self.optimizer)
             self.scaler.update()
+            self.optimizer.zero_grad(set_to_none=True)
 
-            loss_val = float(loss.item())
-            loss_history.append({"step": step, "loss": round(loss_val, 4), "vram_mb": health["gpu"]["vram_used_mb"]})
+            loss_history.append({"step": opt_steps, "micro_step": micro_steps, "loss": round(loss_val, 4), "vram_mb": health["gpu"]["vram_used_mb"], "micro_batch": micro_batch, "accum": accum_steps})
 
-            if step % 20 == 0 or step == total_steps:
-                tps = step * batch_size * 1024 / max(time.time() - t0, 1e-6)
+            if opt_steps % 20 == 0 or opt_steps == total_steps:
+                tps = micro_steps * micro_batch * 1024 / max(time.time() - t0, 1e-6)
                 logger.info(
                     "SFT Step %s/%s | loss=%.4f | VRAM=%sMB | ~%.0f tok/s",
-                    step,
+                    opt_steps,
                     total_steps,
                     loss_val,
                     health["gpu"]["vram_used_mb"],
                     tps,
                 )
                 atomic_write_json(
-                    SFT_CKPT_DIR / "PROGRESS.json",
+                    ckpt_dir / "PROGRESS.json",
                     {
-                        "step": step,
+                        "step": opt_steps,
+                        "micro_steps": micro_steps,
                         "steps": total_steps,
-                        "pct": round(100.0 * step / max(1, total_steps), 2),
+                        "pct": round(100.0 * opt_steps / max(1, total_steps), 2),
                         "train_loss": round(loss_val, 4),
+                        "micro_batch": micro_batch,
+                        "accum_steps": accum_steps,
+                        "effective_batch": micro_batch * accum_steps,
                         "updated_at": utc_now(),
                     },
                 )
 
-            if step % save_every == 0 or step == total_steps:
-                sft_ckpt_path = SFT_CKPT_DIR / ("checkpoint_sft_final.pt" if step == total_steps else f"checkpoint_sft_step_{step}.pt")
+            if opt_steps % save_every == 0 or opt_steps == total_steps:
+                sft_ckpt_path = ckpt_dir / ("checkpoint_sft_final.pt" if opt_steps == total_steps else f"checkpoint_sft_step_{opt_steps}.pt")
                 payload = {
-                    "step": step,
+                    "step": opt_steps,
+                    "micro_steps": micro_steps,
                     "model_state_dict": self.model.state_dict(),
                     "optimizer_state_dict": self.optimizer.state_dict(),
+                    "scaler_state_dict": self.scaler.state_dict(),
+                    "torch_rng_state": torch.get_rng_state(),
+                    "python_random_state": random.getstate(),
+                    "data_gen_state": data_gen.get_state(),
                     "final_sft_loss": loss_val,
                     "data_path": str(jsonl),
                     "arch_hash": self.arch_hash,
+                    "tokenizer_digest": getattr(self, "tokenizer_digest", None),
+                    "tokenizer_lineage": getattr(self, "tokenizer_lineage", "unknown"),
+                    "micro_batch": micro_batch,
+                    "accum_steps": accum_steps,
                     "timestamp": utc_now(),
                 }
                 _atomic_torch_save(sft_ckpt_path, payload)
                 logger.info("SFT checkpoint: %s", sft_ckpt_path)
+                # Validation loop (when val data supplied): keep the best by
+                # measured val loss instead of assuming last == best.
+                if val_dataset is not None and len(val_dataset.records) > 0:
+                    val_loss = self._eval_val_loss(val_dataset)
+                    logger.info("SFT val_loss=%.4f at opt_step %s", val_loss, opt_steps)
+                    if best_val_loss is None or val_loss < best_val_loss:
+                        best_val_loss = val_loss
+                        best_path = ckpt_dir / "checkpoint_sft_best.pt"
+                        shutil.copy2(sft_ckpt_path, best_path)
+                        best_ckpt_path = best_path
                 try:
                     from factory.manifest import write_checkpoint_manifest
 
@@ -371,7 +520,7 @@ class SFTTrainer18MPro:
                         sft_ckpt_path,
                         stage="sft",
                         config_path=DEFAULT_CONFIG,
-                        metrics={"step": step, "loss": loss_val, "total_steps": total_steps},
+                        metrics={"step": opt_steps, "micro_steps": micro_steps, "loss": loss_val, "total_steps": total_steps, "val_loss": best_val_loss},
                     )
                 except Exception as exc:
                     logger.warning("SFT manifest skipped: %s", exc)
@@ -383,18 +532,25 @@ class SFTTrainer18MPro:
                     logger.warning("SFT checkpoint GC skipped: %s", exc)
 
 
-        sft_ckpt_path = SFT_CKPT_DIR / "checkpoint_sft_final.pt"
+        sft_ckpt_path = ckpt_dir / "checkpoint_sft_final.pt"
         summary = {
             "timestamp": utc_now(),
             "status": "COMPLETED",
             "sft_steps": total_steps,
+            "optimizer_steps_completed": opt_steps,
+            "micro_steps_completed": micro_steps,
             "final_sft_loss": loss_history[-1]["loss"] if loss_history else None,
+            "best_val_loss": best_val_loss,
+            "best_checkpoint_path": str(best_ckpt_path) if best_ckpt_path else None,
+            "selection_basis": "validation_loss" if best_ckpt_path else "last_step_no_validation_data",
             "vram_budget_safe": health.get("vram_budget_safe", True),
             "sft_checkpoint_path": str(sft_ckpt_path),
             "data_path": str(jsonl),
             "n_records": len(dataset.records),
+            "tokenizer_digest": getattr(self, "tokenizer_digest", None),
+            "tokenizer_lineage": getattr(self, "tokenizer_lineage", "unknown"),
         }
-        atomic_write_json(SFT_CKPT_DIR / "sft_summary.json", summary)
+        atomic_write_json(ckpt_dir / "sft_summary.json", summary)
         try:
             from factory.manifest import write_checkpoint_manifest
 

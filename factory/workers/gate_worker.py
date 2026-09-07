@@ -90,6 +90,24 @@ class GateWorker(FactoryWorker):
             checks["eval"] = str(found) if found else None
             if not found:
                 errors.append("require_eval=true but no eval.json found")
+            else:
+                # Existence is not evidence: the report must parse, pass, and
+                # bind to THIS candidate version.
+                try:
+                    ev = json.loads(found.read_text(encoding="utf-8"))
+                except Exception as exc:
+                    errors.append(f"eval report unparseable: {exc}")
+                    ev = None
+                if isinstance(ev, dict):
+                    checks["eval_ok"] = ev.get("ok")
+                    checks["eval_version"] = ev.get("version")
+                    if ev.get("ok") is not True:
+                        errors.append("eval report ok != true")
+                    ev_version = ev.get("version")
+                    if ev_version is not None and str(ev_version) != str(version):
+                        errors.append(f"eval binds to version {ev_version}, not {version}")
+                else:
+                    errors.append("eval report is not a JSON object")
 
         ok = not errors
         report = {

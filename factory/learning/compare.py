@@ -83,13 +83,12 @@ def compare_to_production(
         except Exception as exc:
             errors.append(f"candidate version error: {exc}")
     else:
-        # Default continuous path
-        cont = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro_continuous" / "checkpoint_sft_final.pt"
-        if cont.exists():
-            cand_path = cont
-        else:
-            # fall back to main SFT (self-compare)
-            cand_path = Path(prod["checkpoint"]) if prod.get("checkpoint") else None
+        # No silent self-compare: evaluating production against itself proves
+        # nothing about a candidate. Require an explicit candidate.
+        errors.append(
+            "no candidate resolved: pass candidate_version or candidate_checkpoint "
+            "(self-compare against production is not evidence)"
+        )
 
     if cand_path is None or not cand_path.exists():
         errors.append(f"candidate checkpoint missing: {cand_path}")
@@ -132,10 +131,13 @@ def compare_to_production(
                 errors.append(f"neural probes failed {fail_n}/{len(neural_results)}")
         except Exception as exc:
             checks["neural_error"] = str(exc)
-            # Don't hard-fail if GPU/model load fails during light gate
+            # A skipped neural evaluation is missing evidence, not a pass:
+            # the report must hold, never promote.
             checks["neural_skipped"] = True
+            errors.append(f"neural_eval_skipped: {exc}")
 
     ok = not errors
+    cand_fp = checks.get("candidate") or {}
     report = {
         "ok": ok,
         "errors": errors,
@@ -143,8 +145,12 @@ def compare_to_production(
         "production_version": production_version(),
         "candidate_version": candidate_version,
         "candidate_checkpoint": str(cand_path) if cand_path else None,
+        # Candidate binding: fingerprint + size so policy can verify identity,
+        # freshness and minimum artifact thresholds against THIS candidate.
+        "candidate_fingerprint": cand_fp.get("sha256_partial"),
+        "candidate_bytes": cand_fp.get("size_bytes"),
         "created_at": utc_now(),
-        "recommendation": "promote" if ok else "reject",
+        "recommendation": "promote" if ok else "hold_needs_eval",
     }
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     out = STATE_DIR / "compare_to_production_latest.json"
