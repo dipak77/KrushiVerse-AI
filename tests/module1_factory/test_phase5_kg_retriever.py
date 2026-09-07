@@ -7,7 +7,7 @@ import pytest
 from mini.kg.builder import KnowledgeGraphV3Builder
 from app.services.hybrid_retriever import HybridRetriever
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 def test_kg_v3_builder_nodes_and_edges():

@@ -240,6 +240,10 @@ class Pretrainer18MPro:
             "hparams": {k: v for k, v in self.hparams.items() if k != "raw"},
             "config_path": self.hparams["config_path"],
             "arch_hash": self.arch_hash,
+            # F01: tokenizer identity bound at write time (R6: full digest).
+            "tokenizer_digest": getattr(self, "tokenizer_digest", None),
+            "tokenizer_type": getattr(self, "tokenizer_type", None),
+            "tokenizer_lineage": getattr(self, "tokenizer_lineage", "unknown"),
             "timestamp": utc_now(),
         }
         # Always refresh latest (resume). Named step files only on milestones to save disk.
@@ -314,6 +318,21 @@ class Pretrainer18MPro:
                 if checkpoint_arch and checkpoint_arch != self.arch_hash:
                     raise RuntimeError(
                         f"arch_hash mismatch {checkpoint_arch} != {self.arch_hash}"
+                    )
+                # F01: resume continues the SAME token stream — a digest change
+                # means the corpus pipeline changed under a live run.
+                current_digest = getattr(self, "tokenizer_digest", None)
+                resumed_digest = state.get("tokenizer_digest")
+                resumed_lineage = str(state.get("tokenizer_lineage") or "unaudited_legacy")
+                if current_digest and resumed_digest != current_digest:
+                    raise RuntimeError(
+                        f"tokenizer_digest mismatch on resume: checkpoint trained "
+                        f"with {resumed_digest}, current corpus uses {current_digest}"
+                    )
+                if resumed_lineage != "verified":
+                    raise RuntimeError(
+                        f"tokenizer lineage on resume is unaudited ({resumed_lineage}); "
+                        "audit historical weights before continuing pretraining"
                     )
                 missing, unexpected = self.model.load_state_dict(sd, strict=False)
                 if missing or unexpected:
@@ -416,6 +435,13 @@ class Pretrainer18MPro:
         train_blocks = data_info["train"]
         if not train_blocks:
             raise RuntimeError("No pretrain blocks prepared — corpus empty or packing failed")
+        # F01: the tokenizer identity that produced these blocks travels with
+        # every checkpoint from this run; resume and SFT verify continuity.
+        self.tokenizer_digest = data_info.get("tokenizer_digest")
+        self.tokenizer_type = data_info.get("tokenizer_type")
+        if not self.tokenizer_digest or data_info.get("tokenizer_type") != "sentencepiece":
+            raise RuntimeError("Pretraining requires a verified canonical SentencePiece tokenizer")
+        self.tokenizer_lineage = "verified"
         logger.info(
             "Corpus: lines=%s docs=%s blocks=%s train=%s val=%s",
             data_info.get("lines"),

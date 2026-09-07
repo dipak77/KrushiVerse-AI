@@ -22,7 +22,7 @@ from app.knowledge.query_understanding import query_understanding
 from app.main import app
 
 client = TestClient(app)
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 def test_sprint1_version_markers():

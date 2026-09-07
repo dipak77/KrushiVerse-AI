@@ -8,7 +8,7 @@ import torch
 from mini.models.v3_18M_pro import build_18M_pro_model
 from factory.pretrain_18M_pro import Pretrainer18MPro
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 def test_minilm_pro_model_architecture():
@@ -25,6 +25,7 @@ def test_minilm_pro_model_architecture():
 
 def test_pretrainer_cuda_safe_execution():
     trainer = Pretrainer18MPro(target_vram_mb=3600.0)
+    trainer.hparams["resume"] = False
     summary = trainer.run_pretraining(total_steps=10, batch_size=2)
 
     assert summary["status"] == "COMPLETED"

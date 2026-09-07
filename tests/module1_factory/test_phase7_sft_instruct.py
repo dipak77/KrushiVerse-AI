@@ -8,11 +8,11 @@ from factory.sft_18M_pro import SFTTrainer18MPro
 from app.services.agri_chat_service import AgriChatService
 from factory.eval_app.eval_sft_reasoning import SFTReasoningEvaluator
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 def test_sft_trainer_execution():
-    trainer = SFTTrainer18MPro(target_vram_mb=3600.0)
+    trainer = SFTTrainer18MPro(target_vram_mb=3600.0, allow_unaudited_legacy=True)
     summary = trainer.run_sft_training(total_steps=5, batch_size=2)
 
     assert summary["status"] == "COMPLETED"

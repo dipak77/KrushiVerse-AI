@@ -12,11 +12,31 @@ from factory.state import atomic_write_json, utc_now
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DELTA_DIR = REPO_ROOT / "data" / "lake" / "training" / "deltas"
-# Release-eval file — NEVER sample for training deltas (eval/train separation).
-GOLD_GAP = REPO_ROOT / "data" / "lake" / "gold" / "sft_instruct_gapmix.jsonl"
+# Release-eval file pointer (single source of truth lives in eval_holdout;
+# aliased here so training code never mistakes it for a replay pool).
+from factory.learning.eval_holdout import EVAL_FILE as GOLD_GAP  # noqa: E402
 # Train-designated gold (release-eval uses sft_instruct_gapmix.jsonl; the delta
 # must NOT sample the eval file or eval/training overlap by construction).
 GOLD_TRAIN = REPO_ROOT / "data" / "lake" / "gold" / "sft_instruct.jsonl"
+
+
+def _resolve_train_gold(explicit: str | Path | None = None) -> Path:
+    """Replay pool preference: explicit, Phase C, Phase B, then gold SFT.
+
+    The release-eval file is never an option here. Every candidate row is
+    still screened by the eval-holdout filter at sampling time (F16).
+    """
+    if explicit:
+        return Path(explicit)
+    for rel in (
+        "data/lake/gold/phase_c/sft_instruct_phase_c_super.jsonl",
+        "data/lake/gold/phase_b/sft_instruct_phase_b.jsonl",
+        "data/lake/gold/sft_instruct.jsonl",
+    ):
+        p = REPO_ROOT / rel
+        if p.exists() and p.stat().st_size > 1000:
+            return p
+    return GOLD_TRAIN
 # Quarantine + investigation sinks (append-only JSONL, never SFT inputs).
 NEEDS_REVIEW_PATH = REPO_ROOT / "data" / "lake" / "feedback" / "needs_review.jsonl"
 QUARANTINE_PATH = REPO_ROOT / "data" / "lake" / "feedback" / "quarantined_corrections.jsonl"
@@ -126,21 +146,32 @@ def build_sft_delta(
     Admission contract (F04/F05):
     - Low ratings WITHOUT a reviewed correction are NEVER SFT targets; they
       become investigation tasks (needs_review sink).
-    - Corrections become SFT targets ONLY with reviewer identity + evidence +
-      granted training consent; otherwise quarantined (never silently trained).
+    - Corrections become SFT targets ONLY with a VERIFIED reviewer (registry
+      allowlist with authorized role) + allowlisted evidence + granted
+      training consent; otherwise quarantined (never silently trained).
+      Nonempty strings alone establish no authority (F04 trust gap).
     - Only rows present in the final committed file are marked used, and only
       when the run succeeds (ok). Failed/capped runs consume nothing.
-    - Gold sample comes from the train-designated file (default
-      sft_instruct.jsonl), never the release-eval file (gapmix).
+    - Gold sample comes from train-designated pools, screened against the
+      protected release-eval holdout — never the eval file itself.
     """
     from factory.learning.feedback import record_admissions
+    from factory.learning.eval_holdout import require_holdout
+    from factory.learning.reviewers import evidence_status, reviewer_role
 
     DELTA_DIR.mkdir(parents=True, exist_ok=True)
     NEEDS_REVIEW_PATH.parent.mkdir(parents=True, exist_ok=True)
+    # A missing release set is not an empty set. Do not create a training
+    # delta when its contamination firewall cannot be evaluated.
+    protected_holdout = require_holdout()
     records: list[dict[str, Any]] = []
     rejected: list[dict[str, str]] = []
     needs_review: list[dict[str, Any]] = []
     quarantined: list[dict[str, Any]] = []
+
+    def _quarantine(fid: str, q: str, reason: str) -> None:
+        quarantined.append({"id": fid, "reason": reason})
+        _append_jsonl_row(QUARANTINE_PATH, {"id": fid, "query": q, "reason": reason, "at": utc_now()})
 
     feedback = list_feedback(limit=50_000, unused_only=True)
     for row in feedback:
@@ -162,10 +193,22 @@ def build_sft_delta(
             evidence = row.get("evidence")
             evidence = evidence.strip() if isinstance(evidence, str) else evidence
             consent = row.get("consent_training")
+            # F04 trust gap: nonempty strings prove nothing. Require a
+            # verified registry identity + allowlisted evidence shape.
+            role = reviewer_role(reviewer)
+            ev_status = evidence_status(evidence)
             if not reviewer or not evidence:
-                quarantined.append({"id": fid, "reason": "correction_missing_reviewer_or_evidence"})
-                _append_jsonl_row(QUARANTINE_PATH, {"id": fid, "query": q, "reason": "correction_missing_reviewer_or_evidence", "at": utc_now()})
+                _quarantine(fid, q, "correction_missing_reviewer_or_evidence")
                 continue
+            if role is None:
+                _quarantine(fid, q, "reviewer_not_verified")
+                continue
+            if ev_status != "format_accepted_unverified":
+                _quarantine(fid, q, f"evidence_{ev_status}")
+                continue
+            lineage["reviewer_role"] = role
+            lineage["evidence_status"] = ev_status
+            lineage["review_auth_mode"] = "registry_allowlist"
             if consent is not True and consent != "granted":
                 needs_review.append({"id": fid, "reason": "consent_unknown"})
                 _append_jsonl_row(NEEDS_REVIEW_PATH, {"id": fid, "query": q, "reason": "consent_unknown", "at": utc_now()})
@@ -191,8 +234,11 @@ def build_sft_delta(
             )
             continue
 
-    gold_path = Path(gold_sample_path) if gold_sample_path else GOLD_TRAIN
+    gold_path = Path(gold_sample_path) if gold_sample_path else _resolve_train_gold()
+    gold_eval_skipped = 0
     if include_gold_sample > 0 and gold_path.exists():
+        from factory.learning.eval_holdout import is_eval_overlap
+
         n = 0
         with open(gold_path, encoding="utf-8") as f:
             for line in f:
@@ -205,9 +251,15 @@ def build_sft_delta(
                     g = json.loads(line)
                 except Exception:
                     continue
-                q = g.get("question") or g.get("query") or ""
+                # F16: train gold uses "instruction", eval gold uses "question".
+                q = g.get("question") or g.get("query") or g.get("instruction") or ""
                 a = g.get("answer") or g.get("response") or ""
                 if len(q) < 8 or len(str(a)) < 12:
+                    continue
+                # F16: replay skips protected eval rows inline so the sample
+                # budget fills with clean rows instead of dropped ones.
+                if is_eval_overlap(str(q), str(a), holdout=protected_holdout):
+                    gold_eval_skipped += 1
                     continue
                 rec = _sft_line(str(q), str(a), think=str(g.get("think") or ""), source="gold_sample")
                 records.append(rec)
@@ -225,6 +277,13 @@ def build_sft_delta(
         seen.add(key)
         unique.append(r)
     unique = unique[:max_rows]
+
+    # F16: protected release-eval content (questions, answers, near-duplicate
+    # variants) can never enter a training delta — not from feedback, not from
+    # gold replay. Dropped rows stay unused and re-eligible like other filters.
+    from factory.learning.eval_holdout import filter_eval_overlap
+
+    unique, eval_dropped = filter_eval_overlap(unique, holdout=protected_holdout)
     kept_ids = {
         str(r["feedback_id"])
         for r in unique
@@ -269,6 +328,12 @@ def build_sft_delta(
         "needs_review_sample": needs_review[:20],
         "quarantined_count": len(quarantined),
         "quarantined_sample": quarantined[:20],
+        "eval_overlap_dropped": len(eval_dropped),
+        "gold_eval_skipped": gold_eval_skipped,
+        "eval_overlap_sample": [
+            {"question": (r.get("question") or "")[:120], "source": r.get("source")}
+            for r in eval_dropped[:20]
+        ],
         "gold_source": gold_source,
         "sources": {
             "feedback_correction": sum(1 for r in unique if r.get("source") == "feedback_correction"),

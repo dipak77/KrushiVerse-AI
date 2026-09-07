@@ -8,7 +8,7 @@ import torch
 from mini.tokenizer.train import train_v3_pro_tokenizer
 from mini.models.corpus import AgriCorpusDataset, build_balanced_lake_50mb, prepare_pretrain_data
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 def test_tokenizer_v3_pro_training():
@@ -16,7 +16,8 @@ def test_tokenizer_v3_pro_training():
     assert res["ok"] is True
     assert res["version"] == "v3-8k-pro"
 
-    tok_dir = REPO_ROOT / "mini" / "tokenizer" / "v3-8k-pro"
+    from core.paths import TOKENIZER_DIR
+    tok_dir = TOKENIZER_DIR / "v3-8k-pro"
     assert (tok_dir / "vocab.json").exists()
     assert (tok_dir / "tokenizer_config.json").exists()
     assert (tok_dir / "manifest.json").exists()
@@ -28,7 +29,7 @@ def test_tokenizer_v3_pro_training():
     assert "</answer>" in vocab
     assert len(vocab) <= 8192
 
-    latest_file = REPO_ROOT / "mini" / "tokenizer" / "TOKENIZER_LATEST.json"
+    latest_file = TOKENIZER_DIR / "TOKENIZER_LATEST.json"
     assert latest_file.exists()
 
 

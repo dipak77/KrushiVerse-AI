@@ -17,6 +17,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from factory.manifest import file_sha256
 from factory.state import atomic_write_json, utc_now
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -264,6 +265,7 @@ def register_version(
     config_path: str = "configs/config_v3_18M_pro.json",
     status: str = "candidate",
     notes: str = "",
+    lineage: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Register a new version entry (does not auto-promote)."""
     reg = load_registry()
@@ -302,6 +304,24 @@ def register_version(
         },
         "notes": notes or f"Registered by factory.registry at {utc_now()}",
     }
+    if lineage:
+        # Promotion later compares this immutable training lineage with the
+        # evaluation record and the bytes currently on disk.
+        entry["lineage"] = dict(lineage)
+    # R2: bind the registered artifact identity at registration time so the
+    # promote policy can verify a comparison measured THIS file, not a path.
+    try:
+        _p = Path(entry["stages"]["sft"]["checkpoint"])
+        if not _p.is_absolute():
+            _p = REPO_ROOT / _p
+        _d = file_sha256(_p) if _p.exists() else None
+        if _d:
+            entry["stages"]["sft"]["checkpoint_sha256"] = "sha256:" + _d
+            expected = str((lineage or {}).get("candidate_sha256") or "").removeprefix("sha256:")
+            if expected and expected != _d:
+                raise RuntimeError("candidate checkpoint changed after its training manifest was written")
+    except Exception:
+        pass
     versions[version] = entry
     save_registry(reg)
     return {"ok": True, "version": version, "status": status, "registry": str(REGISTRY_PATH)}

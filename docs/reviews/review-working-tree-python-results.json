@@ -1,0 +1,28 @@
+{
+  "rejected_candidate_loads_fallback": {
+    "loaded": "production.pt",
+    "requested": "candidate.pt"
+  },
+  "recorded_digest_trusted_without_live_bytes": {
+    "reasons": [],
+    "actual_matches_recorded": false
+  },
+  "same_content_different_source_collides": {
+    "files": 1,
+    "second_source_preserved": false
+  },
+  "sft_dataset_no_holdout_gate": {
+    "accepted_rows": 1,
+    "shared_filter_would_drop": 1
+  },
+  "sft_dataset_still_falls_back": "word-fallback",
+  "resolver_ignores_selected_best": {
+    "resolved": "checkpoint_sft_final.pt",
+    "selected": "checkpoint_sft_best.pt"
+  },
+  "simulated_amp_skips_counted_as_updates": {
+    "status": "COMPLETED",
+    "reported_updates": 2,
+    "parameter_changed": false
+  }
+}

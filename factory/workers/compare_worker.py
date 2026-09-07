@@ -5,7 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from factory.state import atomic_write_json
 from factory.workers.base_worker import FactoryWorker, module_main
+
+REPO = Path(__file__).resolve().parent.parent.parent
+STATE_DIR = REPO / "factory" / "state"
 
 
 class CompareWorker(FactoryWorker):
@@ -14,24 +18,27 @@ class CompareWorker(FactoryWorker):
     def execute(self, *, dry_run: bool) -> tuple[bool, list[str], dict[str, Any], str]:
         from factory.learning.compare import compare_to_production
         from factory.learning.nonregression import run_nonregression
+        from factory.workers.run_paths import effective_run_id, resolve_run_candidate
 
         version = self.task_args.get("version")
-        ckpt = self.task_args.get("candidate_checkpoint")
-        if not ckpt:
-            # Prefer the newest run-local continuous candidate (F08 isolation);
-            # never silently self-compare production against itself.
-            cands = sorted(
-                Path("factory/checkpoints").glob("v3_18M_pro_continuous_*/checkpoint_sft_final.pt"),
-                key=lambda p: p.stat().st_mtime,
-                reverse=True,
+        ckpt_arg = self.task_args.get("candidate_checkpoint")
+        run_id = effective_run_id(self.run_id, self.factory_dir)
+        ckpt_path, resolution = resolve_run_candidate(
+            ckpt_arg, run_id, factory_dir=self.factory_dir
+        )
+        if ckpt_path is None:
+            return False, [], {"error": resolution.get("error")}, (
+                f"Compare refused: {resolution.get('error')}"
             )
-            ckpt = str(cands[0]) if cands else None
-        if not ckpt:
-            return (
-                False,
-                [],
-                {"error": "no candidate checkpoint supplied and no run-local continuous artifact found"},
-                "Compare refused: no candidate (self-compare proves nothing)",
+        ckpt = str(ckpt_path)
+        manifest = resolution.get("manifest") or {}
+        if not version:
+            version = manifest.get("candidate_version")
+        if not version:
+            return False, [], {}, "Compare refused: candidate version is required"
+        if str(manifest.get("candidate_version") or "") != str(version):
+            return False, [], {"manifest": manifest}, (
+                "Compare refused: candidate manifest version differs from task version"
             )
         run_neural = bool(self.task_args.get("run_neural", False))
         min_pass = float(self.task_args.get("min_pass_rate") or 0.5)
@@ -48,6 +55,8 @@ class CompareWorker(FactoryWorker):
             candidate_version=version,
             candidate_checkpoint=ckpt,
             run_neural=run_neural,
+            run_id=run_id,
+            lineage=manifest,
         )
         nr = run_nonregression(
             candidate_checkpoint=ckpt,
@@ -55,10 +64,17 @@ class CompareWorker(FactoryWorker):
             run_neural=run_neural,
         )
         report["nonregression"] = nr
+        report["candidate_manifest"] = manifest
         if not nr.get("ok"):
             report["ok"] = False
             report.setdefault("errors", []).append("nonregression_failed")
             report["recommendation"] = "reject"
+        # R2: persist the FINAL aggregate (compare + nonregression) so policy
+        # never reads the pre-nonregression report left by compare_to_production.
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        atomic_write_json(STATE_DIR / "compare_to_production_latest.json", report)
+        if version:
+            atomic_write_json(STATE_DIR / f"gate_compare_{str(version).replace('.', '_')}.json", report)
 
         arts = [
             "factory/state/compare_to_production_latest.json",

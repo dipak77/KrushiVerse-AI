@@ -15,10 +15,84 @@ from factory.workers.base_worker import FactoryWorker, module_main
 REPO = Path(__file__).resolve().parent.parent.parent
 
 
+def _write_candidate_manifest(
+    *,
+    factory_dir: Path,
+    run_id: str,
+    version: str,
+    checkpoint: str | Path,
+    data_path: str | Path,
+    mode: str,
+    training_metrics: dict[str, Any],
+) -> tuple[Path, dict[str, Any]]:
+    """Bind the exact selected candidate to the run that produced it.
+
+    Compare, registration, gate, and promotion consume this immutable-shaped
+    record instead of reconstructing a checkpoint name or reading a global
+    "latest" pointer.  The digest makes a post-training mutation visible.
+    """
+    from core.tokenizer.canonical import describe_tokenizer
+    from factory.manifest import file_sha256, hash_text_file
+    from factory.registry import resolve_checkpoint
+    from factory.state import atomic_write_json, utc_now
+    from factory.workers.run_paths import candidate_manifest_path
+
+    candidate = Path(checkpoint).resolve()
+    data = Path(data_path).resolve()
+    if not candidate.is_file():
+        raise RuntimeError(f"selected candidate checkpoint missing: {candidate}")
+    candidate_sha = file_sha256(candidate)
+    data_sha = hash_text_file(data)
+    if not candidate_sha or not data_sha:
+        raise RuntimeError("candidate lineage hash failed")
+
+    production = resolve_checkpoint(version="production", stage="sft")
+    base = Path(str(production.get("checkpoint") or "")).resolve()
+    base_sha = file_sha256(base) if base.is_file() else None
+    if not production.get("ok") or not base_sha:
+        raise RuntimeError("production base lineage is unresolved")
+
+    config = REPO / "configs" / "config_v3_18M_pro.json"
+    config_sha = hash_text_file(config)
+    tokenizer = describe_tokenizer()
+    tokenizer_digest = tokenizer.get("digest")
+    if not config_sha or not tokenizer.get("exists") or not tokenizer_digest:
+        raise RuntimeError("config/tokenizer lineage is unresolved")
+
+    manifest = {
+        "schema": "candidate-manifest/1",
+        "run_id": run_id,
+        "candidate_version": version,
+        "selected_checkpoint_path": str(candidate),
+        "candidate_sha256": f"sha256:{candidate_sha}",
+        "base_checkpoint_path": str(base),
+        "base_sha256": f"sha256:{base_sha}",
+        "config_path": str(config),
+        "config_sha256": config_sha,
+        "tokenizer_path": tokenizer.get("canonical_path"),
+        "tokenizer_digest": tokenizer_digest,
+        "tokenizer_lineage": "verified",
+        "data_path": str(data),
+        "data_sha256": data_sha,
+        "training_mode": mode,
+        "training_metrics": training_metrics,
+        "created_at": utc_now(),
+    }
+    path = candidate_manifest_path(factory_dir)
+    atomic_write_json(path, manifest)
+    return path, manifest
+
+
 class ContinuousSftWorker(FactoryWorker):
     needs_gpu = True
 
     def execute(self, *, dry_run: bool) -> tuple[bool, list[str], dict[str, Any], str]:
+        from factory.workers.run_paths import effective_run_id
+
+        run_id = effective_run_id(self.run_id, self.factory_dir)
+        if not run_id:
+            return False, [], {}, "Continuous SFT refused: a run_id is required for candidate lineage"
+        version = str(self.task_args.get("version") or "3.1.0")
         steps = int(self.task_args.get("steps") or self.task_args.get("sft_steps") or 200)
         batch = int(self.task_args.get("batch_size") or self.task_args.get("batch") or 2)
         data_path = self.task_args.get("data_path")
@@ -26,10 +100,21 @@ class ContinuousSftWorker(FactoryWorker):
         vram = float(self.task_args.get("vram_budget_mb") or 3600.0)
 
         if not data_path:
-            latest = REPO / "data" / "lake" / "training" / "deltas" / "DELTA_LATEST.json"
-            if latest.exists():
-                meta = json.loads(latest.read_text(encoding="utf-8"))
-                data_path = meta.get("absolute_path") or meta.get("path")
+            # R3: prefer the run-local delta pointer (this run's delta) over
+            # the global DELTA_LATEST, which a concurrent run may repoint.
+            run_pointer = self.factory_dir / "stages" / "delta_pointer.json"
+            if run_pointer.exists():
+                try:
+                    ptr = json.loads(run_pointer.read_text(encoding="utf-8"))
+                    if ptr.get("delta_path") and Path(ptr["delta_path"]).exists():
+                        data_path = ptr["delta_path"]
+                except Exception:
+                    pass
+            if not data_path:
+                latest = REPO / "data" / "lake" / "training" / "deltas" / "DELTA_LATEST.json"
+                if latest.exists():
+                    meta = json.loads(latest.read_text(encoding="utf-8"))
+                    data_path = meta.get("absolute_path") or meta.get("path")
         if data_path and not Path(data_path).is_absolute():
             data_path = str(REPO / data_path)
 
@@ -43,6 +128,8 @@ class ContinuousSftWorker(FactoryWorker):
                     "batch": batch,
                     "data_path": data_path,
                     "prefer_lora": prefer_lora,
+                    "run_id": run_id,
+                    "version": version,
                     "out": "factory/checkpoints/v3_18M_pro_continuous",
                 },
                 f"Dry-run continuous SFT steps={steps} data={data_path}",
@@ -56,15 +143,64 @@ class ContinuousSftWorker(FactoryWorker):
         if n_lines < 1:
             return False, [], {"n_lines": n_lines}, "Delta file empty"
 
+        # F16: release-eval content must never reach the optimizer, no matter
+        # who supplied data_path (delta builds already filter; this is the
+        # fail-closed second gate for hand-supplied datasets).
+        try:
+            from factory.learning.eval_holdout import filter_eval_overlap, require_holdout
+
+            _rows: list[dict[str, Any]] = []
+            with open(data_path, encoding="utf-8") as _f:
+                for _line in _f:
+                    _line = _line.strip()
+                    if not _line:
+                        continue
+                    try:
+                        _rows.append(json.loads(_line))
+                    except Exception:
+                        pass
+            _kept, _dropped = filter_eval_overlap(_rows, holdout=require_holdout())
+            if _dropped:
+                return (
+                    False,
+                    [],
+                    {
+                        "data_path": data_path,
+                        "eval_overlap_dropped": len(_dropped),
+                        "eval_overlap_sample": [
+                            {"question": (str(r.get("question") or r.get("instruction") or ""))[:120]}
+                            for r in _dropped[:5]
+                        ],
+                    },
+                    f"Training refused: {len(_dropped)} rows overlap protected release-eval content",
+                )
+        except Exception as exc:
+            return False, [], {"data_path": data_path, "error": str(exc)}, (
+                f"Training refused: eval-overlap screen failed ({exc})"
+            )
+
         self.heartbeat(message=f"continuous sft start steps={steps} n={n_lines}", pct=0.0)
 
         # Try LoRA via peft if requested
         if prefer_lora:
             try:
-                run_tag = (self.run_id or "adhoc").replace("/", "_").replace("\\", "_")
-                result = _run_lora_sft(data_path, steps=steps, batch=batch, vram=vram, progress=self.heartbeat, run_tag=run_tag)
+                run_tag = run_id.replace("/", "_").replace("\\", "_")
+                result = _run_lora_sft(data_path, steps=steps, batch=batch, vram=vram, progress=self.heartbeat, run_tag=run_tag, run_id=run_id)
                 if result.get("ok"):
-                    arts = [result.get("checkpoint")]
+                    ckpt_out = result.get("checkpoint")
+                    if not ckpt_out or not Path(ckpt_out).exists():
+                        raise RuntimeError(f"LoRA reported ok but artifact missing: {ckpt_out}")
+                    manifest_path, manifest = _write_candidate_manifest(
+                        factory_dir=self.factory_dir,
+                        run_id=run_id,
+                        version=version,
+                        checkpoint=ckpt_out,
+                        data_path=data_path,
+                        mode="lora",
+                        training_metrics=result,
+                    )
+                    result["candidate_manifest"] = manifest
+                    arts = [ckpt_out, str(manifest_path)]
                     return True, [a for a in arts if a], result, result.get("message", "LoRA SFT done")
             except Exception as exc:
                 lora_err = str(exc)
@@ -73,12 +209,13 @@ class ContinuousSftWorker(FactoryWorker):
 
         # Fallback: light full SFT using existing engine
         try:
+            from factory.manifest import hash_text_file
             from factory.sft_18M_pro import SFTTrainer18MPro
 
             trainer = SFTTrainer18MPro(target_vram_mb=vram)
             # F08: run-local output dir — candidate training must never write the
             # shared production SFT path. Promotion copies bytes explicitly.
-            run_tag = (self.run_id or "adhoc").replace("/", "_").replace("\\", "_")
+            run_tag = run_id.replace("/", "_").replace("\\", "_")
             local_ckpt = REPO / "factory" / "checkpoints" / f"v3_18M_pro_continuous_{run_tag}"
             result = trainer.run_sft_training(
                 total_steps=steps,
@@ -92,8 +229,36 @@ class ContinuousSftWorker(FactoryWorker):
             # untouched by candidate runs.
             result["mode"] = "full_light_sft"
             result["lora_error"] = lora_err
-            ok = result.get("status") == "COMPLETED" or bool(result.get("sft_checkpoint_path"))
-            arts = [result.get("sft_checkpoint_path")]
+            # R1/R3: the trainer raises unless the final checkpoint is written
+            # and reloadable; still verify here and propagate the SELECTED
+            # artifact (validation-best when it exists), never an assumed path.
+            selected = result.get("selected_checkpoint_path") or result.get("sft_checkpoint_path")
+            selected_ok = bool(selected) and Path(selected).exists()
+            try:
+                result["delta_sha256"] = hash_text_file(data_path)
+            except Exception:
+                result["delta_sha256"] = None
+            result["selected_checkpoint_path"] = selected
+            result["run_id"] = run_id
+            ok = result.get("status") == "COMPLETED" and selected_ok
+            if not ok:
+                return (
+                    False,
+                    [],
+                    result,
+                    f"Continuous SFT produced no verified artifact (status={result.get('status')})",
+                )
+            manifest_path, manifest = _write_candidate_manifest(
+                factory_dir=self.factory_dir,
+                run_id=run_id,
+                version=version,
+                checkpoint=selected,
+                data_path=data_path,
+                mode="full_light_sft",
+                training_metrics=result,
+            )
+            result["candidate_manifest"] = manifest
+            arts = [selected, str(manifest_path)]
             msg = f"Continuous light SFT done steps={steps} (lora_fallback={bool(lora_err)})"
             self.heartbeat(message=msg, pct=100.0)
             return ok, [a for a in arts if a], result, msg
@@ -114,6 +279,7 @@ def _run_lora_sft(
     vram: float,
     progress,
     run_tag: str = "adhoc",
+    run_id: str | None = None,
 ) -> dict[str, Any]:
     """Optional peft LoRA path — raises if peft/torch stack unavailable."""
     import torch
@@ -136,7 +302,12 @@ def _run_lora_sft(
     model = build_18M_pro_model(vocab_size=8192)
     state = torch.load(ckpt, map_location=device, weights_only=False)
     sd = state.get("model_state_dict") or state.get("state_dict") or state
-    model.load_state_dict(sd, strict=False)
+    missing, unexpected = model.load_state_dict(sd, strict=False)
+    if missing or unexpected:
+        raise RuntimeError(
+            "production checkpoint is incompatible with MiniLMPro for LoRA: "
+            f"missing={list(missing)[:5]} unexpected={list(unexpected)[:5]}"
+        )
 
     # Supported adapter targets discovered from the ACTUAL model modules —
     # no more guessing name lists. Empty intersection fails explicitly.
@@ -260,16 +431,78 @@ def _run_lora_sft(
     out_path = out_dir / "checkpoint_lora_adapter"
     try:
         model.save_pretrained(str(out_path))
-    except Exception:
-        torch.save({"model_state_dict": model.state_dict(), "mode": "lora"}, out_dir / "checkpoint_sft_final.pt")
-        out_path = out_dir / "checkpoint_sft_final.pt"
+    except Exception as exc:
+        raise RuntimeError(f"LoRA adapter save failed: {exc}") from exc
 
-    # Adapter/base export contract: verify the saved artifact reloads and that
-    # adapter weights actually changed (a no-op save must not read as success).
+    # Adapter/base export contract: the saved artifact must reload onto a
+    # fresh base, merge, and run a forward pass (F06). Existence/size checks
+    # alone cannot prove serving compatibility. The merged full weights are
+    # saved as the run artifact so downstream compare/eval consume a standard
+    # checkpoint file regardless of which save branch ran above.
+    trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    if trainable <= 0:
+        raise RuntimeError("LoRA export contract failed: no trainable LoRA parameters found after adapt")
+    try:
+        from peft import PeftModel
+
+        merged_path = out_dir / "checkpoint_sft_final.pt"
+        if not out_path.is_dir():
+            raise RuntimeError("LoRA adapter export is not a directory")
+        fresh = build_18M_pro_model(vocab_size=8192)
+        missing, unexpected = fresh.load_state_dict(sd, strict=False)
+        if missing or unexpected:
+            raise RuntimeError(
+                "fresh MiniLMPro could not load the production base exactly: "
+                f"missing={list(missing)[:5]} unexpected={list(unexpected)[:5]}"
+            )
+        reloaded = PeftModel.from_pretrained(fresh, str(out_path))
+        # The adapter and merged model must agree on the same deterministic
+        # probe.  A successful serialization alone does not prove that the
+        # learned update survived the merge.
+        model.eval()
+        probe_x = torch.arange(16, dtype=torch.long, device=device).unsqueeze(0)
+        probe_y = (probe_x + 1) % 8192
+        with torch.no_grad():
+            adapter_out = model(probe_x, targets=probe_y)
+        merged = reloaded.merge_and_unload()
+        merged.to(device)
+        merged.eval()
+        with torch.no_grad():
+            probe_out = merged(probe_x, targets=probe_y)
+        probe_loss = probe_out[1] if isinstance(probe_out, tuple) else probe_out.loss
+        float(probe_loss.item())
+        adapter_logits = adapter_out[0] if isinstance(adapter_out, tuple) else adapter_out.logits
+        merged_logits = probe_out[0] if isinstance(probe_out, tuple) else probe_out.logits
+        if not torch.allclose(adapter_logits, merged_logits, rtol=1e-4, atol=1e-5):
+            raise RuntimeError("merged LoRA weights differ from the saved adapter on probe logits")
+        torch.save(
+            {
+                "model_state_dict": merged.state_dict(),
+                "mode": "lora_merged",
+                "base_checkpoint": ckpt,
+                "tokenizer": tokenizer_source,
+                "adapter_targets": targets,
+                "trainable_params": trainable,
+            },
+            merged_path,
+        )
+        # Prove the merged artifact itself reloads into the serving arch.
+        verify_blob = torch.load(str(merged_path), map_location=device, weights_only=False)
+        verify_model = build_18M_pro_model(vocab_size=8192)
+        missing, unexpected = verify_model.load_state_dict(
+            verify_blob.get("model_state_dict") or verify_blob, strict=False
+        )
+        if missing or unexpected:
+            raise RuntimeError(
+                "saved merged LoRA checkpoint is incompatible with serving architecture: "
+                f"missing={list(missing)[:5]} unexpected={list(unexpected)[:5]}"
+            )
+        out_path = merged_path
+    except Exception as exc:
+        raise RuntimeError(f"LoRA export contract failed: {exc}") from exc
+
     try:
         assert out_path.exists() and out_path.stat().st_size > 0
-        trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
-        assert trainable > 0, "no trainable LoRA parameters found after adapt"
     except Exception as exc:
         raise RuntimeError(f"LoRA export contract failed: {exc}") from exc
 
@@ -277,6 +510,7 @@ def _run_lora_sft(
         "ok": True,
         "mode": "lora",
         "checkpoint": str(out_path),
+        "merged": True,
         "steps": steps,
         "steps_completed": steps_completed,
         "tokens_supervised": tokens_seen,
@@ -284,6 +518,7 @@ def _run_lora_sft(
         "n_rows": len(rows),
         "adapter_targets": targets,
         "trainable_params": trainable,
+        "run_id": run_id,
         "message": f"LoRA continuous SFT saved → {out_path}",
     }
 

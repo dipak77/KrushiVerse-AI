@@ -20,7 +20,13 @@ logger = logging.getLogger("IMDAgrometProvider")
 
 
 class IMDAgrometProvider(BaseDataProvider):
-    """India Meteorological Department (IMD) Agromet Advisory Service."""
+    """India Meteorological Department (IMD) Agromet Advisory Service.
+
+    F09: this provider performs a REAL HTTP fetch against the IMD endpoint.
+    When the network is unavailable (or the endpoint does not serve machine
+    advisories), it returns [] — provider unavailable. It NEVER invents a
+    dated 48-hour forecast template labeled as IMD output.
+    """
 
     def __init__(self, timeout_sec: float = 8.0):
         super().__init__(
@@ -32,29 +38,43 @@ class IMDAgrometProvider(BaseDataProvider):
         self.endpoint = "https://agromet.imd.gov.in/api/advisories"
 
     def fetch_knowledge(self, crop: str, pest_or_topic: Optional[str] = None) -> List[Dict[str, Any]]:
-        """Extracts district weather advisories for target crops."""
-        # Clean query
-        crop_clean = crop.capitalize()
-        # IMD live advisory query
+        """Fetch district weather advisories; [] when unreachable."""
+        crop_clean = crop.strip().lower()
+        if not crop_clean:
+            return []
         try:
-            # We provide fail-safe operational advisory templates when remote IMD gateway is unreachable
-            content = (
-                f"हवामान आधारित कृषी सल्ला ({crop_clean}): "
-                f"आगामी ४८ तासांत ढगाळ हवामान व आर्द्रता वाढण्याची शक्यता असल्याने "
-                f"बुरशीजन्य रोगांचा प्रादुर्भाव वाढू शकतो. फवारणी करताना पावसाचा अंदाज घेऊन स्टिकरचा (Spreader) वापर करावा. "
-                f"दुपारच्या कडक उन्हात फवारणी टाळावी, सकाळच्या किंवा संध्याकाळच्या वेळी फवारणी करावी."
-            )
-            return [{
-                "crop": crop.lower(),
-                "title": f"IMD Agromet Weather & Spray Advisory for {crop_clean}",
+            import urllib.parse
+
+            url = self.endpoint + "?" + urllib.parse.urlencode({"crop": crop_clean})
+            req = urllib.request.Request(url, headers={"User-Agent": "KrushiVerse-AI/3.0"})
+            with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
+                import json as _json
+
+                data = _json.loads(resp.read().decode("utf-8"))
+        except Exception as exc:
+            logger.warning("IMD Agromet live fetch unavailable for %s: %s", crop, exc)
+            return []
+        items: List[Dict[str, Any]] = []
+        bulletins = data.get("bulletins") or data.get("advisories") or []
+        for b in bulletins[:5]:
+            if not isinstance(b, dict):
+                continue
+            text = str(b.get("text") or b.get("advisory") or "").strip()
+            if not text:
+                continue
+            items.append({
+                "crop": crop_clean,
+                "title": str(b.get("title") or f"IMD Agromet Advisory for {crop_clean}"),
                 "pest": "weather_spray_window",
                 "authority": self.authority,
-                "content": content,
+                "content": text,
                 "lang": "mr",
-                "source_url": "https://agromet.imd.gov.in",
+                "source_url": str(b.get("url") or self.endpoint),
                 "provider_id": self.provider_id,
                 "fetched_at": datetime.now(timezone.utc).isoformat(),
-            }]
-        except Exception as exc:
-            logger.warning("IMD Agromet fetch failed for %s: %s", crop, exc)
-            return []
+                "acquisition_mode": "live_api",
+                "district": b.get("district"),
+                "issued_at": b.get("issued_at") or b.get("issue_time"),
+                "valid_until": b.get("valid_until") or b.get("validity"),
+            })
+        return items

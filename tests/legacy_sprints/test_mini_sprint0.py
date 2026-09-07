@@ -29,7 +29,7 @@ from mini.taxonomy import list_categories, list_crops
 from mini.workers.base import WORKER_REGISTRY, get_worker, list_workers
 
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 def test_mini_version_markers():

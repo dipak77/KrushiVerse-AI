@@ -60,6 +60,8 @@ class AgmarknetProvider(BaseDataProvider):
             items = []
             for r in records:
                 market = r.get("market", "APMC")
+                commodity = r.get("commodity", crop_clean)
+                variety = r.get("variety", "")
                 modal_price = r.get("modal_price", "N/A")
                 date = r.get("arrival_date", datetime.now(timezone.utc).strftime("%d/%m/%Y"))
                 content = (
@@ -77,6 +79,14 @@ class AgmarknetProvider(BaseDataProvider):
                     "source_url": "https://agmarknet.gov.in",
                     "provider_id": self.provider_id,
                     "fetched_at": datetime.now(timezone.utc).isoformat(),
+                    "acquisition_mode": "live_api",
+                    # F10: market/commodity/variety/date identity — records for
+                    # different markets must never collide downstream.
+                    "market": market,
+                    "commodity": commodity,
+                    "variety": variety,
+                    "arrival_date": date,
+                    "modal_price": modal_price,
                 })
             return items
         except Exception as exc:

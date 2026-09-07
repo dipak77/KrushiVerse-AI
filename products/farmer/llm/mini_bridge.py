@@ -45,14 +45,24 @@ def _sanitize_antibiotic(answer: str, agent_outputs: dict[str, Any] | None, *, l
             "किडींच्या रोगांवर प्रभावी नाहीत — ती केवळ जिवाणूजन्य रोगांसाठी, तज्ञांच्या "
             "सल्ल्यानेच वापरावीत. उत्तरातील असंबद्ध प्रतिजैविक शिफारस वगळण्यात आली आहे."
         )
+        fallback = (
+            "या रोगासाठी प्रतिजैविक शिफारस नाही. रोगाची लक्षणे व सेंद्रिय उपायांसाठी "
+            "वरील तज्ञ शिफारशी पहा किंवा स्थानिक कृषी तज्ञांचा सल्ला घ्या."
+        )
     else:
         note = (
             "⚠️ **Safety correction:** Antibiotics are not effective against fungal, viral, "
             "or pest damage — only for bacterial diseases under expert advice. An irrelevant "
             "antibiotic recommendation was removed from the answer above."
         )
+        fallback = (
+            "No antibiotic is recommended for this condition. See the expert advisory above "
+            "for symptoms and organic measures, or consult a local agronomist."
+        )
+    # Never restore rejected text to satisfy a length threshold (R4): if nothing
+    # safe remains, return the correction plus a non-antibiotic fallback.
     if len(stripped) < 100:
-        return f"{answer}\n\n{note}", True
+        return f"{fallback}\n\n{note}", True
     return f"{stripped}\n\n{note}", True
 
 

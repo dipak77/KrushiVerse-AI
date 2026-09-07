@@ -1,24 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
-const REASONING_STAGES = {
-  mr: [
-    { title: "ज्ञानकोश शोध", desc: "ICAR व कृषी विद्यापीठ संदर्भ शोधत आहे…" },
-    { title: "कीड व रोग विश्लेषण", desc: "पिकावरील अळी, रोग लक्षणे व कीड प्रादुर्भाव तपासत आहे…" },
-    { title: "डोस व सिंचन गणित", desc: "प्रति लिटर/एकर अचूक रासायनिक व सेंद्रिय मात्रा मोजत आहे…" },
-    { title: "सल्ला अंतिम टप्पा", desc: "शेतकऱ्यांसाठी स्थानिक भाषेत अचूक सल्ला तयार करत आहे…" },
-  ],
-  hi: [
-    { title: "ज्ञानकोश खोज", desc: "ICAR एवं कृषि विश्वविद्यालय संदर्भ खोज जारी है…" },
-    { title: "कीट एवं रोग विश्लेषण", desc: "फसल कीट (Ali/Pests) एवं रोग लक्षणों का गहन विश्लेषण…" },
-    { title: "खुराक एवं सिंचाई गणना", desc: "प्रति लीटर/एकड़ सटीक रासायनिक व जैविक खुराक गणना…" },
-    { title: "अंतिम परामर्श", desc: "सटीक एवं प्रमाणिक कृषि सलाह तैयार की जा रही है…" },
-  ],
-  en: [
-    { title: "Knowledge Retrieval", desc: "Cross-referencing ICAR & Agronomic Knowledge Graph…" },
-    { title: "Pathology & Pest Diagnostics", desc: "Analyzing crop pests (Ali), leaf symptoms & outbreak risk…" },
-    { title: "Dosage & Physics Calculations", desc: "Calculating precise dose per liter/acre & fertigation metrics…" },
-    { title: "Finalizing Advisory", desc: "Synthesizing localized actionable farmer advisory…" },
-  ],
+// F18: honest waiting state. The previous version cycled through invented
+// backend stages every 1.8s ("dosage calculations", "diagnostics") with no
+// connection to actual request progress — a weather or failed request would
+// display a fabricated dosage-calculation step. Until real stage events
+// exist (SSE), show one generic working state plus the real elapsed timer.
+const WAITING_COPY = {
+  mr: { title: "काम सुरू आहे", desc: "संदर्भ गोळा करून उत्तर तयार करत आहे…" },
+  hi: { title: "कार्य जारी है", desc: "संदर्भ जुटाकर उत्तर तैयार किया जा रहा है…" },
+  en: { title: "Working", desc: "Gathering context and preparing your answer…" },
 };
 
 export function ThinkingBar({
@@ -30,36 +20,32 @@ export function ThinkingBar({
   cropPestAnimation?: boolean;
   language?: "mr" | "hi" | "en" | "auto";
 }) {
-  const [stageIdx, setStageIdx] = useState(0);
   const [seconds, setSeconds] = useState(0.4);
+  const startedAtRef = useRef<number | null>(null);
 
   const langKey = language === "hi" ? "hi" : language === "en" ? "en" : "mr";
-  const stages = REASONING_STAGES[langKey] || REASONING_STAGES.mr;
+  const copy = WAITING_COPY[langKey] || WAITING_COPY.mr;
 
   useEffect(() => {
     if (!active) {
-      setStageIdx(0);
+      startedAtRef.current = null;
       setSeconds(0.4);
       return;
     }
+    const startedAt = performance.now();
+    startedAtRef.current = startedAt;
+    setSeconds(0);
 
     const timerInterval = setInterval(() => {
-      setSeconds((prev) => +(prev + 0.2).toFixed(1));
+      setSeconds(+((performance.now() - (startedAtRef.current ?? startedAt)) / 1000).toFixed(1));
     }, 200);
-
-    const stageInterval = setInterval(() => {
-      setStageIdx((prev) => (prev + 1) % stages.length);
-    }, 1800);
 
     return () => {
       clearInterval(timerInterval);
-      clearInterval(stageInterval);
     };
-  }, [active, stages.length]);
+  }, [active]);
 
   if (!active) return null;
-
-  const currentStage = stages[stageIdx] || stages[0];
 
   return (
     <div className="relative z-20 overflow-hidden border-b border-[#D6FF3A]/20 bg-[rgba(5,14,7,0.92)] shadow-[0_8px_32px_rgba(0,0,0,0.5)] backdrop-blur-[28px] backdrop-saturate-[180%] transition-all duration-300">
@@ -77,7 +63,7 @@ export function ThinkingBar({
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#D6FF3A] shadow-[0_0_12px_rgba(214,255,58,0.9)]" />
             </span>
             <span className="brand-text truncate text-[13px] font-bold tracking-tight">
-              AI Krushi Mitra • Reasoning Synapse
+              AI Krushi Mitra • Working
             </span>
             <span className="hidden font-mono text-[11px] font-semibold text-[#D6FF3A]/80 sm:inline-block">
               [{seconds}s]
@@ -94,7 +80,7 @@ export function ThinkingBar({
             </div>
             <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-emerald-400/20 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-300 backdrop-blur-xl sm:inline-flex">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-              Fast RAG • 18.12M Pro
+              Working
             </span>
           </div>
         </div>
@@ -113,21 +99,18 @@ export function ThinkingBar({
             )}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <span className="rounded bg-[#D6FF3A]/20 px-1.5 py-0.2 font-mono text-[10px] font-bold uppercase tracking-wide text-[#D6FF3A]">
-                  Step {stageIdx + 1}/4
-                </span>
                 <span className="text-[11px] font-semibold text-zinc-300">
-                  {currentStage.title}
+                  {copy.title}
                 </span>
               </div>
               <p className="truncate text-[12.5px] font-medium tracking-tight text-zinc-100 sm:text-[13px]">
-                {currentStage.desc}
+                {copy.desc}
               </p>
             </div>
           </div>
 
           <span className="hidden shrink-0 font-mono text-[10.5px] font-semibold text-[#D6FF3A]/80 sm:inline-block">
-            Bioluminescent Telemetry
+            {langKey === "hi" ? "बीता समय" : langKey === "en" ? "Elapsed time" : "गेलेला वेळ"}
           </span>
         </div>
 

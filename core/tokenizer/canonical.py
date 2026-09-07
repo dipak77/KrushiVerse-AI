@@ -66,13 +66,18 @@ def resolve_canonical_sp_model(*, strict: bool = True) -> Path | None:
 
 
 def tokenizer_digest(path: Path | str | None = None) -> str | None:
-    """SHA-256 of the tokenizer artifact bytes (first 2MB suffice for identity)."""
+    """SHA-256 over the FULL tokenizer artifact bytes (R6: a 2MB prefix hash
+    cannot distinguish artifacts that share a header but differ later)."""
     p = Path(path) if path else CANONICAL_SP_MODEL
     if not p.exists():
         return None
     h = hashlib.sha256()
     with open(p, "rb") as f:
-        h.update(f.read(2 * 1024 * 1024))
+        while True:
+            chunk = f.read(4 * 1024 * 1024)
+            if not chunk:
+                break
+            h.update(chunk)
     return "sha256:" + h.hexdigest()
 
 
@@ -84,13 +89,21 @@ def assert_tokenizer_compatible(
 ) -> str:
     """Fail loudly when a checkpoint's recorded digest differs from the artifact.
 
-    Returns the verified digest. A missing expected digest is NOT an error by
-    itself (legacy checkpoints predate digests) — callers decide whether legacy
-    weights require an audit flag; see factory/sft_18M_pro.py.
+    R6: a missing actual artifact with an expected digest is NOT "unknown" —
+    it is unverifiable and raises. Only a missing expected digest (legacy
+    checkpoints predate digests) returns "unknown", and callers must then
+    flag unaudited ancestry instead of training silently.
     """
     actual = tokenizer_digest(actual_path)
+    where = f" in {context}" if context else ""
+    if expected_digest and not actual:
+        raise TokenizerResolutionError(
+            f"Tokenizer unverifiable{where}: checkpoint trained with "
+            f"{expected_digest}, but no tokenizer artifact exists at "
+            f"{actual_path or CANONICAL_SP_MODEL}. Refusing to mix embedding "
+            "rows across unknown vocabularies."
+        )
     if expected_digest and actual and expected_digest != actual:
-        where = f" in {context}" if context else ""
         raise TokenizerMismatchError(
             f"Tokenizer mismatch{where}: checkpoint trained with {expected_digest}, "
             f"current artifact is {actual} ({actual_path or CANONICAL_SP_MODEL}). "

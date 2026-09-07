@@ -41,6 +41,29 @@ if not logger.handlers:
     logger.addHandler(handler)
 
 
+def _pid_exists(pid: int) -> bool:
+    try:
+        import psutil
+        return psutil.pid_exists(pid)
+    except ImportError:
+        pass
+    import os
+    if os.name == "nt":
+        import ctypes
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        handle = ctypes.windll.kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+        if handle:
+            ctypes.windll.kernel32.CloseHandle(handle)
+            return True
+        return False
+    else:
+        try:
+            os.kill(pid, 0)
+            return True
+        except OSError:
+            return False
+
+
 class RiskManager:
     """Evaluates execution risk, predicts OOM, manages quarantine, and kills zombies."""
 
@@ -163,12 +186,11 @@ class RiskManager:
         # 2. Check heartbeats directory for dead PIDs
         heartbeat_dir = root / "heartbeats"
         if heartbeat_dir.exists():
-            import psutil
             for hb_file in heartbeat_dir.glob("*.json"):
                 try:
                     data = json.loads(hb_file.read_text(encoding="utf-8"))
                     pid = data.get("pid")
-                    if isinstance(pid, int) and not psutil.pid_exists(pid):
+                    if isinstance(pid, int) and not _pid_exists(pid):
                         hb_file.unlink()
                         zombies_removed += 1
                 except Exception:

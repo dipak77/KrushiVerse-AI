@@ -6,8 +6,10 @@ export interface ChatMessage {
   data?: ChatResponse | null;
   error?: boolean;
   failedQuery?: string;
+  failedImage?: string;
   id?: string;
   imageUrl?: string;
+  imageBase64?: string;
   timestamp?: number;
   status?: "sent" | "delivered" | "received";
 }

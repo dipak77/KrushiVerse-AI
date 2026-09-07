@@ -1,6 +1,12 @@
 """
-Dual-Engine Context Gateway (DECG 2.0) — Engine Beta: Advanced Sparse-Dense Hybrid RAG
-Combines BM25 lexical search, dense semantic vector search, and Cross-Encoder reranking.
+Dual-Engine Context Gateway (DECG 2.0) — Engine Beta: BM25 + lexical-affinity RAG.
+
+F18 honesty: this engine has NO neural dense retriever and NO cross-encoder.
+Retrieval is BM25 lexical matching plus a Jaccard/keyword affinity fallback,
+fused with a token-overlap rerank. Method and metadata names say exactly
+that — "dense"/"cross-encoder" labels for lexical overlap are removed.
+Plug a measured embedding model behind these seams before claiming dense
+retrieval; benchmark it per §7 of the architecture review.
 """
 
 from __future__ import annotations
@@ -17,9 +23,10 @@ logger = logging.getLogger("DECG_HybridRAG")
 
 class HybridRAGEngine:
     """
-    Engine Beta: Probabilistic Hybrid Retrieval Engine.
-    Executes concurrent BM25 lexical matching and dense semantic embedding search,
-    followed by cross-encoder neural reranking.
+    Engine Beta: BM25 + lexical-affinity retrieval engine.
+    Executes BM25 lexical matching and Jaccard/keyword affinity scoring,
+    followed by a token-overlap rerank. All scores are lexical heuristics;
+    nothing here is a neural embedding or cross-encoder judgment.
     """
 
     def __init__(self, corpus: Optional[List[Dict[str, Any]]] = None):
@@ -155,10 +162,11 @@ class HybridRAGEngine:
         sorted_results = sorted(scores.items(), key=lambda item: item[1], reverse=True)
         return sorted_results[:top_k]
 
-    def _mock_dense_similarity(self, query: str, doc_idx: int) -> float:
+    def _lexical_affinity(self, query: str, doc_idx: int) -> float:
         """
-        Lightweight semantic affinity estimator when heavyweight embedding model is offline.
-        Uses jaccard + n-gram overlap with semantic keyword priors.
+        Lexical affinity fallback (Jaccard + n-gram overlap with agricultural
+        keyword priors). Formerly named _mock_dense_similarity — renamed (F18):
+        it never was a dense embedding similarity.
         """
         doc = self.corpus[doc_idx]
         combined = f"{doc.get('title', '')} {doc.get('content', '')}".lower()
@@ -183,25 +191,28 @@ class HybridRAGEngine:
 
         return min(1.0, (jaccard * 1.5) + boost)
 
-    def search_dense(self, query: str, top_k: int = 10) -> List[Tuple[int, float]]:
-        """Simulates dense vector embedding similarity search."""
+    def search_lexical_affinity(self, query: str, top_k: int = 10) -> List[Tuple[int, float]]:
+        """Lexical affinity ranking (Jaccard + keyword priors). Formerly
+        search_dense — renamed (F18): no vector embeddings are involved."""
         scores = []
         for idx in range(len(self.corpus)):
-            score = self._mock_dense_similarity(query, idx)
+            score = self._lexical_affinity(query, idx)
             if score > 0.05:
                 scores.append((idx, score))
 
         sorted_results = sorted(scores, key=lambda item: item[1], reverse=True)
         return sorted_results[:top_k]
 
-    def cross_encoder_rerank(self, query: str, candidates: List[RetrievedDocument]) -> List[RetrievedDocument]:
+    def token_overlap_rerank(self, query: str, candidates: List[RetrievedDocument]) -> List[RetrievedDocument]:
         """
-        Cross-Encoder neural reranker scoring semantic interaction between query and doc candidates.
+        Token-overlap rerank (query/candidate shared-token relevance blended
+        into the fused score). Formerly cross_encoder_rerank — renamed (F18):
+        it never was a neural cross-encoder.
         """
         q_tokens = set(self._tokenize(query))
 
         for doc in candidates:
-            # Measure deep lexical & semantic alignment
+            # Measure lexical alignment
             c_tokens = set(self._tokenize(doc.content + " " + doc.title))
             common = len(q_tokens.intersection(c_tokens))
             relevance = common / max(len(q_tokens), 1)
@@ -209,7 +220,7 @@ class HybridRAGEngine:
             # Recalibrate score
             doc.score = float((doc.score * 0.4) + (relevance * 0.6))
 
-        # Re-sort by cross-encoded score
+        # Re-sort by reranked score
         candidates.sort(key=lambda d: d.score, reverse=True)
         for rank, d in enumerate(candidates):
             d.rank = rank + 1
@@ -225,21 +236,22 @@ class HybridRAGEngine:
 
     async def hybrid_search(self, query: str, limit: int = 5, lang: Optional[str] = None) -> List[RetrievedDocument]:
         """
-        Executes concurrent BM25 and Dense search, aggregates candidates, and applies Cross-Encoder reranking.
+        Executes BM25 and lexical-affinity search, aggregates candidates, and
+        applies token-overlap reranking. All-lexical pipeline (F18).
         """
         bm25_hits = self.search_bm25(query, top_k=limit * 2)
-        dense_hits = self.search_dense(query, top_k=limit * 2)
+        affinity_hits = self.search_lexical_affinity(query, top_k=limit * 2)
 
         # Merge unique doc indices
-        candidate_indices = set([idx for idx, _ in bm25_hits] + [idx for idx, _ in dense_hits])
+        candidate_indices = set([idx for idx, _ in bm25_hits] + [idx for idx, _ in affinity_hits])
 
         documents: List[RetrievedDocument] = []
         for idx in candidate_indices:
             doc_data = self.corpus[idx]
             # Initial blended score
             b_score = next((s for i, s in bm25_hits if i == idx), 0.0)
-            d_score = next((s for i, s in dense_hits if i == idx), 0.0)
-            initial_score = (b_score * 0.3) + (d_score * 0.7)
+            a_score = next((s for i, s in affinity_hits if i == idx), 0.0)
+            initial_score = (b_score * 0.3) + (a_score * 0.7)
 
             documents.append(
                 RetrievedDocument(
@@ -252,10 +264,11 @@ class HybridRAGEngine:
                         "source": doc_data["source"],
                         "crop": doc_data.get("crop", "general"),
                         "language": lang or "en",
+                        "retrieval_backend": "bm25_plus_lexical_affinity",
                     }
                 )
             )
 
-        # Apply Cross-Encoder Reranking
-        reranked_docs = self.cross_encoder_rerank(query, documents)
+        # Apply token-overlap rerank
+        reranked_docs = self.token_overlap_rerank(query, documents)
         return reranked_docs[:limit]

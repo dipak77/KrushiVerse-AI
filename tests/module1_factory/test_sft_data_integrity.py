@@ -16,7 +16,7 @@ def test_empty_sft_dataset_fails_loudly(tmp_path):
     path = tmp_path / "empty.jsonl"
     path.write_text("{}\n", encoding="utf-8")
     with pytest.raises(ValueError, match="no valid question/answer"):
-        SFTDataset(path, block_size=64)
+        SFTDataset(path, block_size=64, require_canonical_sp=False)
 
 
 def test_sft_labels_mask_prompt_and_keep_answer_targets(tmp_path):
@@ -32,7 +32,9 @@ def test_sft_labels_mask_prompt_and_keep_answer_targets(tmp_path):
         + "\n",
         encoding="utf-8",
     )
-    dataset = SFTDataset(path, block_size=96)
+    # This token-mask fixture intentionally uses the explicit non-production
+    # fallback because the test environment does not install SentencePiece.
+    dataset = SFTDataset(path, block_size=96, require_canonical_sp=False)
     _, labels = dataset[0]
     supervised = (labels != -100).nonzero().flatten()
     assert supervised.numel() > 0

@@ -1,66 +1,62 @@
 {
   "ok": true,
-  "in_range": true,
-  "sprint": "S20",
-  "feature_phase": "v2-15M",
-  "variant": "v2-12M-fixed",
-  "version": "v0.6-base",
-  "seed": 42,
-  "device": "cuda",
-  "steps": 12,
-  "batch_size": 2,
-  "grad_accum": 2,
-  "effective_batch": 4,
-  "block_size": 64,
-  "vocab_size": 8192,
-  "fp16": true,
-  "grad_checkpoint": true,
-  "lr": 0.0003,
-  "resumed": false,
-  "resume_from_step": 0,
-  "corpus": {
-    "lines": 400246,
-    "docs": 400128,
-    "blocks": 406277,
-    "train_blocks": 365650,
-    "val_blocks": 40627
+  "dry_run": false,
+  "sprint": "S10",
+  "feature_phase": "FP-5b",
+  "config": {
+    "vocab_size": 4096,
+    "n_embd": 128,
+    "n_layer": 6,
+    "n_head": 4,
+    "n_hidden": 192,
+    "block_size": 512,
+    "dropout": 0.0,
+    "bias": false,
+    "tie_weights": true,
+    "rope_theta": 10000.0,
+    "pad_id": 0,
+    "bos_id": 2,
+    "eos_id": 3,
+    "ignore_index": -100,
+    "learning_rate": 0.003,
+    "weight_decay": 0.01,
+    "max_steps": 200,
+    "batch_size": 4,
+    "grad_accum": 4,
+    "grad_clip": 1.0,
+    "seed": 42,
+    "use_amp": true,
+    "gradient_checkpointing": false,
+    "model_variant": "v1-1M"
   },
   "parameters": {
-    "total_tensors_sum": 19012160,
-    "trainable_tensors_sum": 19012160,
-    "unique_params": 19012160,
-    "millions": 19.0122
+    "total_tensors_sum": 1361536,
+    "trainable_tensors_sum": 1361536,
+    "unique_params": 1361536,
+    "millions": 1.3615
   },
-  "train": {
-    "first_loss": 0.6973797082901001,
-    "last_loss": 1.0412914752960205,
-    "min_loss": 0.4883831739425659,
-    "loss_dropped": false
+  "param_report": "core\\models\\PARAM_COUNT.json",
+  "in_range": true,
+  "overfit_smoke": {
+    "steps": 30,
+    "first_loss": 8.333490371704102,
+    "last_loss": 2.3078787326812744,
+    "min_loss": 2.3078787326812744,
+    "loss_dropped": true,
+    "losses_tail": [
+      2.6333818435668945,
+      2.5395827293395996,
+      2.4634692668914795,
+      2.397249460220337,
+      2.3078787326812744
+    ],
+    "device": "cpu",
+    "amp": false
   },
-  "val": {
-    "ppl_start": {
-      "ppl": 5.9333898607777265,
-      "loss": 1.780595695681917
-    },
-    "ppl_end": {
-      "ppl": 6.049146781726391,
-      "loss": 1.7999172342835732
-    }
-  },
-  "curve": [
-    {
-      "step": 6,
-      "loss": 0.7674823999404907,
-      "ppl": 5.869236491734507
-    },
-    {
-      "step": 12,
-      "loss": 1.0412914752960205,
-      "ppl": 6.049146781726391
-    }
+  "checkpoint": "core\\models\\checkpoints\\v20260907T100559Z-smoke.pt",
+  "artifacts": [
+    "core\\models\\PARAM_COUNT.json",
+    "core\\models\\checkpoints\\v20260907T100559Z-smoke.pt"
   ],
-  "sample_completion": "Cotton disease management. **बियाणे / प्रमाण:** बियाणे प्रमाण: स्थानिक शिफारस व लेबल पाळा (किलो/एकर). **खत (माती चाचणी आधारित):**",
-  "checkpoint": "mini\\models\\v0.6-base\\pytorch_model.pt",
-  "tokenizer": "mini\\models\\v0.6-base\\tokenizer.json",
-  "created_at": "2026-07-31T15:23:53Z"
+  "created_at": "2026-09-07T10:05:59Z"
 }

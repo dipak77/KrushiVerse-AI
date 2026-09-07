@@ -75,6 +75,40 @@ describe("P1-1 history", () => {
     assert.notEqual(pune, nashik);
     assert.notEqual(pune, neural);
   });
+
+  it("F03: cache key differs by crop context", () => {
+    const base = { language: "mr", uid_hash: "u1" };
+    const cotton = chatCacheKey("dose?", [], { ...base, crop_id: "cotton" });
+    const soy = chatCacheKey("dose?", [], { ...base, crop_id: "soybean" });
+    assert.notEqual(cotton, soy);
+    const veg = chatCacheKey("dose?", [], { ...base, crop_id: "cotton" });
+    const flower = chatCacheKey("dose?", [], { ...base, crop_id: "cotton", crop_stage: "flowering" });
+    assert.notEqual(veg, flower);
+    const noPest = chatCacheKey("dose?", [], { ...base, crop_id: "cotton" });
+    const pest = chatCacheKey("dose?", [], { ...base, crop_id: "cotton", target_pest: "bollworm" });
+    assert.notEqual(noPest, pest);
+  });
+
+  it("F03: client alias spellings share one cache key", () => {
+    const a = chatCacheKey("dose?", [], { crop_id: "cotton", crop_stage: "sowing" });
+    const b = chatCacheKey("dose?", [], { cropId: "cotton", cropStage: "sowing" });
+    assert.equal(a, b);
+    const c = chatCacheKey("dose?", [], { image_hash: "abc" });
+    const d = chatCacheKey("dose?", [], { imageHash: "abc" });
+    assert.equal(c, d);
+  });
+
+  it("F03: long distinct queries do not collide", () => {
+    const a = chatCacheKey("x".repeat(2000) + "AAAA", []);
+    const b = chatCacheKey("x".repeat(2000) + "BBBB", []);
+    assert.notEqual(a, b);
+  });
+
+  it("F03: knowledge/model versions participate in the key", () => {
+    const a = chatCacheKey("q", [], { knowledge_version: "kv1" });
+    const b = chatCacheKey("q", [], { knowledge_version: "kv2" });
+    assert.notEqual(a, b);
+  });
 });
 
 describe("P1-3 max tokens", () => {

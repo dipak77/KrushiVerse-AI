@@ -1,0 +1,5 @@
+{
+  "_comment": "Verified-reviewer registry (F04). Ships EMPTY = fail-closed: corrections quarantine until a human operator vets and adds reviewer identities out of band. Roles: agronomist | subject_expert | extension_officer. Set revoked=true to suspend. auth_mode=registry_allowlist is interim trust, NOT cryptographic authentication.",
+  "auth_mode": "registry_allowlist",
+  "reviewers": {}
+}

@@ -1,5 +1,5 @@
 ﻿import { describe, it, expect } from "vitest";
-import { sanitizeSessions, mergeSessionMaps, titleFromMessages, loadLocalSessions, saveLocalSessions } from "../src/lib/api";
+import { sanitizeSessions, mergeSessionMaps, titleFromMessages, loadLocalSessions, saveLocalSessions, sessionsFromCloud, cancelQueuedSave, cancelAllQueuedSaves } from "../src/lib/api";
 import { renderSafeInline as formatMessage } from "../src/lib/format";
 
 // Node env has no localStorage — provide an in-memory shim BEFORE any call
@@ -31,6 +31,44 @@ describe("B1 normalizeMessages (via sanitizeSessions round-trip)", () => {
     );
     const loaded = sanitizeSessions(loadLocalSessions("u2"));
     expect((Object.values(loaded)[0]?.messages?.[0] as any)?.imageUrl).toBe(uri);
+  });
+
+  it("F13: preserves stored timestamps instead of stamping Date.now()", () => {
+    saveLocalSessions(
+      { s3: { id: "s3", title: "t", messages: [{ role: "user", content: "hi", id: "m1", timestamp: 1700000000000 } as any] } },
+      "u3",
+    );
+    const loaded = sanitizeSessions(loadLocalSessions("u3"));
+    expect((Object.values(loaded)[0]?.messages?.[0] as any)?.timestamp).toBe(1700000000000);
+  });
+
+  it("W9: preserves retry photo data through a local reload", () => {
+    saveLocalSessions(
+      { s4: { id: "s4", title: "t", messages: [{ role: "error", content: "retry", failedQuery: "leaf", failedImage: "data:image/webp;base64,AAAA", timestamp: 1700000000000 } as any] } },
+      "u4",
+    );
+    const loaded = sanitizeSessions(loadLocalSessions("u4"));
+    const m: any = Object.values(loaded)[0]?.messages?.[0];
+    expect(m.failedImage).toBe("data:image/webp;base64,AAAA");
+    expect(m.timestamp).toBe(1700000000000);
+  });
+});
+
+describe("F13 sessionsFromCloud — versioned server shape", () => {
+  it("reads schema sessions/v1 objects with title and real updatedAt", () => {
+    const out = sessionsFromCloud({
+      s1: { schema_version: "sessions/v1", id: "s1", title: "Kapus", revision: 3, messages: [{ role: "user", content: "hi", id: "m1", timestamp: 1700000000000 }], updatedAt: 1700000001000 },
+    } as any);
+    expect(out.s1.title).toBe("Kapus");
+    expect(out.s1.updatedAt).toBe(1700000001000);
+    expect((out.s1.messages[0] as any).timestamp).toBe(1700000000000);
+  });
+});
+
+describe("F14 save-queue cancellation API", () => {
+  it("cancel helpers are safe to call with an empty queue", () => {
+    expect(() => cancelQueuedSave("nope")).not.toThrow();
+    expect(() => cancelAllQueuedSaves()).not.toThrow();
   });
 });
 

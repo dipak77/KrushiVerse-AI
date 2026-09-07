@@ -72,6 +72,7 @@
       "task_args": {
         "steps": 200,
         "batch_size": 2,
+        "version": "3.1.0",
         "prefer_lora": false,
         "vram_budget_mb": 3600
       },
@@ -86,8 +87,8 @@
       "priority": 70,
       "max_attempts": 2,
       "task_args": {
-        "candidate_checkpoint": "factory/checkpoints/v3_18M_pro_continuous/checkpoint_sft_final.pt",
-        "run_neural": false,
+        "run_neural": true,
+        "version": "3.1.0",
         "min_pass_rate": 0.5
       },
       "progress": 0.0
@@ -103,7 +104,6 @@
       "task_args": {
         "version": "3.1.0",
         "parent_version": "3.0.0",
-        "sft_checkpoint": "factory/checkpoints/v3_18M_pro_continuous/checkpoint_sft_final.pt",
         "base_checkpoint": "factory/checkpoints/v3_18M_pro/checkpoint_latest.pt",
         "config_path": "configs/config_v3_18M_pro.json",
         "copy_weights": true

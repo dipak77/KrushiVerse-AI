@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import json
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 from factory.state import utc_now
 
@@ -25,50 +26,46 @@ def _ensure_dir() -> None:
     FEEDBACK_DIR.mkdir(parents=True, exist_ok=True)
 
 
+@contextmanager
+def _exclusive_file_lock(path: Path, timeout: float = 10) -> Iterator[None]:
+    """Process-safe exclusive lock shared by EVERY writer/rewriter of `path`.
+
+    R5: the rewrite path locked a sidecar while appends wrote unlocked, so an
+    append landing between read and replace was erased. All mutations must go
+    through this one protocol: filelock on `<path>.lock` when available, else
+    an OS lock on a separate `.lock` file (never the data file itself, so the
+    atomic replace is safe on Windows too).
+    """
+    _ensure_dir()
+    try:
+        import filelock
+
+        with filelock.FileLock(str(path) + ".lock", timeout=timeout):
+            yield
+        return
+    except ImportError:
+        pass
+    lock_path = path.with_name(path.name + ".lock")
+    with open(lock_path, "a+b") as lf:
+        _flock_exclusive(lf)
+        try:
+            yield
+        finally:
+            _flock_release(lf)
+
+
 def _locked_rewrite_jsonl(path: Path, transform) -> int:
     """Read-modify-write a JSONL file without losing concurrent appends.
 
-    With filelock installed, an exclusive lock on a sidecar file serializes
-    the whole read-transform-replace. Without it, an optimistic re-check
-    (re-read under lock, abort on change) avoids clobbering a concurrent
-    append on the retry path — callers should retry on RuntimeError.
+    The whole read-transform-replace runs under the shared exclusive lock, so
+    a concurrent locked append is serialized before or after — never erased.
+    Callers should retry on lock-timeout/RuntimeError.
     """
     _ensure_dir()
     if not path.exists():
         return 0
-    try:
-        import filelock
-
-        with filelock.FileLock(str(path) + ".lock", timeout=10):
-            return _rewrite_jsonl_now(path, transform)
-    except ImportError:
-        pass
-    # Fallback: verify-then-swap under an OS lock held on the data file.
-    with open(path, "a+", encoding="utf-8") as lock_fh:
-        _flock_exclusive(lock_fh)
-        try:
-            lock_fh.seek(0)
-            before = lock_fh.read()
-            out, n = _transform_lines(before, transform)
-            tmp = path.with_name(path.name + ".tmp")
-            with open(tmp, "w", encoding="utf-8") as f:
-                f.write(out)
-                f.flush()
-            # Re-check nobody appended while we worked (best effort: the lock
-            # was held throughout on POSIX; on Windows the lock may be partial).
-            lock_fh.seek(0)
-            if lock_fh.read() != before:
-                try:
-                    tmp.unlink()
-                except OSError:
-                    pass
-                raise RuntimeError(f"concurrent modification of {path}; retry")
-            import os as _os
-
-            _os.replace(tmp, path)
-            return n
-        finally:
-            _flock_release(lock_fh)
+    with _exclusive_file_lock(path):
+        return _rewrite_jsonl_now(path, transform)
 
 
 def _transform_lines(content: str, transform) -> tuple[str, int]:
@@ -190,8 +187,18 @@ def append_feedback(
         "consent_training": consent_training,
         "used_in_delta": False,
     }
-    with open(FEEDBACK_PATH, "a", encoding="utf-8") as f:
-        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    # R5: appends participate in the same exclusive-lock protocol as rewrites;
+    # an append racing mark_used() is serialized, never erased.
+    with _exclusive_file_lock(FEEDBACK_PATH):
+        with open(FEEDBACK_PATH, "a", encoding="utf-8") as f:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            f.flush()
+            try:
+                import os as _os
+
+                _os.fsync(f.fileno())
+            except OSError:
+                pass
     return row
 
 
@@ -260,17 +267,14 @@ def record_admissions(entries: list[dict[str, Any]]) -> int:
         return 0
     _ensure_dir()
     n = 0
-    with open(ADMISSIONS_PATH, "a", encoding="utf-8") as f:
-        try:
-            _flock_exclusive(f)
+    with _exclusive_file_lock(ADMISSIONS_PATH):
+        with open(ADMISSIONS_PATH, "a", encoding="utf-8") as f:
             for e in entries:
                 rec = dict(e)
                 rec.setdefault("admitted_at", utc_now())
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
                 n += 1
             f.flush()
-        finally:
-            _flock_release(f)
     return n
 
 

@@ -101,7 +101,12 @@ class InferRequest(BaseModel):
     history: list[ChatTurn] = Field(default_factory=list, max_length=6)
     max_tokens: int = Field(default=256, ge=10, le=512)
     temperature: float = Field(default=0.25, ge=0.0, le=1.5)
-    force_neural: Literal[True] = True
+    # F11: the service routes on this boolean (generator default False has
+    # real router semantics) — Literal[True] wrongly rejected legitimate
+    # false/omitted values with 422. The requested response language travels
+    # explicitly through the inference boundary.
+    force_neural: bool = True
+    language: str = Field(default="mr", max_length=8)
 
     @field_validator("query")
     @classmethod
@@ -243,7 +248,7 @@ def infer(request: InferRequest) -> JSONResponse:
         query = f"Previous conversation:\n{history_text}\n\nCurrent question: {query}"
 
     cache_material = (
-        f"{query}|{request.max_tokens}|{request.temperature}|{request.force_neural}"
+        f"{query}|{request.max_tokens}|{request.temperature}|{request.force_neural}|{request.language}"
     )
     cache_key = hashlib.sha256(cache_material.encode("utf-8")).hexdigest()
     cached = _infer_cache.get(cache_key)
@@ -267,6 +272,7 @@ def infer(request: InferRequest) -> JSONResponse:
             max_tokens=request.max_tokens,
             temperature=request.temperature,
             force_neural=request.force_neural,
+            language=request.language,
         )
     except Exception as exc:
         raise HTTPException(status_code=500, detail="Inference failed") from exc
@@ -274,6 +280,7 @@ def infer(request: InferRequest) -> JSONResponse:
     payload = {
         **result,
         "cached": False,
+        "language": request.language,
         "model_variant": result.get("model_variant", MODEL_VARIANT),
         "service": "krushi-infer",
     }

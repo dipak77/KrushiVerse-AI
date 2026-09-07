@@ -9,10 +9,11 @@ Fixes:
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import random
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -21,10 +22,125 @@ from core.paths import DATASETS_DIR, LAKE_TRAINING, REPO_ROOT, TOKENIZER_DIR
 _WORD = re.compile(r"[\w\u0900-\u097F]+|[^\s\w]", re.UNICODE)
 
 
-def _norm_sig(text: str) -> str:
-    """Normalized signature for near-duplicate family grouping."""
-    t = re.sub(r"\s+", " ", (text or "").strip().lower())
-    return t[:64]
+def _norm_full(text: str) -> str:
+    """Full-text normalization — R7: prefix truncation made cross-file copies
+    and shared-prefix paragraphs collide or split incorrectly."""
+    return re.sub(r"\s+", " ", (text or "").strip().lower())
+
+
+def _word_shingles(text: str, k: int = 3) -> set[str]:
+    toks = _norm_full(text).split()
+    if not toks:
+        return set()
+    if len(toks) < k:
+        return {" ".join(toks)}
+    return {" ".join(toks[i : i + k]) for i in range(len(toks) - k + 1)}
+
+
+def _cluster_families(
+    sources: list[str],
+    texts: list[str],
+    *,
+    jaccard: float = 0.5,
+    max_verify_pairs: int = 2_000_000,
+) -> tuple[list[int], dict[str, Any]]:
+    """Assign duplicate-family ids: exact full-text matches, same QA-row
+    groups, and near-duplicates (shingle Jaccard >= threshold) share one
+    family INDEPENDENTLY of source path (R7). Blocking on rare shingles keeps
+    candidate generation sub-quadratic; verification is capped with an honest
+    degraded flag in the manifest instead of silent incompleteness.
+    """
+    n = len(texts)
+    parent = list(range(n))
+
+    def find(a: int) -> int:
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    def union(a: int, b: int) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[max(ra, rb)] = min(ra, rb)
+
+    method = ["exact_full_sha"]
+    # 1) Exact full-text duplicates unify across source files.
+    by_exact: dict[str, int] = {}
+    for i, t in enumerate(texts):
+        h = hashlib.sha256(_norm_full(t).encode("utf-8")).hexdigest()
+        if h in by_exact:
+            union(i, by_exact[h])
+        else:
+            by_exact[h] = i
+    # 2) Same QA-row fields (question/answer/think of one record) stay together.
+    by_row: dict[str, int] = {}
+    for i, s in enumerate(sources):
+        if s.startswith("qa:") and "#" in s:
+            if s in by_row:
+                union(i, by_row[s])
+            else:
+                by_row[s] = i
+    if by_row:
+        method.append("qa_row_group")
+    # 3) Near-duplicates via rare-shingle blocking + Jaccard verification.
+    shingle_sets = [_word_shingles(t) for t in texts]
+    df: dict[str, int] = Counter()
+    for ss in shingle_sets:
+        for sh in ss:
+            df[sh] += 1
+    index: dict[str, list[int]] = defaultdict(list)
+    for i, ss in enumerate(shingle_sets):
+        if not ss:
+            continue
+        rare = sorted(ss, key=lambda sh: (df[sh], sh))[:24]
+        for sh in rare:
+            # Skip boilerplate shingles shared by too many docs (no
+            # discriminative value, quadratic blowup); keep the rest even at
+            # moderate frequency so near-dups of repeated content still meet.
+            if len(index[sh]) < 64:
+                index[sh].append(i)
+    verified = 0
+    degraded = False
+    for members in index.values():
+        if len(members) < 2:
+            continue
+        for a_pos in range(len(members)):
+            for b_pos in range(a_pos + 1, len(members)):
+                if degraded:
+                    break
+                a, b = members[a_pos], members[b_pos]
+                if find(a) == find(b):
+                    continue
+                if verified >= max_verify_pairs:
+                    degraded = True
+                    break
+                verified += 1
+                sa, sb = shingle_sets[a], shingle_sets[b]
+                if not sa or not sb:
+                    continue
+                inter = len(sa & sb)
+                union_size = len(sa | sb)
+                if union_size and inter / union_size >= jaccard:
+                    union(a, b)
+            if degraded:
+                break
+    method.append("shingle_jaccard>=%.2f" % jaccard)
+    roots = [find(i) for i in range(n)]
+    remap: dict[int, int] = {}
+    fam_ids = []
+    for r in roots:
+        if r not in remap:
+            remap[r] = len(remap)
+        fam_ids.append(remap[r])
+    return fam_ids, {
+        "method": "+".join(method),
+        "jaccard_threshold": jaccard,
+        "n_families": len(remap),
+        "n_docs": n,
+        "verified_pairs": verified,
+        "degraded_verification_cap": degraded,
+    }
 
 
 def _iter_agri_text_docs(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[tuple[str, str]]:
@@ -69,7 +185,7 @@ def _iter_agri_text_docs(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[
                 continue
             try:
                 with open(path, encoding="utf-8", errors="ignore") as f:
-                    for line in f:
+                    for row_no, line in enumerate(f):
                         if n_qa >= max_qa:
                             break
                         line = line.strip()
@@ -79,10 +195,13 @@ def _iter_agri_text_docs(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[
                             row = json.loads(line)
                         except Exception:
                             continue
+                        # R7: all fields of one QA record share a row identity
+                        # so question/answer/think never split across partitions.
+                        row_src = f"qa:{name}#{row_no}"
                         for k in ("question", "answer", "think", "content_mr"):
                             t = str(row.get(k) or "").strip()
                             if len(t) >= 12:
-                                if _push(f"qa:{name}", t):
+                                if _push(row_src, t):
                                     n_qa += 1
             except Exception:
                 continue
@@ -328,18 +447,21 @@ def _resolve_sp_model() -> Path | None:
     return None
 
 
-def prepare_pretrain_data(*, vocab_size: int = 4096, block_size: int = 512, seed: int = 42, max_qa: int = 30_000, require_canonical_sp: bool = True, holdout_texts: list[str] | None = None, val_frac: float = 0.1):
+def prepare_pretrain_data(*, vocab_size: int = 4096, block_size: int = 512, seed: int = 42, max_qa: int = 30_000, require_canonical_sp: bool = True, holdout_texts: list[str] | None = None, holdout_eval_file: str | Path | None = "default", val_frac: float = 0.1):
     """Build tokenizer + train/val blocks with source-family isolation.
 
-    Splitting happens at the DOCUMENT-GROUP level (source file + normalized
-    lead-text family) BEFORE tokenization and packing, so fragments of one
-    source document — or its near-duplicates across files — can never land in
-    both train and validation. Packing is then done per partition, so no block
-    straddles the split either.
+    Splitting happens at the DUPLICATE-FAMILY level (exact full-text matches,
+    same QA-row fields, and shingle-Jaccard near-duplicates share one family
+    regardless of source file) BEFORE tokenization and packing, so fragments
+    of one source document — or its copies/paraphrases across files — can
+    never land in both train and validation. Packing is then done per
+    partition, so no block straddles the split either.
 
     holdout_texts: evaluation strings (eval queries/answers, translated
-    variants) that must not appear in train. Matching docs are dropped
-    entirely and reported as held_out_dropped (never silently kept).
+    variants) that must not appear in train. holdout_eval_file="default"
+    additionally loads the protected release-eval file; matching docs are
+    dropped by exact full-text match OR shared 10-gram containment and
+    reported as held_out_dropped (never silently kept).
     """
     docs = _iter_agri_text_docs(max_qa=max_qa)
     if len(docs) < 50:
@@ -347,30 +469,70 @@ def prepare_pretrain_data(*, vocab_size: int = 4096, block_size: int = 512, seed
             f"Pretraining corpus is too small ({len(docs)} lines; minimum 50). "
             "Run the lake standardize/QA synthesis pipeline before training."
         )
-    lines = [t for _, t in docs]
 
-    # Holdout exclusion (eval integrity): drop matching docs from BOTH splits.
+    # Holdout exclusion (eval integrity): drop matching docs from BOTH splits
+    # via the shared eval-holdout predicate (exact + near-duplicate variants).
     held_out_dropped = 0
-    if holdout_texts:
-        hold_sigs = {_norm_sig(h) for h in holdout_texts if h}
+    from factory.learning.eval_holdout import is_eval_overlap, require_holdout
+    hold_extra = [h for h in (holdout_texts or []) if h]
+    hold = None
+    if holdout_eval_file == "default":
+        hold = require_holdout()
+    elif holdout_eval_file:
+        hold = require_holdout(str(holdout_eval_file))
+    if hold is not None or hold_extra:
         kept: list[tuple[str, str]] = []
         for src, text in docs:
-            if _norm_sig(text) in hold_sigs:
+            drop = False
+            if hold is not None:
+                if is_eval_overlap(text, "", holdout=hold):
+                    drop = True
+            if not drop and hold_extra:
+                norm = _norm_full(text)
+                for h in hold_extra:
+                    hn = _norm_full(h)
+                    if norm and hn and (norm == hn or hn in norm or norm in hn):
+                        drop = True
+                        break
+            if drop:
                 held_out_dropped += 1
                 continue
             kept.append((src, text))
         docs = kept
-        lines = [t for _, t in docs]
         if len(docs) < 50:
             raise RuntimeError(
                 f"Pretraining corpus too small after holdout exclusion ({len(docs)} lines). "
                 "Reduce holdout overlap or expand the corpus."
             )
+    holdout_source = (
+        "release_eval_file+explicit"
+        if hold is not None and hold_extra
+        else ("release_eval_file" if hold is not None else ("explicit" if hold_extra else "none"))
+    )
+    lines = [t for _, t in docs]
 
     sp_path = _resolve_sp_model()
     tokenizer_type = "word"
     sp_model_recorded: str | None = None
-    if sp_path is not None:
+    if require_canonical_sp:
+        # R6: strict production path — resolve the canonical artifact (raises
+        # when missing) and NEVER fall back to word tokens. An unloadable
+        # canonical model is a hard error, not a silent substitution.
+        from core.tokenizer.canonical import resolve_canonical_sp_model, tokenizer_digest
+
+        strict_path = resolve_canonical_sp_model(strict=True)
+        try:
+            tok = SentencePieceDomainTokenizer(strict_path, vocab_size=vocab_size)
+        except Exception as exc:
+            raise RuntimeError(
+                f"Canonical tokenizer unloadable ({strict_path}): {exc}. "
+                "Refusing word-tokenizer fallback in strict mode."
+            ) from exc
+        tokenizer_type = "sentencepiece"
+        vocab_size = tok.vocab_size
+        sp_model_recorded = str(strict_path)
+        tok_sp_digest = tokenizer_digest(strict_path)
+    elif sp_path is not None:
         try:
             tok = SentencePieceDomainTokenizer(sp_path, vocab_size=vocab_size)
             tokenizer_type = "sentencepiece"
@@ -384,29 +546,26 @@ def prepare_pretrain_data(*, vocab_size: int = 4096, block_size: int = 512, seed
             tokenizer_type = "word"
             tok_sp_digest = None
     else:
-        if require_canonical_sp:
-            from core.tokenizer.canonical import resolve_canonical_sp_model
-
-            # Raises TokenizerResolutionError before any optimizer step.
-            resolve_canonical_sp_model(strict=True)
         tok = DomainTokenizer(vocab_size=vocab_size).build(lines, min_freq=1 if len(lines) < 500 else 2)
         tok_sp_digest = None
 
-    # Encode + drop short docs, keeping (source, ids) aligned by construction.
-    # Family key joins source file + normalized lead text so near-duplicate
-    # advisories hosted in two files share one family.
+    # Encode + drop short docs, keeping (source, text, ids) aligned.
     encoded: list[tuple[str, list[int]]] = []
-    families: list[str] = []
+    enc_sources: list[str] = []
+    enc_texts: list[str] = []
     for src, text in docs:
         ids = tok.encode(text)
         if len(ids) >= 6:
             encoded.append((src, ids))
-            families.append(src + "::" + _norm_sig(text)[:48])
-    # Source-family split BEFORE packing: group encoded-doc indices by family,
-    # shuffle families, assign whole families. No family straddles train/val,
-    # and packing runs per partition so no block straddles the split either.
-    groups: dict[str, list[int]] = {}
-    for i, fam in enumerate(families):
+            enc_sources.append(src)
+            enc_texts.append(text)
+    # R7: duplicate-family split BEFORE packing — whole families (exact
+    # copies across files, QA-row groups, near-duplicates) go to one
+    # partition. No family straddles train/val, and packing runs per
+    # partition so no block straddles the split either.
+    fam_ids, fam_info = _cluster_families(enc_sources, enc_texts)
+    groups: dict[int, list[int]] = {}
+    for i, fam in enumerate(fam_ids):
         groups.setdefault(fam, []).append(i)
     rng = random.Random(seed)
     group_keys = list(groups.keys())
@@ -432,6 +591,8 @@ def prepare_pretrain_data(*, vocab_size: int = 4096, block_size: int = 512, seed
         "n_groups": len(group_keys),
         "n_val_groups": sum(1 for gk in group_keys if set(groups[gk]) <= val_idx),
         "held_out_dropped": held_out_dropped,
+        "holdout_source": holdout_source,
+        "family_clustering": fam_info,
         "group_split": True,
     }
     return {

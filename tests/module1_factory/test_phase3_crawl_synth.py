@@ -8,7 +8,7 @@ from core.workers.synthetic_pro import SyntheticProGenerator
 from products.farmer.workers.research_paper_parser import ResearchPaperParser
 from products.farmer.workers.truth_crawler import TruthCrawler
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 def test_truth_crawler_whitelist_and_raw_lake():

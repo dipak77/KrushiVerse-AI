@@ -9,6 +9,8 @@ import {
   saveLocalSessions,
   clearLocalSessions,
   saveSession,
+  cancelQueuedSave,
+  cancelAllQueuedSaves,
   sessionsFromCloud,
   sanitizeSessions,
   mergeSessionMaps,
@@ -73,6 +75,9 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   // B3: monotonically increasing token; async chat handlers compare before writing state
   const sendSeqRef = useRef(0);
+  // Account changes need their own epoch: uid alone is insufficient for an
+  // A → B → A switch because an old A cloud fetch would otherwise look current.
+  const authEpochRef = useRef(0);
   // D1: polite live-region announcements for async chat state changes
   const [liveMsg, setLiveMsg] = useState("");
   const announce = (m: string) => setLiveMsg(m);
@@ -90,6 +95,10 @@ export default function App() {
   }, []);
   // B2: mirror of sessions for pure transitions + stale-write detection
   const sessionsRef = useRef(sessions);
+  // F14: auth-epoch mirror — async completions compare against the CURRENT
+  // account, so a delayed response for A can never overwrite B's state.
+  const userRef = useRef(user);
+  useEffect(() => { userRef.current = user; }, [user]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [search, setSearch] = useState("");
@@ -176,6 +185,8 @@ export default function App() {
           isDemo: true,
           verified: false,
         };
+        userRef.current = localUser;
+        authEpochRef.current += 1;
         setUser(localUser);
         setLocalGuest(true);
         const localClean = sanitizeSessions(loadLocalSessions("local-review-user"));
@@ -198,8 +209,16 @@ export default function App() {
 
       const off = watchAuth(async (u) => {
         if (cancelled) return; // torn down before first auth event
+        const authEpoch = ++authEpochRef.current;
+        // Make an account boundary synchronous.  Effects update refs after a
+        // render, which leaves a window where an old async result can write a
+        // newly selected user's state.
+        sendSeqRef.current += 1;
+        cancelAllQueuedSaves();
+        setLoading(false);
         if (u) {
           const info = userFromFirebase(u);
+          userRef.current = info;
           setUser(info);
           setShowLoginGate(false);
           setLocalGuest(false);
@@ -207,10 +226,25 @@ export default function App() {
 
           // 1. Immediately switch in-memory state to this specific user's local session cache
           const localClean = sanitizeSessions(loadLocalSessions(u.uid));
+          const localNext =
+            Object.keys(localClean).length > 0
+              ? localClean
+              : (() => {
+                  const s = createEmptySession();
+                  return { [s.id]: s };
+                })();
+          sessionsRef.current = localNext;
+          setSessions(localNext);
+          const localSavedCur = localStorage.getItem(`krushi_cur_${u.uid}`);
+          setCur(localSavedCur && localNext[localSavedCur] ? localSavedCur : Object.keys(localNext)[0]!);
 
-          // 2. Fetch cloud sessions for this authenticated user
+          // 2. Fetch cloud sessions for this authenticated user.
+          // F02/F14: auth epoch — capture the uid before the await and drop
+          // the merge if a different account is active when it resolves.
+          const fetchUid = u.uid;
           const cloud = await fetchSessions();
-          if (cancelled) return; // auth changed while fetching - drop stale merge
+          if (cancelled) return; // torn down before fetch completed
+          if (authEpoch !== authEpochRef.current || userRef.current?.uid !== fetchUid) return;
           if (cloud !== null) {
             const mapped = sessionsFromCloud(cloud);
             // B1 fix: smarter than blind {...local, ...cloud} last-writer-wins —
@@ -225,6 +259,11 @@ export default function App() {
                     const s = createEmptySession();
                     return { [s.id]: s };
                   })();
+            // F02: apply the merged map, not just the cursor — previously the
+            // success branch never called setSessions, hiding cloud history
+            // and leaking the previous account's map across user switches.
+            sessionsRef.current = next;
+            setSessions(next);
             const savedCur = localStorage.getItem(`krushi_cur_${u.uid}`);
             if (savedCur && next[savedCur]) {
               setCur(savedCur);
@@ -256,6 +295,7 @@ export default function App() {
           }
         } else {
           // Logged out / unauthenticated
+          userRef.current = null;
           setUser(null);
           localStorage.removeItem("krushi_user");
           const guestLocal = sanitizeSessions(loadLocalSessions(null));
@@ -284,7 +324,10 @@ export default function App() {
       if (settings.saveHistory) saveLocalSessions(next, user?.uid);
       const id = sessionId || cur;
       if (id && next[id] && user?.uid && !user?.isDemo) {
-        void saveSession(id, next[id].messages);
+        void saveSession(id, next[id].messages, {
+          title: next[id].title,
+          revision: next[id].updatedAt || Date.now(),
+        });
       }
     },
     [cur, settings.saveHistory, user]
@@ -355,6 +398,10 @@ export default function App() {
 
   const deleteSessionLocal = async (id: string) => {
     if (!confirm("Delete this chat?")) return;
+    // F14: invalidate in-flight sends first so a late answer cannot resurrect
+    // the deleted session; drop any queued cloud save for it.
+    sendSeqRef.current += 1;
+    cancelQueuedSave(id);
     await deleteSession(id);
     const prevMap = sessionsRef.current;
     const next: Record<string, Session> = { ...prevMap };
@@ -384,6 +431,9 @@ export default function App() {
 
   const clearAll = async () => {
     if (!confirm("Delete all chats on this account?")) return;
+    // F14: invalidate everything in flight before wiping state.
+    sendSeqRef.current += 1;
+    cancelAllQueuedSaves();
     const ids = Object.keys(sessions);
     for (const id of ids) await deleteSession(id);
     clearLocalSessions(user?.uid);
@@ -518,7 +568,7 @@ export default function App() {
       };
       commit(next, cur);
     } finally {
-      setLoading(false);
+      if (seq === sendSeqRef.current) setLoading(false);
     }
   };
 
@@ -554,10 +604,15 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    // F14: invalidate in-flight sends and drop the account mirror FIRST, so a
+    // late answer for the old account can neither commit nor resurrect state.
+    sendSeqRef.current += 1;
+    cancelAllQueuedSaves();
     if (isLocalReviewMode() || localGuest) {
       setUser(null);
       setLocalGuest(false);
       const s = createEmptySession();
+      sessionsRef.current = { [s.id]: s };
       setSessions({ [s.id]: s });
       setCur(s.id);
       setShowLoginGate(true);
@@ -566,6 +621,7 @@ export default function App() {
     await logoutGoogle();
     setUser(null);
     const s = createEmptySession();
+    sessionsRef.current = { [s.id]: s };
     setSessions({ [s.id]: s });
     setCur(s.id);
     setShowLoginGate(true);
@@ -833,7 +889,9 @@ export default function App() {
             <MessageList
               messages={messages}
               loading={loading}
-              onSend={(q) => void send(q)}
+              // F15: forward the retry image — dropping it made photo retries
+              // resend text-only and lose the diagnosis context.
+              onSend={(q, img) => void send(q, img ?? undefined)}
               showFollowUps={settings.showFollowUps}
               showReasoning={settings.showReasoning}
               compact={settings.density === "compact"}

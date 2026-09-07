@@ -164,10 +164,14 @@ export async function postChat(
 
     return res;
   } catch (err: any) {
-    // Do not mask validation errors (400) with offline fallback — surface the Marathi error
-    if (err?.status === 400) throw err;
+    // F15: distinct error states — validation (400), auth (401/403) and rate
+    // limits (429) must surface as what they are. Only network/server/timeout
+    // failures with an image fall back to offline analysis, and the fallback
+    // result is explicitly marked so it can never display as server analysis.
+    if (err?.status === 400 || err?.status === 401 || err?.status === 403 || err?.status === 429) throw err;
     if (imageBase64) {
-      return performClientVisionAnalysis(imageBase64, q, language);
+      const fb = await performClientVisionAnalysis(imageBase64, q, language);
+      return { ...fb, offline_fallback: true } as ChatResponse;
     }
     throw err;
   }
@@ -182,11 +186,26 @@ export async function fetchSessions(): Promise<Record<string, ChatMessage[]> | n
 
 // Debounced cloud save queue - prevents overwrite race
 let saveQueue = new Map<string, NodeJS.Timeout>();
-export async function saveSession(sessionId: string, messages: ChatMessage[]) {
+
+/** F14: drop a pending debounced save (called on session delete). */
+export function cancelQueuedSave(sessionId: string) {
+  const t = saveQueue.get(sessionId);
+  if (t) {
+    clearTimeout(t);
+    saveQueue.delete(sessionId);
+  }
+}
+
+/** F14: drop all pending saves (called on logout / clear-all). */
+export function cancelAllQueuedSaves() {
+  for (const t of saveQueue.values()) clearTimeout(t);
+  saveQueue.clear();
+}
+export async function saveSession(sessionId: string, messages: ChatMessage[], opts?: { title?: string; revision?: number }) {
   const headers = await getAuthHeaders();
   if (!headers.Authorization) return;
   if (saveQueue.has(sessionId)) clearTimeout(saveQueue.get(sessionId)!);
-  saveQueue.set(sessionId, setTimeout(async () => {
+  const timer = setTimeout(async () => {
     try {
       await request("/api/sessions", {
         method: "POST",
@@ -199,14 +218,19 @@ export async function saveSession(sessionId: string, messages: ChatMessage[]) {
           content: safeText(m.content),
           data: m.data,
           id: (m as any).id || newId(),
+          ...(Number.isFinite(Number((m as any).timestamp)) ? { timestamp: Math.floor(Number((m as any).timestamp)) } : {}),
           ...(typeof (m as any).error === "boolean" ? { error: (m as any).error } : {}),
           ...((m as any).failedQuery ? { failedQuery: safeText((m as any).failedQuery) } : {}),
+          ...((m as any).failedImage && String((m as any).failedImage).length <= 400_000 ? { failedImage: String((m as any).failedImage) } : {}),
           ...(m.imageUrl && m.imageUrl.length <= 400_000 ? { imageUrl: m.imageUrl } : {}),
-        })) }),
+        })), ...(opts?.title ? { title: opts.title.slice(0, 120) } : {}), ...(opts?.revision ? { revision: opts.revision } : {}) }),
       });
     } catch (e) { console.warn("session save skipped", e); }
-    saveQueue.delete(sessionId);
-  }, 400) as any);
+    // Do not delete a newer timer that replaced this one while the request
+    // was in flight; that would let stale saves bypass cancellation/debounce.
+    if (saveQueue.get(sessionId) === timer) saveQueue.delete(sessionId);
+  }, 400) as any;
+  saveQueue.set(sessionId, timer);
 }
 
 export async function deleteSession(sessionId: string) {
@@ -235,9 +259,13 @@ function normalizeMessages(raw: unknown): ChatMessage[] {
     ...(m.data ? { data: m.data } : {}),
     ...(typeof m.error === "boolean" ? { error: m.error } : {}),
     ...(m.failedQuery ? { failedQuery: safeText(m.failedQuery) } : {}),
+    ...(m.failedImage ? { failedImage: String(m.failedImage) } : {}),
     // Restore image previews + retry payload that were previously stripped on every reload
     ...(m.imageUrl ? { imageUrl: String(m.imageUrl) } : {}),
     ...(m.imageBase64 ? { imageBase64: String(m.imageBase64) } : {}),
+    // F13: keep the stored timestamp — every cloud read previously received
+    // an artificial Date.now(), destroying real ordering across devices.
+    ...(Number.isFinite(Number(m.timestamp)) && Number(m.timestamp) > 0 ? { timestamp: Math.floor(Number(m.timestamp)) } : {}),
     id: m.id || newId(),
   })).filter(m => m.content && m.content !== "undefined" && m.content !== "null");
 }
@@ -285,14 +313,17 @@ export function sessionsFromCloud(data: Record<string, unknown>): Record<string,
   Object.entries(data || {}).forEach(([id, msgs]) => {
     let messages: ChatMessage[] = [];
     let updatedAt = Date.now();
+    // F13: preserve the server-stored title instead of recomputing it.
+    let serverTitle = "";
     if (Array.isArray(msgs)) messages = normalizeMessages(msgs);
     else if (msgs && typeof msgs === "object") {
       const o = msgs as any;
       messages = normalizeMessages(o.messages);
       if (typeof o.updatedAt === "number") updatedAt = o.updatedAt;
+      if (typeof o.title === "string" && o.title.trim()) serverTitle = o.title.trim().slice(0, MAX_TITLE_LEN);
     }
     if (!messages.length) return;
-    out[id] = { id: String(id), title: titleFromMessages(messages), messages, updatedAt };
+    out[id] = { id: String(id), title: serverTitle || titleFromMessages(messages), messages, updatedAt };
   });
   return sanitizeSessions(out);
 }

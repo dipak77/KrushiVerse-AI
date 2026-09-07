@@ -798,6 +798,7 @@ class StandaloneModelGenerator:
         return self.ckpt_loaded != "UNINITIALIZED"
 
     def _load_sp(self):
+        self.sp_path = None
         for p in SP_CANDIDATES:
             if not p.exists():
                 continue
@@ -806,6 +807,7 @@ class StandaloneModelGenerator:
 
                 sp = spm.SentencePieceProcessor(model_file=str(p))
                 logger.info("Loaded SentencePiece %s vocab=%s", p, sp.vocab_size())
+                self.sp_path = p
                 return sp
             except Exception as exc:
                 logger.warning("SP load failed %s: %s", p, exc)
@@ -825,10 +827,15 @@ class StandaloneModelGenerator:
         return sorted(set(ids))
 
     def _load_checkpoint(self, explicit: Path | None) -> str:
-        candidates = []
+        # Evaluation and candidate release gates must load exactly the bytes
+        # they name. Falling through to production after rejecting an explicit
+        # candidate turns a failed candidate evaluation into a green report for
+        # unrelated weights.
+        candidates: list[Path] = []
         if explicit is not None:
             candidates.append(explicit)
-        candidates.extend([SFT_CKPT_PATH, PRETRAIN_CKPT_PATH])
+        else:
+            candidates.extend([SFT_CKPT_PATH, PRETRAIN_CKPT_PATH])
         errors: list[str] = []
         for target_path in candidates:
             if not target_path.exists():
@@ -851,6 +858,37 @@ class StandaloneModelGenerator:
                         f"tensors (architecture mismatch)"
                     )
                     continue
+                # F01 end-to-end: weights trained under a different vocabulary
+                # would silently misinterpret embedding rows at serve time.
+                # Legacy checkpoints without a digest load with an audit flag;
+                # a recorded digest must match the ACTUAL serving tokenizer
+                # (not just the canonical path when serving fell back to words).
+                try:
+                    from core.tokenizer.canonical import tokenizer_digest
+
+                    expected_tok = ckpt.get("tokenizer_digest")
+                    actual_tok = (
+                        tokenizer_digest(self.sp_path) if self.sp_path else None
+                    )
+                    if expected_tok and not actual_tok:
+                        raise RuntimeError(
+                            f"checkpoint trained with {expected_tok} but serving "
+                            "has no usable SentencePiece tokenizer"
+                        )
+                    if expected_tok and actual_tok and expected_tok != actual_tok:
+                        raise RuntimeError(
+                            f"tokenizer mismatch: checkpoint trained with "
+                            f"{expected_tok}, serving uses {actual_tok}"
+                        )
+                except Exception as exc:
+                    errors.append(f"{target_path.name}: tokenizer lineage rejected ({exc})")
+                    continue
+                if ckpt.get("tokenizer_digest") is None:
+                    logger.warning(
+                        "%s carries no tokenizer_digest (legacy weights): "
+                        "tokenizer lineage UNAUDITED at serve time",
+                        target_path.name,
+                    )
                 self.model.eval()
                 logger.info(
                     "Loaded checkpoint %s step=%s missing=0 unexpected=0 arch=%s",
@@ -921,6 +959,7 @@ class StandaloneModelGenerator:
         top_k: int = 30,
         *,
         force_neural: bool = False,
+        language: str = "mr",
     ) -> dict[str, Any]:
         t0 = time.time()
         if not self.model_ready:
@@ -928,6 +967,9 @@ class StandaloneModelGenerator:
                 "Refusing to generate: model checkpoint not loaded. "
                 "Check factory/checkpoints and the registry before serving."
             )
+        response_language = str(language or "mr").lower().strip()
+        if response_language not in {"mr", "hi", "en"}:
+            response_language = "mr"
         refined_prompt, ref_info = refine_and_normalize_query(user_prompt)
         intent = classify_chat_intent(refined_prompt)
 
@@ -983,7 +1025,12 @@ class StandaloneModelGenerator:
 
         # Agri path (default product): pure neural generate
         # force_neural=True also lands here for eval of any intent
-        formatted_prompt = f"<|user|>\n{refined_prompt}\n<|assistant|>\n"
+        language_instruction = {
+            "mr": "Respond in Marathi (मराठी).",
+            "hi": "Respond in Hindi (हिन्दी).",
+            "en": "Respond in English.",
+        }[response_language]
+        formatted_prompt = f"<|user|>\n{language_instruction}\n{refined_prompt}\n<|assistant|>\n"
         input_ids = self.encode(formatted_prompt)
         if len(input_ids) > 900:
             input_ids = input_ids[-900:]
@@ -1051,6 +1098,7 @@ class StandaloneModelGenerator:
             "intent": intent,
             "neural_used": neural_used,
             "force_neural": force_neural,
+            "response_language": response_language,
             "timestamp": utc_now(),
         }
 

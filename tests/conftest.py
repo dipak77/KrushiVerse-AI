@@ -7,10 +7,14 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-FARMER_CLIENT_APP = REPO_ROOT / "products" / "farmer"
-if not FARMER_CLIENT_APP.exists():
-    FARMER_CLIENT_APP = REPO_ROOT / "apps" / "farmer_client_app"
-if FARMER_CLIENT_APP.exists():
+if (REPO_ROOT / "products" / "farmer").exists():
+    try:
+        import products.farmer as _farmer_app
+        sys.modules.setdefault("app", _farmer_app)
+        sys.modules.setdefault("apps.farmer_client_app", _farmer_app)
+    except Exception:
+        pass
+elif (REPO_ROOT / "apps" / "farmer_client_app").exists():
     try:
         import apps.farmer_client_app as _farmer_app
         sys.modules.setdefault("app", _farmer_app)

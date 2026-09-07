@@ -8,7 +8,7 @@ from factory.health_monitor import HealthMonitor, get_current_health
 from factory.risk_manager import RiskManager
 from factory.audit_watcher import AuditWatcher, get_current_audit_snapshot
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 def test_health_monitor_execution():

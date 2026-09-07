@@ -163,31 +163,52 @@ def run_checkpoint_gc(
     dry_run: bool = False,
     include_pretrain: bool = True,
     include_sft: bool = True,
+    scope_dirs: list[Path | str] | None = None,
 ) -> dict[str, Any]:
-    """GC both pretrain and SFT checkpoint trees."""
+    """GC both pretrain and SFT checkpoint trees.
+
+    R3: when scope_dirs is given, ONLY those run-local directories are swept
+    (a candidate run must never delete/merge files in the shared production
+    trees, and concurrent runs must not GC each other). Without scope_dirs the
+    legacy shared-tree behavior is kept for the CLI.
+    """
     results: list[dict[str, Any]] = []
-    if include_pretrain:
-        results.append(
-            _gc_step_dir(
-                PRETRAIN_DIR,
-                step_pattern=STEP_RE,
-                main_names=["checkpoint_latest.pt", "checkpoint_main.pt"],
-                keep_recent=keep_recent,
-                extra_keep=["checkpoint_early_stop.pt"],  # last early-stop snapshot
-                dry_run=dry_run,
+    if scope_dirs is not None:
+        for d in scope_dirs:
+            directory = Path(d)
+            results.append(
+                _gc_step_dir(
+                    directory,
+                    step_pattern=SFT_STEP_RE,
+                    main_names=["checkpoint_sft_final.pt"],
+                    keep_recent=keep_recent,
+                    extra_keep=["checkpoint_sft_best.pt"],
+                    dry_run=dry_run,
+                )
             )
-        )
-    if include_sft:
-        results.append(
-            _gc_step_dir(
-                SFT_DIR,
-                step_pattern=SFT_STEP_RE,
-                main_names=["checkpoint_sft_final.pt", "checkpoint_sft_main.pt"],
-                keep_recent=keep_recent,
-                extra_keep=[],
-                dry_run=dry_run,
+    else:
+        if include_pretrain:
+            results.append(
+                _gc_step_dir(
+                    PRETRAIN_DIR,
+                    step_pattern=STEP_RE,
+                    main_names=["checkpoint_latest.pt", "checkpoint_main.pt"],
+                    keep_recent=keep_recent,
+                    extra_keep=["checkpoint_early_stop.pt"],  # last early-stop snapshot
+                    dry_run=dry_run,
+                )
             )
-        )
+        if include_sft:
+            results.append(
+                _gc_step_dir(
+                    SFT_DIR,
+                    step_pattern=SFT_STEP_RE,
+                    main_names=["checkpoint_sft_final.pt", "checkpoint_sft_main.pt"],
+                    keep_recent=keep_recent,
+                    extra_keep=["checkpoint_sft_best.pt"],  # validation-selected artifact
+                    dry_run=dry_run,
+                )
+            )
 
     freed = sum(int(r.get("freed_bytes") or 0) for r in results)
     report = {

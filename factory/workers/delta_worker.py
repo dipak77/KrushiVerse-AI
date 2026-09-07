@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
+from factory.state import atomic_write_json
 from factory.workers.base_worker import FactoryWorker, module_main
 
 
@@ -51,6 +53,26 @@ class DeltaWorker(FactoryWorker):
             )
         arts = [report.get("path"), "data/lake/training/deltas/DELTA_LATEST.json"]
         arts = [a for a in arts if a]
+        # R3: run-local pointer so the training task in THIS run consumes this
+        # run's delta even if a concurrent run repoints global DELTA_LATEST.
+        try:
+            from factory.manifest import hash_text_file
+
+            delta_abs = report.get("absolute_path") or report.get("path")
+            stages_dir = Path(self.factory_dir) / "stages"
+            stages_dir.mkdir(parents=True, exist_ok=True)
+            atomic_write_json(
+                stages_dir / "delta_pointer.json",
+                {
+                    "delta_path": delta_abs,
+                    "delta_sha256": hash_text_file(delta_abs) if delta_abs else None,
+                    "run_id": self.run_id,
+                    "n_records": report.get("n_records"),
+                    "created_at": report.get("created_at"),
+                },
+            )
+        except Exception:
+            pass
         self.heartbeat(message=f"delta n={report.get('n_records')}", pct=100.0)
         return True, arts, report, f"Delta built n={report.get('n_records')} → {report.get('path')}"
 

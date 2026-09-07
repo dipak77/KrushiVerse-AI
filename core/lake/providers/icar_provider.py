@@ -83,7 +83,13 @@ ICAR_KNOWLEDGE_BASE: Dict[str, List[Dict[str, Any]]] = {
 
 
 class ICARProvider(BaseDataProvider):
-    """Provider for ICAR Institute & State Agri University Packages of Practice."""
+    """Provider for ICAR Institute & State Agri University Packages of Practice.
+
+    F09: these entries are curated_static institutional knowledge compiled
+    into the repository — NOT live extractions. They carry no fetch
+    authority beyond their stated sources and must never count as live
+    acquisition in discovery metrics.
+    """
 
     def __init__(self, timeout_sec: float = 8.0):
         super().__init__(
@@ -109,5 +115,6 @@ class ICARProvider(BaseDataProvider):
                 "source_url": e["source_url"],
                 "provider_id": self.provider_id,
                 "fetched_at": datetime.now(timezone.utc).isoformat(),
+                "acquisition_mode": "curated_static",
             })
         return items

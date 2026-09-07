@@ -22,6 +22,21 @@ test("vision engine fallback is deterministic — no hash-jitter fake precision"
   assert.match(r1.answer, /टेम्पलेट अंदाज|template estimate/);
 });
 
+test("F18: unmeasured severity is unknown, latency is measured", () => {
+  const res = analyzeCropVision(PNG_1x1, "कापूस बोंड अळी", { language: "mr" });
+  assert.ok(res);
+  // No pixel analysis ran for these fixtures: severity must be null (unknown),
+  // never a per-crop template number dressed as a measurement.
+  assert.equal(res.severity_percentage, null);
+  assert.equal(res.severity_measured, false);
+  assert.equal(res.premium.meta.severity_pct, null);
+  assert.equal(res.premium.meta.lesion_spots, null);
+  assert.match(res.answer, /अज्ञात|unknown/);
+  // Latency is elapsed time, not a hardcoded constant.
+  assert.ok(Number.isFinite(res.latency_ms) && res.latency_ms >= 1);
+  assert.ok(Number.isFinite(res.premium.meta.latency_ms) && res.premium.meta.latency_ms >= 1);
+});
+
 test("vision engine is stable for same image with paraphrased same-crop queries", () => {
   const a = analyzeCropVision(PNG_1x1, "कापूस बोंड अळी", { language: "mr" });
   const b = analyzeCropVision(PNG_1x1, "कापसावरील गुलाबी बोंड अळीचा प्रादुर्भाव", { language: "mr" });
@@ -38,7 +53,7 @@ test("vision engine diagnoses cotton heuristically without emitting chemical dos
   assert.equal(res.is_neural_cv, false);
   assert.equal(res.needs_more_photos, true);
   assert.ok(res.confidence_score >= 0.55 && res.confidence_score < 0.80);
-  assert.ok(res.severity_percentage > 0);
+  assert.equal(res.severity_percentage, null, "unmeasured severity must be unknown, not a template number");
   // Heuristic must NOT contain numeric chemical doses
   assert.ok(!/इमामेक्टिन|क्लोरँट्रानिलीप्रोल|Emamectin|Coragen/.test(res.answer), "heuristic must not emit chemical doses");
   assert.match(res.answer, /हीउरिस्टिक|heuristic|needs_more_photos|3 फोटो/i);

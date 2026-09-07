@@ -145,9 +145,10 @@ def test_data_providers_wiring():
     assert "Pink Bollworm" in cotton_pop[0]["title"]
 
     imd = IMDAgrometProvider()
-    weather_advisory = imd.fetch_knowledge("soybean")
-    assert len(weather_advisory) >= 1
-    assert "हवामान" in weather_advisory[0]["content"]
+    # F09 honest contract: without a reachable live endpoint the provider
+    # returns [] (unavailable) — never an invented dated forecast. With a
+    # mocked live endpoint it returns live_api records.
+    assert imd.fetch_knowledge("soybean") == []
 
     agmarknet = AgmarknetProvider()
     assert agmarknet.domain == "mandi_prices"

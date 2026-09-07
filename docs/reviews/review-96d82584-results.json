@@ -1,0 +1,30 @@
+{
+  "canonical_path_now_resolves": true,
+  "strict_mode_corrupt_sp_falls_back": "word",
+  "missing_actual_tokenizer_is_accepted": "unknown",
+  "identity_date_and_eval_missing_policy": {
+    "ok": true,
+    "reasons": []
+  },
+  "concurrent_append_lost_during_mark_used": true,
+  "negative_only_admission": {
+    "n_records": 0,
+    "needs_review": 1,
+    "marked": false
+  },
+  "failed_capped_delta_no_longer_consumes": {
+    "ok": false,
+    "n_records": 1,
+    "marked": false
+  },
+  "short_antibiotic_answer_restored": {
+    "marked_sanitized": true,
+    "original_advice_retained": true
+  },
+  "sft_pressure_step_accounting": {
+    "status": "COMPLETED",
+    "requested": 4,
+    "optimizer_steps": 1,
+    "final_checkpoint_exists": false
+  }
+}

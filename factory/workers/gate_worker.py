@@ -19,11 +19,14 @@ class GateWorker(FactoryWorker):
 
     def execute(self, *, dry_run: bool) -> tuple[bool, list[str], dict[str, Any], str]:
         from factory.manifest import verify_config_tokenizer, version_artifact_dir
+        from factory.learning.policy import require_bound_compare
         from factory.registry import get_version_entry, resolve_checkpoint
+        from factory.workers.run_paths import effective_run_id, load_candidate_manifest
 
         version = str(self.task_args.get("version") or "3.1.0")
         require_eval = bool(self.task_args.get("require_eval", False))
         min_sft_bytes = int(self.task_args.get("min_sft_bytes") or 1_000_000)
+        max_eval_age_hours = float(self.task_args.get("max_eval_age_hours") or 168)
 
         if dry_run:
             return (
@@ -35,6 +38,14 @@ class GateWorker(FactoryWorker):
 
         errors: list[str] = []
         checks: dict[str, Any] = {}
+
+        run_id = effective_run_id(self.run_id, self.factory_dir)
+        manifest, manifest_info = load_candidate_manifest(self.factory_dir, run_id)
+        checks["candidate_manifest"] = manifest_info
+        if manifest is None:
+            errors.append(manifest_info.get("error") or "candidate_manifest_missing")
+        elif str(manifest.get("candidate_version") or "") != version:
+            errors.append("candidate manifest version differs from gate version")
 
         try:
             entry = get_version_entry(version)
@@ -80,6 +91,30 @@ class GateWorker(FactoryWorker):
             # Soft warning for first runs that only registered without copy — still require registry
             checks["artifacts"]["warning"] = "artifact manifest missing (register_worker should create it)"
 
+        # The regular stage result is written by FactoryWorker after this
+        # method returns, so inspect the completed compare stage directly and
+        # apply the same bound-evidence contract used by promotion.  A green
+        # registry entry alone must not make a candidate gateable.
+        compare_stage = self.factory_dir / "stages" / "compare_to_prod.json"
+        compare = None
+        if compare_stage.exists():
+            try:
+                staged = json.loads(compare_stage.read_text(encoding="utf-8-sig"))
+                compare = staged.get("metrics") if isinstance(staged, dict) else None
+            except Exception as exc:
+                errors.append(f"run compare report unreadable: {exc}")
+        if not isinstance(compare, dict):
+            errors.append("run compare report missing")
+        else:
+            compare_reasons = require_bound_compare(
+                compare,
+                version=version,
+                max_age_hours=max_eval_age_hours,
+                checks_out=checks,
+            )
+            checks["compare_evidence"] = {"path": str(compare_stage), "reasons": compare_reasons}
+            errors.extend(compare_reasons)
+
         if require_eval:
             eval_paths = [
                 REPO / "factory" / "checkpoints" / "v3_18M_pro_sft" / "eval.json",
@@ -92,20 +127,33 @@ class GateWorker(FactoryWorker):
                 errors.append("require_eval=true but no eval.json found")
             else:
                 # Existence is not evidence: the report must parse, pass, and
-                # bind to THIS candidate version.
+                # bind to THIS candidate version with a fresh timestamp (R2:
+                # same fail-closed contract as the promote policy — an
+                # evaluation with no version never gates).
                 try:
                     ev = json.loads(found.read_text(encoding="utf-8"))
                 except Exception as exc:
                     errors.append(f"eval report unparseable: {exc}")
                     ev = None
                 if isinstance(ev, dict):
+                    from factory.learning.policy import _report_age_hours
+
                     checks["eval_ok"] = ev.get("ok")
                     checks["eval_version"] = ev.get("version")
                     if ev.get("ok") is not True:
                         errors.append("eval report ok != true")
                     ev_version = ev.get("version")
-                    if ev_version is not None and str(ev_version) != str(version):
+                    if ev_version is None or str(ev_version) == "":
+                        errors.append("eval report has no version binding")
+                    elif str(ev_version) != str(version):
                         errors.append(f"eval binds to version {ev_version}, not {version}")
+                    ev_age = _report_age_hours(ev.get("created_at") or ev.get("timestamp"))
+                    if ev_age is None:
+                        errors.append("eval report has no timestamp")
+                    else:
+                        checks["eval_age_hours"] = round(ev_age, 2)
+                        if ev_age > max_eval_age_hours:
+                            errors.append(f"stale eval report:{round(ev_age, 1)}h")
                 else:
                     errors.append("eval report is not a JSON object")
 
@@ -117,7 +165,7 @@ class GateWorker(FactoryWorker):
             "checks": checks,
         }
         # Persist gate report for promote worker / audit
-        out = REPO / "factory" / "state" / f"gate_{version.replace('.', '_')}.json"
+        out = self.factory_dir / f"gate_{version.replace('.', '_')}.json"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(report, indent=2), encoding="utf-8")
 

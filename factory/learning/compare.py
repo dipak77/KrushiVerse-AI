@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from factory.manifest import quick_file_fingerprint, verify_config_tokenizer
+from factory.manifest import file_sha256, quick_file_fingerprint, verify_config_tokenizer
 from factory.registry import resolve_checkpoint, production_version
 from factory.state import atomic_write_json, utc_now
 
@@ -53,8 +53,15 @@ def compare_to_production(
     candidate_checkpoint: str | Path | None = None,
     run_neural: bool = False,
     max_probes: int = 3,
+    run_id: str | None = None,
+    lineage: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Return ok=True if candidate is safe to promote vs production baseline checks."""
+    """Return ok=True if candidate is safe to promote vs production baseline checks.
+
+    run_id binds the evidence to the DAG run that produced it; promotion
+    policy requires it (R2). Without neural execution the report records
+    structural checks only and cannot promote (missing measurements = hold).
+    """
     prod = resolve_checkpoint(version="production", stage="sft")
     errors: list[str] = []
     checks: dict[str, Any] = {"production": prod.get("checkpoint_repo_relative")}
@@ -101,6 +108,21 @@ def compare_to_production(
         checks["production_fp"] = prod_fp
         # Same file is ok for smoke; different and tiny is bad (already checked)
 
+    # A compare report is release evidence only when its supplied candidate
+    # matches the run's immutable candidate manifest.  This also ensures a
+    # caller cannot point the evaluator at a convenient alternate checkpoint.
+    if not isinstance(lineage, dict):
+        errors.append("candidate_manifest_missing")
+    elif cand_path is not None and cand_path.exists():
+        expected = str(lineage.get("candidate_sha256") or "").removeprefix("sha256:")
+        actual = file_sha256(cand_path)
+        if not expected or not actual or expected != actual:
+            errors.append("candidate_manifest_digest_mismatch")
+        if str(lineage.get("run_id") or "") != str(run_id or ""):
+            errors.append("candidate_manifest_run_mismatch")
+        if candidate_version and str(lineage.get("candidate_version") or "") != str(candidate_version):
+            errors.append("candidate_manifest_version_mismatch")
+
     probes = _load_probe_queries(max_probes)
     checks["probes"] = len(probes)
     neural_results: list[dict[str, Any]] = []
@@ -136,19 +158,53 @@ def compare_to_production(
             checks["neural_skipped"] = True
             errors.append(f"neural_eval_skipped: {exc}")
 
-    ok = not errors
     cand_fp = checks.get("candidate") or {}
+    try:
+        from core.tokenizer.canonical import describe_tokenizer
+
+        tok_identity = describe_tokenizer()
+    except Exception:
+        tok_identity = {"exists": False, "digest": None}
+    if isinstance(lineage, dict):
+        expected_tok = lineage.get("tokenizer_digest")
+        if not expected_tok or tok_identity.get("digest") != expected_tok:
+            errors.append("candidate_manifest_tokenizer_mismatch")
+        expected_config = lineage.get("config_sha256")
+        config_sha = file_sha256(REPO_ROOT / "configs" / "config_v3_18M_pro.json")
+        if not expected_config or config_sha != expected_config:
+            errors.append("candidate_manifest_config_mismatch")
+    prod_ckpt = prod.get("checkpoint")
+    prod_sha: str | None = None
+    if prod_ckpt and Path(prod_ckpt).exists():
+        _d = file_sha256(prod_ckpt)
+        prod_sha = "sha256:" + _d if _d else None
+    cand_sha: str | None = None
+    if cand_path and cand_path.exists():
+        _d = file_sha256(cand_path)
+        cand_sha = "sha256:" + _d if _d else None
+    ok = not errors
     report = {
+        "schema": "compare-report/1",
         "ok": ok,
         "errors": errors,
         "checks": checks,
         "production_version": production_version(),
+        "production_checkpoint": prod.get("checkpoint_repo_relative"),
+        "production_sha256": prod_sha,
         "candidate_version": candidate_version,
         "candidate_checkpoint": str(cand_path) if cand_path else None,
-        # Candidate binding: fingerprint + size so policy can verify identity,
-        # freshness and minimum artifact thresholds against THIS candidate.
+        # Candidate binding: full digest + fingerprint + size so policy can
+        # verify identity, freshness and minimum artifact thresholds against
+        # THIS candidate (R2). run_id binds the producing DAG run.
+        "candidate_sha256": cand_sha,
         "candidate_fingerprint": cand_fp.get("sha256_partial"),
         "candidate_bytes": cand_fp.get("size_bytes"),
+        "tokenizer_digest": tok_identity.get("digest"),
+        "config_sha256": (lineage or {}).get("config_sha256"),
+        "data_sha256": (lineage or {}).get("data_sha256"),
+        "base_sha256": (lineage or {}).get("base_sha256"),
+        "candidate_manifest": lineage or None,
+        "run_id": run_id,
         "created_at": utc_now(),
         "recommendation": "promote" if ok else "hold_needs_eval",
     }

@@ -9,6 +9,12 @@ from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("DataProvider")
 
+# F09: every acquired record carries an explicit acquisition mode. A template
+# must never gain authority from a provider class name, and nonempty output
+# must never count as a live fetch.
+ACQUISITION_MODES = ("live_api", "published_document", "curated_static", "synthetic")
+LIVE_MODE = "live_api"
+
 
 class BaseDataProvider(abc.ABC):
     """Abstract base class for Tier-1 agronomic data sources."""
@@ -34,7 +40,12 @@ class BaseDataProvider(abc.ABC):
             "source_url": str,
             "provider_id": str,
             "fetched_at": str,
+            "acquisition_mode": "live_api" | "published_document" | "curated_static" | "synthetic",
         }
+
+        Unavailable providers (no credentials, no network, endpoint down)
+        return [] — never a fabricated "live-looking" record. Static guidance
+        is labeled curated_static with no invented dates or forecasts.
         """
         raise NotImplementedError
 

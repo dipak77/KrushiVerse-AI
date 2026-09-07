@@ -69,7 +69,12 @@ def _atomic_torch_save(path: Path, payload: dict[str, Any]) -> None:
 
 
 def _resolve_sft_jsonl(prefer: str | Path | None = None) -> Path:
-    """Prefer explicit path, then Phase B gold, then gapmix, then gold SFT, then raw lake."""
+    """Prefer explicit path, then Phase C gold, then Phase B, then gold SFT, then raw lake.
+
+    F16: the release-eval file (sft_instruct_gapmix.jsonl) is NEVER training
+    data — it is not consulted here at all. Evaluation-only content entering
+    SFT is a contamination defect, not a fallback.
+    """
     if prefer is not None:
         p = Path(prefer)
         if not p.exists() or not p.is_file():
@@ -83,9 +88,6 @@ def _resolve_sft_jsonl(prefer: str | Path | None = None) -> Path:
     phase_b = REPO_ROOT / "data" / "lake" / "gold" / "phase_b" / "sft_instruct_phase_b.jsonl"
     if phase_b.exists() and phase_b.stat().st_size > 1000:
         return phase_b
-    gapmix = REPO_ROOT / "data" / "lake" / "gold" / "sft_instruct_gapmix.jsonl"
-    if gapmix.exists() and gapmix.stat().st_size > 1000:
-        return gapmix
     if GOLD_SFT.exists() and GOLD_SFT.stat().st_size > 1000:
         return GOLD_SFT
     for p in (SYNTH_FULL, STANDARD):
@@ -111,32 +113,47 @@ def _pick_base_ckpt(*, prefer_sft: bool = True) -> Path | None:
 
 
 class SFTDataset(Dataset):
-    """Dataset for SFT Instruct CoT formatted records (SentencePiece when available)."""
+    """Dataset for SFT records under the canonical tokenizer contract.
 
-    def __init__(self, jsonl_path: Path, block_size: int = 1024, max_records: int = 50000) -> None:
+    Production SFT never falls back to a word vocabulary: the checkpoint's
+    embedding rows have meaning only under the exact SentencePiece model used
+    in pretraining. ``require_canonical_sp=False`` exists solely for isolated
+    fixture tests and exploratory non-production work.
+    """
+
+    def __init__(
+        self,
+        jsonl_path: Path,
+        block_size: int = 1024,
+        max_records: int = 50000,
+        *,
+        require_canonical_sp: bool = True,
+        enforce_eval_holdout: bool = True,
+    ) -> None:
         self.block_size = block_size
         self.records: list[dict[str, Any]] = []
         self.sp = None
-        self.tokenizer_source = "word-fallback"
-        sp_candidates: list[Path] = []
+        self.tokenizer_source = "word-fallback-nonprod"
+        self.tokenizer_digest: str | None = None
+        self.tokenizer_lineage = "word_fallback_nonprod"
         try:
-            from core.tokenizer.canonical import CANONICAL_SP_MODEL
+            from core.tokenizer.canonical import resolve_canonical_sp_model, tokenizer_digest
+            import sentencepiece as spm
 
-            sp_candidates.append(CANONICAL_SP_MODEL)
-        except Exception:
-            pass
-        sp_candidates.append(SP_MODEL_ALT)
-        for sp_path in sp_candidates:
-            if sp_path.exists():
-                try:
-                    import sentencepiece as spm
-
-                    self.sp = spm.SentencePieceProcessor(model_file=str(sp_path))
-                    self.tokenizer_source = f"sentencepiece:{sp_path.name}"
-                    logger.info("SFT using SentencePiece %s vocab=%s", sp_path, self.sp.vocab_size())
-                    break
-                except Exception as exc:
-                    logger.warning("SP load failed %s: %s", sp_path, exc)
+            sp_path = resolve_canonical_sp_model(strict=require_canonical_sp)
+            if sp_path is not None:
+                self.sp = spm.SentencePieceProcessor(model_file=str(sp_path))
+                self.tokenizer_source = f"sentencepiece:{sp_path.name}"
+                self.tokenizer_digest = tokenizer_digest(sp_path)
+                self.tokenizer_lineage = "verified"
+                logger.info("SFT using canonical SentencePiece %s vocab=%s", sp_path, self.sp.vocab_size())
+        except Exception as exc:
+            if require_canonical_sp:
+                raise RuntimeError(
+                    "SFT requires a loadable canonical SentencePiece tokenizer; "
+                    "refusing word-tokenizer fallback"
+                ) from exc
+            logger.warning("Non-production SFT tokenizer fallback: %s", exc)
         self.bos_id = 2
         self.pad_id = 0
         self.unk_id = 1
@@ -167,6 +184,17 @@ class SFTDataset(Dataset):
                         self.records.append(rec)
                     if len(self.records) >= max_records:
                         break
+
+        if enforce_eval_holdout:
+            from factory.learning.eval_holdout import filter_eval_overlap, require_holdout
+
+            protected = require_holdout()
+            self.records, dropped = filter_eval_overlap(self.records, holdout=protected)
+            if dropped:
+                raise RuntimeError(
+                    f"SFT input contains {len(dropped)} protected release-evaluation rows; "
+                    "use a train-designated dataset"
+                )
 
         if not self.records:
             raise ValueError(
@@ -232,6 +260,7 @@ class SFTTrainer18MPro:
         *,
         prefer_sft_base: bool = True,
         lr: float | None = None,
+        allow_unaudited_legacy: bool = False,
     ) -> None:
         self.target_vram_mb = target_vram_mb
         self.config_path = Path(config_path or DEFAULT_CONFIG)
@@ -273,12 +302,18 @@ class SFTTrainer18MPro:
                     )
                 except Exception:
                     raise
-                if ckpt_tok_digest is None:
+                base_lineage = str(state.get("tokenizer_lineage") or "unaudited_legacy")
+                if ckpt_tok_digest is None or base_lineage != "verified":
+                    if not allow_unaudited_legacy:
+                        raise RuntimeError(
+                            f"Base checkpoint {base_ckpt.name} has unaudited tokenizer lineage "
+                            f"({base_lineage}); run an explicit tokenizer-lineage audit before SFT"
+                        )
                     logger.warning(
-                        "Base checkpoint %s carries no tokenizer_digest (legacy weights): "
-                        "tokenizer lineage UNAUDITED — verify training tokenizer before release. "
-                        "Current artifact digest: %s",
-                        base_ckpt.name, verified_digest,
+                        "Base checkpoint %s has unaudited tokenizer lineage (%s); "
+                        "non-production override is active. Descendant checkpoints remain unaudited.",
+                        base_ckpt.name,
+                        base_lineage,
                     )
                     self.tokenizer_lineage = "unaudited_legacy"
                 else:
@@ -308,12 +343,12 @@ class SFTTrainer18MPro:
                     use_lr = pt_lr * 0.35
                 except Exception:
                     pass
-        try:
-            from core.tokenizer.canonical import tokenizer_digest
+        from core.tokenizer.canonical import resolve_canonical_sp_model, tokenizer_digest
 
-            self.tokenizer_digest: str | None = tokenizer_digest()
-        except Exception:
-            self.tokenizer_digest = None
+        canonical_path = resolve_canonical_sp_model(strict=True)
+        self.tokenizer_digest: str | None = tokenizer_digest(canonical_path)
+        if not self.tokenizer_digest:
+            raise RuntimeError("Canonical tokenizer digest unavailable for SFT")
         if not hasattr(self, "tokenizer_lineage"):
             self.tokenizer_lineage = "verified" if self.tokenizer_digest else "unknown"
 
@@ -338,7 +373,9 @@ class SFTTrainer18MPro:
                     total += v
                     n += 1
         self.model.train()
-        return total / max(1, n)
+        if n == 0:
+            raise RuntimeError("Validation produced no finite losses; refusing best-checkpoint selection")
+        return total / n
 
     def run_sft_training(
         self,
@@ -367,7 +404,17 @@ class SFTTrainer18MPro:
         jsonl = _resolve_sft_jsonl(prefer=data_path)
         logger.info("Starting SFT 18M Pro | steps=%s batch=%s data=%s ckpt_dir=%s", total_steps, batch_size, jsonl, ckpt_dir)
 
-        dataset = SFTDataset(jsonl, block_size=1024)
+        dataset = SFTDataset(jsonl, block_size=1024, require_canonical_sp=True)
+        if isinstance(dataset, SFTDataset):
+            dataset_lineage = getattr(dataset, "tokenizer_lineage", "verified")
+            dataset_digest = getattr(dataset, "tokenizer_digest", getattr(self, "tokenizer_digest", None))
+            if dataset_lineage != "verified" or not dataset_digest:
+                raise RuntimeError("SFT dataset tokenizer lineage is not verified")
+            if dataset_digest != getattr(self, "tokenizer_digest", dataset_digest):
+                raise RuntimeError(
+                    "SFT tokenizer digest differs from the checkpoint contract: "
+                    f"dataset={dataset_digest} checkpoint={getattr(self, 'tokenizer_digest', None)}"
+                )
         data_gen = torch.Generator().manual_seed(seed)
 
         def _make_loader(bs: int):
@@ -383,7 +430,12 @@ class SFTTrainer18MPro:
         dataloader = _make_loader(micro_batch)
         data_iter = iter(dataloader)
 
-        val_dataset = SFTDataset(val_data_path, block_size=1024) if val_data_path else None
+        val_dataset = SFTDataset(
+            val_data_path,
+            block_size=1024,
+            require_canonical_sp=True,
+            enforce_eval_holdout=False,
+        ) if val_data_path else None
         if val_data_path and not len(val_dataset.records):
             raise ValueError(f"validation data empty: {val_data_path}")
 
@@ -394,11 +446,82 @@ class SFTTrainer18MPro:
         opt_steps = 0
         micro_steps = 0
         consec_nonfinite = 0
+        consecutive_overflows = 0
+        overflow_skips = 0
         best_val_loss: float | None = None
         best_ckpt_path: Path | None = None
         self.optimizer.zero_grad(set_to_none=True)
 
-        for step in range(1, total_steps + 1):
+        # R1: the loop terminates on COMPLETED OPTIMIZER updates, not on
+        # microbatch iterations. Under accumulation pressure one optimizer step
+        # costs several microbatches; counting microbatches reported COMPLETED
+        # while the final checkpoint was never written. micro_budget bounds the
+        # loop independently so runaway accumulation aborts loudly instead.
+        micro_budget = total_steps * max(1, target_effective) + total_steps
+        accum_window = 0  # successful microbatches banked toward next opt step
+
+        def _fail_summary(reason: str) -> dict[str, Any]:
+            return {
+                "timestamp": utc_now(),
+                "status": "FAILED",
+                "failure_reason": reason,
+                "sft_steps_requested": total_steps,
+                "optimizer_steps_completed": opt_steps,
+                "micro_steps_completed": micro_steps,
+                "overflow_skips": overflow_skips,
+                "final_sft_loss": loss_history[-1]["loss"] if loss_history else None,
+                "best_val_loss": best_val_loss,
+                "best_checkpoint_path": str(best_ckpt_path) if best_ckpt_path else None,
+                "data_path": str(jsonl),
+                "n_records": len(dataset.records),
+            }
+
+        def _sft_payload(loss_val: float) -> dict[str, Any]:
+            return {
+                "step": opt_steps,
+                "micro_steps": micro_steps,
+                "model_state_dict": self.model.state_dict(),
+                "optimizer_state_dict": self.optimizer.state_dict(),
+                "scaler_state_dict": self.scaler.state_dict(),
+                "torch_rng_state": torch.get_rng_state(),
+                "python_random_state": random.getstate(),
+                "data_gen_state": data_gen.get_state(),
+                "final_sft_loss": loss_val,
+                "data_path": str(jsonl),
+                "arch_hash": self.arch_hash,
+                "tokenizer_digest": getattr(self, "tokenizer_digest", None),
+                "tokenizer_lineage": getattr(self, "tokenizer_lineage", "unknown"),
+                "micro_batch": micro_batch,
+                "accum_steps": accum_steps,
+                "timestamp": utc_now(),
+            }
+
+        def _maybe_eval_and_track_best(step_ckpt: Path | None) -> Path | None:
+            """Evaluate and snapshot a new best; materializes the step ckpt if needed."""
+            nonlocal best_val_loss, best_ckpt_path
+            assert val_dataset is not None
+            val_loss = self._eval_val_loss(val_dataset)
+            logger.info("SFT val_loss=%.4f at opt_step %s", val_loss, opt_steps)
+            if best_val_loss is None or val_loss < best_val_loss:
+                best_val_loss = val_loss
+                if step_ckpt is None:
+                    step_ckpt = ckpt_dir / f"checkpoint_sft_step_{opt_steps}.pt"
+                    _atomic_torch_save(step_ckpt, _sft_payload(loss_val))
+                    logger.info("SFT checkpoint (val-triggered): %s", step_ckpt)
+                best_path = ckpt_dir / "checkpoint_sft_best.pt"
+                shutil.copy2(step_ckpt, best_path)
+                best_ckpt_path = best_path
+            return step_ckpt
+
+        while opt_steps < total_steps:
+            if micro_steps >= micro_budget:
+                summary = _fail_summary(
+                    f"microbatch budget exhausted ({micro_steps}/{micro_budget}) "
+                    f"with only {opt_steps}/{total_steps} optimizer steps; "
+                    "accumulation grew faster than progress — aborting, not COMPLETED"
+                )
+                atomic_write_json(ckpt_dir / "sft_summary.json", summary)
+                raise RuntimeError(summary["failure_reason"])
             health = self.health_monitor.update_state()
             risk = self.risk_manager.evaluate_vram_risk(
                 current_used_mb=float(health["gpu"]["vram_used_mb"]),
@@ -413,6 +536,7 @@ class SFTTrainer18MPro:
                 dataloader = _make_loader(micro_batch)
                 data_iter = iter(dataloader)
                 self.optimizer.zero_grad(set_to_none=True)
+                accum_window = 0  # partial window discarded with its grads
                 logger.warning(
                     "VRAM pressure %s — micro-batch %s x accum %s (effective %s)",
                     risk["risk_level"], micro_batch, accum_steps, micro_batch * accum_steps,
@@ -435,24 +559,52 @@ class SFTTrainer18MPro:
             self.scaler.scale(scaled).backward()
 
             # Finite-loss guard: skip poisoned steps, abort on persistent NaN/Inf.
+            # A skipped microbatch does not advance the accumulation window.
             loss_val = float(loss.item())
             if not math.isfinite(loss_val):
                 consec_nonfinite += 1
                 self.optimizer.zero_grad(set_to_none=True)
+                accum_window = 0
                 logger.error("Non-finite loss at micro-step %s (%s in a row) — step skipped", micro_steps, consec_nonfinite)
                 if consec_nonfinite >= 10:
-                    raise RuntimeError(f"Training diverged: 10 consecutive non-finite losses (last micro-step {micro_steps})")
+                    summary = _fail_summary(f"Training diverged: 10 consecutive non-finite losses (last micro-step {micro_steps})")
+                    atomic_write_json(ckpt_dir / "sft_summary.json", summary)
+                    raise RuntimeError(summary["failure_reason"])
                 continue
             consec_nonfinite = 0
 
-            if micro_steps % max(1, accum_steps) != 0:
+            accum_window += 1
+            if accum_window % max(1, accum_steps) != 0:
                 continue  # accumulating gradients; no optimizer step yet
-            opt_steps += 1
+            accum_window = 0
             self.scaler.unscale_(self.optimizer)
             torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
+            # GradScaler may skip optimizer.step() after an overflow even when
+            # the forward loss itself was finite. Count only actual updates.
+            # PyTorch GradScaler lowers its scale on an overflow; the disabled
+            # CPU scaler keeps it unchanged.
+            scale_before = self.scaler.get_scale() if hasattr(self.scaler, "get_scale") else None
             self.scaler.step(self.optimizer)
             self.scaler.update()
+            scale_after = self.scaler.get_scale() if hasattr(self.scaler, "get_scale") else scale_before
             self.optimizer.zero_grad(set_to_none=True)
+            if scale_before is not None and scale_after is not None and scale_after < scale_before:
+                overflow_skips += 1
+                consecutive_overflows += 1
+                logger.warning(
+                    "GradScaler overflow at micro-step %s (%s consecutive); optimizer update skipped",
+                    micro_steps,
+                    consecutive_overflows,
+                )
+                if consecutive_overflows >= 10:
+                    summary = _fail_summary(
+                        f"Training overflowed for 10 consecutive optimizer windows (last micro-step {micro_steps})"
+                    )
+                    atomic_write_json(ckpt_dir / "sft_summary.json", summary)
+                    raise RuntimeError(summary["failure_reason"])
+                continue
+            consecutive_overflows = 0
+            opt_steps += 1
 
             loss_history.append({"step": opt_steps, "micro_step": micro_steps, "loss": round(loss_val, 4), "vram_mb": health["gpu"]["vram_used_mb"], "micro_batch": micro_batch, "accum": accum_steps})
 
@@ -481,43 +633,32 @@ class SFTTrainer18MPro:
                     },
                 )
 
-            if opt_steps % save_every == 0 or opt_steps == total_steps:
-                sft_ckpt_path = ckpt_dir / ("checkpoint_sft_final.pt" if opt_steps == total_steps else f"checkpoint_sft_step_{opt_steps}.pt")
-                payload = {
-                    "step": opt_steps,
-                    "micro_steps": micro_steps,
-                    "model_state_dict": self.model.state_dict(),
-                    "optimizer_state_dict": self.optimizer.state_dict(),
-                    "scaler_state_dict": self.scaler.state_dict(),
-                    "torch_rng_state": torch.get_rng_state(),
-                    "python_random_state": random.getstate(),
-                    "data_gen_state": data_gen.get_state(),
-                    "final_sft_loss": loss_val,
-                    "data_path": str(jsonl),
-                    "arch_hash": self.arch_hash,
-                    "tokenizer_digest": getattr(self, "tokenizer_digest", None),
-                    "tokenizer_lineage": getattr(self, "tokenizer_lineage", "unknown"),
-                    "micro_batch": micro_batch,
-                    "accum_steps": accum_steps,
-                    "timestamp": utc_now(),
-                }
-                _atomic_torch_save(sft_ckpt_path, payload)
-                logger.info("SFT checkpoint: %s", sft_ckpt_path)
+            do_save = opt_steps % save_every == 0 or opt_steps == total_steps
+            # val_every wires the previously unused parameter: evaluate on its own
+            # cadence even at non-checkpoint steps; checkpoint steps always evaluate.
+            do_val = (
+                val_dataset is not None
+                and len(val_dataset.records) > 0
+                and ((val_every and val_every > 0 and opt_steps % val_every == 0) or do_save)
+            )
+            step_ckpt_path: Path | None = None
+            if do_save:
+                step_ckpt_path = ckpt_dir / ("checkpoint_sft_final.pt" if opt_steps == total_steps else f"checkpoint_sft_step_{opt_steps}.pt")
+                _atomic_torch_save(step_ckpt_path, _sft_payload(loss_val))
+                logger.info("SFT checkpoint: %s", step_ckpt_path)
                 # Validation loop (when val data supplied): keep the best by
                 # measured val loss instead of assuming last == best.
-                if val_dataset is not None and len(val_dataset.records) > 0:
-                    val_loss = self._eval_val_loss(val_dataset)
-                    logger.info("SFT val_loss=%.4f at opt_step %s", val_loss, opt_steps)
-                    if best_val_loss is None or val_loss < best_val_loss:
-                        best_val_loss = val_loss
-                        best_path = ckpt_dir / "checkpoint_sft_best.pt"
-                        shutil.copy2(sft_ckpt_path, best_path)
-                        best_ckpt_path = best_path
+                if do_val:
+                    step_ckpt_path = _maybe_eval_and_track_best(step_ckpt_path)
+            elif do_val:
+                assert val_dataset is not None
+                step_ckpt_path = _maybe_eval_and_track_best(None)
+            if do_save and step_ckpt_path is not None:
                 try:
                     from factory.manifest import write_checkpoint_manifest
 
                     write_checkpoint_manifest(
-                        sft_ckpt_path,
+                        step_ckpt_path,
                         stage="sft",
                         config_path=DEFAULT_CONFIG,
                         metrics={"step": opt_steps, "micro_steps": micro_steps, "loss": loss_val, "total_steps": total_steps, "val_loss": best_val_loss},
@@ -527,24 +668,46 @@ class SFTTrainer18MPro:
                 try:
                     from factory.data_ops.checkpoint_gc import run_checkpoint_gc
 
-                    run_checkpoint_gc(keep_recent=3, dry_run=False, include_pretrain=False, include_sft=True)
+                    # R3: GC is scoped to THIS run's ckpt_dir — a candidate run
+                    # must never sweep the shared production trees.
+                    run_checkpoint_gc(keep_recent=3, dry_run=False, scope_dirs=[ckpt_dir])
                 except Exception as exc:
                     logger.warning("SFT checkpoint GC skipped: %s", exc)
 
 
-        sft_ckpt_path = ckpt_dir / "checkpoint_sft_final.pt"
+        # Loop exits only with opt_steps == total_steps, so the final checkpoint
+        # was written above. R1: prove it is present and reloadable BEFORE
+        # reporting COMPLETED — never return a path to a missing artifact.
+        final_path = ckpt_dir / "checkpoint_sft_final.pt"
+        try:
+            chk = torch.load(str(final_path), map_location="cpu", weights_only=False)
+            if not isinstance(chk, dict) or "model_state_dict" not in chk:
+                raise ValueError("final checkpoint payload missing model_state_dict")
+            if int(chk.get("step", -1)) != total_steps:
+                raise ValueError(f"final checkpoint step {chk.get('step')} != {total_steps}")
+            self.model.load_state_dict(chk["model_state_dict"])  # arch-compat proof
+            logger.info("SFT final checkpoint verified reloadable: %s", final_path)
+        except Exception as exc:
+            summary = _fail_summary(f"final checkpoint missing or unloadable: {exc}")
+            atomic_write_json(ckpt_dir / "sft_summary.json", summary)
+            raise RuntimeError(summary["failure_reason"]) from exc
+        selected_path = best_ckpt_path if best_ckpt_path else final_path
         summary = {
             "timestamp": utc_now(),
             "status": "COMPLETED",
-            "sft_steps": total_steps,
+            "sft_steps_requested": total_steps,
+            "sft_steps": opt_steps,
             "optimizer_steps_completed": opt_steps,
             "micro_steps_completed": micro_steps,
+            "overflow_skips": overflow_skips,
+            "micro_budget": micro_budget,
             "final_sft_loss": loss_history[-1]["loss"] if loss_history else None,
             "best_val_loss": best_val_loss,
             "best_checkpoint_path": str(best_ckpt_path) if best_ckpt_path else None,
+            "selected_checkpoint_path": str(selected_path),
             "selection_basis": "validation_loss" if best_ckpt_path else "last_step_no_validation_data",
             "vram_budget_safe": health.get("vram_budget_safe", True),
-            "sft_checkpoint_path": str(sft_ckpt_path),
+            "sft_checkpoint_path": str(final_path),
             "data_path": str(jsonl),
             "n_records": len(dataset.records),
             "tokenizer_digest": getattr(self, "tokenizer_digest", None),
@@ -555,11 +718,11 @@ class SFTTrainer18MPro:
             from factory.manifest import write_checkpoint_manifest
 
             write_checkpoint_manifest(
-                sft_ckpt_path,
+                selected_path,
                 stage="sft",
                 config_path=DEFAULT_CONFIG,
                 metrics={
-                    "sft_steps": total_steps,
+                    "sft_steps": opt_steps,
                     "final_sft_loss": summary.get("final_sft_loss"),
                     "n_records": summary.get("n_records"),
                 },
@@ -575,10 +738,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--steps", type=int, default=None)
     parser.add_argument("--batch", type=int, default=4)
     parser.add_argument("--vram-budget-mb", type=float, default=3600.0)
-    parser.add_argument("--data", default=None, help="JSONL path (default: gold/gapmix)")
+    parser.add_argument("--data", default=None, help="JSONL path (default: train gold; release-eval gapmix is never training data)")
     parser.add_argument("--lr", type=float, default=None)
     parser.add_argument("--from-pretrain", action="store_true", help="Load pretrain base instead of SFT final")
     parser.add_argument("--smoke", action="store_true", help="100-step smoke run")
+    parser.add_argument("--allow-unaudited-legacy", action="store_true", help="non-production override for audited tokenizer lineage checks")
     args = parser.parse_args(argv)
 
     trainer = SFTTrainer18MPro(
@@ -586,6 +750,7 @@ def main(argv: list[str] | None = None) -> int:
         config_path=args.config,
         prefer_sft_base=not args.from_pretrain,
         lr=args.lr,
+        allow_unaudited_legacy=args.allow_unaudited_legacy,
     )
     steps = 100 if args.smoke else (args.steps or 9000)
     summary = trainer.run_sft_training(total_steps=steps, batch_size=args.batch, data_path=args.data)

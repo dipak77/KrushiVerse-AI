@@ -93,7 +93,7 @@ def test_mismatch_falls_through_to_valid_default(monkeypatch):
             },
             good,
         )
-        monkeypatch.setattr(sg, "SFT_CKPT_PATH", good)
-        monkeypatch.setattr(sg, "PRETRAIN_CKPT_PATH", tmp / "missing.pt")
-        gen = sg.StandaloneModelGenerator(ckpt_path=bad)
+        monkeypatch.setattr(sg, "SFT_CKPT_PATH", bad)
+        monkeypatch.setattr(sg, "PRETRAIN_CKPT_PATH", good)
+        gen = sg.StandaloneModelGenerator(ckpt_path=None)
         assert gen.ckpt_loaded == str(good)

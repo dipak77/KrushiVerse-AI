@@ -204,12 +204,75 @@ class AutonomousAgriDiscoveryEngine:
             AgmarknetProvider(),
         ]
 
-    def _resolve_staging_file(self, sop_id: str) -> Path:
+    def _document_identity(self, crop: str, item: Dict[str, Any]) -> str:
+        """Version-independent document identity (F10).
+
+        crop+pest alone collides across markets and revisions. Mandi records
+        identify by market/commodity/variety/date; advisories by crop+topic.
+        The content hash versions the record separately (see _generate_okf_entry).
+        """
+        pest = str(item.get("pest") or "general")
+        source_key = self._source_identity(item)
+        if pest == "mandi_price" or item.get("market"):
+            parts = [
+                str(crop),
+                "mandi",
+                str(item.get("market") or "unknown_market"),
+                str(item.get("commodity") or crop),
+                str(item.get("variety") or ""),
+                str(item.get("arrival_date") or ""),
+                source_key,
+            ]
+            return "_".join(p for p in parts if p)
+        # Provider, record, time window and district are part of identity.
+        # Two authorities can publish identical wording; collapsing one by
+        # content erases corroboration and invalidates later provenance audits.
+        return f"{crop}_{pest}_{source_key}"
+
+    @staticmethod
+    def _source_identity(item: Dict[str, Any]) -> str:
+        """Stable, content-independent identity for a provider record."""
+        record_id = str(item.get("source_record_id") or item.get("record_id") or item.get("bulletin_id") or "")
+        source_url = str(item.get("source_url") or "")
+        has_record_locator = bool(
+            record_id
+            or (source_url and any(item.get(k) for k in ("issued_at", "district", "market", "arrival_date")))
+        )
+        identity = {
+            "provider_id": str(item.get("provider_id") or item.get("provider") or ""),
+            "source_url": source_url,
+            "source_record_id": record_id,
+            "issued_at": str(item.get("issued_at") or ""),
+            "valid_until": str(item.get("valid_until") or ""),
+            "district": str(item.get("district") or ""),
+            "market": str(item.get("market") or ""),
+            "commodity": str(item.get("commodity") or ""),
+            "variety": str(item.get("variety") or ""),
+            "arrival_date": str(item.get("arrival_date") or ""),
+            # A headline can change in a revision. Use it only when the
+            # provider offered no stable locator for the underlying record.
+            "title": "" if has_record_locator else str(item.get("title") or ""),
+        }
+        encoded = json.dumps(identity, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(encoded.encode("utf-8")).hexdigest()[:12]
+
+    def _ingest_identity_hash(self, item: Dict[str, Any], cleaned_content: str) -> str:
+        """Deduplicate exact retries, while keeping identical content from distinct sources."""
+        payload = f"{self._source_identity(item)}\0{cleaned_content}"
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+    def _resolve_staging_file(self, sop_id: str, version_hash: str | None = None) -> Path:
         """Slug the SOP id Devanagari-safely and prove the result stays inside
         staging/ — farmer-derived entity names must never escape the directory
-        (path traversal via '../../evil')."""
+        (path traversal via '../../evil').
+
+        F10: files are VERSIONED ({slug}_{sha8}.md). A revised bulletin is a
+        new version — history is superseded, never overwritten or discarded.
+        Identical content maps to the identical file (idempotent re-runs).
+        """
         slug = _safe_slug(sop_id)
-        candidate = (self.staging_dir / f"{slug}.md").resolve()
+        name = f"{slug}_{version_hash}.md" if version_hash else f"{slug}.md"
+        candidate = (self.staging_dir / name).resolve()
         base = self.okf_registry_dir.resolve()
         if candidate != base and base not in candidate.parents:
             raise ValueError(f"staging path escapes registry dir: {sop_id!r}")
@@ -325,6 +388,7 @@ class AutonomousAgriDiscoveryEngine:
         ]
 
         live_fetched = False
+        mode_counts = {"live_api": 0, "published_document": 0, "curated_static": 0, "synthetic": 0}
         for crop in target_crops[:5]:
             discovered_knowledge = []
             for p in self.providers:
@@ -332,12 +396,22 @@ class AutonomousAgriDiscoveryEngine:
                     p_items = p.fetch_knowledge(crop)
                     if p_items:
                         discovered_knowledge.extend(p_items)
-                        live_fetched = True
                 except Exception as exc:
                     logger.warning("Provider %s failed for %s: %s", getattr(p, 'provider_id', 'unknown'), crop, exc)
 
             if not discovered_knowledge:
                 discovered_knowledge = self._seed_pop_templates(crop)
+
+            # F09: mode accounting covers every item (provider output AND
+            # synthetic seeds). Only live_api counts as a live fetch.
+            for it in discovered_knowledge:
+                mode = str((it or {}).get("acquisition_mode") or "curated_static")
+                if mode not in mode_counts:
+                    mode = "curated_static"
+                it["acquisition_mode"] = mode
+                mode_counts[mode] += 1
+                if mode == "live_api":
+                    live_fetched = True
 
             for item in discovered_knowledge:
                 content = item.get("content", "")
@@ -345,7 +419,7 @@ class AutonomousAgriDiscoveryEngine:
                 # 2. Multilingual Normalization Gate (BEFORE hashing so ZWJ /
                 # normalization variants of the same text dedup correctly).
                 cleaned_content = self.clean_devanagari_text(content)
-                item_hash = hashlib.sha256(cleaned_content.encode("utf-8")).hexdigest()
+                item_hash = self._ingest_identity_hash(item, cleaned_content)
 
                 # 1. Deduplication Gate
                 if item_hash in self.seen_hashes:
@@ -367,6 +441,13 @@ class AutonomousAgriDiscoveryEngine:
                     ingested_count += 1
 
         duration = time.time() - start_time
+        static_count = mode_counts["curated_static"] + mode_counts["published_document"]
+        if live_fetched and static_count:
+            provenance = "mixed_live_and_static"
+        elif live_fetched:
+            provenance = "verified_providers"
+        else:
+            provenance = "synthetic_seed_templates_pending_review"
         summary = {
             "status": "dry_run" if dry_run else "success",
             "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -377,7 +458,8 @@ class AutonomousAgriDiscoveryEngine:
             "safety_filtered_items": filtered_count,
             "providers_registered": [p["id"] for p in TIER1_AGRI_PROVIDERS if p["active"]],
             "live_fetch": live_fetched,
-            "content_provenance": "verified_providers" if live_fetched else "synthetic_seed_templates_pending_review",
+            "acquisition_modes": mode_counts,
+            "content_provenance": provenance,
         }
 
         if dry_run:
@@ -415,6 +497,7 @@ class AutonomousAgriDiscoveryEngine:
                 ),
                 "lang": "mr",
                 "crop": "sugarcane",
+                "acquisition_mode": "synthetic",
             }]
         elif "chilli" in crop_lower or "मिरची" in crop_lower:
             return [{
@@ -430,6 +513,7 @@ class AutonomousAgriDiscoveryEngine:
                 ),
                 "lang": "mr",
                 "crop": "chilli",
+                "acquisition_mode": "synthetic",
             }]
         elif "banana" in crop_lower or "केळी" in crop_lower:
             return [{
@@ -444,6 +528,7 @@ class AutonomousAgriDiscoveryEngine:
                 ),
                 "lang": "mr",
                 "crop": "banana",
+                "acquisition_mode": "synthetic",
             }]
         return []
 
@@ -453,41 +538,106 @@ class AutonomousAgriDiscoveryEngine:
         Synthetic seeds land in staging/ with status:draft — never beside
         verified SOPs. The filename is slugged and proven to stay inside
         staging/ (farmer-derived entity names are untrusted input).
+
+        F10: every version is preserved ({slug}_{content_sha8}.md) with a
+        versions-index entry carrying provenance (mode, source URL, fetch
+        time). A revised bulletin supersedes — it never deletes history, and
+        exact retries resolve to the same file (idempotent).
         """
-        sop_id = f"{crop}_{item.get('pest', 'general')}"
-        okf_file = self._resolve_staging_file(sop_id)
+        sop_id = self._document_identity(crop, item)
+        version_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()[:8]
+        okf_file = self._resolve_staging_file(sop_id, version_hash)
+        fetched_at = str(item.get("fetched_at") or datetime.now(timezone.utc).isoformat())
+        acquisition_mode = str(item.get("acquisition_mode") or "curated_static")
+        source_url = str(item.get("source_url") or "")
+        source_identity = self._source_identity(item)
+        source_record_id = str(item.get("source_record_id") or item.get("record_id") or item.get("bulletin_id") or "")
+        issued_at = str(item.get("issued_at") or "")
+        valid_until = str(item.get("valid_until") or "")
+        district = str(item.get("district") or "")
+        synthetic_seed = bool(item.get("acquisition_mode") == "synthetic" or "synthetic" in str(item.get("authority", "")).lower())
 
         triple_entry = {
             "sub": crop,
             "pred": "MANAGED_BY_SOP",
             "obj": str(item.get("pest", "unknown")),
             "authority": item.get("authority", "KrushiVerse synthetic seed (UNVERIFIED)"),
-            "synthetic_seed": True,
+            "synthetic_seed": synthetic_seed,
             "evidence": "none — requires agronomist review before serving",
+            # F10: provenance reaches the original record, not just the class.
+            "acquisition_mode": acquisition_mode,
+            "source_url": source_url,
+            "fetched_at": fetched_at,
+            "source_identity": source_identity,
+            "source_record_id": source_record_id or None,
+            "issued_at": issued_at or None,
+            "valid_until": valid_until or None,
+            "district": district or None,
+            "content_sha8": version_hash,
         }
 
         if dry_run:
             return triple_entry
 
-        # Check if already exists; if not, persist (crash-safe atomic write).
-        # status:draft marks staging content as not-yet-reviewed.
+        # New content version → new file (history preserved). Identical
+        # content → same file (idempotent). Never skip-then-mark-seen: the
+        # seen-hash gate upstream already dedups exact repeats.
+        if synthetic_seed:
+            provenance = "KrushiVerse SYNTHETIC SEED — NOT a verified ICAR/SAU publication. Requires agronomist review before serving to farmers."
+        elif acquisition_mode == "live_api":
+            provenance = "Provider-supplied live record — pending agronomist review; not yet serving eligible."
+        elif acquisition_mode == "published_document":
+            provenance = "Published provider document — pending agronomist review; not yet serving eligible."
+        else:
+            provenance = "Curated static source — pending agronomist review; not yet serving eligible."
+
         if not okf_file.exists():
             md_content = f"""# {item.get('title')}
 
-**Crop**: {crop.capitalize()}  
-**Pest/Condition**: {item.get('pest')}  
-**Authority**: {item.get('authority')}  
-**Provenance**: KrushiVerse SYNTHETIC SEED — NOT a verified ICAR/SAU publication. Requires agronomist review before serving to farmers.  
-**Status**: draft  
-**Ingested At**: {datetime.now(timezone.utc).isoformat()}  
+**Crop**: {crop.capitalize()}
+**Pest/Condition**: {item.get('pest')}
+**Authority**: {item.get('authority')}
+**Acquisition**: {acquisition_mode}
+**Source URL**: {source_url or 'n/a'}
+**Source Record ID**: {source_record_id or 'n/a'}
+**Issued At**: {issued_at or 'n/a'}
+**Valid Until**: {valid_until or 'n/a'}
+**District**: {district or 'n/a'}
+**Fetched At**: {fetched_at}
+**Content SHA8**: {version_hash}
+**Provenance**: {provenance}
+**Status**: draft
+**Ingested At**: {datetime.now(timezone.utc).isoformat()}
 
 ## Agronomic Package of Practice (PoP)
 {content}
 """
             atomic_write_text(okf_file, md_content)
+            # Versions index: which file is which revision of which document.
+            try:
+                append_jsonl(
+                    self.staging_dir / "versions.jsonl",
+                    {
+                        "sop_id": sop_id,
+                        "version": version_hash,
+                        "file": okf_file.name,
+                        "acquisition_mode": acquisition_mode,
+                        "source_url": source_url,
+                        "source_identity": source_identity,
+                        "source_record_id": source_record_id or None,
+                        "issued_at": issued_at or None,
+                        "valid_until": valid_until or None,
+                        "district": district or None,
+                        "fetched_at": fetched_at,
+                        "ingested_at": datetime.now(timezone.utc).isoformat(),
+                    },
+                )
+            except OSError as e:
+                logger.warning("Failed to append version index: %s", e)
 
         # Append KG triple using the file's canonical sub/pred/obj schema,
-        # skipping exact duplicates (idempotent re-runs), under a file lock.
+        # versioned so a revised bulletin is a NEW triple version (history
+        # preserved); exact (sub, pred, obj, version) retries stay idempotent.
         try:
             existing_keys = set()
             if self.kg_triples_file.exists():
@@ -496,8 +646,10 @@ class AutonomousAgriDiscoveryEngine:
                         r.get("sub") or r.get("subject"),
                         r.get("pred") or r.get("predicate"),
                         r.get("obj") or r.get("object"),
+                        r.get("content_sha8"),
+                        r.get("source_identity"),
                     ))
-            key = (triple_entry["sub"], triple_entry["pred"], triple_entry["obj"])
+            key = (triple_entry["sub"], triple_entry["pred"], triple_entry["obj"], version_hash, source_identity)
             if key not in existing_keys:
                 append_jsonl(self.kg_triples_file, triple_entry)
         except OSError as e:

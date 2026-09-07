@@ -81,14 +81,44 @@ function maxTokensForIntent(intent) {
 /**
  * Cache key includes conversation and location/model context so a global cache
  * cannot replay another user's city-specific or differently-routed response.
+ *
+ * F03: every answer-affecting context field participates — crop identity,
+ * stage and target pest (previously dropped despite the route supplying
+ * them), privacy scope, and knowledge/model/policy versions. The query is
+ * hashed in FULL (a 2000-char truncation merged distinct long queries into
+ * one key). Client alias spellings (cropId/crop_id, …) canonicalize to one
+ * form so identical contexts always share a key.
  */
+const CACHE_CONTEXT_VERSION = "v1";
+const CACHE_CONTEXT_ALIASES = {
+  cropId: "crop_id",
+  cropStage: "crop_stage",
+  targetPest: "target_pest",
+  imageHash: "image_hash",
+  profileCity: "profile_city",
+};
+const CACHE_CONTEXT_FIELDS = [
+  "language", "city", "profile_city", "district", "lat", "lon",
+  "enable_web", "use_local_llm", "force_neural",
+  "has_photo", "has_photo_verified", "image_hash",
+  "last_crop_id", "last_pest",
+  "crop_id", "crop_stage", "target_pest",
+  "uid_hash", "privacy_scope",
+  "knowledge_version", "model_version", "policy_version",
+];
 function chatCacheKey(query, history, context = {}) {
-  const q = String(query || "").trim().toLowerCase().slice(0, 2000);
+  const q = String(query || "").trim().toLowerCase();
   const turns = normalizeHistory(history);
-  const safeContext = {};
-  for (const key of ["language", "city", "profile_city", "lat", "lon", "enable_web", "use_local_llm", "force_neural", "has_photo", "has_photo_verified", "image_hash", "imageHash", "last_crop_id", "last_pest", "uid_hash"]) {
-    if (context[key] !== undefined && context[key] !== null) {
-      safeContext[key] = String(context[key]).slice(0, 120);
+  const merged = {};
+  for (const [rawKey, value] of Object.entries(context || {})) {
+    if (value === undefined || value === null) continue;
+    const key = CACHE_CONTEXT_ALIASES[rawKey] || rawKey;
+    merged[key] = value;
+  }
+  const safeContext = { v: CACHE_CONTEXT_VERSION };
+  for (const key of CACHE_CONTEXT_FIELDS) {
+    if (merged[key] !== undefined && merged[key] !== null) {
+      safeContext[key] = String(merged[key]).toLowerCase().slice(0, 120);
     }
   }
   return crypto.createHash("sha256").update(JSON.stringify({ q, turns, context: safeContext })).digest("hex");

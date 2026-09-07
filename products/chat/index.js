@@ -928,7 +928,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
         // Vision results are per-image; cache key already includes imageHash+uid so safe
         queryCache.set(cacheKey, visionResult);
         return respondOk(visionResult, "AI Vision Crop Disease Diagnosis", {
-          latency_ms: 22,
+          latency_ms: Date.now() - req.startTime,
           model: "KrushiVision-Heuristic-v1",
           diagnosed_crop: visionResult.crop_id,
           diagnosed_disease: visionResult.disease_id,
@@ -1089,10 +1089,13 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       const result = await inferBreaker.exec(async () => {
         const isWeatherLike = WEATHER_EXPLICIT_RE.test(query);
         const forceNeural = req.body.force_neural === true && !isWeatherLike;
+        // F11: the slim service accepts a boolean force_neural (its router has
+        // real false semantics) and requires the requested language explicitly.
+        const inferLang = req.body?.language || detectLanguage(query);
         const inferRes = await fetch(`${PYTHON_INFER_URL}/infer`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-Internal-Key": INTERNAL_KEY, "X-Request-ID": requestId },
-          body: JSON.stringify({ query: queryForInfer, history, max_tokens: maxTokens, force_neural: forceNeural }),
+          body: JSON.stringify({ query: queryForInfer, history, max_tokens: maxTokens, force_neural: forceNeural, language: inferLang }),
           signal: AbortSignal.timeout(55000),
         });
 
@@ -1356,21 +1359,9 @@ app.get("/ready", (_req, res) => {
   res.json({ ok: true, service: "krushi-api-node", version: GATEWAY_VERSION, uptime: process.uptime(), gateway: "node" });
 });
 
-app.get("/api/sessions", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, async (req, res) => {
-  const uid = extractUid(req);
-  try {
-    const snapshot = await db.collection("users").doc(uid).collection("sessions").orderBy("updated_at", "desc").limit(50).get();
-    const sessions = {};
-    snapshot.forEach((doc) => {
-      const data = doc.data();
-      if (data.ownerUid === uid) sessions[doc.id] = data.messages || [];
-    });
-    return res.json(sessions);
-  } catch (err) {
-    structuredLog("error", "Sessions fetch error", { uid, error: err.message });
-    return res.status(502).json({ error: "sessions_fetch_failed", message: "Failed to retrieve cloud sessions" });
-  }
-});
+// F13: single versioned session API. (A legacy duplicate GET /api/sessions
+// with a different shape was removed — Express serves the first match, so it
+// shadowed the richer handler below.)
 
 function boundedText(value, maxLength) {
   return typeof value === "string" ? value.slice(0, maxLength).trim() : "";
@@ -1546,16 +1537,112 @@ function sanitizeResponseForSession(data) {
 function sanitizeSessionMessages(messages) {
   if (!Array.isArray(messages)) return [];
   return messages.slice(-MAX_SESSION_MESSAGES).map((message) => {
+    // F13: error turns remain errors (coercing them to "user" rendered past
+    // failures as the farmer's own words). Unknown roles fall back to user.
+    const role = message?.role === "assistant" || message?.role === "error" ? message.role : "user";
     const clean = {
-      role: message?.role === "assistant" ? "assistant" : "user",
+      schema_version: "sessions/v1",
+      role,
       content: boundedText(message?.content, MAX_SESSION_CONTENT_LENGTH),
     };
     const id = boundedText(message?.id, 128);
     if (id && /^[a-zA-Z0-9_-]+$/.test(id)) clean.id = id;
+    // Stable metadata survives the round trip (never shown as content).
+    for (const tsKey of ["timestamp", "createdAt", "created_at"]) {
+      const ts = Number(message?.[tsKey]);
+      if (Number.isFinite(ts) && ts > 0) { clean.timestamp = Math.floor(ts); break; }
+    }
+    // Retry context: resend the same failed query/photo (F15).
+    const failedQuery = boundedText(message?.failedQuery, 2000);
+    if (failedQuery) clean.failedQuery = failedQuery;
+    if (message?.failedImage && typeof message.failedImage === "string" && message.failedImage.length <= 400000) {
+      clean.failedImage = message.failedImage;
+    }
+    // Photo reference (bounded data-URI or hash); raw uploads stay local.
+    const imageUrl = boundedText(message?.imageUrl, 400000);
+    if (imageUrl) clean.imageUrl = imageUrl;
+    const imageHash = boundedText(message?.image_hash || message?.imageHash, 128);
+    if (imageHash) clean.image_hash = imageHash;
+    if (typeof message?.error === "boolean") clean.error = message.error;
     const data = sanitizeResponseForSession(message?.data);
     if (data) clean.data = data;
     return clean;
-  }).filter((message) => message.content);
+  }).filter((message) => message.content || message.role === "error" || message.imageUrl || message.failedQuery);
+}
+
+function fitSessionBytes(messages, maxBytes) {
+  // Firestore documents cap at ~1MB: shed inline image payloads (text and
+  // retry queries always survive) largest-first until the batch fits. Rich
+  // response payloads are cacheable UI detail, not durable chat history: shed
+  // them before dropping the oldest whole message. Never return an oversized
+  // document and hope Firestore rejects it later.
+  let kept = messages.map((m) => ({ ...m }));
+  const size = () => Buffer.byteLength(JSON.stringify(kept), "utf8");
+  if (size() <= maxBytes) return kept;
+  const withImages = kept
+    .map((m, i) => ({ i, n: (m.imageUrl || "").length + (m.failedImage || "").length }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n);
+  for (const { i } of withImages) {
+    delete kept[i].failedImage;
+    delete kept[i].imageUrl;
+    if (size() <= maxBytes) break;
+  }
+  if (size() <= maxBytes) return kept;
+  // A single Premium response can contain several copies of an answer. The
+  // normal message content remains after this; only optional render metadata
+  // is removed.
+  for (const message of kept) {
+    delete message.data;
+    if (size() <= maxBytes) return kept;
+  }
+  // The cap is on one document, not one message. Retain the newest coherent
+  // conversation suffix if plain text itself exceeds the budget.
+  while (kept.length > 1 && size() > maxBytes) kept.shift();
+  return kept;
+}
+
+function sessionWriteError(code, message, status = 409) {
+  const error = new Error(message);
+  error.code = code;
+  error.status = status;
+  return error;
+}
+
+async function writeSessionAtomically({ ref, uid, messages, title, revision, runTransaction = db.runTransaction.bind(db) }) {
+  // Firestore retries this callback if DELETE or another save changes `ref`
+  // between its read and commit. Both the revision check and tombstone check
+  // therefore protect the actual write, rather than a stale preflight read.
+  let result = null;
+  await runTransaction(async (tx) => {
+    const existing = await tx.get(ref);
+    const current = existing.exists ? (existing.data() || {}) : {};
+    if (current.ownerUid && current.ownerUid !== uid) {
+      throw sessionWriteError("session_owner_mismatch", "Session belongs to another account", 403);
+    }
+    if (current.deleted) {
+      throw sessionWriteError("session_deleted", "This chat was deleted", 410);
+    }
+    const previousRevision = Number(current.revision) || 0;
+    if (revision <= previousRevision) {
+      throw sessionWriteError(
+        "stale_session_revision",
+        `Session revision ${revision} is not newer than ${previousRevision}`,
+        409,
+      );
+    }
+    tx.set(ref, {
+      ownerUid: uid,
+      messages,
+      title: boundedText(title, 120) || null,
+      revision,
+      deleted: false,
+      updated_at: admin.firestore.FieldValue.serverTimestamp(),
+      message_count: messages.length,
+    }, { merge: true });
+    result = { revision };
+  });
+  return result;
 }
 
 app.get("/api/sessions", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, async (req, res) => {
@@ -1565,10 +1652,18 @@ app.get("/api/sessions", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, 
     const result = {};
     snap.forEach((doc) => {
       const data = doc.data() || {};
+      // F13/F14: owner check (defense in depth behind Firestore rules) and
+      // deletion tombstones (deleted sessions stay deleted across devices).
+      if (data.ownerUid && data.ownerUid !== uid) return;
+      if (data.deleted) return;
+      const updated = data.updated_at;
       result[doc.id] = {
+        schema_version: "sessions/v1",
         id: doc.id,
+        title: typeof data.title === "string" ? data.title.slice(0, 120) : undefined,
+        revision: Number.isFinite(Number(data.revision)) ? Number(data.revision) : 0,
         messages: Array.isArray(data.messages) ? data.messages : [],
-        updatedAt: data.updated_at ? (data.updated_at.toMillis ? data.updated_at.toMillis() : Date.now()) : Date.now(),
+        updatedAt: updated && updated.toMillis ? updated.toMillis() : 0,
       };
     });
     return res.json(result);
@@ -1580,15 +1675,30 @@ app.get("/api/sessions", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, 
 
 app.post("/api/sessions", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, async (req, res) => {
   const uid = extractUid(req);
-  const { sessionId, messages } = req.body || {};
+  const { sessionId, messages, title, revision } = req.body || {};
   if (!sessionId || !Array.isArray(messages)) return res.status(400).json({ error: "sessionId and messages[] required" });
   if (!/^[a-zA-Z0-9_-]+$/.test(sessionId)) return res.status(400).json({ error: "Invalid sessionId format" });
-  const trimmedMessages = sanitizeSessionMessages(messages);
+  const incomingRevision = Math.floor(Number(revision));
+  if (!Number.isSafeInteger(incomingRevision) || incomingRevision <= 0) {
+    return res.status(400).json({ error: "revision must be a positive integer" });
+  }
+  const trimmedMessages = fitSessionBytes(sanitizeSessionMessages(messages), 900000);
   if (!trimmedMessages.length) return res.status(400).json({ error: "No valid messages supplied" });
+  if (Buffer.byteLength(JSON.stringify(trimmedMessages), "utf8") > 900000) {
+    return res.status(413).json({ error: "Session payload remains too large after compaction" });
+  }
   try {
-    await db.collection("users").doc(uid).collection("sessions").doc(sessionId).set({ ownerUid: uid, messages: trimmedMessages, updated_at: admin.firestore.FieldValue.serverTimestamp(), message_count: trimmedMessages.length }, { merge: true });
-    return res.json({ status: "ok" });
+    const ref = db.collection("users").doc(uid).collection("sessions").doc(sessionId);
+    const saved = await writeSessionAtomically({
+      ref,
+      uid,
+      messages: trimmedMessages,
+      title,
+      revision: incomingRevision,
+    });
+    return res.json({ status: "ok", revision: saved.revision });
   } catch (err) {
+    if (err?.status) return res.status(err.status).json({ error: err.code || "session_conflict", message: err.message });
     structuredLog("error", "Sessions save error", { uid, error: err.message });
     return res.status(500).json({ error: "Failed to save session" });
   }
@@ -1599,7 +1709,9 @@ app.delete("/api/sessions/:sessionId", verifyAppCheck, verifyFirebaseAuth, hybri
   const { sessionId } = req.params;
   if (!/^[a-zA-Z0-9_-]+$/.test(sessionId)) return res.status(400).json({ error: "Invalid sessionId format" });
   try {
-    await db.collection("users").doc(uid).collection("sessions").doc(sessionId).delete();
+    // F14: deletion tombstone (not a bare delete) so a late/reordered save
+    // cannot resurrect the session on this or another device.
+    await db.collection("users").doc(uid).collection("sessions").doc(sessionId).set({ ownerUid: uid, deleted: true, deleted_at: admin.firestore.FieldValue.serverTimestamp(), messages: [], message_count: 0 }, { merge: false });
     return res.json({ status: "deleted" });
   } catch (err) {
     structuredLog("error", "Session delete error", { uid, error: err.message });
@@ -1657,3 +1769,5 @@ module.exports.p3_freetier = require("./lib/p3_freetier");
 module.exports.classifyIntent = classifyIntent;
 module.exports.reserveFreeTierSlot = reserveFreeTierSlot;
 module.exports.sanitizeSessionMessages = sanitizeSessionMessages;
+module.exports.fitSessionBytes = fitSessionBytes;
+module.exports.writeSessionAtomically = writeSessionAtomically;

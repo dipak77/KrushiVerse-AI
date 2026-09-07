@@ -1,0 +1,15 @@
+{
+  "stale_revision_overwrites": {
+    "response": 200,
+    "content": "older content",
+    "revision": 200
+  },
+  "deletion_between_read_and_write_resurrects": {
+    "deleted": false,
+    "content": "in-flight save"
+  },
+  "text_only_session_exceeds_byte_budget": {
+    "bytes": 2894581,
+    "budget": 900000
+  }
+}

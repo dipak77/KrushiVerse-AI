@@ -416,6 +416,9 @@ const DISEASE_KNOWLEDGE_BASE = {
  * emit numeric chemical doses — it returns needs_more_photos guidance instead (P0.2).
  */
 function analyzeCropVision(imageBase64, query = "", opts = {}) {
+  // F18: measured elapsed latency — never a hardcoded constant.
+  const t0 = Date.now();
+  const elapsedMs = () => Math.max(1, Date.now() - t0);
   if (!imageBase64 || typeof imageBase64 !== "string") return null;
   let b64 = String(imageBase64).trim();
   const prefixMatch = b64.match(/^data:image\/[a-zA-Z0-9+.-]+;base64,/);
@@ -619,12 +622,17 @@ function analyzeCropVision(imageBase64, query = "", opts = {}) {
     // varied per photo while measuring nothing — fake precision. Fixed constants
     // matching the Python edge (vision_safe.py: 58.5 / 14.8 baseline) make it
     // obvious these are placeholders, not measurements. measured=false downstream.
+    // F18: unmeasured severity is UNKNOWN, not the per-crop template number —
+    // emitting kb.severity as severity_percentage looked like a measurement.
     confidencePct = (58.5).toFixed(1);
     confidenceScore = 0.585;
-    severityPct = Number(kb.severity).toFixed(1);
-    spotCount = kb.spots;
+    severityPct = null;
+    spotCount = null;
   }
   const measured = Boolean(feat && feat.ok);
+  const unknownWord = lang === "hi" ? "अज्ञात" : lang === "en" ? "unknown" : "अज्ञात";
+  const severityDisplay = measured ? `~${severityPct}%` : unknownWord;
+  const spotsDisplay = measured ? `~${spotCount}` : unknownWord;
 
   const cropName = kb[`name_${lang}`] || kb.name_mr;
   const diseaseName = kb[`disease_${lang}`] || kb.disease_mr;
@@ -641,10 +649,10 @@ function analyzeCropVision(imageBase64, query = "", opts = {}) {
 
   // P0.2: Heuristic never emits numeric chemical doses — it returns needs_more_photos
   const directAnswer = lang === "hi"
-    ? `🔬 **हीउरिस्टिक फोटो स्कैन (सत्यापन आवश्यक):** अपलोड फोटो की **हीउरिस्टिक** जाँच में **${cropName}** पर **${diseaseName}** के संभावित लक्षण (~${confidencePct}% heuristic) और तीव्रता ~${severityPct}% दिख रही है। यह **निश्चित निदान नहीं** है — कृपया 3 फ़ोटो (पूरा पौधा, प्रभावित पत्ती क्लोज़-अप, पत्ती की निचली सतह) भेजें और KVK से पुष्टि लें। नीचे IPM सामान्य सुझाव देखें।`
+    ? `🔬 **हीउरिस्टिक फोटो स्कैन (सत्यापन आवश्यक):** अपलोड फोटो की **हीउरिस्टिक** जाँच में **${cropName}** पर **${diseaseName}** के संभावित लक्षण (~${confidencePct}% heuristic) और तीव्रता ${severityDisplay} दिख रही है। यह **निश्चित निदान नहीं** है — कृपया 3 फ़ोटो (पूरा पौधा, प्रभावित पत्ती क्लोज़-अप, पत्ती की निचली सतह) भेजें और KVK से पुष्टि लें। नीचे IPM सामान्य सुझाव देखें।`
     : lang === "en"
-    ? `🔬 **Heuristic photo scan (needs verification):** Heuristic check of the uploaded photo suggests possible **${diseaseName}** on **${cropName}** (~${confidencePct}% heuristic, ~${severityPct}% severity). This is **not a definitive diagnosis** — please send 3 photos (whole plant, affected close-up, leaf underside) and verify with your KVK. IPM guidance below.`
-    : `🔬 **हीउरिस्टिक फोटो स्कॅन (पडताळणी आवश्यक):** अपलोड फोटोच्या **हीउरिस्टिक** तपासणीत **${cropName}** वर **${diseaseName}** ची संभाव्य लक्षणे (~${confidencePct}% heuristic, तीव्रता ~${severityPct}%) दिसत आहेत. हा **नक्की निदान नाही** — कृपया 3 फोटो (संपूर्ण झाड, बाधित पानाचा क्लोज-अप, पानाची खालची बाजू) पाठवा आणि KVK कडून पडताळणी घ्या. खाली IPM सूचना पहा.`;
+    ? `🔬 **Heuristic photo scan (needs verification):** Heuristic check of the uploaded photo suggests possible **${diseaseName}** on **${cropName}** (~${confidencePct}% heuristic, ${severityDisplay} severity). This is **not a definitive diagnosis** — please send 3 photos (whole plant, affected close-up, leaf underside) and verify with your KVK. IPM guidance below.`
+    : `🔬 **हीउरिस्टिक फोटो स्कॅन (पडताळणी आवश्यक):** अपलोड फोटोच्या **हीउरिस्टिक** तपासणीत **${cropName}** वर **${diseaseName}** ची संभाव्य लक्षणे (~${confidencePct}% heuristic, तीव्रता ${severityDisplay}) दिसत आहेत. हा **नक्की निदान नाही** — कृपया 3 फोटो (संपूर्ण झाड, बाधित पानाचा क्लोज-अप, पानाची खालची बाजू) पाठवा आणि KVK कडून पडताळणी घ्या. खाली IPM सूचना पहा.`;
 
   const qualityReasonText = (() => {
     if (qualityReasons.length === 0) return "";
@@ -671,10 +679,10 @@ function analyzeCropVision(imageBase64, query = "", opts = {}) {
       icon: "🔬",
       color: "amber",
       content: lang === "hi"
-        ? `• **संभावित रोग:** ${diseaseName}\n• **लक्षित फसल:** ${cropName}\n• **हीउरिस्टिक स्कोर (${scoreBasis}):** **${confidencePct}%** (निश्चित निदान नहीं)\n• **अनुमानित तीव्रता:** **${severityPct}%** (~${spotCount} धब्बे heuristic)\n• **जोखिम:** **${risk}**\n• **कार्यवाही:** **${urgency}** — पहले 3 फ़ोटो से पुष्टि लें`
+        ? `• **संभावित रोग:** ${diseaseName}\n• **लक्षित फसल:** ${cropName}\n• **हीउरिस्टिक स्कोर (${scoreBasis}):** **${confidencePct}%** (निश्चित निदान नहीं)\n• **अनुमानित तीव्रता:** **${severityDisplay}** (${spotsDisplay} धब्बे heuristic)\n• **जोखिम:** **${risk}**\n• **कार्यवाही:** **${urgency}** — पहले 3 फ़ोटो से पुष्टि लें`
         : lang === "en"
-        ? `• **Possible condition:** ${diseaseName}\n• **Target crop:** ${cropName}\n• **Heuristic score (${scoreBasis}):** **${confidencePct}%** (not definitive)\n• **Est. severity:** **${severityPct}%** (~${spotCount} spots heuristic)\n• **Risk:** **${risk}**\n• **Action:** **${urgency}** — verify with 3 photos first`
-        : `• **संभाव्य रोग:** ${diseaseName}\n• **लक्षित पीक:** ${cropName}\n• **हीउरिस्टिक स्कोर (${scoreBasis}):** **${confidencePct}%** (नक्की निदान नाही)\n• **अंदाजित तीव्रता:** **${severityPct}%** (~${spotCount} ठिपके heuristic)\n• **धोका:** **${risk}**\n• **कृती:** **${urgency}** — आधी 3 फोटोंनी पडताळा`
+        ? `• **Possible condition:** ${diseaseName}\n• **Target crop:** ${cropName}\n• **Heuristic score (${scoreBasis}):** **${confidencePct}%** (not definitive)\n• **Est. severity:** **${severityDisplay}** (${spotsDisplay} spots heuristic)\n• **Risk:** **${risk}**\n• **Action:** **${urgency}** — verify with 3 photos first`
+        : `• **संभाव्य रोग:** ${diseaseName}\n• **लक्षित पीक:** ${cropName}\n• **हीउरिस्टिक स्कोर (${scoreBasis}):** **${confidencePct}%** (नक्की निदान नाही)\n• **अंदाजित तीव्रता:** **${severityDisplay}** (${spotsDisplay} ठिपके heuristic)\n• **धोका:** **${risk}**\n• **कृती:** **${urgency}** — आधी 3 फोटोंनी पडताळा`
     },
     {
       title: lang === "hi" ? "🌿 संभावित लक्षण (Heuristic)" : lang === "en" ? "🌿 Possible Symptoms (heuristic)" : "🌿 संभाव्य लक्षणे (हीउरिस्टिक)",
@@ -720,7 +728,10 @@ function analyzeCropVision(imageBase64, query = "", opts = {}) {
     is_heuristic: true,
     needs_more_photos: true,
     confidence_score: confidenceScore,
-    severity_percentage: parseFloat(severityPct),
+    // F18: unmeasured severity is null (unknown), never the per-crop
+    // template number dressed as a measurement.
+    severity_percentage: measured ? parseFloat(severityPct) : null,
+    severity_measured: measured,
     crop_id: cropId,
     disease_id: kb.disease_id,
     photo_quality: qualityReasons.length ? "poor" : "ok",
@@ -745,7 +756,7 @@ function analyzeCropVision(imageBase64, query = "", opts = {}) {
         intent: "vision_heuristic",
         confidence: confidenceScore,
         evidence_mode: "heuristic_illustration",
-        latency_ms: 22,
+        latency_ms: elapsedMs(),
         latency_class: "fast",
         cache_hit: false,
         device: "heuristic-vision-pipeline",
@@ -755,14 +766,15 @@ function analyzeCropVision(imageBase64, query = "", opts = {}) {
         gateway_version: GATEWAY_VERSION,
         diagnosed_crop: cropId,
         diagnosed_disease: kb.disease_id,
-        severity_pct: parseFloat(severityPct),
-        lesion_spots: spotCount,
+        severity_pct: measured ? parseFloat(severityPct) : null,
+        severity_measured: measured,
+        lesion_spots: measured ? spotCount : null,
         photo_quality: qualityReasons.length ? "poor" : "ok",
         quality_flags: qualityReasons,
         needs_more_photos: true,
       },
     },
-    latency_ms: 22,
+    latency_ms: elapsedMs(),
     mode: "vision_heuristic_needs_photos",
     neural_used: false,
     gateway_version: GATEWAY_VERSION,
