@@ -1,5 +1,5 @@
 {
-  "total_nodes": 5078,
+  "total_nodes": 5093,
   "nodes": [
     {
       "id": "district_solapur",
@@ -302,8 +302,10 @@
       "label": "Cotton",
       "type": "Crop",
       "props": {
-        "name_mr": "कापूस",
-        "season": "Kharif"
+        "name_mr": "कापूस / कपाशी",
+        "season": "Kharif",
+        "name_en": "Cotton",
+        "name_hi": "कपास"
       }
     },
     {
@@ -312,7 +314,9 @@
       "type": "Crop",
       "props": {
         "name_mr": "सोयाबीन",
-        "season": "Kharif"
+        "season": "Kharif",
+        "name_en": "Soybean",
+        "name_hi": "सोयाबीन"
       }
     },
     {
@@ -330,7 +334,9 @@
       "type": "Crop",
       "props": {
         "name_mr": "डाळिंब",
-        "season": "Kharif"
+        "season": "Kharif",
+        "name_en": "Pomegranate",
+        "name_hi": "अनार"
       }
     },
     {
@@ -339,7 +345,9 @@
       "type": "Crop",
       "props": {
         "name_mr": "कांदा",
-        "season": "Kharif"
+        "season": "Kharif",
+        "name_en": "Onion",
+        "name_hi": "प्याज"
       }
     },
     {
@@ -30608,6 +30616,176 @@
       "label": "Remedy Recommendation 2500",
       "type": "OrganicRemedy",
       "props": {}
+    },
+    {
+      "id": "sop_cotton_leaf_reddening",
+      "label": "MPKV Rahuri SOP: Cotton Leaf Reddening Management",
+      "type": "SOP_Document",
+      "props": {
+        "title_en": "MPKV Rahuri SOP: Cotton Leaf Reddening Management",
+        "title_mr": "कापूस लाल्या रोग (Leaf Reddening) शास्त्रीय व्यवस्थापन",
+        "title_hi": "कपास लाल पत्ती रोग (Leaf Reddening) प्रबंधन व उपचार",
+        "authority": "MPKV Rahuri",
+        "version": "2026.1",
+        "effective_date": "2026-06-01"
+      }
+    },
+    {
+      "id": "disorder_leaf_reddening",
+      "label": "Leaf Reddening",
+      "type": "Disorder",
+      "props": {
+        "name_en": "Leaf Reddening",
+        "name_mr": "लाल्या विकृती",
+        "name_hi": "लाल पत्ती / लीफ रेडनिंग"
+      }
+    },
+    {
+      "id": "chem_magnesium_sulphate__mgso4_",
+      "label": "Magnesium Sulphate (MgSO4)",
+      "type": "Agrochemical",
+      "props": {
+        "name_en": "Magnesium Sulphate (MgSO4)",
+        "name_mr": "मॅग्नेशियम सल्फेट (MgSO4)",
+        "name_hi": "मैग्नीशियम सल्फेट (MgSO4)",
+        "cibrc_approved": true
+      }
+    },
+    {
+      "id": "sop_cotton_pink_bollworm",
+      "label": "ICAR-CICR SOP: Cotton Pink Bollworm Integrated Management",
+      "type": "SOP_Document",
+      "props": {
+        "title_en": "ICAR-CICR SOP: Cotton Pink Bollworm Integrated Management",
+        "title_mr": "कापूस गुलाबी बोंडअळी एकात्मिक कीड व्यवस्थापन (IPM)",
+        "title_hi": "कपास गुलाबी सुंडी (Pink Bollworm) एकीकृत कीट प्रबंधन (IPM)",
+        "authority": "ICAR-CICR Nagpur",
+        "version": "2026.1",
+        "effective_date": "2026-06-01"
+      }
+    },
+    {
+      "id": "pest_pink_bollworm",
+      "label": "Pink Bollworm",
+      "type": "Pest",
+      "props": {
+        "name_en": "Pink Bollworm",
+        "name_mr": "गुलाबी बोंडअळी",
+        "name_hi": "गुलाबी सुंडी (इल्ली)"
+      }
+    },
+    {
+      "id": "chem_profenofos_50__ec",
+      "label": "Profenofos 50% EC",
+      "type": "Agrochemical",
+      "props": {
+        "name_en": "Profenofos 50% EC",
+        "name_mr": "प्रोफेनोफॉस ५०% ईसी",
+        "name_hi": "प्रोफेनोफॉस 50% ईसी",
+        "cibrc_approved": true
+      }
+    },
+    {
+      "id": "sop_onion_thrips_purple_blotch",
+      "label": "DOGR SOP: Onion Thrips & Purple Blotch Management",
+      "type": "SOP_Document",
+      "props": {
+        "title_en": "DOGR SOP: Onion Thrips & Purple Blotch Management",
+        "title_mr": "कांदा फुलकिडे (Thrips) व जांभळा करपा (Purple Blotch) नियंत्रण",
+        "title_hi": "प्याज थ्रिप्स और बैंगनी धब्बा (Purple Blotch) नियंत्रण",
+        "authority": "ICAR-Directorate of Onion and Garlic Research (DOGR) Pune",
+        "version": "2026.1",
+        "effective_date": "2026-06-01"
+      }
+    },
+    {
+      "id": "pest_onion_thrips",
+      "label": "Onion Thrips",
+      "type": "Pest",
+      "props": {
+        "name_en": "Onion Thrips",
+        "name_mr": "कांदा फुलकिडे (थ्रिप्स)",
+        "name_hi": "प्याज थ्रिप्स (फुलकीड़े)"
+      }
+    },
+    {
+      "id": "chem_fipronil_5__sc",
+      "label": "Fipronil 5% SC",
+      "type": "Agrochemical",
+      "props": {
+        "name_en": "Fipronil 5% SC",
+        "name_mr": "फिप्रोनिल ५% एससी",
+        "name_hi": "फिप्रोनिल 5% एससी",
+        "cibrc_approved": true
+      }
+    },
+    {
+      "id": "sop_pomegranate_bacterial_blight",
+      "label": "ICAR-NRCP SOP: Pomegranate Bacterial Blight (Telya) Management",
+      "type": "SOP_Document",
+      "props": {
+        "title_en": "ICAR-NRCP SOP: Pomegranate Bacterial Blight (Telya) Management",
+        "title_mr": "डाळिंब तेल्या रोग (Bacterial Blight) एकात्मिक नियंत्रण",
+        "title_hi": "अनार तेल्या / जीवाणु झुलसा (Bacterial Blight) नियंत्रण",
+        "authority": "ICAR-NRC on Pomegranate Solapur",
+        "version": "2026.1",
+        "effective_date": "2026-06-01"
+      }
+    },
+    {
+      "id": "dis_bacterial_blight_pomegranate",
+      "label": "Bacterial Blight (Telya)",
+      "type": "Disease",
+      "props": {
+        "name_en": "Bacterial Blight (Telya)",
+        "name_mr": "तेल्या रोग (जिवाणू करपा)",
+        "name_hi": "तेल्या रोग (जीवाणु झुलसा)"
+      }
+    },
+    {
+      "id": "chem_streptocycline___copper_oxychloride",
+      "label": "Streptocycline + Copper Oxychloride",
+      "type": "Agrochemical",
+      "props": {
+        "name_en": "Streptocycline + Copper Oxychloride",
+        "name_mr": "स्ट्रेप्टोसायक्लिन + कॉपर ऑक्सिक्लोराईड",
+        "name_hi": "स्ट्रेप्टोसाइक्लिन + कॉपर ऑक्सीक्लोराइड",
+        "cibrc_approved": true
+      }
+    },
+    {
+      "id": "sop_soybean_yellow_mosaic",
+      "label": "ICAR-IISR SOP: Soybean Yellow Mosaic Virus Management",
+      "type": "SOP_Document",
+      "props": {
+        "title_en": "ICAR-IISR SOP: Soybean Yellow Mosaic Virus Management",
+        "title_mr": "सोयाबीन पिवळा मोझॅक (Yellow Mosaic Virus) नियंत्रण",
+        "title_hi": "सोयाबीन पीला मोजेक वायरस (Yellow Mosaic) नियंत्रण और उपचार",
+        "authority": "ICAR-IISR Indore",
+        "version": "2026.1",
+        "effective_date": "2026-06-01"
+      }
+    },
+    {
+      "id": "dis_yellow_mosaic",
+      "label": "Yellow Mosaic Virus",
+      "type": "Disease",
+      "props": {
+        "name_en": "Yellow Mosaic Virus",
+        "name_mr": "पिवळा मोझॅक",
+        "name_hi": "पीला मोजेक वायरस"
+      }
+    },
+    {
+      "id": "chem_thiamethoxam_25__wg",
+      "label": "Thiamethoxam 25% WG",
+      "type": "Agrochemical",
+      "props": {
+        "name_en": "Thiamethoxam 25% WG",
+        "name_mr": "थायमेथॉक्झाम २५% डब्ल्यूजी",
+        "name_hi": "थायमेथोक्सम 25% डब्ल्यूजी",
+        "cibrc_approved": true
+      }
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "total_edges": 10017,
+  "total_edges": 10032,
   "edges": [
     {
       "source": "crop_sesame",
@@ -60102,6 +60102,141 @@
       "predicate": "REQUIRES_NUTRIENT",
       "target": "fert_npk_4",
       "props": {}
+    },
+    {
+      "source": "crop_cotton",
+      "predicate": "GOVERNED_BY",
+      "target": "sop_cotton_leaf_reddening",
+      "props": {
+        "source_doc": "University Agronomy Advisory for Bt Cotton"
+      }
+    },
+    {
+      "source": "crop_cotton",
+      "predicate": "SUFFER_FROM",
+      "target": "disorder_leaf_reddening",
+      "props": {
+        "symptoms_mr": []
+      }
+    },
+    {
+      "source": "disorder_leaf_reddening",
+      "predicate": "TREATED_BY",
+      "target": "chem_magnesium_sulphate__mgso4_",
+      "props": {
+        "dosage": "10 g/L",
+        "dosage_10l": "100 g / 10L water",
+        "phi_days": 0,
+        "safety_ppe": "Use gloves, protective mask, and spray in evening hours"
+      }
+    },
+    {
+      "source": "crop_cotton",
+      "predicate": "GOVERNED_BY",
+      "target": "sop_cotton_pink_bollworm",
+      "props": {
+        "source_doc": "Package of Practices for Cotton in Central Zone"
+      }
+    },
+    {
+      "source": "crop_cotton",
+      "predicate": "SUFFER_FROM",
+      "target": "pest_pink_bollworm",
+      "props": {
+        "symptoms_mr": []
+      }
+    },
+    {
+      "source": "pest_pink_bollworm",
+      "predicate": "TREATED_BY",
+      "target": "chem_profenofos_50__ec",
+      "props": {
+        "dosage": "2 ml/L",
+        "dosage_10l": "20 ml / 10L water",
+        "phi_days": 15,
+        "safety_ppe": "Use gloves, protective mask, and spray in evening hours"
+      }
+    },
+    {
+      "source": "crop_onion",
+      "predicate": "GOVERNED_BY",
+      "target": "sop_onion_thrips_purple_blotch",
+      "props": {
+        "source_doc": "Commercial Onion Production Manual"
+      }
+    },
+    {
+      "source": "crop_onion",
+      "predicate": "SUFFER_FROM",
+      "target": "pest_onion_thrips",
+      "props": {
+        "symptoms_mr": []
+      }
+    },
+    {
+      "source": "pest_onion_thrips",
+      "predicate": "TREATED_BY",
+      "target": "chem_fipronil_5__sc",
+      "props": {
+        "dosage": "1.5 ml/L",
+        "dosage_10l": "15 ml / 10L water",
+        "phi_days": 15,
+        "safety_ppe": "Use gloves, protective mask, and spray in evening hours"
+      }
+    },
+    {
+      "source": "crop_pomegranate",
+      "predicate": "GOVERNED_BY",
+      "target": "sop_pomegranate_bacterial_blight",
+      "props": {
+        "source_doc": "Comprehensive Package of Practices for Pomegranate"
+      }
+    },
+    {
+      "source": "crop_pomegranate",
+      "predicate": "SUFFER_FROM",
+      "target": "dis_bacterial_blight_pomegranate",
+      "props": {
+        "symptoms_mr": []
+      }
+    },
+    {
+      "source": "dis_bacterial_blight_pomegranate",
+      "predicate": "TREATED_BY",
+      "target": "chem_streptocycline___copper_oxychloride",
+      "props": {
+        "dosage": "0.5 g/L + 2.5 g/L",
+        "dosage_10l": "5 g Streptocycline + 25 g COC / 10L water",
+        "phi_days": 30,
+        "safety_ppe": "Use gloves, protective mask, and spray in evening hours"
+      }
+    },
+    {
+      "source": "crop_soybean",
+      "predicate": "GOVERNED_BY",
+      "target": "sop_soybean_yellow_mosaic",
+      "props": {
+        "source_doc": "Soybean Production Technology Manual"
+      }
+    },
+    {
+      "source": "crop_soybean",
+      "predicate": "SUFFER_FROM",
+      "target": "dis_yellow_mosaic",
+      "props": {
+        "symptoms_mr": []
+      }
+    },
+    {
+      "source": "dis_yellow_mosaic",
+      "predicate": "TREATED_BY",
+      "target": "chem_thiamethoxam_25__wg",
+      "props": {
+        "dosage": "0.3 g/L",
+        "dosage_10l": "3 g / 10L water",
+        "phi_days": 21,
+        "safety_ppe": "Use gloves, protective mask, and spray in evening hours"
+      }
     }
   ]
 }
