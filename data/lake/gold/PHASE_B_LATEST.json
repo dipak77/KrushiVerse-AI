@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-09-07T09:58:46Z",
+  "timestamp": "2026-09-07T10:07:56Z",
   "phase": "B",
   "train_jsonl": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\data\\lake\\gold\\phase_b\\sft_instruct_phase_b.jsonl",
   "holdout_jsonl": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\data\\lake\\gold\\phase_b\\sft_holdout_bulk30.jsonl",
