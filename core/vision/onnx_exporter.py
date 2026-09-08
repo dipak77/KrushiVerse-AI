@@ -19,7 +19,10 @@ from typing import Any, Dict, Optional, Tuple
 import torch
 import torch.nn as nn
 from PIL import Image
-import torchvision.transforms as transforms
+try:
+    import torchvision.transforms as transforms
+except ImportError:
+    transforms = None
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 if str(ROOT_DIR) not in sys.path:

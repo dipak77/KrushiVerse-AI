@@ -8,8 +8,12 @@ from typing import Tuple, Optional, Dict
 import logging
 import torch
 import torch.nn as nn
-import torchvision.models as models
-import torchvision.transforms as transforms
+try:
+    import torchvision.models as models
+    import torchvision.transforms as transforms
+except ImportError:
+    models = None
+    transforms = None
 from PIL import Image
 import numpy as np
 import cv2
