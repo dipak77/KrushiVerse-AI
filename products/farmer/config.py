@@ -59,6 +59,9 @@ class Settings(BaseModel):
     MINI_TEMPERATURE: float = float(os.getenv("MINI_TEMPERATURE", "0.7"))
     MINI_TOP_P: float = float(os.getenv("MINI_TOP_P", "0.9"))
 
+    # Stateful LangGraph Orchestration
+    USE_LANGGRAPH: bool = _env_bool("USE_LANGGRAPH", "false")
+
     # Embeddings + Qdrant
     # backend: auto | hash | minilm | openai
     EMBEDDING_BACKEND: str = os.getenv("EMBEDDING_BACKEND", "auto")

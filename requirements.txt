@@ -20,3 +20,8 @@ Pillow==10.4.0
 # Offline lake/factory only. Cloud inference uses serve/infer/requirements.txt.
 pandas==2.2.3
 fastparquet==2024.11.0
+
+# Stateful Agentic Graph Orchestration
+langgraph>=0.2.0
+langgraph-checkpoint>=2.0.0
+langgraph-checkpoint-sqlite>=2.0.0

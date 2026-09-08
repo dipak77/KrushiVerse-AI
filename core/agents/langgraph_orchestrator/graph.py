@@ -1,0 +1,188 @@
+"""
+LangGraph Assembly & Compilation for KrushiVerse-AI.
+
+Wired with cyclic arbitration, conditional safety guardrails,
+state checkpointing, and async execution.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import sqlite3
+from pathlib import Path
+from typing import Any, Dict, Optional
+from uuid import uuid4
+
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.graph import END, StateGraph
+
+from core.agents.langgraph_orchestrator.nodes import (
+    node_agent_dispatch,
+    node_clarify,
+    node_conflict_arbiter,
+    node_constraint_loop,
+    node_decg_retrieval,
+    node_intent_decompose,
+    node_safety_firewall,
+    node_sanitize,
+    node_synthesizer,
+    node_telemetry_audit,
+    node_vernacular_entity,
+)
+from core.agents.langgraph_orchestrator.state import AgriState
+
+logger = logging.getLogger("AgriGraph")
+
+DB_DIR = Path("data/checkpoints")
+DB_DIR.mkdir(parents=True, exist_ok=True)
+CHECKPOINT_DB_PATH = DB_DIR / "agent_state.db"
+
+
+def route_after_sanitize(state: AgriState) -> str:
+    """If critical prompt injection or lethal misuse is detected, jump to synthesis."""
+    violations = state.get("safety_violations") or []
+    for v in violations:
+        if isinstance(v, dict) and v.get("severity") == "CRITICAL":
+            return "node_synthesizer"
+    return "node_vernacular_entity"
+
+
+def route_after_intent(state: AgriState) -> str:
+    """Route to clarification if ambiguous, or proceed to DECG retrieval."""
+    if state.get("clarification_prompt"):
+        return "node_clarify"
+    return "node_decg_retrieval"
+
+
+def route_after_conflict(state: AgriState) -> str:
+    """Cyclic edge: if agronomic conflict exists and budget permits, enter constraint loop."""
+    conflicts = state.get("conflicts") or []
+    hop_count = state.get("hop_count", 0)
+    max_hops = state.get("max_hops", 3)
+
+    if conflicts and hop_count < max_hops:
+        return "node_constraint_loop"
+    return "node_safety_firewall"
+
+
+def build_agri_graph(checkpointer: Optional[Any] = None) -> Any:
+    """Builds and compiles the full cyclic AgriStateGraph."""
+    workflow = StateGraph(AgriState)
+
+    # 1. Add Nodes
+    workflow.add_node("node_sanitize", node_sanitize)
+    workflow.add_node("node_vernacular_entity", node_vernacular_entity)
+    workflow.add_node("node_intent_decompose", node_intent_decompose)
+    workflow.add_node("node_clarify", node_clarify)
+    workflow.add_node("node_decg_retrieval", node_decg_retrieval)
+    workflow.add_node("node_agent_dispatch", node_agent_dispatch)
+    workflow.add_node("node_conflict_arbiter", node_conflict_arbiter)
+    workflow.add_node("node_constraint_loop", node_constraint_loop)
+    workflow.add_node("node_safety_firewall", node_safety_firewall)
+    workflow.add_node("node_synthesizer", node_synthesizer)
+    workflow.add_node("node_telemetry_audit", node_telemetry_audit)
+
+    # 2. Set Entry Point
+    workflow.set_entry_point("node_sanitize")
+
+    # 3. Add Conditional & Direct Edges
+    workflow.add_conditional_edges(
+        "node_sanitize",
+        route_after_sanitize,
+        {
+            "node_synthesizer": "node_synthesizer",
+            "node_vernacular_entity": "node_vernacular_entity",
+        },
+    )
+
+    workflow.add_edge("node_vernacular_entity", "node_intent_decompose")
+
+    workflow.add_conditional_edges(
+        "node_intent_decompose",
+        route_after_intent,
+        {
+            "node_clarify": "node_clarify",
+            "node_decg_retrieval": "node_decg_retrieval",
+        },
+    )
+
+    workflow.add_edge("node_clarify", "node_telemetry_audit")
+    workflow.add_edge("node_decg_retrieval", "node_agent_dispatch")
+    workflow.add_edge("node_agent_dispatch", "node_conflict_arbiter")
+
+    workflow.add_conditional_edges(
+        "node_conflict_arbiter",
+        route_after_conflict,
+        {
+            "node_constraint_loop": "node_constraint_loop",
+            "node_safety_firewall": "node_safety_firewall",
+        },
+    )
+
+    workflow.add_edge("node_constraint_loop", "node_safety_firewall")
+    workflow.add_edge("node_safety_firewall", "node_synthesizer")
+    workflow.add_edge("node_synthesizer", "node_telemetry_audit")
+    workflow.add_edge("node_telemetry_audit", END)
+
+    # 4. Compile with Checkpointer (MemorySaver provides fully async-compatible checkpointing)
+    if checkpointer is None:
+        checkpointer = MemorySaver()
+
+    app = workflow.compile(checkpointer=checkpointer)
+    return app
+
+
+# Global compiled instance
+_compiled_app: Optional[Any] = None
+
+
+def get_agri_graph_app() -> Any:
+    global _compiled_app
+    if _compiled_app is None:
+        _compiled_app = build_agri_graph()
+    return _compiled_app
+
+
+async def run_agri_graph(
+    query: str,
+    session_id: Optional[str] = None,
+    language: Optional[str] = None,
+    farm_profile: Optional[Dict[str, Any]] = None,
+    farmer_id: str = "FARM_101",
+) -> Dict[str, Any]:
+    """Primary asynchronous runner for the LangGraph orchestrator."""
+    app = get_agri_graph_app()
+    sid = session_id or f"sess_{uuid4().hex[:10]}"
+
+    config = {"configurable": {"thread_id": sid}}
+
+    initial_state: AgriState = {
+        "session_id": sid,
+        "turn_id": 1,
+        "language": language or "mr",
+        "farmer_id": farmer_id,
+        "farm_profile": farm_profile or {},
+        "raw_query": query,
+        "sanitized_query": query,
+        "entities": {},
+        "intents": [],
+        "subtasks": [],
+        "retrieved_context": {},
+        "citations": [],
+        "agent_outputs": {},
+        "conflicts": [],
+        "clarification_prompt": None,
+        "safety_violations": [],
+        "hop_count": 0,
+        "max_hops": 3,
+        "final_answer": "",
+        "grounded": False,
+        "trace_events": [],
+        "latency_ms": 0.0,
+        "extra_metadata": {},
+    }
+
+    final_state = await app.ainvoke(initial_state, config=config)
+    return final_state

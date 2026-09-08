@@ -38,7 +38,16 @@ class PlannerAgent:
         language: str = "mr",
         enable_web: bool | None = None,
         use_local_llm: bool | None = None,
+        use_langgraph: bool | None = None,
     ) -> dict:
+        should_use_lg = use_langgraph if use_langgraph is not None else getattr(settings, "USE_LANGGRAPH", False)
+        if should_use_lg:
+            return self.plan_and_execute_langgraph(
+                query=query,
+                farm_id=farm_id,
+                language=language,
+            )
+
         requested_farm_id = farm_id
         farm = farm_memory_store.get_farm(farm_id) or farm_memory_store.get_farm("FARM_101")
         # Honesty: silently inheriting the demo farm's soil/crop profile is a data bleed.
@@ -260,6 +269,80 @@ class PlannerAgent:
             model_variant=contract.get("model_variant"),
             chat_path="api_query",
         )
+        return contract
+
+    def plan_and_execute_langgraph(
+        self,
+        query: str,
+        farm_id: str = "FARM_101",
+        language: str = "mr",
+        session_id: str | None = None,
+    ) -> dict:
+        """Executes query through the stateful LangGraph orchestrator with conflict resolution."""
+        import asyncio
+        import concurrent.futures
+        from core.agents.langgraph_orchestrator.graph import run_agri_graph
+        from products.farmer.services.response_contract import build_chat_response
+
+        farm = farm_memory_store.get_farm(farm_id) or farm_memory_store.get_farm("FARM_101") or {}
+
+        loop = None
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            pass
+
+        if loop and loop.is_running():
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                graph_state = pool.submit(
+                    asyncio.run,
+                    run_agri_graph(
+                        query=query,
+                        session_id=session_id,
+                        language=language,
+                        farm_profile=farm,
+                        farmer_id=farm.get("farm_id", farm_id),
+                    ),
+                ).result()
+        else:
+            graph_state = asyncio.run(
+                run_agri_graph(
+                    query=query,
+                    session_id=session_id,
+                    language=language,
+                    farm_profile=farm,
+                    farmer_id=farm.get("farm_id", farm_id),
+                )
+            )
+
+        agent_names = list((graph_state.get("agent_outputs") or {}).keys())
+        crops = graph_state.get("entities", {}).get("crops") or []
+        crop_name = crops[0] if crops else farm.get("current_crop", {}).get("crop_name", "Cotton")
+        district = farm.get("location", {}).get("district", "Pune")
+
+        contract = build_chat_response(
+            query=query,
+            answer=graph_state.get("final_answer", ""),
+            language=language or "mr",
+            farm_id=farm.get("farm_id", farm_id),
+            crop=crop_name,
+            location=district,
+            citations=graph_state.get("citations"),
+            chat_path="langgraph_query",
+            engine="langgraph_state_machine",
+            active_agents=agent_names,
+            latency_ms=graph_state.get("latency_ms", 0.0),
+            grounded=graph_state.get("grounded", False),
+            extra={
+                "conflicts": graph_state.get("conflicts", []),
+                "safety_violations": graph_state.get("safety_violations", []),
+                "hop_count": graph_state.get("hop_count", 0),
+                "trace_events": graph_state.get("trace_events", []),
+                "agent_outputs": graph_state.get("agent_outputs", {}),
+                "routing_paths": (graph_state.get("retrieved_context") or {}).get("routing_paths", []),
+            },
+        )
+        contract["synthesized_answer"] = contract["answer"]
         return contract
 
 
