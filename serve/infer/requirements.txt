@@ -11,3 +11,6 @@ requests>=2.31.0
 numpy>=1.26.0,<2.0.0
 rank-bm25>=0.2.2
 duckduckgo-search>=6.0.0
+opencv-python-headless==4.9.0.80
+Pillow==10.4.0
+python-multipart==0.0.9
