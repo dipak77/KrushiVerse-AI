@@ -286,3 +286,37 @@ def infer(request: InferRequest) -> JSONResponse:
     }
     _infer_cache.set(cache_key, payload)
     return JSONResponse(payload)
+
+
+class FarmerQueryRequest(BaseModel):
+    query: str = Field(..., min_length=1, max_length=8000)
+    farm_id: str | None = None
+    language: str | None = Field(default="mr", max_length=8)
+    enable_web: bool | None = True
+    use_local_llm: bool | None = True
+    image_filename: str | None = None
+    history: list[dict[str, Any]] | None = None
+
+    @field_validator("query")
+    @classmethod
+    def sanitize_query(cls, value: str) -> str:
+        return _sanitize_text(value, max_length=8000)
+
+
+@app.post("/api/query", dependencies=[Depends(verify_internal_key)])
+def query_agent(request: FarmerQueryRequest) -> JSONResponse:
+    try:
+        from products.farmer.agents.planner import planner_agent
+
+        response = planner_agent.plan_and_execute(
+            query=request.query,
+            farm_id=request.farm_id or "FARM_101",
+            language=request.language or "mr",
+            enable_web=request.enable_web,
+            use_local_llm=request.use_local_llm,
+            image_filename=request.image_filename,
+            use_langgraph=True,
+        )
+        return JSONResponse(response)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Agent execution failed: {exc}") from exc

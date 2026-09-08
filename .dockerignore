@@ -76,9 +76,10 @@ apps/qa_eval_app
 apps/farmer_client_app/ui
 apps/farmer_client_app/ui_dashboard.py
 internal
-products/farmer
 products/chat
 products/marketing
+products/farmer/ui
+products/farmer/ui/**
 factory/eval
 factory/data_ops
 factory/learning
@@ -89,7 +90,6 @@ factory/*.py
 factory
 apps
 internal
-products
 deploy
 
 # Core runtime allowlist: model definition + standalone generator + tokenizer
@@ -98,7 +98,6 @@ core/datasets
 core/eval
 core/frontend
 core/kg
-core/lake
 core/orchestrator
 core/release
 core/runs
@@ -112,6 +111,7 @@ core/models/*.py
 core/inference/*.py
 !core/inference/__init__.py
 !core/inference/standalone_generator.py
+!core/inference/product_router.py
 
 # Firebase hosting static (not for Python image)
 deploy/firebase/public
