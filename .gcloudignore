@@ -74,9 +74,9 @@ apps/pipeline_monitor_app/
 apps/qa_eval_app/
 apps/farmer_client_app/ui/
 internal/
-products/farmer/
 products/chat/
 products/marketing/
+products/farmer/ui/
 factory/eval/
 factory/data_ops/
 tests/
