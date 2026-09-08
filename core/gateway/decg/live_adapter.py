@@ -137,11 +137,10 @@ class LiveFeedEngine:
             self.circuit_breaker.record_failure()
             logger.error(f"Live API error: {e}")
 
-        # Weather lookup
+        # Weather lookup (minimum quarantine: seeded fixtures are not live APIs)
         if is_weather:
             cached = self.cache.get("weather_maharashtra")
             if cached:
-                is_fresh = (time.time() - cached["timestamp"]) < cached["ttl"]
                 results.append(
                     RetrievedDocument(
                         id="live_weather_imd",
@@ -150,13 +149,13 @@ class LiveFeedEngine:
                         source_type="live_feed",
                         score=1.0,
                         rank=1,
-                        is_live=is_fresh,
-                        stale_warning=None if is_fresh else "Snapshot slightly delayed (>30m)",
+                        is_live=False,
+                        stale_warning="seeded_snapshot_not_an_api",
                         metadata={"source": cached["data"]["source"], "authority": "IMD", "language": lang or "mr"}
                     )
                 )
 
-        # Mandi lookup
+        # Mandi lookup (minimum quarantine: seeded fixtures are not live APIs)
         if is_mandi:
             key = (
                 "mandi_cotton_akola"
@@ -165,7 +164,6 @@ class LiveFeedEngine:
             )
             cached = self.cache.get(key)
             if cached:
-                is_fresh = (time.time() - cached["timestamp"]) < cached["ttl"]
                 results.append(
                     RetrievedDocument(
                         id=f"live_{key}",
@@ -174,8 +172,8 @@ class LiveFeedEngine:
                         source_type="live_feed",
                         score=1.0,
                         rank=len(results) + 1,
-                        is_live=is_fresh,
-                        stale_warning=None if is_fresh else "Market rate snapshot from earlier session",
+                        is_live=False,
+                        stale_warning="seeded_snapshot_not_an_api",
                         metadata={"source": cached["data"]["source"], "authority": "Agmarknet", "language": lang or "mr"}
                     )
                 )

@@ -21,6 +21,12 @@ WMO_RAIN_CODES = {
     95, 96, 99,  # Thunderstorm
 }
 
+# Supported cities with live Open-Meteo feeds in products/farmer/live_feeds/weather_feed.py
+ALLOWLISTED_WEATHER_CITIES = frozenset({
+    "pune", "solapur", "latur", "nashik", "akola",
+    "पुणे", "सोलापूर", "लातूर", "नाशिक", "अकोला",
+})
+
 
 @dataclass
 class NormalizedWeather:
@@ -136,3 +142,7 @@ def normalize_weather_payload(weather_data: Any) -> NormalizedWeather:
         is_live_api=bool(weather_data.get("is_live_api", False)),
         is_available=bool(weather_data.get("available", True)),
     )
+
+
+# Alias for contract nomenclature
+normalize_weather_contract = normalize_weather_payload

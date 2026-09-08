@@ -1,29 +1,30 @@
 """
-LangGraph Assembly & Compilation for KrushiVerse-AI.
+LangGraph Assembly, Routing & Compilation for KrushiVerse-AI.
 
-Wired with cyclic arbitration, conditional safety guardrails,
-state checkpointing, and async execution.
+Wired with:
+1. Entry turn-reset & P0 sanitizer routing.
+2. Send() map-reduce fan-out from planner to DECG and specialist tool workers.
+3. Static edge from node_clarify -> node_planner for resume loop.
+4. Bounded cyclic constraint arbitration (replan_count < 2, recursion_limit=25).
+5. Post-synthesis output firewall guardrail.
 """
 
 from __future__ import annotations
 
-import asyncio
 import logging
-import sqlite3
-import time
-from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Union
 from uuid import uuid4
 
-from langgraph.checkpoint.memory import MemorySaver
-from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, StateGraph
+from langgraph.types import Send
 
 from core.agents.langgraph_orchestrator.checkpointer import (
     CheckpointerFactory,
-    SessionIdentityMismatchError,
-    make_thread_id,
-    verify_session_identity,
+    DEFAULT_DB_PATH as CHECKPOINT_DB_PATH,
+)
+from core.agents.langgraph_orchestrator.constraint import (
+    node_constraint_solver,
+    route_after_solver,
 )
 from core.agents.langgraph_orchestrator.nodes import (
     node_agent_dispatch,
@@ -32,20 +33,27 @@ from core.agents.langgraph_orchestrator.nodes import (
     node_constraint_loop,
     node_decg_retrieval,
     node_intent_decompose,
+    node_join_tools,
     node_output_guard,
     node_safety_firewall,
     node_sanitize,
     node_synthesizer,
     node_telemetry_audit,
+    node_tool_worker,
+    node_turn_reset,
     node_vernacular_entity,
 )
-from core.agents.langgraph_orchestrator.state import AgriState
+from core.agents.langgraph_orchestrator.planner_node import node_planner
+from core.agents.langgraph_orchestrator.runner import GraphOutcome, run_agri_graph
+from core.agents.langgraph_orchestrator.state import (
+    AgriState,
+    DecgInput,
+    GraphPrincipal,
+    RequestOptions,
+    ToolWorkerInput,
+)
 
 logger = logging.getLogger("AgriGraph")
-
-DB_DIR = Path("data/checkpoints")
-DB_DIR.mkdir(parents=True, exist_ok=True)
-CHECKPOINT_DB_PATH = DB_DIR / "agent_state.db"
 
 
 def route_after_sanitize(state: AgriState) -> str:
@@ -57,35 +65,82 @@ def route_after_sanitize(state: AgriState) -> str:
     return "node_vernacular_entity"
 
 
-def route_after_intent(state: AgriState) -> str:
-    """Route to clarification if ambiguous, or proceed to DECG retrieval."""
-    if state.get("clarification_prompt"):
+def _decg_packet(state: AgriState) -> DecgInput:
+    """Creates a scoped DecgInput packet for node_decg_retrieval."""
+    opts = state.get("options") or {}
+    return {
+        "sanitized_query": state.get("sanitized_query") or state.get("raw_query") or "",
+        "farm_profile": state.get("farm_profile") or {"known": False},
+        "enable_web": bool(opts.get("enable_web", True)),
+        "deadline_monotonic": opts.get("deadline_monotonic"),
+        "language": state.get("language") or "mr",
+        "token_budget": 1200,
+        "decg_route_hint": (state.get("extra_metadata") or {}).get("decg_route_hint"),
+    }
+
+
+def route_after_planner(state: AgriState) -> Union[str, List[Send]]:
+    """
+    Evaluates planner decisions:
+    1. Returns 'node_clarify' if clarification is required.
+    2. Otherwise returns list[Send] fanning out to node_decg_retrieval and selected tools.
+    """
+    if state.get("clarification_prompt") or (state.get("extra_metadata") or {}).get("need_clarification"):
         return "node_clarify"
-    return "node_decg_retrieval"
+
+    sends: List[Send] = [Send("node_decg_retrieval", _decg_packet(state))]
+    opts = state.get("options") or {}
+    selected = state.get("selected_tools") or []
+
+    for name in selected:
+        worker_input: ToolWorkerInput = {
+            "tool": name,
+            "payload": {
+                "query": state.get("sanitized_query") or state.get("raw_query") or "",
+                "entities": state.get("entities") or {},
+            },
+            "constraints": state.get("conflicts") or [],
+            "deadline_monotonic": opts.get("deadline_monotonic"),
+            "language": state.get("language") or "mr",
+            "farm_profile": state.get("farm_profile") or {"known": False},
+            "enable_live_feeds": bool(opts.get("enable_live_feeds", True)),
+            "enable_web": bool(opts.get("enable_web", True)),
+            "image_bytes": opts.get("image_bytes"),
+        }
+        sends.append(Send("node_tool_worker", worker_input))
+
+    return sends
 
 
 def route_after_conflict(state: AgriState) -> str:
     """Cyclic edge: if agronomic conflict exists and budget permits, enter constraint loop."""
     conflicts = state.get("conflicts") or []
-    hop_count = state.get("hop_count", 0)
-    max_hops = state.get("max_hops", 3)
+    replan_count = state.get("replan_count")
+    if replan_count is None:
+        replan_count = state.get("hop_count", 0)
 
-    if conflicts and hop_count < max_hops:
+    max_replans = state.get("max_replans")
+    if max_replans is None:
+        max_replans = state.get("max_hops", 2)
+
+    if conflicts and replan_count < max_replans:
         return "node_constraint_loop"
     return "node_safety_firewall"
 
 
 def build_agri_graph(checkpointer: Optional[Any] = None) -> Any:
-    """Builds and compiles the full cyclic AgriStateGraph with post-synthesis firewall."""
+    """Builds and compiles the full cyclic AgriStateGraph."""
     workflow = StateGraph(AgriState)
 
     # 1. Add Nodes
+    workflow.add_node("node_turn_reset", node_turn_reset)
     workflow.add_node("node_sanitize", node_sanitize)
     workflow.add_node("node_vernacular_entity", node_vernacular_entity)
-    workflow.add_node("node_intent_decompose", node_intent_decompose)
+    workflow.add_node("node_planner", node_planner)
     workflow.add_node("node_clarify", node_clarify)
     workflow.add_node("node_decg_retrieval", node_decg_retrieval)
-    workflow.add_node("node_agent_dispatch", node_agent_dispatch)
+    workflow.add_node("node_tool_worker", node_tool_worker)
+    workflow.add_node("node_join_tools", node_join_tools)
     workflow.add_node("node_conflict_arbiter", node_conflict_arbiter)
     workflow.add_node("node_constraint_loop", node_constraint_loop)
     workflow.add_node("node_safety_firewall", node_safety_firewall)
@@ -94,9 +149,10 @@ def build_agri_graph(checkpointer: Optional[Any] = None) -> Any:
     workflow.add_node("node_telemetry_audit", node_telemetry_audit)
 
     # 2. Set Entry Point
-    workflow.set_entry_point("node_sanitize")
+    workflow.set_entry_point("node_turn_reset")
+    workflow.add_edge("node_turn_reset", "node_sanitize")
 
-    # 3. Add Conditional & Direct Edges
+    # 3. Conditional Edges from Sanitize
     workflow.add_conditional_edges(
         "node_sanitize",
         route_after_sanitize,
@@ -106,21 +162,24 @@ def build_agri_graph(checkpointer: Optional[Any] = None) -> Any:
         },
     )
 
-    workflow.add_edge("node_vernacular_entity", "node_intent_decompose")
+    workflow.add_edge("node_vernacular_entity", "node_planner")
 
+    # 4. Fan-out / Clarify Conditional Edge
     workflow.add_conditional_edges(
-        "node_intent_decompose",
-        route_after_intent,
-        {
-            "node_clarify": "node_clarify",
-            "node_decg_retrieval": "node_decg_retrieval",
-        },
+        "node_planner",
+        route_after_planner,
+        ["node_clarify", "node_decg_retrieval", "node_tool_worker"],
     )
 
-    workflow.add_edge("node_clarify", "node_telemetry_audit")
-    workflow.add_edge("node_decg_retrieval", "node_agent_dispatch")
-    workflow.add_edge("node_agent_dispatch", "node_conflict_arbiter")
+    # Static edge: After clarification interrupt resumes, loop back to node_planner
+    workflow.add_edge("node_clarify", "node_planner")
 
+    # Convergence edges
+    workflow.add_edge("node_decg_retrieval", "node_join_tools")
+    workflow.add_edge("node_tool_worker", "node_join_tools")
+    workflow.add_edge("node_join_tools", "node_conflict_arbiter")
+
+    # 5. Cyclic Conflict & Constraint Loop
     workflow.add_conditional_edges(
         "node_conflict_arbiter",
         route_after_conflict,
@@ -130,138 +189,36 @@ def build_agri_graph(checkpointer: Optional[Any] = None) -> Any:
         },
     )
 
-    workflow.add_edge("node_constraint_loop", "node_safety_firewall")
+    workflow.add_conditional_edges(
+        "node_constraint_loop",
+        route_after_solver,
+        {
+            "node_conflict_arbiter": "node_conflict_arbiter",
+            "node_safety_firewall": "node_safety_firewall",
+        },
+    )
+
+    # 6. Safety & Synthesis Pipeline
     workflow.add_edge("node_safety_firewall", "node_synthesizer")
     workflow.add_edge("node_synthesizer", "node_output_guard")
     workflow.add_edge("node_output_guard", "node_telemetry_audit")
     workflow.add_edge("node_telemetry_audit", END)
 
-    # 4. Compile with Checkpointer (MemorySaver provides fully async-compatible checkpointing)
+    # 7. Compile with Checkpointer
     if checkpointer is None:
         checkpointer = CheckpointerFactory.create_memory_saver()
 
-    app = workflow.compile(checkpointer=checkpointer)
-    return app
+    return workflow.compile(checkpointer=checkpointer)
 
 
-# Global compiled instance
 _compiled_app: Optional[Any] = None
 
 
-def get_agri_graph_app() -> Any:
+def get_agri_graph_app(checkpointer: Optional[Any] = None) -> Any:
+    """Returns or compiles singleton AgriGraph application."""
     global _compiled_app
+    if checkpointer is not None:
+        return build_agri_graph(checkpointer=checkpointer)
     if _compiled_app is None:
         _compiled_app = build_agri_graph()
     return _compiled_app
-
-
-async def run_agri_graph(
-    query: str,
-    session_id: Optional[str] = None,
-    language: Optional[str] = None,
-    farm_profile: Optional[Dict[str, Any]] = None,
-    farmer_id: str = "FARM_101",
-    tenant_id: str = "default",
-    run_timeout_sec: float = 120.0,
-    options: Optional[Dict[str, Any]] = None,
-    checkpointer: Optional[Any] = None,
-) -> Dict[str, Any]:
-    """Primary asynchronous runner for the LangGraph orchestrator.
-
-    The whole-graph timeout bounds pathological stalls on top of per-node timeouts.
-    Enforces multi-tenant session isolation and post-synthesis safety validation.
-    """
-    if checkpointer is not None:
-        app = build_agri_graph(checkpointer=checkpointer)
-    else:
-        app = get_agri_graph_app()
-
-    sid = session_id or f"sess_{uuid4().hex[:10]}"
-    thread_id = make_thread_id(tenant_id, farmer_id, sid)
-
-    config = {
-        "configurable": {"thread_id": thread_id},
-        "recursion_limit": 15,
-    }
-
-    # Verify session identity if checkpointer has existing state for this thread
-    if hasattr(app, "get_state"):
-        try:
-            prior_snapshot = app.get_state(config)
-            if prior_snapshot and prior_snapshot.values:
-                verify_session_identity(
-                    prior_snapshot.values,
-                    requested_farmer_id=farmer_id,
-                    requested_tenant_id=tenant_id,
-                )
-        except SessionIdentityMismatchError:
-            raise
-        except Exception as e:
-            logger.debug("Checkpointer prior state inspection skipped: %s", e)
-
-    safe_query = str(query) if query is not None else ""
-    opts = dict(options or {})
-    opts.setdefault("deadline_monotonic", time.monotonic() + run_timeout_sec)
-
-    initial_state: AgriState = {
-        "session_id": sid,
-        "tenant_id": tenant_id,
-        "farmer_id": farmer_id,
-        "language": language or "mr",
-        "farm_profile": farm_profile or {},
-        "options": opts,
-        "raw_query": safe_query,
-        "sanitized_query": safe_query,
-        "entities": {},
-        "intents": [],
-        "subtasks": [],
-        "retrieved_context": {},
-        "citations": [],
-        "agent_outputs": {},
-        "conflicts": [],
-        "actions": [],
-        "clarification_prompt": None,
-        "safety_violations": [],
-        "hop_count": 0,
-        "max_hops": 3,
-        "final_answer": "",
-        "grounded": False,
-        "execution_status": "SUCCESS",
-        "trace_events": [],
-        "latency_ms": 0.0,
-        "extra_metadata": {},
-    }
-
-    try:
-        final_state = await asyncio.wait_for(
-            app.ainvoke(initial_state, config=config),
-            timeout=run_timeout_sec,
-        )
-        return final_state
-    except SessionIdentityMismatchError:
-        raise
-    except Exception as e:
-        logger.error("LangGraph execution encountered critical failure: %s", e, exc_info=True)
-        fallback_msg = (
-            "प्रणालीमध्ये तांत्रिक अडचण आली आहे. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा."
-            if (language or "mr") == "mr"
-            else "सिस्टम में तकनीकी त्रुटि आई है। कृपया कुछ समय बाद पुनः प्रयास करें।"
-            if language == "hi"
-            else "A system error occurred. Please try again shortly."
-        )
-        return {
-            "session_id": sid,
-            "tenant_id": tenant_id,
-            "farmer_id": farmer_id,
-            "final_answer": fallback_msg,
-            "grounded": False,
-            "execution_status": "ERROR",
-            "trace_events": [{"node": "ERROR_HANDLER", "error": str(e)}],
-            "latency_ms": 0.0,
-            "agent_outputs": {},
-            "conflicts": [],
-            "actions": [],
-            "safety_violations": [],
-            "hop_count": 0,
-            "citations": [],
-        }

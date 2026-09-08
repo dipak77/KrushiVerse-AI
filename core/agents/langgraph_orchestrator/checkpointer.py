@@ -81,13 +81,24 @@ class CheckpointerFactory:
         return MemorySaver()
 
     @staticmethod
-    def create_sqlite_saver(db_path: Optional[Path] = None) -> Any:
+    def get_sqlite_saver_cm(db_path: Optional[Path] = None) -> Any:
+        """
+        Returns the async context manager for AsyncSqliteSaver.
+        Usage:
+            async with CheckpointerFactory.get_sqlite_saver_cm(db_path) as saver:
+                app = build_agri_graph(checkpointer=saver)
+        """
         target_path = db_path or DEFAULT_DB_PATH
         target_path.parent.mkdir(parents=True, exist_ok=True)
         try:
             from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
-            # AsyncSqliteSaver.from_conn_string establishes async connection pool
             return AsyncSqliteSaver.from_conn_string(str(target_path))
         except Exception as e:
-            logger.warning("AsyncSqliteSaver initialization fallback to MemorySaver: %s", e)
-            return MemorySaver()
+            logger.warning("AsyncSqliteSaver context manager initialization fallback: %s", e)
+            return None
+
+    @staticmethod
+    def create_sqlite_saver(db_path: Optional[Path] = None) -> Any:
+        """Returns the async context manager for AsyncSqliteSaver."""
+        cm = CheckpointerFactory.get_sqlite_saver_cm(db_path)
+        return cm if cm is not None else CheckpointerFactory.create_memory_saver()

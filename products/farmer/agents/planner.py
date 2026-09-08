@@ -46,6 +46,9 @@ class PlannerAgent:
                 query=query,
                 farm_id=farm_id,
                 language=language,
+                enable_web=enable_web,
+                use_local_llm=use_local_llm,
+                image_filename=image_filename,
             )
 
         requested_farm_id = farm_id
@@ -289,7 +292,12 @@ class PlannerAgent:
         from core.agents.langgraph_orchestrator.graph import run_agri_graph
         from products.farmer.services.response_contract import build_chat_response
 
-        farm = farm_memory_store.get_farm(farm_id) or farm_memory_store.get_farm("FARM_101") or {}
+        farm = farm_memory_store.get_farm(farm_id)
+        if not farm:
+            if farm_id == "FARM_101":
+                farm = farm_memory_store.get_farm("FARM_101") or {"farm_id": "FARM_101", "known": True}
+            else:
+                farm = {"farm_id": farm_id, "known": False}
 
         options = {
             "enable_web": enable_web,
@@ -312,8 +320,17 @@ class PlannerAgent:
 
         agent_names = list((graph_state.get("agent_outputs") or {}).keys())
         crops = graph_state.get("entities", {}).get("crops") or []
-        crop_name = crops[0] if crops else farm.get("current_crop", {}).get("crop_name", "Cotton")
-        district = farm.get("location", {}).get("district", "Pune")
+        if crops:
+            crop_name = crops[0]
+        elif farm.get("known", True) and farm.get("current_crop"):
+            crop_name = farm.get("current_crop", {}).get("crop_name", "Generic")
+        else:
+            crop_name = "Generic"
+
+        if farm.get("known", True) and farm.get("location"):
+            district = farm.get("location", {}).get("district", "Maharashtra")
+        else:
+            district = None
 
         contract = build_chat_response(
             query=query,
