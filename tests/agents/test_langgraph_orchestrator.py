@@ -206,3 +206,88 @@ def test_planner_agent_langgraph_integration():
     assert "safety_violations" in res
     assert "hop_count" in res
     assert "trace_events" in res
+
+
+# ---------------------------------------------------------------------------
+# Prod-grace review hardening: unified antibiotic vocabulary, honest clarify
+# grounded flag, bounded whole-graph execution.
+# ---------------------------------------------------------------------------
+
+def test_antibiotic_spellings_unified_across_layers():
+    """Every Marathi/English strepto spelling must trip arbiter, firewall node
+    and mini-bridge sanitizer alike (previously each layer missed variants)."""
+    from core.agents.langgraph_orchestrator.nodes import node_safety_firewall
+    from products.farmer.llm.mini_bridge import _sanitize_antibiotic
+
+    dx = {
+        "disease": {
+            "disease_id": "d21",
+            "disease_identified_en": "Chilli Leaf Curl Virus",
+            "disease_identified_mr": "X",
+        }
+    }
+    spellings = [
+        "Streptocycline",
+        "streptomycin",
+        "स्ट्रेप्टोसायक्लीन",
+        "स्ट्रेप्टोसायक्लिन",
+        "स्ट्रेप्टोसाइक्लिन",
+        "स्ट्रेप्टोमायसिन",
+    ]
+    for s in spellings:
+        out = {"disease": "Spray %s 1g on yellow mosaic virus." % s}
+        assert AgronomicConflictArbiter.evaluate_conflicts(out, {}, "query mosaic"), s
+        assert node_safety_firewall({"agent_outputs": out})["safety_violations"], s
+        text, stripped = _sanitize_antibiotic(
+            "Long safe intro padding text here ok. Spray %s 1g now." % s,
+            dx,
+            language="en",
+        )
+        assert stripped and s not in text, s
+
+
+def test_clarify_is_not_marked_grounded():
+    """A clarification question carries no evidence — grounded must be False."""
+    from core.agents.langgraph_orchestrator.nodes import node_clarify
+
+    res = node_clarify({"clarification_prompt": "Which crop?", "language": "mr"})
+    assert res["final_answer"] == "Which crop?"
+    assert res["grounded"] is False
+
+
+@pytest.mark.asyncio
+async def test_run_timeout_returns_localized_fallback():
+    """A hung graph returns the localized fallback instead of hanging."""
+    res = await run_agri_graph(query="कापूस", language="mr", run_timeout_sec=0.001)
+    assert res is not None
+    assert len(res.get("final_answer", "")) > 0
+    assert res.get("grounded") is False
+
+
+def test_conflict_loop_is_bounded():
+    """Conflicts that never clear still exit to the firewall at max_hops."""
+    from core.agents.langgraph_orchestrator.graph import route_after_conflict
+    from core.agents.langgraph_orchestrator.nodes import node_constraint_loop
+
+    assert (
+        route_after_conflict(
+            {"conflicts": [{"a": 1}], "hop_count": 3, "max_hops": 3}
+        )
+        == "node_safety_firewall"
+    )
+    assert (
+        route_after_conflict(
+            {"conflicts": [{"a": 1}], "hop_count": 2, "max_hops": 3}
+        )
+        == "node_constraint_loop"
+    )
+    stepped = node_constraint_loop(
+        {
+            "conflicts": [{"advisory_mr": "ADV-MR"}],
+            "hop_count": 0,
+            "language": "mr",
+            "agent_outputs": {},
+        }
+    )
+    assert stepped["hop_count"] == 1
+    assert "ADV-MR" in stepped["agent_outputs"]["arbitration_advisory"]

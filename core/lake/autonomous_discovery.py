@@ -39,6 +39,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from core.gateway.decg.gap_tracker import KnowledgeGapTracker
 from core.gateway.decg.okf_schema import OKFDocument, OKFQualityValidator
+from core.gateway.decg.safety_firewall import AgronomicSafetyFirewall
 from core.lake.atomic import append_jsonl, append_locked, atomic_write_json, atomic_write_text, read_jsonl
 
 logger = logging.getLogger("AutonomousDiscovery")
@@ -51,8 +52,10 @@ CIBRC_BANNED_CHEMICALS = set(OKFQualityValidator.BANNED_CHEMICALS)
 MAX_SAFE_DOSAGE_ML_PER_LITER = OKFQualityValidator.MAX_LIQUID_DOSE_ML_L
 MAX_SAFE_DOSAGE_G_PER_LITER = OKFQualityValidator.MAX_SOLID_DOSE_G_L
 # Antibiotics are restricted to bacterial context (NOT blanket-banned),
-# mirroring OKFQualityValidator + AgronomicSafetyFirewall.
-ANTIBIOTIC_NAMES = {"streptocycline", "streptomycin", "स्ट्रेप्टोसायक्लिन", "स्ट्रेप्टोसाइक्लिन"}
+# mirroring OKFQualityValidator + AgronomicSafetyFirewall. The variant set is
+# the canonical firewall registry (prod-grace: a private copy here previously
+# missed spellings, e.g. स्ट्रेप्टोसायक्लीन).
+ANTIBIOTIC_NAMES = set(AgronomicSafetyFirewall.ANTIBIOTIC_NAME_VARIANTS)
 BACTERIAL_CONTEXT_TOKENS = ("bacterial", "जिवाणू", "जीवाणु", "canker", "telya", "तेल्या")
 
 # Devanagari dose normalization so "०.३ मिली प्रति लिटर" is checked like "0.3 ml/L".

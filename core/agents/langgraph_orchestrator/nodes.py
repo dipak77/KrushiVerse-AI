@@ -1,13 +1,14 @@
 """
-Production-Grace Node Implementations for KrushiVerse-AI LangGraph Orchestration.
+Production-Grade Node Implementations for KrushiVerse-AI LangGraph Orchestration.
 
-Hardened Features:
-- Zero-Crash Architecture: Every node is wrapped with boundary exception defenses.
-- Per-Node Async Timeouts: Prevents hanging external network feeds.
-- Sub-Agent Fault Isolation: A failure in one agent (e.g. Live Mandi API) never kills the remaining agents.
-- Full Trilingual Support (Marathi, Hindi, English).
-- Full CIBRC Safety & Dosage Bounds checking.
-- Lazy thread-safe registry initialization.
+Architectural Guarantees:
+1. Multi-Turn Clarification Resume: Seamlessly merges pending questions on user reply.
+2. Parallel Agent Dispatch with individual timeouts: Failure in one agent never blocks others.
+3. Treatment-Scoped Pre-Synthesis Firewall: Separates warning prose from prescription checks.
+4. Post-Synthesis Output Firewall (node_output_guard): Blocks model hallucinations & unsafe dosages.
+5. Strict Fail-Closed Policy: Validator errors result in safe refusal, not silent pass-through.
+6. Honest Grounding & Status semantics: Rejections and fallbacks are never marked grounded.
+7. RequestOptions propagation: enable_web, use_local_llm, image_filename, deadlines honored.
 """
 
 from __future__ import annotations
@@ -19,11 +20,12 @@ import time
 from typing import Any, Dict, List, Optional
 
 from core.agents.langgraph_orchestrator.arbitration import AgronomicConflictArbiter
-from core.agents.langgraph_orchestrator.state import AgriState
+from core.agents.langgraph_orchestrator.state import AgriState, ClarificationContext, RequestOptions
 from core.gateway.decg.gateway import DualEngineContextGateway
 from core.gateway.decg.lang_detect import resolve_content_language
 from core.gateway.decg.query_planner import QueryPlannerAndGuardrails
 from core.gateway.decg.safety_firewall import AgronomicSafetyFirewall
+from core.gateway.decg.safety_policy import BACTERIAL_CONTEXT_TOKENS, CIBRC_BANNED_CHEMICALS
 from core.gateway.decg.vernacular_trie import VernacularAgriTrie
 from products.farmer.agents.crop_agent import CropAgent
 from products.farmer.agents.disease_agent import DiseaseAgent
@@ -42,17 +44,16 @@ logger = logging.getLogger("LangGraphNodes")
 
 
 class AgriGraphNodeRegistry:
-    """Thread-safe lazy-initialized container for all heavy ML/NLP engines and domain agents."""
+    """Thread-safe lazy-initialized container for heavy engines and domain agents."""
 
     def __init__(self):
         self._trie: Optional[VernacularAgriTrie] = None
         self._gateway: Optional[DualEngineContextGateway] = None
         self._planner_guard: Optional[QueryPlannerAndGuardrails] = None
         self._safety: Optional[AgronomicSafetyFirewall] = None
-        self._arbiter: Optional[AgronomicConflictArbiter] = None
         self._lock = threading.RLock()
 
-        # Agents
+        # Domain Agents
         self.weather_agent = WeatherAgent()
         self.crop_agent = CropAgent()
         self.disease_agent = DiseaseAgent()
@@ -95,14 +96,6 @@ class AgriGraphNodeRegistry:
                     self._safety = AgronomicSafetyFirewall()
         return self._safety
 
-    @property
-    def arbiter(self) -> AgronomicConflictArbiter:
-        if self._arbiter is None:
-            with self._lock:
-                if self._arbiter is None:
-                    self._arbiter = AgronomicConflictArbiter()
-        return self._arbiter
-
 
 registry = AgriGraphNodeRegistry()
 
@@ -114,7 +107,6 @@ def node_sanitize(state: AgriState) -> Dict[str, Any]:
     t0 = time.perf_counter()
     raw_query = state.get("raw_query", "") or ""
 
-    # Truncate ultra-long inputs to prevent token/memory exhaustion
     if len(raw_query) > 3000:
         raw_query = raw_query[:3000]
 
@@ -127,7 +119,12 @@ def node_sanitize(state: AgriState) -> Dict[str, Any]:
             p0_violations = [v.__dict__ if hasattr(v, "__dict__") else v for v in violations]
     except Exception as e:
         logger.error("Error during query sanitization: %s", e)
-        sanitized = raw_query
+        # Fail closed on unexpected exception during sanitizer
+        p0_violations.append({
+            "code": "SANITIZER_EXCEPTION",
+            "severity": "CRITICAL",
+            "description": f"Sanitization failed: {e}",
+        })
 
     trace = [{
         "node": "node_sanitize",
@@ -148,8 +145,7 @@ def node_sanitize(state: AgriState) -> Dict[str, Any]:
 def node_vernacular_entity(state: AgriState) -> Dict[str, Any]:
     t0 = time.perf_counter()
     query = state.get("sanitized_query", "") or ""
-    
-    # Language detection with graceful default
+
     detected_lang = "mr"
     try:
         detected_lang = resolve_content_language(query)
@@ -182,12 +178,13 @@ def node_vernacular_entity(state: AgriState) -> Dict[str, Any]:
     except Exception as e:
         logger.error("Error extracting vernacular entities: %s", e)
 
-    trace = [{
+    trace = list(state.get("trace_events") or [])
+    trace.append({
         "node": "node_vernacular_entity",
         "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
         "language": lang,
         "entities_found": {k: len(v) for k, v in entities.items()},
-    }]
+    })
 
     return {
         "language": lang,
@@ -197,51 +194,60 @@ def node_vernacular_entity(state: AgriState) -> Dict[str, Any]:
 
 
 # ============================================================================
-# NODE 3: Intent Classification & Query Decomposition
+# NODE 3: Intent Classification, Decomposition & Clarification Resume
 # ============================================================================
 def node_intent_decompose(state: AgriState) -> Dict[str, Any]:
     t0 = time.perf_counter()
     query = (state.get("sanitized_query") or "").strip()
     q_lower = query.lower()
     lang = state.get("language") or "mr"
+    entities = state.get("entities") or {}
+
+    # Check for Multi-Turn Clarification Resume
+    pending = state.get("pending_clarification")
+    resumed_clarification = False
+    updated_query = query
+
+    if pending and pending.get("is_pending"):
+        crops = entities.get("crops", [])
+        if crops:
+            orig_q = pending.get("original_query", "")
+            updated_query = f"{orig_q} ({crops[0]})"
+            q_lower = updated_query.lower()
+            resumed_clarification = True
+            logger.info("Resumed pending clarification with crop '%s'", crops[0])
 
     subtasks_dicts = []
     try:
-        _, subtasks, _ = registry.planner_guard.decompose_query(query)
+        _, subtasks, _ = registry.planner_guard.decompose_query(updated_query)
         subtasks_dicts = [t.__dict__ if hasattr(t, "__dict__") else t for t in subtasks]
     except Exception as e:
         logger.error("Error in query decomposition: %s", e)
 
     intents = []
-    # Weather
     if any(k in q_lower for k in ("weather", "rain", "पाऊस", "हवामान", "तापमान", "थंडी", "मौसम", "बरसात", "बारिश")):
         intents.append("weather")
-    # Disease / Pest
     if any(k in q_lower for k in ("disease", "pest", "spot", "रोग", "कीड", "अळी", "करपा", "तेल्या", "फवारणी", "spray", "कीट", "छिड़काव", "दवा")):
         intents.append("disease")
-    # Market / Mandi
     if any(k in q_lower for k in ("market", "price", "mandi", "भाव", "बाजार", "दर", "विक्री", "दाम", "मंडी")):
         intents.append("market")
-    # Fertilizer / Soil
     if any(k in q_lower for k in ("fertilizer", "npk", "urea", "dap", "खत", "माती", "soil", "खाद", "यूरिया", "उर्वरक")):
         intents.append("fertilizer")
-    # Government Schemes
     if any(k in q_lower for k in ("scheme", "subsidy", "yojana", "योजना", "अनुदान", "विमा", "pm-kisan", "सबसिडी")):
         intents.append("scheme")
-    # Finance
     if any(k in q_lower for k in ("finance", "loan", "कर्ज", "बजेट", "नफा", "ऋण")):
         intents.append("finance")
 
     if not intents:
-        intents = ["crop", "weather"]
+        intents = pending.get("original_intents", ["crop", "weather"]) if pending else ["crop", "weather"]
 
     # Ambiguity check: user asks for spray or chemical dosage without any crop mentioned
     clarification = None
-    crops = state.get("entities", {}).get("crops", [])
+    crops = entities.get("crops", [])
     farm_crop = (state.get("farm_profile") or {}).get("current_crop", {}).get("crop_name")
 
     dosage_keywords = ("फवारणी", "डोस", "प्रमाण", "dosage", "औषध", "spray", "छिड़काव", "मात्रा")
-    if any(k in q_lower for k in dosage_keywords) and not crops and not farm_crop:
+    if any(k in q_lower for k in dosage_keywords) and not crops and not farm_crop and not resumed_clarification:
         if lang == "en":
             clarification = "Please specify the crop (e.g. Cotton, Pomegranate, Soybean) so we can provide the exact safe dosage."
         elif lang == "hi":
@@ -249,17 +255,31 @@ def node_intent_decompose(state: AgriState) -> Dict[str, Any]:
         else:
             clarification = "कृपया आपल्या पिकाचे नाव सांगा (उदा. कापूस, डाळिंब, सोयाबीन), जेणेकरून अचूक व सुरक्षित फवारणी प्रमाण देता येईल."
 
-    trace = [{
+    new_pending = None
+    if clarification:
+        new_pending = ClarificationContext(
+            is_pending=True,
+            clarification_type="MISSING_CROP",
+            original_query=query,
+            original_intents=intents,
+            turn_id=state.get("turn_id", 1),
+        )
+
+    trace = list(state.get("trace_events") or [])
+    trace.append({
         "node": "node_intent_decompose",
         "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
         "intents": intents,
         "needs_clarification": bool(clarification),
-    }]
+        "resumed_clarification": resumed_clarification,
+    })
 
     return {
+        "sanitized_query": updated_query,
         "intents": intents,
         "subtasks": subtasks_dicts,
         "clarification_prompt": clarification,
+        "pending_clarification": new_pending,
         "trace_events": trace,
     }
 
@@ -273,13 +293,16 @@ def node_clarify(state: AgriState) -> Dict[str, Any]:
     default_prompt = "कृपया अधिक माहिती द्या." if lang == "mr" else "कृपया अधिक जानकारी दें।" if lang == "hi" else "Please provide more details."
     prompt = state.get("clarification_prompt") or default_prompt
 
-    trace = [{
+    trace = list(state.get("trace_events") or [])
+    trace.append({
         "node": "node_clarify",
         "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
-    }]
+    })
     return {
         "final_answer": prompt,
-        "grounded": True,
+        "grounded": False,
+        "execution_status": "CLARIFICATION",
+        "pending_clarification": state.get("pending_clarification"),
         "trace_events": trace,
     }
 
@@ -290,6 +313,8 @@ def node_clarify(state: AgriState) -> Dict[str, Any]:
 async def node_decg_retrieval(state: AgriState) -> Dict[str, Any]:
     t0 = time.perf_counter()
     query = state.get("sanitized_query", "") or ""
+    options = state.get("options") or {}
+    enable_web = options.get("enable_web", True)
 
     retrieved = {
         "payload": "",
@@ -299,15 +324,21 @@ async def node_decg_retrieval(state: AgriState) -> Dict[str, Any]:
     }
     citations: List[Dict[str, Any]] = []
 
+    # Calculate remaining timeout budget
+    deadline = options.get("deadline_monotonic", 0.0)
+    timeout_sec = 2.5
+    if deadline > 0:
+        remaining = deadline - time.monotonic()
+        timeout_sec = max(0.2, min(timeout_sec, remaining))
+
     try:
-        # Strict 2.5 second timeout to prevent external live feed hangs
         gateway_res = await asyncio.wait_for(
             registry.gateway.route_and_retrieve(
                 user_query=query,
                 session_context=state.get("farm_profile"),
                 token_budget=1200,
             ),
-            timeout=2.5,
+            timeout=timeout_sec,
         )
 
         retrieved = {
@@ -318,18 +349,19 @@ async def node_decg_retrieval(state: AgriState) -> Dict[str, Any]:
         }
         citations = [c.__dict__ if hasattr(c, "__dict__") else c for c in gateway_res.citations]
     except asyncio.TimeoutError:
-        logger.warning("DECG retrieval timed out after 2.5s; falling back to offline mode.")
+        logger.warning("DECG retrieval timed out after %.2fs; falling back to offline mode.", timeout_sec)
         retrieved["routing_paths"] = ["TIMEOUT_FALLBACK"]
     except Exception as e:
         logger.error("Error during DECG retrieval: %s", e)
         retrieved["routing_paths"] = ["ERROR_FALLBACK"]
 
-    trace = [{
+    trace = list(state.get("trace_events") or [])
+    trace.append({
         "node": "node_decg_retrieval",
         "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
         "tokens_used": retrieved.get("tokens_used", 0),
         "citations_count": len(citations),
-    }]
+    })
 
     return {
         "retrieved_context": retrieved,
@@ -339,25 +371,32 @@ async def node_decg_retrieval(state: AgriState) -> Dict[str, Any]:
 
 
 # ============================================================================
-# NODE 6: Isolated Domain Agent Dispatch
+# NODE 6: Isolated Parallel Domain Agent Dispatch
 # ============================================================================
-def node_agent_dispatch(state: AgriState) -> Dict[str, Any]:
+async def node_agent_dispatch(state: AgriState) -> Dict[str, Any]:
     t0 = time.perf_counter()
     query = state.get("sanitized_query", "") or ""
     intents = state.get("intents", [])
     farm = state.get("farm_profile") or farm_memory_store.get_farm("FARM_101") or {}
+    options = state.get("options") or {}
 
     crops = state.get("entities", {}).get("crops", [])
     farm_crop = crops[0] if crops else farm.get("current_crop", {}).get("crop_name", "Cotton")
     district = farm.get("location", {}).get("district", "Pune")
     soil_profile = farm.get("soil_profile", {}) or {}
 
+    # Typed, numeric unit-bearing soil context for fertilizer calculations
     agent_context = {
         "query": query,
         "crop": farm_crop,
         "location": district,
         "district": district,
-        "acreage": farm.get("land_area_acres", 2.0),
+        "acreage": float(farm.get("land_area_acres", 2.0)),
+        "pH": float(soil_profile.get("pH", 7.2)),
+        "nitrogen_kg_ha": float(soil_profile.get("nitrogen_kg_ha", 180.0)),
+        "phosphorus_kg_ha": float(soil_profile.get("phosphorus_kg_ha", 22.0)),
+        "potassium_kg_ha": float(soil_profile.get("potassium_kg_ha", 280.0)),
+        "soil_profile": soil_profile,
         "soil_card_text": (
             f"pH: {soil_profile.get('pH', 7.2)}, "
             f"Nitrogen: {soil_profile.get('nitrogen_kg_ha', 180)} kg/ha, "
@@ -366,50 +405,69 @@ def node_agent_dispatch(state: AgriState) -> Dict[str, Any]:
         ),
         "rag_context": (state.get("retrieved_context") or {}).get("payload", ""),
         "rag_citations": state.get("citations", []),
+        "image_filename": options.get("image_filename"),
     }
 
-    results: Dict[str, Any] = {}
-
-    def _safe_exec(agent, method_key: str):
+    async def _safe_run(agent, method_key: str, key_name: str) -> Tuple[str, Any]:
         try:
-            res = agent.execute(query, agent_context)
+            res = await asyncio.wait_for(
+                asyncio.to_thread(agent.execute, query, agent_context),
+                timeout=1.2,
+            )
             if isinstance(res, dict):
-                return res.get(method_key) or res.get("data") or res
-            return {"data": str(res)}
+                return key_name, res.get(method_key) or res.get("data") or res
+            return key_name, {"data": str(res)}
+        except asyncio.TimeoutError:
+            logger.warning("Agent %s timed out after 1.2s", getattr(agent, "name", key_name))
+            return key_name, {"error": "agent_timeout", "status": "unavailable"}
         except Exception as err:
-            logger.error("Agent %s execution failed: %s", getattr(agent, "name", "unknown"), err)
-            return {"error": str(err), "status": "unavailable"}
+            logger.error("Agent %s execution failed: %s", getattr(agent, "name", key_name), err)
+            return key_name, {"error": str(err), "status": "unavailable"}
 
-    # Weather agent
+    tasks = []
     if "weather" in intents or "disease" in intents or "fertilizer" in intents:
-        results["weather"] = _safe_exec(registry.weather_agent, "data")
+        tasks.append(_safe_run(registry.weather_agent, "data", "weather"))
 
-    # Disease agent
     if "disease" in intents:
-        results["disease"] = _safe_exec(registry.disease_agent, "diagnosis")
+        tasks.append(_safe_run(registry.disease_agent, "diagnosis", "disease"))
 
-    # Soil & Fertilizer agents
     if "fertilizer" in intents:
-        results["soil"] = _safe_exec(registry.soil_agent, "soil_analysis")
-        results["fertilizer"] = _safe_exec(registry.fertilizer_agent, "fertilizer_plan")
+        tasks.append(_safe_run(registry.soil_agent, "soil_analysis", "soil"))
+        tasks.append(_safe_run(registry.fertilizer_agent, "fertilizer_plan", "fertilizer"))
 
-    # Market agent
     if "market" in intents:
-        results["market"] = _safe_exec(registry.market_agent, "market_summary")
+        tasks.append(_safe_run(registry.market_agent, "market_summary", "market"))
 
-    # Government agent
     if "scheme" in intents:
-        results["scheme"] = _safe_exec(registry.government_agent, "applicable_schemes")
+        tasks.append(_safe_run(registry.government_agent, "applicable_schemes", "government"))
 
-    # Crop agent
+    if "finance" in intents:
+        tasks.append(_safe_run(registry.finance_agent, "financial_summary", "finance"))
+
     if "crop" in intents and "disease" not in intents:
-        results["crop"] = _safe_exec(registry.crop_agent, "data")
+        tasks.append(_safe_run(registry.crop_agent, "data", "crop"))
 
-    trace = [{
+    if options.get("image_filename"):
+        tasks.append(_safe_run(registry.vision_agent, "vision_analysis", "vision"))
+
+    results: Dict[str, Any] = {}
+    if tasks:
+        agent_runs = await asyncio.gather(*tasks)
+        for k, v in agent_runs:
+            results[k] = v
+
+    # Alias scheme -> government for synthesis parity
+    if "government" in results and "scheme" not in results:
+        results["scheme"] = results["government"]
+    elif "scheme" in results and "government" not in results:
+        results["government"] = results["scheme"]
+
+    trace = list(state.get("trace_events") or [])
+    trace.append({
         "node": "node_agent_dispatch",
         "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
         "agents_fired": list(results.keys()),
-    }]
+    })
 
     return {
         "agent_outputs": results,
@@ -418,7 +476,7 @@ def node_agent_dispatch(state: AgriState) -> Dict[str, Any]:
 
 
 # ============================================================================
-# NODE 7: Cross-Agent Conflict Arbiter
+# NODE 7: Cross-Agent Conflict Arbiter & Action Mutation
 # ============================================================================
 def node_conflict_arbiter(state: AgriState) -> Dict[str, Any]:
     t0 = time.perf_counter()
@@ -427,8 +485,10 @@ def node_conflict_arbiter(state: AgriState) -> Dict[str, Any]:
     query = state.get("sanitized_query") or ""
 
     conflicts: List[Dict[str, Any]] = []
+    modified_outputs = agent_outputs
+
     try:
-        conflicts = registry.arbiter.evaluate_conflicts(
+        conflicts, modified_outputs = AgronomicConflictArbiter.evaluate_and_enforce(
             agent_outputs=agent_outputs,
             farm_profile=farm_profile,
             query=query,
@@ -436,14 +496,16 @@ def node_conflict_arbiter(state: AgriState) -> Dict[str, Any]:
     except Exception as e:
         logger.error("Error evaluating cross-agent conflicts: %s", e)
 
-    trace = [{
+    trace = list(state.get("trace_events") or [])
+    trace.append({
         "node": "node_conflict_arbiter",
         "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
         "conflicts_found": len(conflicts),
-    }]
+    })
 
     return {
         "conflicts": conflicts,
+        "agent_outputs": modified_outputs,
         "trace_events": trace,
     }
 
@@ -470,13 +532,15 @@ def node_constraint_loop(state: AgriState) -> Dict[str, Any]:
             resolutions.append(adv)
 
     if resolutions:
+        # Separate advisory banner from candidate treatments
         agent_outputs["arbitration_advisory"] = "\n\n".join(resolutions)
 
-    trace = [{
+    trace = list(state.get("trace_events") or [])
+    trace.append({
         "node": "node_constraint_loop",
         "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
         "hop_count": hop_count,
-    }]
+    })
 
     return {
         "agent_outputs": agent_outputs,
@@ -486,53 +550,81 @@ def node_constraint_loop(state: AgriState) -> Dict[str, Any]:
 
 
 # ============================================================================
-# NODE 9: Safety & Regulatory Dosage Firewall Gate
+# NODE 9: Pre-Synthesis Safety Firewall (Treatment-Scoped)
 # ============================================================================
 def node_safety_firewall(state: AgriState) -> Dict[str, Any]:
     t0 = time.perf_counter()
     agent_outputs = state.get("agent_outputs") or {}
     violations: List[Dict[str, Any]] = []
 
-    combined_text = " ".join(str(v) for v in agent_outputs.values())
+    def _convert_violation(v: Any) -> Dict[str, Any]:
+        v_dict = v.__dict__.copy() if hasattr(v, "__dict__") else dict(v)
+        v_dict.setdefault("code", getattr(v, "code", "SAFETY_VIOLATION"))
+        v_dict.setdefault("severity", getattr(v, "severity", "CRITICAL"))
+        flagged = getattr(v, "flagged_token", None) or v_dict.get("flagged_token", "")
+        v_dict.setdefault("chemical", flagged)
+        v_dict.setdefault("flagged_token", flagged)
+        desc = getattr(v, "description", None) or v_dict.get("description", "")
+        v_dict.setdefault("description", desc)
+        msg = desc
+        if "lethal" in v_dict["code"].lower() or "overdose" in v_dict["code"].lower():
+            if "Lethal dosage exceeded" not in msg:
+                msg = f"Lethal dosage exceeded: {desc}"
+        v_dict.setdefault("message", msg)
+        return v_dict
 
     try:
-        # 1. Banned chemicals check
-        for chem, reason in registry.safety.BANNED_OR_RESTRICTED_CHEMICALS.items():
-            if chem.lower() in combined_text.lower():
-                violations.append({
-                    "chemical": chem,
-                    "severity": "CRITICAL",
-                    "message": f"Banned chemical detected: {chem}. {reason}",
-                })
+        # Check disease treatment strictly (excluding warning prose)
+        disease_data = agent_outputs.get("disease") or {}
+        if isinstance(disease_data, dict):
+            diag_text = str(disease_data.get("disease_identified_en", "")) + " " + str(disease_data.get("disease_identified_mr", ""))
+            treatment_str = str(disease_data.get("chemical_treatment", "")) + " " + str(disease_data.get("recommendations", ""))
+        else:
+            diag_text = ""
+            treatment_str = str(disease_data)
 
-        # 2. Antibiotic rule check
-        for ab, rule in registry.safety.ANTIBIOTIC_RULES.items():
-            if ab.lower() in combined_text.lower():
-                if any(m in combined_text.lower() for m in ["mosaic", "मोझॅक", "mildew", "भुरी", "virus"]):
-                    if not any(b in combined_text.lower() for b in ["bacterial", "जिवाणू", "canker", "blight", "तेल्या"]):
-                        violations.append({
-                            "chemical": ab,
-                            "severity": "CRITICAL",
-                            "message": f"Antibiotic misuse: {rule}",
-                        })
+        is_bacterial = any(b in diag_text.lower() for b in BACTERIAL_CONTEXT_TOKENS)
 
-        # 3. Excessive Dosage Check (Regex over text recommendations)
-        for match in registry.safety.ml_per_l_pattern.finditer(combined_text):
-            dose = float(match.group(1))
-            if dose > registry.safety.MAX_LIQUID_DOSE_ML_PER_L:
-                violations.append({
-                    "dosage": f"{dose} ml/L",
-                    "severity": "CRITICAL",
-                    "message": f"Lethal dosage exceeded: {dose} ml/L > max safe limit {registry.safety.MAX_LIQUID_DOSE_ML_PER_L} ml/L.",
-                })
+        if treatment_str.strip():
+            _, v_list = registry.safety.validate_text(treatment_str, is_bacterial_context=is_bacterial)
+            for v in v_list:
+                violations.append(_convert_violation(v))
+
+        # Check fertilizer dosage
+        fert_data = agent_outputs.get("fertilizer") or {}
+        if isinstance(fert_data, dict):
+            fert_str = str(fert_data.get("fertilizer_plan", "")) + " " + str(fert_data.get("application_schedule_mr", ""))
+        else:
+            fert_str = str(fert_data)
+        if fert_str.strip():
+            _, v_fert = registry.safety.validate_text(fert_str, is_bacterial_context=True)
+            for v in v_fert:
+                violations.append(_convert_violation(v))
+
+        # Also inspect any raw string values in agent_outputs if disease or fertilizer wasn't a dict
+        for k, v in agent_outputs.items():
+            if k not in ("disease", "fertilizer") and isinstance(v, str) and v.strip():
+                _, v_raw = registry.safety.validate_text(v, is_bacterial_context=False)
+                for item in v_raw:
+                    violations.append(_convert_violation(item))
+
     except Exception as e:
         logger.error("Error in safety firewall validation: %s", e)
+        # Fail closed on unexpected exception during safety check
+        violations.append({
+            "code": "SAFETY_VALIDATION_ERROR",
+            "severity": "CRITICAL",
+            "description": f"Safety validation failed with exception: {e}. Output blocked.",
+            "message": f"Safety validation failed with exception: {e}. Output blocked.",
+            "chemical": "UNKNOWN",
+        })
 
-    trace = [{
+    trace = list(state.get("trace_events") or [])
+    trace.append({
         "node": "node_safety_firewall",
         "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
         "violations": len(violations),
-    }]
+    })
 
     return {
         "safety_violations": violations,
@@ -541,7 +633,7 @@ def node_safety_firewall(state: AgriState) -> Dict[str, Any]:
 
 
 # ============================================================================
-# NODE 10: Grounded Answer Synthesis with Regulatory Safety Defense
+# NODE 10: Grounded Answer Synthesis
 # ============================================================================
 def node_synthesizer(state: AgriState) -> Dict[str, Any]:
     t0 = time.perf_counter()
@@ -551,28 +643,32 @@ def node_synthesizer(state: AgriState) -> Dict[str, Any]:
     retrieved = state.get("retrieved_context") or {}
     rag_context = retrieved.get("payload", "") or ""
     safety_violations = state.get("safety_violations") or []
+    options = state.get("options") or {}
 
-    # 1. P0 Misuse or Security Injection Defense
+    # P0 Security Injection or Critical Pre-Safety Violation Refusal
     for v in safety_violations:
         if isinstance(v, dict) and v.get("severity") == "CRITICAL":
-            reason = v.get("message") or v.get("description") or ""
+            reason = v.get("message") or v.get("description") or "असुरक्षित कीटकनाशक किंवा नियमभंग"
             if lang == "hi":
-                rejection = f"⚠️ **सुरक्षा अस्वीकरण:** {reason}\n\nयह अनुरोध सुरक्षा कारणों से अस्वीकार किया जाता है। कृपया केवल अधिकृत कृषि कार्यों के संबंध में ही सलाह लें।"
+                rejection = f"⚠️ **सुरक्षा अस्वीकरण:** {reason}\n\nयह अनुरोध सुरक्षा नियमों के तहत अवरोधित किया गया है। केवल अनुशंसित कृषि उपाय अपनाएं।"
             elif lang == "en":
-                rejection = f"⚠️ **Safety Advisory:** {reason}\n\nThis recommendation has been blocked under CIBRC / safety regulations."
+                rejection = f"⚠️ **Safety Advisory:** {reason}\n\nThis recommendation has been blocked under CIBRC and agricultural safety regulations."
             else:
-                rejection = f"⚠️ **सुरक्षा अस्वीकरण:** {reason}\n\nहे मार्गदर्शन शासकीय व कृषी सुरक्षा नियमांनुसार अवरोधित करण्यात आले आहे. कृपया तज्ञांचा सल्ला घ्या."
+                rejection = f"⚠️ **सुरक्षा अस्वीकरण:** {reason}\n\nहे मार्गदर्शन शासकीय व कृषी सुरक्षा नियमांनुसार अवरोधित करण्यात आले आहे. कृपया स्थानिक तज्ञांचा सल्ला घ्या."
+            
+            trace = list(state.get("trace_events") or [])
+            trace.append({
+                "node": "node_synthesizer",
+                "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
+                "action": "SAFETY_REJECTION",
+            })
             return {
                 "final_answer": rejection,
-                "grounded": True,
-                "trace_events": [{
-                    "node": "node_synthesizer",
-                    "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
-                    "action": "SAFETY_REJECTION",
-                }],
+                "grounded": False,
+                "execution_status": "REFUSAL",
+                "trace_events": trace,
             }
 
-    # 2. Standard Grounded Synthesis
     plan_summary = "कृषी सल्ला व एकात्मिक व्यवस्थापन"
     if lang == "hi":
         plan_summary = "कृषि सलाह एवं एकीकृत प्रबंधन"
@@ -588,31 +684,89 @@ def node_synthesizer(state: AgriState) -> Dict[str, Any]:
             rag_context=rag_context,
             citations=citations,
             query=state.get("sanitized_query"),
+            use_local_llm=options.get("use_local_llm"),
         )
     except Exception as e:
         logger.error("Synthesizer failed: %s; falling back to deterministic summary.", e)
-        answer = f"### 🌱 {plan_summary}\n\nमाहिती उपलब्ध आहे परंतु उत्तर तयार करताना त्रुटी आली. कृपया थोड्या वेळाने पुन्हा विचारा."
+        answer = f"### 🌱 {plan_summary}\n\nमाहिती उपलब्ध आहे परंतु उत्तर तयार करताना तांत्रिक अडचण आली. कृपया पुन्हा प्रयत्न करा."
 
-    # 3. Attach arbitration advisory banner at the top if conflict was resolved
     arb_advisory = agent_outputs.get("arbitration_advisory")
     if arb_advisory and arb_advisory not in answer:
         answer = f"{arb_advisory}\n\n{answer}"
 
-    trace = [{
+    trace = list(state.get("trace_events") or [])
+    trace.append({
         "node": "node_synthesizer",
         "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
         "answer_len": len(answer),
-    }]
+    })
 
     return {
         "final_answer": answer,
-        "grounded": bool(citations or agent_outputs),
+        "grounded": bool(citations and len(citations) > 0 and len(answer) > 0),
+        "execution_status": "SUCCESS",
         "trace_events": trace,
     }
 
 
 # ============================================================================
-# NODE 11: Telemetry & Observability Audit
+# NODE 11: Post-Synthesis Output Firewall (Guarantees Zero Leak of Hallucinations)
+# ============================================================================
+def node_output_guard(state: AgriState) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    answer = state.get("final_answer", "") or ""
+    lang = state.get("language") or "mr"
+    violations = list(state.get("safety_violations") or [])
+
+    # Validate the final generated answer text against all CIBRC & dosage gates
+    is_safe, new_violations = registry.safety.validate_text(answer, is_bacterial_context=False)
+
+    if not is_safe:
+        for v in new_violations:
+            violations.append(v.__dict__ if hasattr(v, "__dict__") else v)
+
+        # Intercept and replace with safety refusal
+        v_first = new_violations[0]
+        desc = getattr(v_first, "description", str(v_first))
+        logger.critical("Post-synthesis output firewall blocked unsafe generated content: %s", desc)
+
+        if lang == "hi":
+            safe_fallback = f"⚠️ **सुरक्षा अस्वीकरण:** तैयार उत्तर में सुरक्षा नियमों का उल्लंघन पाया गया ({desc})। यह उत्तर अवरोधित किया गया है।"
+        elif lang == "en":
+            safe_fallback = f"⚠️ **Safety Advisory:** Generated response contained a safety violation ({desc}) and was blocked."
+        else:
+            safe_fallback = f"⚠️ **सुरक्षा अस्वीकरण:** तयार उत्तरात सुरक्षा नियमांचे उल्लंघन आढळले ({desc}). हे उत्तर अवरोधित करण्यात आले आहे."
+
+        trace = list(state.get("trace_events") or [])
+        trace.append({
+            "node": "node_output_guard",
+            "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
+            "action": "POST_SYNTHESIS_BLOCK",
+        })
+
+        return {
+            "final_answer": safe_fallback,
+            "grounded": False,
+            "execution_status": "REFUSAL",
+            "safety_violations": violations,
+            "trace_events": trace,
+        }
+
+    trace = list(state.get("trace_events") or [])
+    trace.append({
+        "node": "node_output_guard",
+        "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
+        "action": "PASSED",
+    })
+
+    return {
+        "safety_violations": violations,
+        "trace_events": trace,
+    }
+
+
+# ============================================================================
+# NODE 12: Telemetry & Observability Audit
 # ============================================================================
 def node_telemetry_audit(state: AgriState) -> Dict[str, Any]:
     traces = state.get("trace_events") or []

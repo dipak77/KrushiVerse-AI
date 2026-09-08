@@ -1,31 +1,33 @@
 """
-Agronomic Cross-Agent Conflict Arbiter for KrushiVerse-AI LangGraph Orchestrator.
+Production Agronomic Cross-Agent Conflict Arbiter for KrushiVerse-AI LangGraph Orchestrator.
 
-Detects, logs, and resolves real-world agricultural conflicts across sub-agent recommendations:
-1. Weather rain vs. Foliar spray (Wash-off hazard & chemical waste)
-2. Alkaline soil pH vs. Phosphorus fertilizer fixation
-3. Imminent harvest vs. Chemical Pre-Harvest Interval (PHI residue hazard)
-4. Excessive single-dose Nitrogen burn vs. Split application
-5. Antibiotic misuse on fungal/viral pathogens
-
-Hardened with full type-safety and trilingual support (Marathi, Hindi, English).
+Enforces real-world agricultural safety rules with Actionable Enforcement:
+1. Weather Rain vs. Foliar Spray:
+   - Actively postpones spray and removes immediate foliar instructions from prescription.
+2. Alkaline Soil pH vs. Phosphorus Fixation:
+   - Enforces bio-compost / PSB culture requirements.
+3. Imminent Harvest vs. Chemical PHI Violation:
+   - Strictly blocks chemical pesticides near harvest to prevent toxic food residues.
+4. Antibiotic Misuse for Non-Bacterial Pathogens:
+   - Strictly strips antibiotics from non-bacterial disease prescriptions.
 """
 
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
+
+from core.agents.langgraph_orchestrator.state import TreatmentAction
+from core.agents.langgraph_orchestrator.weather_contract import normalize_weather_payload
+from core.gateway.decg.safety_policy import (
+    ANTIBIOTIC_NAME_VARIANTS,
+    BACTERIAL_CONTEXT_TOKENS,
+    CIBRC_BANNED_CHEMICALS,
+)
 
 logger = logging.getLogger("AgronomicConflictArbiter")
 
-
-def _safe_float(val: Any, default: float = 0.0) -> float:
-    if val is None:
-        return default
-    try:
-        return float(val)
-    except (ValueError, TypeError):
-        return default
+__all__ = ["AgronomicConflictArbiter", "TreatmentAction"]
 
 
 def _extract_text(obj: Any) -> str:
@@ -39,61 +41,53 @@ def _extract_text(obj: Any) -> str:
 
 
 class AgronomicConflictArbiter:
-    """Evaluates combined sub-agent outputs against agronomic safety rules."""
+    """Evaluates combined sub-agent outputs against agronomic safety rules and enforces resolutions."""
 
-    @staticmethod
-    def evaluate_conflicts(
+    @classmethod
+    def evaluate_and_enforce(
+        cls,
         agent_outputs: Dict[str, Any],
         farm_profile: Dict[str, Any],
         query: str,
-    ) -> List[Dict[str, Any]]:
+    ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+        """
+        Detects agronomic conflicts and actively mutates agent_outputs to enforce resolutions.
+        Returns (conflicts_list, modified_agent_outputs).
+        """
         conflicts: List[Dict[str, Any]] = []
-
         if not isinstance(agent_outputs, dict):
-            return conflicts
+            return conflicts, {}
 
-        raw_weather = agent_outputs.get("weather")
-        raw_disease = agent_outputs.get("disease")
-        raw_fertilizer = agent_outputs.get("fertilizer")
-        raw_soil = agent_outputs.get("soil")
-        raw_market = agent_outputs.get("market")
+        # Deep copy outputs to avoid modifying state in place unexpectedly
+        modified_outputs = {k: dict(v) if isinstance(v, dict) else v for k, v in agent_outputs.items()}
 
-        weather = raw_weather if isinstance(raw_weather, dict) else {}
-        disease = raw_disease if isinstance(raw_disease, dict) else {}
-        fertilizer = raw_fertilizer if isinstance(raw_fertilizer, dict) else {}
-        soil = raw_soil if isinstance(raw_soil, dict) else {}
-        market = raw_market if isinstance(raw_market, dict) else {}
+        raw_weather = modified_outputs.get("weather") or {}
+        raw_disease = modified_outputs.get("disease") or {}
+        raw_fertilizer = modified_outputs.get("fertilizer") or {}
+        raw_soil = modified_outputs.get("soil") or {}
 
+        # 1. Normalize Weather Contract
+        weather = normalize_weather_payload(raw_weather)
         disease_text = _extract_text(raw_disease)
         fert_text = _extract_text(raw_fertilizer)
         query_lower = (query or "").lower()
 
-        # -------------------------------------------------------------
-        # 1. Weather vs. Foliar Spray (Rain / High Wind Risk)
-        # -------------------------------------------------------------
-        rain_prob = _safe_float(weather.get("rain_probability"), 0.0)
-        rainfall_mm = _safe_float(weather.get("rainfall_mm"), 0.0)
-        weather_cond = str(weather.get("condition", "")).lower()
-
-        is_rain_forecast = (
-            rain_prob >= 50.0
-            or rainfall_mm >= 2.5
-            or any(w in weather_cond for w in ("rain", "पाऊस", "barish", "drizzle", "thunderstorm"))
-        )
-
+        # -----------------------------------------------------------------
+        # CONFLICT 1: Weather Rain vs. Foliar Spray (Actionable Enforcement)
+        # -----------------------------------------------------------------
         has_foliar_spray = any(
             term in disease_text
             for term in ("spray", "फवारणी", "छिड़काव", "foliar", "mancozeb", "copper", "neem oil", "saaf")
         )
 
-        if is_rain_forecast and has_foliar_spray:
+        if weather.is_rain_forecast and has_foliar_spray:
             conflicts.append({
                 "conflict_id": "WEATHER_RAIN_VS_FOLIAR_SPRAY",
                 "severity": "HIGH",
                 "agents_involved": ["weather", "disease"],
                 "description": (
-                    "Weather forecasts upcoming rain/moisture, but Disease Agent prescribes foliar spray. "
-                    "Spray will be washed away, wasting farmer funds and causing chemical runoff."
+                    f"Rain forecasted ({weather.rainfall_mm} mm / WMO {weather.wmo_code}). "
+                    "Foliar spray will be washed off, wasting farmer capital and contaminating runoff."
                 ),
                 "resolution_strategy": "POSTPONE_SPRAY_OR_ADD_STICKER",
                 "advisory_mr": (
@@ -111,111 +105,135 @@ class AgronomicConflictArbiter:
                 ),
             })
 
-        # -------------------------------------------------------------
-        # 2. Alkaline Soil pH vs. Heavy Soil Chemical Fertilizer Lock
-        # -------------------------------------------------------------
-        soil_profile = farm_profile.get("soil_profile") if isinstance(farm_profile, dict) else {}
-        soil_profile = soil_profile if isinstance(soil_profile, dict) else {}
-        soil_ph = _safe_float(soil_profile.get("pH"), 7.0)
+            # Actionable Enforcement: Alter disease recommendations to mark as postponed
+            if isinstance(raw_disease, dict):
+                raw_disease["spray_status"] = "POSTPONED_DUE_TO_RAIN"
+                if "chemical_treatment" in raw_disease:
+                    raw_disease["chemical_treatment_held"] = raw_disease["chemical_treatment"]
+                    raw_disease["chemical_treatment"] = (
+                        "पावसाचा अंदाज असल्याने रासायनिक फवारणी पुढे ढकलण्यात आली आहे. "
+                        "पाऊस संपल्यानंतरच लेबलनुसार तज्ञांच्या सल्ल्याने फवारणी करावी."
+                    )
+
+        # -----------------------------------------------------------------
+        # CONFLICT 2: Alkaline Soil vs. Phosphorus Lock
+        # -----------------------------------------------------------------
+        soil_profile = (farm_profile.get("soil_profile") or {}) if isinstance(farm_profile, dict) else {}
+        soil_ph = float(soil_profile.get("pH", 7.0) or 7.0)
 
         if soil_ph > 8.0 and any(f in fert_text for f in ("dap", "urea", "phosphorus", "फॉस्फरस", "डीएपी")):
             conflicts.append({
                 "conflict_id": "ALKALINE_SOIL_PHOSPHORUS_LOCK",
                 "severity": "MEDIUM",
                 "agents_involved": ["soil", "fertilizer"],
-                "description": (
-                    f"Soil pH is {soil_ph} (alkaline). High phosphorus fertilizer applied to alkaline soil "
-                    "gets locked as insoluble calcium phosphate."
-                ),
+                "description": f"Soil pH is {soil_ph} (alkaline). High phosphorus binds into insoluble calcium phosphate.",
                 "resolution_strategy": "SOIL_CONDITIONING_FIRST",
                 "advisory_mr": (
-                    f"🧪 **माती pH {soil_ph} विशेष सूचना:** जमिनीचा सामू जास्त (अल्कधर्मी) असल्याने फॉस्फरस (DAP) "
-                    "मातीत घट्ट होऊन मुळांना मिळत नाही. रासायनिक खतांसोबत शेणखत/कंपोस्ट किंवा PSB (फॉस्फरस विरघळवणारे जीवाणू) वापरावे."
+                    f"🧪 **माती pH {soil_ph} विशेष सूचना:** जमिनीचा सामू जास्त असल्याने फॉस्फरस (DAP) मातीत घट्ट होतो. "
+                    "खतांसोबत शेणखत/कंपोस्ट व PSB जीवाणू खत वापरणे बंधनकारक आहे."
                 ),
                 "advisory_hi": (
-                    f"🧪 **मिट्टी pH {soil_ph} विशेष सूचना:** मिट्टी अत्यधिक क्षारीय होने से फॉस्फोरस (DAP) "
-                    "जड़ों को उपलब्ध नहीं हो पाता। इसके साथ जैविक खाद, कम्पोस्ट या PSB कल्चर का प्रयोग अनिवार्य करें।"
+                    f"🧪 **मिट्टी pH {soil_ph} विशेष सूचना:** मिट्टी अत्यधिक क्षारीय होने से फॉस्फोरस जड़ों को नहीं मिल पाता। "
+                    "इसके साथ जैविक खाद व PSB कल्चर का प्रयोग अनिवार्य करें।"
                 ),
                 "advisory_en": (
                     f"🧪 **Soil pH {soil_ph} Alert:** High alkalinity causes phosphorus fixation. "
-                    "Supplement with organic compost or PSB culture rather than heavy chemical broadcasting."
+                    "Supplement with organic compost or PSB bio-culture."
                 ),
             })
 
-        # -------------------------------------------------------------
-        # 3. Harvest Timing vs. Chemical Pre-Harvest Interval (PHI)
-        # -------------------------------------------------------------
-        harvest_proximity = any(
-            w in query_lower
-            for w in ("तोडणी", "harvest", "काढणी", "कटाई", "market", "विक्री", "मंडी")
-        )
-        has_toxic_chemical = any(
-            chem in disease_text
-            for chem in ("chlorpyrifos", "monocrotophos", "dimethoate", "triazophos")
-        )
+        # -----------------------------------------------------------------
+        # CONFLICT 3: Imminent Harvest vs. Chemical PHI Violation
+        # -----------------------------------------------------------------
+        harvest_proximity = any(w in query_lower for w in ("तोडणी", "harvest", "काढणी", "कटाई", "market", "विक्री", "मंडी"))
+        has_toxic_chemical = any(chem in disease_text for chem in CIBRC_BANNED_CHEMICALS | {"chlorpyrifos", "dimethoate", "triazophos"})
 
         if harvest_proximity and has_toxic_chemical:
             conflicts.append({
                 "conflict_id": "HARVEST_VS_CHEMICAL_PHI_VIOLATION",
                 "severity": "CRITICAL",
                 "agents_involved": ["disease", "market"],
-                "description": (
-                    "Farmer indicates imminent harvest/market sale, but chemical agent output contains "
-                    "pesticides with high Pre-Harvest Interval (PHI > 7 days)."
-                ),
+                "description": "Chemical pesticide with residual toxicity prescribed near harvest date.",
                 "resolution_strategy": "BLOCK_CHEMICAL_ENFORCE_BIOLOGICAL",
                 "advisory_mr": (
                     "🚫 **काढणी सुरक्षा इशारा (PHI):** पीक काढणीच्या/तोडणीच्या वेळेस विषारी रासायनिक फवारणी टाळावी. "
-                    "फळांवर/भाजीपाल्यावर विषारी अंश राहू नये म्हणून केवळ जैविक किंवा सुरक्षित उपाय वापरावेत."
+                    "केवळ जैविक (उदा. निंबोळी अर्क/ट्रायकोडर्मा) उपायच वापरावेत."
                 ),
                 "advisory_hi": (
-                    "🚫 **कटाई सुरक्षा चेतावनी (PHI):** फसल कटाई/तुड़ाई के समय विषैले रासायनिक कीटनाशकों का प्रयोग न करें। "
-                    "अवशेष विषाक्तता से बचने के लिए केवल जैविक या गैर-विषैले उपाय ही अपनाएं।"
+                    "🚫 **कटाई सुरक्षा चेतावनी (PHI):** फसल कटाई/तुड़ाई के समय विषैले कीटनाशकों का प्रयोग न करें। "
+                    "केवल जैविक या गैर-विषैले उपाय ही अपनाएं।"
                 ),
                 "advisory_en": (
                     "🚫 **Pre-Harvest Interval (PHI) Violation:** Chemical pesticide cannot be applied close to harvest. "
-                    "Switch to zero-residue biological or mechanical control."
+                    "Switch to zero-residue biological control."
                 ),
             })
 
-        # -------------------------------------------------------------
-        # 4. Antibiotic Misuse for Non-Bacterial Pathogens
-        # -------------------------------------------------------------
-        has_antibiotic = any(
-            ab in disease_text
-            for ab in ("streptocycline", "streptomycin", "स्ट्रेप्टोसायक्लिन", "स्ट्रेप्टोसाइक्लिन")
-        )
-        is_fungal_or_viral = any(
-            p in disease_text or p in query_lower
-            for p in ("mosaic", "मोझॅक", "मोजेक", "mildew", "भुरी", "rust", "तांबेरा", "virus")
-        )
-        has_bacterial = any(
-            b in disease_text or b in query_lower
-            for b in ("bacterial", "जिवाणू", "जीवाणु", "canker", "blight", "तेल्या")
-        )
+            # Actionable Enforcement: Scrub toxic chemical prescription completely
+            if isinstance(raw_disease, dict):
+                raw_disease["chemical_treatment"] = "काढणी जवळ असल्याने रासायनिक फवारणी अवरोधित (Blocked) करण्यात आली आहे."
+                raw_disease["phi_blocked"] = True
 
-        if has_antibiotic and is_fungal_or_viral and not has_bacterial:
+        # -----------------------------------------------------------------
+        # CONFLICT 4: Antibiotic Misuse on Non-Bacterial Pathogen
+        # -----------------------------------------------------------------
+        has_antibiotic = any(ab in disease_text for ab in ANTIBIOTIC_NAME_VARIANTS)
+        
+        # Scope pathogen check strictly to diagnosis, NOT warning prose or generic text
+        diag_text = ""
+        if isinstance(raw_disease, dict):
+            diag_text = (
+                str(raw_disease.get("disease_identified_en", "")) + " " +
+                str(raw_disease.get("disease_identified_mr", "")) + " " +
+                str(raw_disease.get("detected_crop", ""))
+            ).lower()
+        else:
+            diag_text = str(raw_disease).lower()
+
+        is_fungal_or_viral = any(p in diag_text or p in query_lower for p in ("mosaic", "मोझॅक", "मोजेक", "mildew", "भुरी", "rust", "तांबेरा", "virus", "बुरशी", "leaf curl"))
+        has_bacterial = any(b in diag_text for b in BACTERIAL_CONTEXT_TOKENS)
+
+        if has_antibiotic and (is_fungal_or_viral or not has_bacterial):
             conflicts.append({
                 "conflict_id": "ANTIBIOTIC_MISUSE_PATHOGEN_MISMATCH",
                 "severity": "CRITICAL",
                 "agents_involved": ["disease", "safety"],
-                "description": (
-                    "Antibiotic prescribed for fungal or viral disease. Antibiotics have zero efficacy "
-                    "against fungi/viruses and lead to antimicrobial resistance (AMR)."
-                ),
+                "description": "Antibiotic prescribed for fungal, viral, or unconfirmed pathogen.",
                 "resolution_strategy": "DROP_ANTIBIOTIC_ENFORCE_TARGETED_FUNGICIDE",
                 "advisory_mr": (
-                    "🚫 **अँटिबायोटिक गैरवापर इशारा:** स्ट्रेप्टोसायक्लिन सारखी औषधे केवळ जिवाणूजन्य रोगांवर चालतात. "
-                    "बुरशीजन्य किंवा विषाणूजन्य रोगांवर याचा उपयोग होत नाही. योग्य बुरशीनाशक किंवा कीटकनाशक वापरावे."
+                    "🚫 **अँटिबायोटिक गैरवापर इशारा:** स्ट्रेप्टोसायक्लीन केवळ जिवाणूजन्य रोगांवर चालते. "
+                    "बुरशीजन्य/विषाणूजन्य रोगांवर हे निरुपयोगी आहे. योग्य बुरशीनाशक वापरावे."
                 ),
                 "advisory_hi": (
-                    "🚫 **एंटीबायोटिक दुरुपयोग चेतावनी:** स्ट्रेप्टोसाइक्लिन केवल जीवाणु जनित रोगों के लिए है। "
-                    "फफूंद या वायरस जनित रोगों पर इसका कोई असर नहीं होता। केवल अनुशंसित कवकनाशी का प्रयोग करें।"
+                    "🚫 **एंटीबायोटिक दुरुपयोग चेतावनी:** स्ट्रेप्टोसाइक्लिन केवल जीवाणु रोगों के लिए है। "
+                    "फफूंद या वायरस पर इसका कोई असर नहीं होता।"
                 ),
                 "advisory_en": (
-                    "🚫 **Antibiotic Misuse Warning:** Antibiotics are strictly ineffective against fungal or viral diseases. "
-                    "Use labeled fungicides or vector controls instead."
+                    "🚫 **Antibiotic Misuse Warning:** Antibiotics are strictly ineffective against fungal/viral diseases. "
+                    "Use labeled fungicides or vector controls."
                 ),
             })
 
+            # Actionable Enforcement: Strip antibiotic from disease recommendation directly
+            if isinstance(raw_disease, dict):
+                import re
+                if "chemical_treatment" in raw_disease and isinstance(raw_disease["chemical_treatment"], str):
+                    for ab in ANTIBIOTIC_NAME_VARIANTS:
+                        raw_disease["chemical_treatment"] = re.sub(re.escape(ab), "[अवरोधित अँटिबायोटिक]", raw_disease["chemical_treatment"], flags=re.IGNORECASE)
+                if "recommendations" in raw_disease and isinstance(raw_disease["recommendations"], str):
+                    for ab in ANTIBIOTIC_NAME_VARIANTS:
+                        raw_disease["recommendations"] = re.sub(re.escape(ab), "[अवरोधित अँटिबायोटिक]", raw_disease["recommendations"], flags=re.IGNORECASE)
+                raw_disease["antibiotic_suppressed"] = True
+
+        return conflicts, modified_outputs
+
+    # Backward compatibility alias
+    @classmethod
+    def evaluate_conflicts(
+        cls,
+        agent_outputs: Dict[str, Any],
+        farm_profile: Dict[str, Any],
+        query: str,
+    ) -> List[Dict[str, Any]]:
+        conflicts, _ = cls.evaluate_and_enforce(agent_outputs, farm_profile, query)
         return conflicts

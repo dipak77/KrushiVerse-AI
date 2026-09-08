@@ -19,8 +19,22 @@ class MarathiResponseSynthesizer:
         "market_prefix": "📈 **बाजारभाव माहिती:**",
         "soil_prefix": "🧪 **माती आरोग्य व खत व्यवस्थापन:**",
         "gov_prefix": "🏛️ **शासकीय योजना माहिती:**",
+        "finance_prefix": "💰 **कृषी वित्त व कर्ज सहाय्य:**",
         "rag_prefix": "📚 **मल्टी-सोर्स ज्ञानाधार (RAG + Web + Tools):**",
-        "footer": "\n---\n*कृषी विज्ञान केंद्र, ICAR, खुले शासकीय स्रोत, व वेब/टूल-आधारित RAG वर आधारित AI कृषी मित्र सल्ला. फवारणी/खते स्थानिक तज्ञ तपासून घ्या.*"
+        "footer": "\n---\n*कृषी विज्ञान केंद्र, ICAR, खुले शासकीय स्रोत, व वेब/टूल-आधारित RAG वर आधारित AI कृषी मित्र सल्ला. फवारणी/खते स्थानिक तज्ञ तपासून घ्या.*",
+    }
+
+    HINDI_TEMPLATES = {
+        "greeting": "नमस्कार किसान भाई! AI कृषि मित्र प्रणाली में आपका स्वागत है।",
+        "weather_prefix": "🌧️ **मौसम पूर्वानुमान व सलाह:**",
+        "crop_prefix": "🌱 **फसल नियोजन सलाह:**",
+        "disease_prefix": "🔬 **रोग व कीट निदान सलाह:**",
+        "market_prefix": "📈 **मंडी भाव जानकारी:**",
+        "soil_prefix": "🧪 **मृदा स्वास्थ्य एवं उर्वरक प्रबंधन:**",
+        "gov_prefix": "🏛️ **सरकारी योजना जानकारी:**",
+        "finance_prefix": "💰 **कृषि वित्त व ऋण सहायता:**",
+        "rag_prefix": "📚 **ज्ञान स्रोत (RAG + Web + Tools):**",
+        "footer": "\n---\n*कृषि विज्ञान केंद्र, ICAR, सरकारी स्रोत व RAG आधारित AI कृषि मित्र सलाह। छिड़काव/उर्वरक स्थानीय विशेषज्ञ से जांच लें।*",
     }
 
     def __init__(self) -> None:
@@ -129,6 +143,17 @@ class MarathiResponseSynthesizer:
     def _synthesize_marathi(self, plan_summary: str, agent_outputs: dict, citations: list | None = None) -> str:
         parts = [f"### 🩺 **{plan_summary}**\n"]
 
+        if "crop" in agent_outputs:
+            c = agent_outputs["crop"]
+            parts.append(f"{self.MARATHI_TEMPLATES['crop_prefix']}")
+            if isinstance(c, dict):
+                desc = c.get("summary_mr") or c.get("crop_advice_mr") or c.get("crop_name") or c.get("guidance_mr") or c.get("summary_en")
+                if desc:
+                    parts.append(f"- {desc}")
+            elif isinstance(c, str):
+                parts.append(f"- {c}")
+            parts.append("")
+
         if "disease" in agent_outputs:
             d = agent_outputs["disease"]
             parts.append(f"{self.MARATHI_TEMPLATES['disease_prefix']}")
@@ -154,7 +179,7 @@ class MarathiResponseSynthesizer:
             w = agent_outputs["weather"]
             parts.append(f"{self.MARATHI_TEMPLATES['weather_prefix']}")
             parts.append(f"- **ठिकाण:** {w.get('location', 'महाराष्ट्र')}")
-            parts.append(f"- **तापमान:** {w.get('temperature_c')}°C | **आर्द्रता:** {w.get('relative_humidity_pct')}% | **पाऊस:** {w.get('rainfall_mm_24h')} मिमी")
+            parts.append(f"- **तापमान:** {w.get('temperature_c')}°C | **आर्द्रता:** {w.get('relative_humidity_pct')}% | **पाऊस:** {w.get('rainfall_mm_24h', w.get('rainfall_mm', 0))} मिमी")
             if w.get("weather_alerts"):
                 for alert in w["weather_alerts"]:
                     parts.append(f"  ⚠️ *{alert}*")
@@ -169,24 +194,41 @@ class MarathiResponseSynthesizer:
                 f = agent_outputs["fertilizer"]
                 if "application_schedule_mr" in f:
                     parts.append(f"- **मात्रा:** {f['application_schedule_mr']}")
+                elif "fertilizer_plan" in f:
+                    parts.append(f"- **योजना:** {f['fertilizer_plan']}")
             parts.append("")
 
         if "market" in agent_outputs:
             m = agent_outputs["market"]
             parts.append(f"{self.MARATHI_TEMPLATES['market_prefix']}")
-            if "average_modal_price_rs_quintal" in m:
+            if isinstance(m, dict) and "average_modal_price_rs_quintal" in m:
                 parts.append(f"- **सरासरी बाजारभाव:** ₹{m['average_modal_price_rs_quintal']} / क्विंटल (उच्चतम: ₹{m.get('highest_market_price_rs_quintal')})")
             elif isinstance(m, list) and len(m) > 0:
                 item = m[0]
-                parts.append(f"- **मंडी:** {item.get('mandi')} | **दर:** ₹{item.get('modal_price_rs_quintal')} / क्विंटल ({item.get('trend', 'स्थिर')})")
+                if isinstance(item, dict):
+                    parts.append(f"- **मंडी:** {item.get('mandi')} | **दर:** ₹{item.get('modal_price_rs_quintal')} / क्विंटल ({item.get('trend', 'स्थिर')})")
+            elif isinstance(m, dict):
+                parts.append(f"- {m.get('summary_mr', m.get('summary_en', str(m)))}")
             parts.append("")
 
-        if "government" in agent_outputs:
-            g = agent_outputs["government"]
+        gov_data = agent_outputs.get("government") or agent_outputs.get("scheme")
+        if gov_data:
             parts.append(f"{self.MARATHI_TEMPLATES['gov_prefix']}")
-            if isinstance(g, list):
-                for sch in g[:2]:
-                    parts.append(f"- **{sch.get('name_mr', sch.get('name_en'))}:** {sch.get('benefits_mr', sch.get('benefits_en'))}")
+            if isinstance(gov_data, list):
+                for sch in gov_data[:2]:
+                    if isinstance(sch, dict):
+                        parts.append(f"- **{sch.get('name_mr', sch.get('name_en', sch.get('scheme_name', 'योजना')))}:** {sch.get('benefits_mr', sch.get('benefits_en', sch.get('details', '')))}")
+            elif isinstance(gov_data, dict):
+                parts.append(f"- {gov_data.get('summary_mr', gov_data.get('summary_en', str(gov_data)))}")
+            parts.append("")
+
+        if "finance" in agent_outputs:
+            f = agent_outputs["finance"]
+            parts.append(f"{self.MARATHI_TEMPLATES['finance_prefix']}")
+            if isinstance(f, dict):
+                parts.append(f"- {f.get('summary_mr', f.get('summary_en', f.get('guidance_mr', 'पीक कर्ज व वित्त सहाय्य उपलब्ध आहे.')))}")
+            elif isinstance(f, str):
+                parts.append(f"- {f}")
             parts.append("")
 
         cite_srcs = citations or (agent_outputs.get("advanced_rag") or {}).get("citations") or []
@@ -200,9 +242,21 @@ class MarathiResponseSynthesizer:
 
     def _synthesize_hindi(self, plan_summary: str, agent_outputs: dict, citations: list | None = None) -> str:
         parts = [f"### 🩺 **{plan_summary}**\n"]
+
+        if "crop" in agent_outputs:
+            c = agent_outputs["crop"]
+            parts.append(f"{self.HINDI_TEMPLATES['crop_prefix']}")
+            if isinstance(c, dict):
+                desc = c.get("summary_hi") or c.get("crop_advice_hi") or c.get("crop_advice_mr") or c.get("crop_name") or c.get("summary_en")
+                if desc:
+                    parts.append(f"- {desc}")
+            elif isinstance(c, str):
+                parts.append(f"- {c}")
+            parts.append("")
+
         if "disease" in agent_outputs:
             d = agent_outputs["disease"]
-            parts.append("🔬 **रोग व कीट निदान:**")
+            parts.append(f"{self.HINDI_TEMPLATES['disease_prefix']}")
             parts.append(
                 f"- **निदान/कीट:** {d.get('disease_identified_hi', d.get('disease_identified_mr', d.get('disease_identified_en')))} ({d.get('detected_crop')})"
             )
@@ -216,12 +270,72 @@ class MarathiResponseSynthesizer:
                 parts.append(f"- 🧪 **रासायनिक उपाय:** {chem}")
                 parts.append("- ⚠️ **सुरक्षा:** मात्रा/PPE/PHI स्थानीय कृषि विशेषज्ञ या लेबल से जाँचें।")
             parts.append("")
+
+        if "weather" in agent_outputs:
+            w = agent_outputs["weather"]
+            parts.append(f"{self.HINDI_TEMPLATES['weather_prefix']}")
+            parts.append(f"- **स्थान:** {w.get('location', 'क्षेत्र')}")
+            parts.append(f"- **तापमान:** {w.get('temperature_c')}°C | **आर्द्रता:** {w.get('relative_humidity_pct')}% | **वर्षा:** {w.get('rainfall_mm_24h', w.get('rainfall_mm', 0))} मिमी")
+            if w.get("weather_alerts"):
+                for alert in w["weather_alerts"]:
+                    parts.append(f"  ⚠️ *{alert}*")
+            parts.append("")
+
+        if "soil" in agent_outputs or "fertilizer" in agent_outputs:
+            parts.append(f"{self.HINDI_TEMPLATES['soil_prefix']}")
+            if "soil" in agent_outputs:
+                s = agent_outputs["soil"]
+                parts.append(f"- {s.get('summary_hi', s.get('summary_mr', 'मृदा परीक्षण के अनुसार उर्वरक की संतुलित मात्रा आवश्यक है।'))}")
+            if "fertilizer" in agent_outputs:
+                f = agent_outputs["fertilizer"]
+                if "application_schedule_hi" in f:
+                    parts.append(f"- **मात्रा:** {f['application_schedule_hi']}")
+                elif "application_schedule_mr" in f:
+                    parts.append(f"- **मात्रा:** {f['application_schedule_mr']}")
+                elif "fertilizer_plan" in f:
+                    parts.append(f"- **योजना:** {f['fertilizer_plan']}")
+            parts.append("")
+
+        if "market" in agent_outputs:
+            m = agent_outputs["market"]
+            parts.append(f"{self.HINDI_TEMPLATES['market_prefix']}")
+            if isinstance(m, dict) and "average_modal_price_rs_quintal" in m:
+                parts.append(f"- **औसत मंडी भाव:** ₹{m['average_modal_price_rs_quintal']} / क्विंटल (उच्चतम: ₹{m.get('highest_market_price_rs_quintal')})")
+            elif isinstance(m, list) and len(m) > 0:
+                item = m[0]
+                if isinstance(item, dict):
+                    parts.append(f"- **मंडी:** {item.get('mandi')} | **दर:** ₹{item.get('modal_price_rs_quintal')} / क्विंटल ({item.get('trend', 'स्थिर')})")
+            elif isinstance(m, dict):
+                parts.append(f"- {m.get('summary_hi', m.get('summary_en', str(m)))}")
+            parts.append("")
+
+        gov_data = agent_outputs.get("government") or agent_outputs.get("scheme")
+        if gov_data:
+            parts.append(f"{self.HINDI_TEMPLATES['gov_prefix']}")
+            if isinstance(gov_data, list):
+                for sch in gov_data[:2]:
+                    if isinstance(sch, dict):
+                        parts.append(f"- **{sch.get('name_hi', sch.get('name_en', sch.get('name_mr', 'योजना')))}:** {sch.get('benefits_hi', sch.get('benefits_en', sch.get('benefits_mr', '')))}")
+            elif isinstance(gov_data, dict):
+                parts.append(f"- {gov_data.get('summary_hi', gov_data.get('summary_en', str(gov_data)))}")
+            parts.append("")
+
+        if "finance" in agent_outputs:
+            f = agent_outputs["finance"]
+            parts.append(f"{self.HINDI_TEMPLATES['finance_prefix']}")
+            if isinstance(f, dict):
+                parts.append(f"- {f.get('summary_hi', f.get('summary_en', f.get('guidance_hi', 'किसान क्रेडिट कार्ड व फसल ऋण उपलब्ध है।')))}")
+            elif isinstance(f, str):
+                parts.append(f"- {f}")
+            parts.append("")
+
         cite_srcs = citations or (agent_outputs.get("advanced_rag") or {}).get("citations") or []
         cite = self._format_citations(cite_srcs[:2], language="hi")
         if cite:
             parts.append(cite)
             parts.append("")
-        parts.append("⚠️ **सुरक्षा सलाह:** लेबल डोज पाएँ, PPE पहनें, दवा की मात्रा दोगुनी न करें।")
+
+        parts.append("⚠️ **सुरक्षा सलाह:** लेबल डोज का पालन करें, पीपीई पहनें, दवा की मात्रा दोगुनी न करें।")
         return "\n".join(parts)
 
     def _synthesize_english(self, plan_summary: str, agent_outputs: dict, citations: list | None = None) -> str:

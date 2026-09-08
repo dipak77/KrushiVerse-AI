@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import sqlite3
+import time
 from pathlib import Path
 from typing import Any, Dict, Optional
 from uuid import uuid4
@@ -18,6 +19,12 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, StateGraph
 
+from core.agents.langgraph_orchestrator.checkpointer import (
+    CheckpointerFactory,
+    SessionIdentityMismatchError,
+    make_thread_id,
+    verify_session_identity,
+)
 from core.agents.langgraph_orchestrator.nodes import (
     node_agent_dispatch,
     node_clarify,
@@ -25,6 +32,7 @@ from core.agents.langgraph_orchestrator.nodes import (
     node_constraint_loop,
     node_decg_retrieval,
     node_intent_decompose,
+    node_output_guard,
     node_safety_firewall,
     node_sanitize,
     node_synthesizer,
@@ -68,7 +76,7 @@ def route_after_conflict(state: AgriState) -> str:
 
 
 def build_agri_graph(checkpointer: Optional[Any] = None) -> Any:
-    """Builds and compiles the full cyclic AgriStateGraph."""
+    """Builds and compiles the full cyclic AgriStateGraph with post-synthesis firewall."""
     workflow = StateGraph(AgriState)
 
     # 1. Add Nodes
@@ -82,6 +90,7 @@ def build_agri_graph(checkpointer: Optional[Any] = None) -> Any:
     workflow.add_node("node_constraint_loop", node_constraint_loop)
     workflow.add_node("node_safety_firewall", node_safety_firewall)
     workflow.add_node("node_synthesizer", node_synthesizer)
+    workflow.add_node("node_output_guard", node_output_guard)
     workflow.add_node("node_telemetry_audit", node_telemetry_audit)
 
     # 2. Set Entry Point
@@ -123,12 +132,13 @@ def build_agri_graph(checkpointer: Optional[Any] = None) -> Any:
 
     workflow.add_edge("node_constraint_loop", "node_safety_firewall")
     workflow.add_edge("node_safety_firewall", "node_synthesizer")
-    workflow.add_edge("node_synthesizer", "node_telemetry_audit")
+    workflow.add_edge("node_synthesizer", "node_output_guard")
+    workflow.add_edge("node_output_guard", "node_telemetry_audit")
     workflow.add_edge("node_telemetry_audit", END)
 
     # 4. Compile with Checkpointer (MemorySaver provides fully async-compatible checkpointing)
     if checkpointer is None:
-        checkpointer = MemorySaver()
+        checkpointer = CheckpointerFactory.create_memory_saver()
 
     app = workflow.compile(checkpointer=checkpointer)
     return app
@@ -151,23 +161,55 @@ async def run_agri_graph(
     language: Optional[str] = None,
     farm_profile: Optional[Dict[str, Any]] = None,
     farmer_id: str = "FARM_101",
+    tenant_id: str = "default",
+    run_timeout_sec: float = 120.0,
+    options: Optional[Dict[str, Any]] = None,
+    checkpointer: Optional[Any] = None,
 ) -> Dict[str, Any]:
-    """Primary asynchronous runner for the LangGraph orchestrator."""
-    app = get_agri_graph_app()
+    """Primary asynchronous runner for the LangGraph orchestrator.
+
+    The whole-graph timeout bounds pathological stalls on top of per-node timeouts.
+    Enforces multi-tenant session isolation and post-synthesis safety validation.
+    """
+    if checkpointer is not None:
+        app = build_agri_graph(checkpointer=checkpointer)
+    else:
+        app = get_agri_graph_app()
+
     sid = session_id or f"sess_{uuid4().hex[:10]}"
+    thread_id = make_thread_id(tenant_id, farmer_id, sid)
 
     config = {
-        "configurable": {"thread_id": sid},
+        "configurable": {"thread_id": thread_id},
         "recursion_limit": 15,
     }
 
+    # Verify session identity if checkpointer has existing state for this thread
+    if hasattr(app, "get_state"):
+        try:
+            prior_snapshot = app.get_state(config)
+            if prior_snapshot and prior_snapshot.values:
+                verify_session_identity(
+                    prior_snapshot.values,
+                    requested_farmer_id=farmer_id,
+                    requested_tenant_id=tenant_id,
+                )
+        except SessionIdentityMismatchError:
+            raise
+        except Exception as e:
+            logger.debug("Checkpointer prior state inspection skipped: %s", e)
+
     safe_query = str(query) if query is not None else ""
+    opts = dict(options or {})
+    opts.setdefault("deadline_monotonic", time.monotonic() + run_timeout_sec)
+
     initial_state: AgriState = {
         "session_id": sid,
-        "turn_id": 1,
-        "language": language or "mr",
+        "tenant_id": tenant_id,
         "farmer_id": farmer_id,
+        "language": language or "mr",
         "farm_profile": farm_profile or {},
+        "options": opts,
         "raw_query": safe_query,
         "sanitized_query": safe_query,
         "entities": {},
@@ -177,20 +219,27 @@ async def run_agri_graph(
         "citations": [],
         "agent_outputs": {},
         "conflicts": [],
+        "actions": [],
         "clarification_prompt": None,
         "safety_violations": [],
         "hop_count": 0,
         "max_hops": 3,
         "final_answer": "",
         "grounded": False,
+        "execution_status": "SUCCESS",
         "trace_events": [],
         "latency_ms": 0.0,
         "extra_metadata": {},
     }
 
     try:
-        final_state = await app.ainvoke(initial_state, config=config)
+        final_state = await asyncio.wait_for(
+            app.ainvoke(initial_state, config=config),
+            timeout=run_timeout_sec,
+        )
         return final_state
+    except SessionIdentityMismatchError:
+        raise
     except Exception as e:
         logger.error("LangGraph execution encountered critical failure: %s", e, exc_info=True)
         fallback_msg = (
@@ -202,12 +251,16 @@ async def run_agri_graph(
         )
         return {
             "session_id": sid,
+            "tenant_id": tenant_id,
+            "farmer_id": farmer_id,
             "final_answer": fallback_msg,
             "grounded": False,
+            "execution_status": "ERROR",
             "trace_events": [{"node": "ERROR_HANDLER", "error": str(e)}],
             "latency_ms": 0.0,
             "agent_outputs": {},
             "conflicts": [],
+            "actions": [],
             "safety_violations": [],
             "hop_count": 0,
             "citations": [],

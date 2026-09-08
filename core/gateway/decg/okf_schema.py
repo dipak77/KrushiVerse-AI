@@ -99,14 +99,22 @@ class OKFDocument:
         return self.title or self.title_mr or self.title_hi
 
 
+from core.gateway.decg.safety_policy import (
+    ANTIBIOTIC_NAME_VARIANTS,
+    CIBRC_BANNED_CHEMICALS,
+    MAX_LIQUID_DOSE_ML_PER_L,
+    MAX_SOLID_DOSE_G_PER_L,
+)
+
+
 class OKFQualityValidator:
     """Validates OKF documents against CIBRC safety rules, dosage caps, and trilingual parity."""
 
-    BANNED_CHEMICALS = {"monocrotophos", "endosulfan", "paraquat", "phorate", "मोनोक्रोटोफॉस", "एंडोसल्फान"}
-    ANTIBIOTICS = {"streptocycline", "streptomycin", "स्ट्रेप्टोसायक्लिन", "स्ट्रेप्टोसाइक्लिन"}
+    BANNED_CHEMICALS = set(CIBRC_BANNED_CHEMICALS)
+    ANTIBIOTICS = set(ANTIBIOTIC_NAME_VARIANTS)
 
-    MAX_LIQUID_DOSE_ML_L = 20.0
-    MAX_SOLID_DOSE_G_L = 25.0
+    MAX_LIQUID_DOSE_ML_L = MAX_LIQUID_DOSE_ML_PER_L
+    MAX_SOLID_DOSE_G_L = MAX_SOLID_DOSE_G_PER_L
 
     @classmethod
     def validate_document(cls, doc: OKFDocument) -> List[str]:

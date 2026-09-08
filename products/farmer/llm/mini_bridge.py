@@ -8,7 +8,25 @@ from typing import Any
 from products.farmer.config import settings
 
 
-_ANTIBIOTIC_RX = re.compile(r"(?i)(streptocycline|streptomycin|स्ट्रेप्टोसायक्लीन|स्ट्रेप्टोमायसिन)")
+_ANTIBIOTIC_RX = None  # built lazily from the canonical registry (see below)
+
+
+def _antibiotic_rx():
+    """Canonical antibiotic matcher shared with the safety firewall and graph
+    arbiter — built from ANTIBIOTIC_NAME_VARIANTS so spelling coverage cannot
+    drift between layers (prod-grace: each layer previously missed variants
+    the others caught)."""
+    global _ANTIBIOTIC_RX
+    if _ANTIBIOTIC_RX is None:
+        from core.gateway.decg.safety_firewall import AgronomicSafetyFirewall
+
+        variants = sorted(
+            AgronomicSafetyFirewall.ANTIBIOTIC_NAME_VARIANTS, key=len, reverse=True
+        )
+        _ANTIBIOTIC_RX = re.compile(
+            "(?i)(" + "|".join(re.escape(v) for v in variants) + ")"
+        )
+    return _ANTIBIOTIC_RX
 
 
 def _sanitize_antibiotic(answer: str, agent_outputs: dict[str, Any] | None, *, language: str = "mr") -> tuple[str, bool]:
@@ -21,7 +39,7 @@ def _sanitize_antibiotic(answer: str, agent_outputs: dict[str, Any] | None, *, l
     (worded to avoid the banned strings themselves). Bacterial or unclassified
     diagnoses are left untouched.
     """
-    if not answer or not _ANTIBIOTIC_RX.search(answer):
+    if not answer or not _antibiotic_rx().search(answer):
         return answer, False
     d = (agent_outputs or {}).get("disease") or {}
     if not isinstance(d, dict) or d.get("disease_id") in (None, "needs_photo", "healthy"):
@@ -37,7 +55,7 @@ def _sanitize_antibiotic(answer: str, agent_outputs: dict[str, Any] | None, *, l
     ]
     if is_bacterial or not any(p.search(name) for p in non_bact_pats):
         return answer, False
-    kept = [s for s in re.split(r"(?<=[।.!\n])", answer) if not _ANTIBIOTIC_RX.search(s)]
+    kept = [s for s in re.split(r"(?<=[।.!\n])", answer) if not _antibiotic_rx().search(s)]
     stripped = "".join(kept).strip()
     if language in ("mr", "marathi", "hi", "hindi"):
         note = (

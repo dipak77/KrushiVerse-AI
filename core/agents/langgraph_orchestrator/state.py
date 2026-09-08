@@ -1,66 +1,90 @@
 """
-Typed State and Reducer definitions for KrushiVerse-AI LangGraph Orchestrator.
+Production-Grade Typed State and Data Contracts for KrushiVerse-AI LangGraph Orchestrator.
 
-Hardened for production-grace resilience against null, malformed, or concurrent state updates.
+Key Invariants:
+1. Strict Separation of Durable Session State vs. Ephemeral Turn State (No Cross-Turn Bleeds).
+2. Tenant & Farmer Identity Binding to prevent unauthorized cross-session data access.
+3. Structured RequestOptions & TreatmentAction models for actionable enforcement.
 """
 
 from __future__ import annotations
 
-from typing import Annotated, Any, Dict, List, Optional, TypedDict
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, TypedDict
 
 
-def merge_dicts(a: Any, b: Any) -> Dict[str, Any]:
-    """Robust reducer that safely merges dictionaries even if inputs are None or invalid."""
-    res = dict(a) if isinstance(a, dict) else {}
-    if isinstance(b, dict):
-        for k, v in b.items():
-            if v is not None:
-                res[k] = v
-    return res
+class RequestOptions(TypedDict, total=False):
+    """Execution controls passed per request."""
+    enable_web: bool
+    use_local_llm: bool
+    image_filename: Optional[str]
+    deadline_monotonic: float
+    model_version: Optional[str]
 
 
-def merge_lists(a: Any, b: Any) -> List[Any]:
-    """Robust reducer that safely combines lists, dropping non-list values."""
-    res = list(a) if isinstance(a, list) else []
-    if isinstance(b, list):
-        res.extend(b)
-    elif b is not None:
-        res.append(b)
-    return res
+class TreatmentAction(TypedDict, total=False):
+    """Structured agricultural recommendation action with verifiable lifecycle state."""
+    action_id: str
+    action_type: str        # "foliar_spray", "soil_application", "fertigation", "biological"
+    product_name: str
+    dosage: str
+    timing: str
+    status: str             # "PROPOSED", "APPROVED", "POSTPONED", "SUPPRESSED"
+    reason: Optional[str]
+    citations: List[Dict[str, Any]]
+
+
+class ClarificationContext(TypedDict, total=False):
+    """Durable multi-turn context when the orchestrator is awaiting farmer clarification."""
+    is_pending: bool
+    clarification_type: str  # "MISSING_CROP", "MISSING_STAGE", "MISSING_CHEMICAL"
+    original_query: str
+    original_intents: List[str]
+    turn_id: int
 
 
 class AgriState(TypedDict, total=False):
-    # Session, Context & Identity
+    # -------------------------------------------------------------------------
+    # 1. Durable Session & Identity State (Persisted across turns)
+    # -------------------------------------------------------------------------
     session_id: str
-    turn_id: int
-    language: str  # "mr", "hi", "en"
+    tenant_id: str
     farmer_id: str
+    turn_counter: int
     farm_profile: Dict[str, Any]
+    pending_clarification: Optional[ClarificationContext]
 
-    # Query Understanding & Vernacular Entities
+    # -------------------------------------------------------------------------
+    # 2. Ephemeral Turn Execution State (Reset fresh on every turn)
+    # -------------------------------------------------------------------------
+    turn_id: int
     raw_query: str
     sanitized_query: str
-    entities: Dict[str, List[str]]  # crops, diseases, pests, locations
-    intents: List[str]             # weather, disease, fertilizer, market, etc.
+    language: str           # "mr", "hi", "en"
+    options: RequestOptions
+    entities: Dict[str, List[str]]
+    intents: List[str]
     subtasks: List[Dict[str, Any]]
 
-    # Context & Citations (from DECG 2.0)
+    # Retrieval & Evidence
     retrieved_context: Dict[str, Any]
     citations: List[Dict[str, Any]]
 
-    # Multi-Agent Structured Results (merged across parallel agent nodes)
-    agent_outputs: Annotated[Dict[str, Any], merge_dicts]
+    # Multi-Agent Outputs & Structured Actions
+    agent_outputs: Dict[str, Any]
+    actions: List[TreatmentAction]
 
-    # Reasoning, Cross-Agent Conflict & Safety
+    # Reasoning, Conflicts & Safety
     conflicts: List[Dict[str, Any]]
     clarification_prompt: Optional[str]
     safety_violations: List[Dict[str, Any]]
     hop_count: int
     max_hops: int
 
-    # Final Output & Observability
+    # Final Output, Status & Observability
     final_answer: str
     grounded: bool
-    trace_events: Annotated[List[Dict[str, Any]], merge_lists]
+    execution_status: str   # "SUCCESS", "CLARIFICATION", "REFUSAL", "DEGRADED", "ERROR"
+    trace_events: List[Dict[str, Any]]
     latency_ms: float
     extra_metadata: Dict[str, Any]

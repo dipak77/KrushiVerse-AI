@@ -2,8 +2,10 @@
 KrushiVerse-AI Stateful LangGraph Orchestration Package.
 
 Exposes:
-- run_agri_graph: Main async execution API
-- build_agri_graph: Graph compiler with SQLite checkpointer
+- run_agri_graph: Main async execution API (MemorySaver checkpointer by
+  default; pass an explicit checkpointer such as SqliteSaver to build_agri_graph
+  for durable sessions)
+- build_agri_graph: Graph compiler
 - AgriState: Typed state definition
 - AgronomicConflictArbiter: Cross-agent conflict engine
 """

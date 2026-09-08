@@ -271,49 +271,44 @@ class PlannerAgent:
         )
         return contract
 
-    def plan_and_execute_langgraph(
+    async def aplan_and_execute_langgraph(
         self,
         query: str,
         farm_id: str = "FARM_101",
         language: str = "mr",
         session_id: str | None = None,
+        enable_web: bool | None = None,
+        use_local_llm: bool | None = None,
+        image_filename: str | None = None,
+        deadline_sec: float | None = None,
+        tenant_id: str = "default",
+        timeout_sec: float = 120.0,
     ) -> dict:
-        """Executes query through the stateful LangGraph orchestrator with conflict resolution."""
-        import asyncio
-        import concurrent.futures
+        """Asynchronously executes query through stateful LangGraph orchestrator."""
+        import time
         from core.agents.langgraph_orchestrator.graph import run_agri_graph
         from products.farmer.services.response_contract import build_chat_response
 
         farm = farm_memory_store.get_farm(farm_id) or farm_memory_store.get_farm("FARM_101") or {}
 
-        loop = None
-        try:
-            loop = asyncio.get_running_loop()
-        except RuntimeError:
-            pass
+        options = {
+            "enable_web": enable_web,
+            "use_local_llm": use_local_llm,
+            "image_filename": image_filename,
+        }
+        if deadline_sec is not None:
+            options["deadline_monotonic"] = time.monotonic() + deadline_sec
 
-        if loop and loop.is_running():
-            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-                graph_state = pool.submit(
-                    asyncio.run,
-                    run_agri_graph(
-                        query=query,
-                        session_id=session_id,
-                        language=language,
-                        farm_profile=farm,
-                        farmer_id=farm.get("farm_id", farm_id),
-                    ),
-                ).result()
-        else:
-            graph_state = asyncio.run(
-                run_agri_graph(
-                    query=query,
-                    session_id=session_id,
-                    language=language,
-                    farm_profile=farm,
-                    farmer_id=farm.get("farm_id", farm_id),
-                )
-            )
+        graph_state = await run_agri_graph(
+            query=query,
+            session_id=session_id,
+            language=language,
+            farm_profile=farm,
+            farmer_id=farm.get("farm_id", farm_id),
+            tenant_id=tenant_id,
+            run_timeout_sec=timeout_sec,
+            options=options,
+        )
 
         agent_names = list((graph_state.get("agent_outputs") or {}).keys())
         crops = graph_state.get("entities", {}).get("crops") or []
@@ -335,6 +330,8 @@ class PlannerAgent:
             grounded=graph_state.get("grounded", False),
             extra={
                 "conflicts": graph_state.get("conflicts", []),
+                "actions": graph_state.get("actions", []),
+                "execution_status": graph_state.get("execution_status", "SUCCESS"),
                 "safety_violations": graph_state.get("safety_violations", []),
                 "hop_count": graph_state.get("hop_count", 0),
                 "trace_events": graph_state.get("trace_events", []),
@@ -344,6 +341,49 @@ class PlannerAgent:
         )
         contract["synthesized_answer"] = contract["answer"]
         return contract
+
+    def plan_and_execute_langgraph(
+        self,
+        query: str,
+        farm_id: str = "FARM_101",
+        language: str = "mr",
+        session_id: str | None = None,
+        enable_web: bool | None = None,
+        use_local_llm: bool | None = None,
+        image_filename: str | None = None,
+        deadline_sec: float | None = None,
+        tenant_id: str = "default",
+        timeout_sec: float = 120.0,
+    ) -> dict:
+        """Executes query through the stateful LangGraph orchestrator with bounded timeout."""
+        import asyncio
+        import concurrent.futures
+
+        loop = None
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            pass
+
+        coro = self.aplan_and_execute_langgraph(
+            query=query,
+            farm_id=farm_id,
+            language=language,
+            session_id=session_id,
+            enable_web=enable_web,
+            use_local_llm=use_local_llm,
+            image_filename=image_filename,
+            deadline_sec=deadline_sec,
+            tenant_id=tenant_id,
+            timeout_sec=timeout_sec,
+        )
+
+        if loop and loop.is_running():
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                future = pool.submit(asyncio.run, coro)
+                return future.result(timeout=timeout_sec)
+        else:
+            return asyncio.run(asyncio.wait_for(coro, timeout=timeout_sec))
 
 
 def contract_answer_alias(answer: str, language: str) -> str:
