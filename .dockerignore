@@ -71,40 +71,30 @@ scripts
 !core/LIBRARY.md
 
 # Apps not used by hardened infer (optional product API separate)
-apps/pipeline_monitor_app
-apps/qa_eval_app
-apps/farmer_client_app/ui
-apps/farmer_client_app/ui_dashboard.py
+apps
 internal
+deploy
 products/chat
 products/marketing
 products/farmer/ui
 products/farmer/ui/**
+factory/checkpoints
+factory/checkpoints/**
+factory/logs
+factory/heartbeats
+factory/state
+factory/_p*_smoke
+factory/**/PROGRESS.json
 factory/eval
 factory/data_ops
 factory/learning
 factory/workers
-factory/*.py
 
-# Entire non-runtime ownership lanes
-factory
-apps
-internal
-deploy
-
-# Core runtime allowlist: model definition + standalone generator + tokenizer
-core/api
+# Core runtime ignores (heavy datasets and test suites only)
 core/datasets
-core/eval
-core/frontend
-core/kg
-core/orchestrator
-core/release
-core/runs
-core/taxonomy
+core/datasets/**
 core/tests
-core/tools
-core/workers
+core/runs
 
 # Firebase hosting static (not for Python image)
 deploy/firebase/public
