@@ -105,13 +105,6 @@ core/taxonomy
 core/tests
 core/tools
 core/workers
-core/models/*.py
-!core/models/__init__.py
-!core/models/v3_18M_pro.py
-core/inference/*.py
-!core/inference/__init__.py
-!core/inference/standalone_generator.py
-!core/inference/product_router.py
 
 # Firebase hosting static (not for Python image)
 deploy/firebase/public
