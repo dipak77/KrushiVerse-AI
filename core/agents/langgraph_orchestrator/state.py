@@ -1,25 +1,32 @@
 """
 Typed State and Reducer definitions for KrushiVerse-AI LangGraph Orchestrator.
+
+Hardened for production-grace resilience against null, malformed, or concurrent state updates.
 """
 
 from __future__ import annotations
 
-import operator
 from typing import Annotated, Any, Dict, List, Optional, TypedDict
 
 
-def merge_dicts(a: Dict[str, Any], b: Dict[str, Any]) -> Dict[str, Any]:
-    """Reducer that merges two dictionaries without overwriting with None."""
-    res = dict(a)
-    for k, v in b.items():
-        if v is not None:
-            res[k] = v
+def merge_dicts(a: Any, b: Any) -> Dict[str, Any]:
+    """Robust reducer that safely merges dictionaries even if inputs are None or invalid."""
+    res = dict(a) if isinstance(a, dict) else {}
+    if isinstance(b, dict):
+        for k, v in b.items():
+            if v is not None:
+                res[k] = v
     return res
 
 
-def merge_lists(a: List[Any], b: List[Any]) -> List[Any]:
-    """Reducer that appends unique elements or combines lists."""
-    return (a or []) + (b or [])
+def merge_lists(a: Any, b: Any) -> List[Any]:
+    """Robust reducer that safely combines lists, dropping non-list values."""
+    res = list(a) if isinstance(a, list) else []
+    if isinstance(b, list):
+        res.extend(b)
+    elif b is not None:
+        res.append(b)
+    return res
 
 
 class AgriState(TypedDict, total=False):

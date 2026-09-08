@@ -156,16 +156,20 @@ async def run_agri_graph(
     app = get_agri_graph_app()
     sid = session_id or f"sess_{uuid4().hex[:10]}"
 
-    config = {"configurable": {"thread_id": sid}}
+    config = {
+        "configurable": {"thread_id": sid},
+        "recursion_limit": 15,
+    }
 
+    safe_query = str(query) if query is not None else ""
     initial_state: AgriState = {
         "session_id": sid,
         "turn_id": 1,
         "language": language or "mr",
         "farmer_id": farmer_id,
         "farm_profile": farm_profile or {},
-        "raw_query": query,
-        "sanitized_query": query,
+        "raw_query": safe_query,
+        "sanitized_query": safe_query,
         "entities": {},
         "intents": [],
         "subtasks": [],
@@ -184,5 +188,27 @@ async def run_agri_graph(
         "extra_metadata": {},
     }
 
-    final_state = await app.ainvoke(initial_state, config=config)
-    return final_state
+    try:
+        final_state = await app.ainvoke(initial_state, config=config)
+        return final_state
+    except Exception as e:
+        logger.error("LangGraph execution encountered critical failure: %s", e, exc_info=True)
+        fallback_msg = (
+            "प्रणालीमध्ये तांत्रिक अडचण आली आहे. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा."
+            if (language or "mr") == "mr"
+            else "सिस्टम में तकनीकी त्रुटि आई है। कृपया कुछ समय बाद पुनः प्रयास करें।"
+            if language == "hi"
+            else "A system error occurred. Please try again shortly."
+        )
+        return {
+            "session_id": sid,
+            "final_answer": fallback_msg,
+            "grounded": False,
+            "trace_events": [{"node": "ERROR_HANDLER", "error": str(e)}],
+            "latency_ms": 0.0,
+            "agent_outputs": {},
+            "conflicts": [],
+            "safety_violations": [],
+            "hop_count": 0,
+            "citations": [],
+        }

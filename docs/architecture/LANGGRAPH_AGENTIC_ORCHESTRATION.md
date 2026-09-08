@@ -237,10 +237,14 @@ Run the test suite at any time to verify graph execution, conflict arbitration, 
 .\venv\Scripts\pytest.exe tests/agents/test_langgraph_orchestrator.py -v
 ```
 
-All 6 tests validate:
-- ✅ Weather query intent routing
-- ✅ Disease foliar spray vs. rain forecast conflict resolution
-- ✅ Ambiguity detection & polite Marathi clarification prompt
-- ✅ CIBRC banned chemical firewall interception
+All 10 tests validate:
+- ✅ Weather query intent routing & subtask decomposition
+- ✅ Hindi query full lifecycle execution
+- ✅ Empty string and whitespace input resilience (zero crashes)
+- ✅ P0 prompt injection & poison defense (immediate regulatory refusal)
+- ✅ Disease foliar spray vs. rain forecast cross-agent conflict resolution
+- ✅ Antibiotic misuse detection for viral mosaic pathogens
+- ✅ Ambiguity detection & polite Marathi/Hindi clarification dialogue
+- ✅ CIBRC safety firewall filtering (banned chemical & lethal dosage > 20 ml/L)
 - ✅ Isolated memory checkpointer state recovery
 - ✅ `PlannerAgent` seamless contract backward compatibility
