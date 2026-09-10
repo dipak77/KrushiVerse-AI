@@ -242,6 +242,8 @@ def node_planner(state: AgriState) -> Dict[str, Any]:
             prompt = "कृपया आपल्या पिकाचे नाव सांगा (उदा. कापूस, सोयाबीन, डाळिंब), जेणेकरून अचूक सल्ला देता येईल." if lang == "mr" else "कृपया अपनी फसल का नाम बताएं (जैसे कपास, सोयाबीन, अनार)।"
         elif decision.clarification_type == "MISSING_LOCATION":
             prompt = "कृपया आपला जिल्हा सांगा (उदा. पुणे, सोलापूर, लातूर, नाशिक, अकोला), जेणेकरून हवामानाचा अचूक अंदाज सांगता येईल." if lang == "mr" else "कृपया अपना जिला बताएं (जैसे पुणे, सोलापुर, लातूर, नाशिक, अकोला)।"
+        if lang == "en":
+            prompt = "Please specify your crop (for example, cotton, soybean, or pomegranate)." if decision.clarification_type == "MISSING_CROP" else "Please specify your district or city so I can check the weather."
         res["clarification_prompt"] = prompt
 
     res["trace_events"] = [{

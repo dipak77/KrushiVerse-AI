@@ -514,7 +514,11 @@ export default function App() {
     setError(null);
 
     try {
-      const data = await postChat(q, prior, imgBase64);
+      const lastResponse = [...prior].reverse().find(message => message.role === "assistant")?.data;
+      const data = await postChat(q, prior, imgBase64, {
+        sessionId: cur,
+        ...(lastResponse?.outcome === "INTERRUPTED" ? { resume: q } : {}),
+      });
       if (seq !== sendSeqRef.current) return; // superseded - discard silently
       if (data.free_tier) setFreeTier(data.free_tier);
       const bot: ChatMessage = {

@@ -175,7 +175,21 @@ function shouldProxyToFarmer(intent, { farmerUrl, enabled } = {}) {
   if (!enabled) return false;
   if (!farmerUrl || !String(farmerUrl).trim()) return false;
   const i = String(intent || "");
-  return i === "agri_advisory" || i === "general" || i === "market_price";
+  return ["agri_advisory", "general", "market_price", "scheme"].includes(i);
+}
+
+function requiresGrounding(query, options = {}) {
+  return Boolean(options.resume) || (
+    /\b(search|research|sources?|citations?|browse|look up|latest|recent|current|today|news|images?|photos?|pictures?)\b|\b20\d{2}\b|संशोधन|स्रोत|शोध|खोज|वेब|तस्वीर|चित्र|फोटो|नवीन|ताजी|ताजे|ताज़ा|अद्ययावत/i.test(query));
+}
+
+function buildFarmerRequest({ query, history, language, uid, session_id, resume, enable_web, use_local_llm }) {
+  const crypto = require("crypto");
+  const scope = uid ? crypto.createHash("sha256").update(uid).digest("hex").slice(0, 10) : null;
+  return { query, history, language, farm_id: scope ? `farm_${scope}` : undefined,
+    session_id: typeof session_id === "string" ? session_id.slice(0, 200) : undefined,
+    resume: typeof resume === "string" ? resume.slice(0, 8000) : undefined,
+    enable_web: enable_web !== false, use_local_llm: use_local_llm !== false };
 }
 
 /**
@@ -202,9 +216,10 @@ function mapFarmerContractToChat(farmerJson, { query = "", latencyMs = 0 } = {})
       : "kv-agri-18m");
 
   const sections = [];
+  const language = farmerJson?.language || "mr";
   if (citeLines.length) {
     sections.push({
-      title: "📌 स्रोत (Citations)",
+      title: language === "en" ? "Sources" : language === "hi" ? "स्रोत" : "स्रोत (Citations)",
       content: citeLines.join("\n"),
       color: "blue",
       icon: "📚",
@@ -212,9 +227,9 @@ function mapFarmerContractToChat(farmerJson, { query = "", latencyMs = 0 } = {})
   }
   if (farmerJson?.safety?.disclaimer || farmerJson?.safety?.footer_applied) {
     sections.push({
-      title: "⚠️ सुरक्षा",
+      title: language === "en" ? "Safety" : "सुरक्षा",
       content:
-        "सामान्य मार्गदर्शन — लेबल दर व स्थानिक तज्ञ सल्ला पाळा. PPE वापरा. वैयक्तिक प्रिस्क्रिप्शन नाही.",
+        language === "en" ? "General guidance: follow the product label and local expert advice. Use protective equipment." : language === "hi" ? "सामान्य मार्गदर्शन: उत्पाद के लेबल और स्थानीय विशेषज्ञ की सलाह का पालन करें। सुरक्षा उपकरण पहनें।" : "सामान्य मार्गदर्शन — लेबल दर व स्थानिक तज्ञ सल्ला पाळा. PPE वापरा. वैयक्तिक प्रिस्क्रिप्शन नाही.",
       color: "amber",
       icon: "🛡️",
     });
@@ -234,10 +249,20 @@ function mapFarmerContractToChat(farmerJson, { query = "", latencyMs = 0 } = {})
     suggestions: farmerJson?.suggestions,
     trace: farmerJson?.trace,
     citations,
+    grounded: farmerJson?.grounded === true,
+    grounding: farmerJson?.grounding,
+    web_search: farmerJson?.web_search,
+    images: (farmerJson?.images || []).filter(image => !image.image_url),
+    search_images: (farmerJson?.images || []).filter(image => image.image_url),
+    trace_events: farmerJson?.trace_events || [],
+    outcome: farmerJson?.outcome,
+    session_id: farmerJson?.session_id,
+    interrupt: farmerJson?.interrupt,
+    error_code: farmerJson?.error_code,
     answer,
     answer_clean: answer,
     premium: {
-      title: "🌿 कृषी सल्ला · multi-agent",
+      title: { en: "Agricultural guidance", hi: "कृषि मार्गदर्शन", mr: "कृषी मार्गदर्शन" }[farmerJson?.language] || "Agricultural guidance",
       direct_answer: answer,
       type: "agri_advisory",
       sections,
@@ -245,13 +270,13 @@ function mapFarmerContractToChat(farmerJson, { query = "", latencyMs = 0 } = {})
       raw_clean: answer,
       meta: {
         intent: "agri_advisory",
-        confidence: 0.9,
+        confidence: null,
         latency_ms: latencyMs || farmerJson?.latency_ms || 0,
         latency_class: "slow",
         cache_hit: false,
         device: "farmer-api",
         mode: "farmer_proxy",
-        neural: true,
+        neural: farmerJson?.trace?.neural === true,
         source: "farmer_client_app",
         model_name: modelVariant,
         model_variant: modelVariant,
@@ -301,5 +326,7 @@ module.exports = {
   buildMarketResponse,
   shouldProxyToFarmer,
   mapFarmerContractToChat,
+  requiresGrounding,
+  buildFarmerRequest,
   normalizeMarketPayload,
 };

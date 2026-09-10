@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from langgraph.types import Command
 from langgraph.errors import GraphInterrupt
+from core.inference.language_policy import resolve_response_language
 
 from core.agents.langgraph_orchestrator.checkpointer import (
     CheckpointerFactory,
@@ -210,13 +211,14 @@ async def run_agri_graph(
     # Note: Durable keys persist; ephemeral keys will be reset by node_turn_reset.
     profile = farm_profile if farm_profile is not None else (prev_values.get("farm_profile") or {"farm_id": f_id, "known": False})
 
+    language = resolve_response_language(query, language if language not in (None, "auto") or resume is None else prev_values.get("language"))
     payload: Dict[str, Any] = {
         "session_id": s_id,
         "tenant_id": t_id,
         "farmer_id": f_id,
         "farm_profile": profile,
         "raw_query": query,
-        "language": language or "mr",
+        "language": resolve_response_language(query, language),
         "options": req_opts,
         "image_bytes_present": run_image is not None,
     }
@@ -228,7 +230,7 @@ async def run_agri_graph(
         if resume is not None:
             if not getattr(prev_snapshot, "next", ()):
                 return GraphOutcome(kind="ERROR", thread_id=thread_id, error_code="NO_PENDING_INTERRUPT")
-            await compiled_app.aupdate_state(config, {"options": req_opts})
+            await compiled_app.aupdate_state(config, {"options": req_opts, "language": language})
             final = await asyncio.wait_for(
                 compiled_app.ainvoke(Command(resume=resume), config=config, context=run_context),
                 timeout=run_timeout_sec,
@@ -241,7 +243,7 @@ async def run_agri_graph(
     except asyncio.TimeoutError:
         logger.error("LangGraph execution timed out after %.2fs", run_timeout_sec)
         dur = round((time.perf_counter() - t_start) * 1000, 2)
-        fallback_ans = "विनंती वेळेत पूर्ण होऊ शकली नाही (वेळ मर्यादा संपली). कृपया पुन्हा प्रयत्न करा." if language == "mr" else "अनुरोध समय सीमा में पूर्ण नहीं हो सका। कृपया पुनः प्रयास करें।"
+        fallback_ans = "The request timed out. Please try again." if language == "en" else "विनंती वेळेत पूर्ण होऊ शकली नाही (वेळ मर्यादा संपली). कृपया पुन्हा प्रयत्न करा." if language == "mr" else "अनुरोध समय सीमा में पूर्ण नहीं हो सका। कृपया पुनः प्रयास करें।"
         err_state = {
             "session_id": s_id,
             "final_answer": fallback_ans,
@@ -266,7 +268,7 @@ async def run_agri_graph(
     except Exception as e:
         dur = round((time.perf_counter() - t_start) * 1000, 2)
         logger.error("Unexpected error during LangGraph execution: %s", e, exc_info=True)
-        fallback_ans = "क्षमस्व, प्रणालीमध्ये अनपेक्षित त्रुटी आली आहे." if language == "mr" else "क्षमा करें, प्रणाली में अप्रत्याशित त्रुटि आई है।"
+        fallback_ans = "An unexpected error occurred. Please try again." if language == "en" else "क्षमस्व, प्रणालीमध्ये अनपेक्षित त्रुटी आली आहे." if language == "mr" else "क्षमा करें, प्रणाली में अप्रत्याशित त्रुटि आई है।"
         err_state = {
             "session_id": s_id,
             "final_answer": fallback_ans,

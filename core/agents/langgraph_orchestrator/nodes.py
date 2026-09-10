@@ -396,6 +396,9 @@ def node_intent_decompose(state: AgriState) -> Dict[str, Any]:
             prompt = "कृपया आपला जिल्हा सांगा (उदा. पुणे, सोलापूर, लातूर, नाशिक, अकोला), जेणेकरून हवामानाचा अचूक अंदाज सांगता येईल." if lang == "mr" else "कृपया अपना जिला बताएं (जैसे पुणे, सोलापुर, लातूर, नाशिक, अकोला)।"
         else:
             prompt = "कृपया अधिक माहिती द्या." if lang == "mr" else "कृपया अधिक विवरण प्रदान करें।"
+        if lang == "en":
+            prompt = {"MISSING_CROP": "Please provide your crop name so I can give relevant guidance.",
+                      "MISSING_LOCATION": "Please provide your city or district for a local forecast."}.get(decision.clarification_type, "Please provide more details.")
         res["clarification_prompt"] = prompt
 
     return res
@@ -908,6 +911,7 @@ def node_synthesizer(state: AgriState) -> Dict[str, Any]:
     # Web-grounding reasoning fusion: the live brief joins the retrieval
     # context so the synthesizer reasons over it alongside local evidence.
     web_out = agent_outputs.get("web_search") or {}
+    web_data = {}
     web_brief = ""
     web_sources_block = ""
     if isinstance(web_out, dict):
@@ -952,21 +956,15 @@ def node_synthesizer(state: AgriState) -> Dict[str, Any]:
     # Web sources are populated in citations and sources metadata so the UI renders
     # them in the dedicated sources section without polluting the response body with links.
     if web_out and web_out.get("status") != "ok":
-        answer += "\n\nWeb search is unavailable for this request; current external claims could not be verified."
+        answer += "\n\n" + {"en": "Web search is unavailable for this request; current external claims could not be verified.", "hi": "इस अनुरोध के लिए वेब खोज उपलब्ध नहीं है। वर्तमान बाहरी दावों का सत्यापन नहीं हो सका।", "mr": "या विनंतीसाठी वेब शोध उपलब्ध नाही. सध्याच्या बाह्य दाव्यांची पडताळणी करता आली नाही."}[lang]
 
     image_out = agent_outputs.get("image_search") or {}
     if image_out:
         if image_out.get("status") == "ok":
             from products.farmer.knowledge.search_service import public_url, clean_text
-            answer += "\n\n**Image search / चित्र शोध**"
-            for row in (image_out.get("data") or {}).get("images", []):
-                page = public_url(row.get("source_page_url")).replace("(", "%28").replace(")", "%29")
-                title = re.sub(r"([\\`*_{}\[\]()<>!#|])", r"\\\1", clean_text(row.get("title"), 120))
-                if page:
-                    answer += f"\n- [{title}]({page})"
-            answer += "\nImage matches are reference material; diagnosis and reuse rights are not verified."
+            answer += "\n\n" + {"en": "Image search results are shown as references; diagnosis and reuse rights are not verified.", "hi": "चित्र खोज परिणाम संदर्भ के रूप में दिए गए हैं। निदान और उपयोग के अधिकार सत्यापित नहीं हैं।", "mr": "चित्र शोध परिणाम संदर्भ म्हणून दिले आहेत. निदान व वापराचे हक्क पडताळलेले नाहीत."}[lang]
         else:
-            answer += "\n\nImage search is unavailable for this request."
+            answer += "\n\n" + {"en": "Image search is unavailable for this request.", "hi": "इस अनुरोध के लिए चित्र खोज उपलब्ध नहीं है।", "mr": "या विनंतीसाठी चित्र शोध उपलब्ध नाही."}[lang]
 
     # Verify numeral grounding via structured_numeral_allowlist
     allowlist = structured_numeral_allowlist(
@@ -1015,6 +1013,9 @@ def node_synthesizer(state: AgriState) -> Dict[str, Any]:
         "neural_used": neural_used,
         "evidence_class": weakest,
         "extra_metadata": {**(state.get("extra_metadata") or {}), "grounding": {
+            "status": "disabled" if options.get("enable_web") is False else
+                "sources_retrieved" if web_sources_block else "images_retrieved" if image_out.get("status") == "ok" else
+                "unavailable" if web_out or image_out else "not_requested",
             "sources_retrieved": bool(citations), "numerals_supported": is_num_grounded,
             "claim_verification": "not_performed", "web_evidence_scope": "search_excerpt" if web_sources_block else None,
         }},

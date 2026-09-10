@@ -1,5 +1,7 @@
 # LangGraph and external search review
 
+Follow-up: [language, frontend and canonical API integration review](../reviews/2026-09-10-language-langgraph-grounding-review.md). It describes subsequent changes, including source excerpts in dedicated metadata/UI rather than appended answer-body links.
+
 Reviewed 2026-09-10 against the local working tree and current official API documentation.
 
 ## Verdict

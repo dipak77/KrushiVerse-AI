@@ -114,12 +114,12 @@ function confidenceBlock(response, kind, language) {
   const meta = response.premium?.meta || {};
   const raw = Number(meta.confidence ?? response.confidence);
   const score = Number.isFinite(raw) ? Math.max(0, Math.min(1, raw)) : null;
-  const grounded = Boolean(response.grounded || response.grounding_passed || (response.citations || []).length || response.mode === "phase_f_skill_anchor" || meta.mode === "phase_f_skill_anchor" || meta.model_name === "edge-agri-card");
+  const grounded = response.grounded === true || response.grounding_passed === true;
   const level = score == null ? (grounded ? "high" : "guidance") : score >= 0.85 ? "high" : score >= 0.7 ? "moderate" : "low";
   return {
     level,
-    score: score ?? 0.95,
-    basis: kind === "weather" ? "live_data" : grounded ? "source_grounding" : "response_route",
+    score,
+    basis: kind === "weather" && response.premium?.meta?.forecast?.days?.length ? "live_data" : grounded ? "source_grounding" : "response_route",
     note: undefined,
   };
 }
@@ -324,22 +324,14 @@ function normalizeSources(response = {}) {
   const sources = raw.slice(0, 8).map((source, index) => ({
     id: text(source?.id, 80) || `source_${index + 1}`,
     title: text(source?.title || source?.source || source?.origin, 240) || `Source ${index + 1}`,
-    publisher: text(source?.publisher || source?.origin || source?.source, 160) || "ICAR / State Agricultural University (SAU) Extension",
-    url: text(source?.url, 500) || "https://icar.org.in",
+    publisher: text(source?.publisher || source?.origin || source?.source, 160),
+    url: text(source?.url, 2000),
+    excerpt: text(source?.excerpt || source?.content || source?.snippet, 600),
+    fetched_at: text(source?.fetched_at, 80),
+    source_id: text(source?.source_id, 80),
     score: Number.isFinite(Number(source?.score)) ? Number(source.score) : null,
-    evidence_level: text(source?.evidence_level, 40) || "extension_package_of_practice",
+    evidence_level: text(source?.evidence_level, 40) || "reference",
   }));
-  const reference = text(response.premium?.reference, 600);
-  if (reference && !sources.some((source) => source.title === reference)) {
-    sources.unshift({
-      id: "source_reference",
-      title: reference,
-      publisher: "ICAR / State Agricultural University (SAU) Extension Guidelines",
-      url: "https://icar.org.in",
-      score: null,
-      evidence_level: "extension_package_of_practice",
-    });
-  }
   return sources.slice(0, 8);
 }
 

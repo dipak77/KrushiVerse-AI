@@ -211,7 +211,7 @@ async def test_image_graph_exposes_assets_without_text_grounding(monkeypatch):
                                   farm_profile={"known": False}, options={"use_local_llm": False})
     assert outcome.kind == "COMPLETED"
     assert outcome.state["agent_outputs"]["image_search"]["data"]["images"]
-    assert "https://example.org/page" in outcome.state["final_answer"]
+    assert outcome.state["agent_outputs"]["image_search"]["data"]["images"][0]["source_page_url"] == "https://example.org/page"
     assert outcome.state["grounded"] is False
     joins = [t for t in outcome.state["trace_events"] if t["node"] == "node_join_tools"]
     assert len(joins) == 1 and "image_search" in joins[0]["active_tools"]

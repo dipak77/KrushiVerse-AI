@@ -77,6 +77,9 @@ def _sanitize_antibiotic(answer: str, agent_outputs: dict[str, Any] | None, *, l
             "No antibiotic is recommended for this condition. See the expert advisory above "
             "for symptoms and organic measures, or consult a local agronomist."
         )
+    if language in ("hi", "hindi"):
+        note = "⚠️ **सुरक्षा सुधार:** असंबंधित एंटीबायोटिक सिफारिश हटा दी गई है। किसी उपचार से पहले स्थानीय कृषि विशेषज्ञ से समस्या की पुष्टि कराएं।"
+        fallback = "इस स्थिति के लिए एंटीबायोटिक की सलाह नहीं दी जा रही है। स्थानीय कृषि विशेषज्ञ से सलाह लें।"
     # Never restore rejected text to satisfy a length threshold (R4): if nothing
     # safe remains, return the correction plus a non-antibiotic fallback.
     if len(stripped) < 100:
@@ -212,6 +215,7 @@ def _run_production_18m(
     language: str,
     max_new_tokens: int,
     version: str | None,
+    rag_context: str | None = None,
 ) -> dict[str, Any]:
     """Serve the factory-built MiniLMPro via registry production pointer."""
     from core.inference.standalone_generator import get_shared_generator
@@ -225,7 +229,8 @@ def _run_production_18m(
     # Phase A: weather→live API, brand→router, agri→neural only
     from core.inference.product_router import apply_product_route
 
-    result = apply_product_route(gen, query, max_tokens=max_new_tokens)
+    result = apply_product_route(gen, query, max_tokens=max_new_tokens, language=language,
+                                 rag_context=rag_context, force_override=True if rag_context else None)
     answer = ""
     if isinstance(result, dict):
         answer = (
@@ -279,23 +284,24 @@ def run_mini_chat(
 
     enable_web = settings.ENABLE_WEB_RAG if enable_web is None else enable_web
     agent_notes = agent_outputs_to_notes(agent_outputs)
+    if language in ("en", "hi"):
+        from products.farmer.llm.generator import MarathiResponseSynthesizer
+        agent_notes = [line[2:] for line in MarathiResponseSynthesizer()._synthesize_localized(agent_outputs or {}, language).splitlines() if line.startswith("- ")]
     if rag_context and rag_context.strip():
         rag_snippets = [line.strip() for line in rag_context.strip().split("\n") if line.strip() and not line.startswith("#")]
         if rag_snippets:
-            agent_notes = rag_snippets[:3] + agent_notes
+            from core.inference.language_policy import language_matches
+            agent_notes = [line for line in rag_snippets[:3] if language_matches(line, language)] + agent_notes
 
     # MWF Phase 1: default path is factory registry kv-agri-18m SFT
     if _is_registry_version(ver):
         try:
-            effective_query = query
-            if rag_context and rag_context.strip():
-                first_excerpt = rag_context.strip()[:300]
-                effective_query = f"{query}\nContext: {first_excerpt}"
             prod = _run_production_18m(
-                effective_query,
+                query,
                 language=language,
                 max_new_tokens=max_tokens,
                 version=ver,
+                rag_context=rag_context,
             )
             answer = prod.get("answer") or ""
             # Guard: check for degenerate / identity hallucination on non-identity agronomic questions
@@ -309,6 +315,7 @@ def run_mini_chat(
             needs_inject = _needs_disease_inject(answer, agent_notes, agent_outputs)
             if needs_inject:
                 note_title = (
+                    "🔬 **कृषि उपकरणों से प्राप्त सलाह:**" if language in ("hi", "hindi") else
                     "🔬 **तज्ञ कृषी शिफारशी (Expert Agent Advisory):**"
                     if language in ("mr", "marathi", "hi", "hindi")
                     else "🔬 **Expert Agent Advisory:**"
@@ -319,7 +326,7 @@ def run_mini_chat(
                     answer = f"{answer}\n\n{note_title}\n{injected}"
                 else:
                     answer = (
-                        f"### 🩺 **{crop or 'कृषी'} सल्ला ({location})**\n\n{note_title}\n"
+                        f"### **{crop or ''} { {'en': 'Guidance', 'hi': 'मार्गदर्शन'}.get(language, 'सल्ला')} ({location})**\n\n{note_title}\n"
                         + injected
                     )
             # Safety: strip antibiotic hallucinations for non-bacterial diseases
@@ -347,6 +354,7 @@ def run_mini_chat(
                     "version": prod.get("version"),
                 },
                 "use_mini_llm": True,
+                "neural_used": prod.get("neural_used") is True,
                 "agent_notes": agent_notes,
             }
         except Exception as exc:
@@ -377,6 +385,7 @@ def run_mini_chat(
     needs_inject = _needs_disease_inject(answer, agent_notes, agent_outputs)
     if needs_inject:
         note_title = (
+            "🔬 **कृषि उपकरणों से प्राप्त सलाह:**" if language in ("hi", "hindi") else
             "🔬 **तज्ञ कृषी शिफारशी (Expert Agent Advisory):**"
             if language in ("mr", "marathi", "hi", "hindi")
             else "🔬 **Expert Agent Advisory:**"
@@ -386,7 +395,7 @@ def run_mini_chat(
             answer = f"{answer}\n\n{note_title}\n{injected}"
         else:
             answer = (
-                f"### 🩺 **{crop or 'कृषी'} सल्ला ({location})**\n\n{note_title}\n"
+                f"### **{crop or ''} { {'en': 'Guidance', 'hi': 'मार्गदर्शन'}.get(language, 'सल्ला')} ({location})**\n\n{note_title}\n"
                 + injected
             )
     # Safety: strip antibiotic hallucinations for non-bacterial diseases
@@ -450,6 +459,7 @@ def synthesize_with_mini(
     meta = {
         "synthesizer": "mini_llm",
         "use_mini_llm": True,
+        "neural_used": chat.get("neural_used") is True,
         "plan_summary": plan_summary,
         "mini": chat,
         "upstream_citations": citations or [],

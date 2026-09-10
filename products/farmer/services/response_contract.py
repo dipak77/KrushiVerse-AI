@@ -63,7 +63,7 @@ def ensure_safety_footer(answer: str, language: str = "mr") -> str:
     if "सुरक्षा सूचना" in text or "**Safety:**" in text or "Safety:**" in text:
         return text
     lang = (language or "mr").lower()
-    footer = SAFETY_FOOTER_MR if lang in ("mr", "marathi", "hi", "hindi") else SAFETY_FOOTER_EN
+    footer = "\n\n---\n⚠️ **सुरक्षा सूचना:** लेबल पर दी गई मात्रा और स्थानीय कृषि विशेषज्ञ की सलाह का पालन करें। सुरक्षा उपकरण पहनें। यह सामान्य कृषि मार्गदर्शन है।" if lang in ("hi", "hindi") else SAFETY_FOOTER_MR if lang in ("mr", "marathi") else SAFETY_FOOTER_EN
     return text + footer
 
 
@@ -88,8 +88,8 @@ def normalize_citations(citations: list | None, *, query: str = "", limit: int =
         if not isinstance(c, dict):
             continue
         title = (c.get("title") or c.get("source") or c.get("origin") or "").strip()
-        if not title or title.lower() in ("source", "citation", "document", "chunk"):
-            continue
+        if not title:
+            title = str(c.get("url") or "Source")
 
         title_lower = title.lower()
         url = c.get("url") or ""
@@ -117,6 +117,7 @@ def normalize_citations(citations: list | None, *, query: str = "", limit: int =
                 score += 5.0
 
         candidates.append({
+            **c,
             "title": title,
             "source": c.get("source") or "",
             "origin": c.get("origin") or "",
@@ -170,6 +171,19 @@ def infer_response_kind(query: str, active_agents: list[str] | None = None) -> s
 
 def _response_modules(kind: str, agent_outputs: dict[str, Any] | None = None, language: str = "en") -> list[dict[str, Any]]:
     outputs = agent_outputs or {}
+    if language == "hi":
+        if kind == "crop_disease":
+            return [{"id": "next_actions", "type": "action_plan", "title": "आगे क्या करें", "items": [
+                {"id": "inspect", "detail": "प्रभावित और स्वस्थ पौधों की तुलना करें। फसल की आयु, लक्षणों का फैलाव और पहले इस्तेमाल किए गए उत्पाद लिखें।"},
+                {"id": "confirm", "detail": "कीटनाशक इस्तेमाल करने से पहले स्थानीय कृषि विशेषज्ञ से समस्या की पुष्टि कराएं।"},
+                {"id": "monitor", "detail": "नई वृद्धि पर लक्षण आने या फैलाव बढ़ने पर कृषि विशेषज्ञ से संपर्क करें।"},
+            ]}]
+        if kind == "fertilizer":
+            return [{"id": "fertilizer_inputs", "type": "input_requirements", "title": "सटीक मात्रा के लिए आवश्यक जानकारी", "items": [
+                {"id": f"input_{i}", "detail": value} for i, value in enumerate(
+                    ("फसल और किस्म", "वृद्धि अवस्था", "क्षेत्रफल और इकाई", "मृदा परीक्षण के N-P-K और pH मान", "सिंचाई विधि"), 1)
+            ]}]
+        return []
     is_english = (language or "").lower() == "en"
     if kind == "crop_disease":
         return [
@@ -235,6 +249,9 @@ def _response_modules(kind: str, agent_outputs: dict[str, Any] | None = None, la
 
 
 def _suggestions(kind: str, language: str) -> list[dict[str, str]]:
+    if language == "hi":
+        return [{"id": f"suggestion_{i}", "label": label, "query": label, "kind": "follow_up"}
+                for i, label in enumerate(("कदम-दर-कदम योजना दें", "कौन सी जानकारी कम है?", "संबंधित स्रोत दिखाएं"), 1)]
     is_english = (language or "").lower() == "en"
     options = {
         "crop_disease": (
@@ -297,7 +314,7 @@ def build_chat_response(
     cleaned_answer = _strip_embedded_source_links(answer)
     final = ensure_safety_footer(cleaned_answer, language=language)
     if grounded is None:
-        grounded = bool(cites) or bool(active_agents)
+        grounded = False  # Sources and tool execution alone do not prove a claim.
 
     kind = infer_response_kind(query, active_agents)
     agent_outputs = (extra or {}).get("agent_outputs") if isinstance(extra, dict) else None
@@ -333,14 +350,17 @@ def build_chat_response(
                 "level": "supported" if grounded else ("references" if cites else "guidance"),
                 "score": None,
                 "basis": "source_grounding" if grounded else ("sources_retrieved" if cites else "response_route"),
-                "note": "Response grounding is not a confirmed laboratory or field diagnosis." if kind == "crop_disease" else None,
+                "note": ({"en": "Response grounding is not a confirmed laboratory or field diagnosis.", "hi": "स्रोत आधारित उत्तर प्रयोगशाला या खेत में पुष्टि किया हुआ निदान नहीं है।", "mr": "स्रोत आधारित उत्तर म्हणजे प्रयोगशाळा किंवा शेतात खात्री केलेले निदान नाही."}.get(language, "")) if kind == "crop_disease" else None,
             },
             "urgency": "inspect_promptly" if kind == "crop_disease" else "routine",
         },
         "modules": _response_modules(kind, agent_outputs if isinstance(agent_outputs, dict) else None, language),
         "sources": [
             {
-                "id": f"source_{idx}",
+                "id": cite.get("source_id") or cite.get("id") or f"source_{idx}",
+                "source_id": cite.get("source_id") or cite.get("id"),
+                "excerpt": cite.get("excerpt") or cite.get("content") or cite.get("snippet"),
+                "fetched_at": cite.get("fetched_at"),
                 "title": cite.get("title") or "source",
                 "publisher": cite.get("origin") or cite.get("source") or "",
                 "url": cite.get("url") or "",
@@ -359,14 +379,14 @@ def build_chat_response(
             "footer_applied": True,
             "disclaimer": "general_guidance_not_prescription",
             "level": "caution" if kind in ("crop_disease", "fertilizer") else "standard",
-            "notices": ([
+            "notices": (["उत्पाद के पंजीकृत लेबल पर फसल, लक्ष्य, मात्रा और कटाई से पहले का अंतराल जांचें।", "सुरक्षा उपकरण पहनें। लोगों, पशुओं और जल स्रोतों की सुरक्षा करें।"] if language == "hi" else [
                 "Verify the crop, target, formulation, dose and pre-harvest interval on the registered product label.",
                 "Use PPE and protect people, livestock and water sources during mixing and application.",
             ] if (language or "").lower() == "en" else [
                 "नोंदणीकृत उत्पादन लेबलवर पीक, लक्ष्य, फॉर्म्युलेशन, मात्रा आणि काढणीपूर्व अंतर तपासा.",
                 "मिश्रण व वापर करताना PPE वापरा आणि माणसे, पशुधन व जलस्रोत सुरक्षित ठेवा.",
             ]) if kind in ("crop_disease", "fertilizer") else [],
-            "escalation": ("Use a local agriculture officer or plant clinic when symptoms spread rapidly or diagnosis is uncertain." if (language or "").lower() == "en" else "लक्षणे वेगाने पसरल्यास किंवा निदान अनिश्चित असल्यास स्थानिक कृषी अधिकारी किंवा वनस्पती चिकित्सालयाशी संपर्क करा.") if kind == "crop_disease" else None,
+            "escalation": ("लक्षण तेजी से फैलने या निदान अनिश्चित होने पर स्थानीय कृषि अधिकारी से संपर्क करें।" if language == "hi" else "Use a local agriculture officer or plant clinic when symptoms spread rapidly or diagnosis is uncertain." if (language or "").lower() == "en" else "लक्षणे वेगाने पसरल्यास किंवा निदान अनिश्चित असल्यास स्थानिक कृषी अधिकारी किंवा वनस्पती चिकित्सालयाशी संपर्क करा.") if kind == "crop_disease" else None,
         },
         "trace": {
             "mode": chat_path,

@@ -174,6 +174,9 @@ export interface ResponseModule {
 }
 
 export interface ResponseSource {
+  excerpt?: string;
+  source_id?: string;
+  fetched_at?: string;
   id: string;
   title: string;
   publisher?: string;
@@ -216,13 +219,22 @@ export interface FreeTierInfo {
   backend?: string;
 }
 
+export interface SearchImage { source_id?: string; title?: string; url: string; image_url: string; }
+
 export interface ChatResponse {
+  search_images?: SearchImage[];
+  grounding?: { status?: string; [key: string]: unknown };
+  grounded?: boolean;
+  outcome?: "COMPLETED" | "DEGRADED" | "INTERRUPTED" | "ERROR";
+  session_id?: string;
+  interrupt?: unknown;
+  trace_events?: { node?: string; status?: string; tool?: string }[];
   id?: string;
   schema_version?: "2.0" | string;
   response_id?: string;
   request_id?: string;
   user_query?: string;
-  status?: "complete" | "needs_context" | "unavailable";
+  status?: "complete" | "needs_context" | "unavailable" | "error";
   kind?: ChatResponseKind;
   language?: string;
   context?: { crop?: string | null; location?: string | null };

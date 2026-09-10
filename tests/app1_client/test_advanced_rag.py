@@ -118,4 +118,6 @@ def test_api_query_includes_advanced_knowledge_layer():
     assert r.status_code == 200
     data = r.json()
     assert data["crop"] == "Cotton"
-    assert data["knowledge_layer"]["retrieval_mode"].startswith("advanced_multi_source_rag_v10")
+    assert data["knowledge_layer"]["retrieval_mode"] == "langgraph_decg"
+    assert data["trace"]["mode"] == "langgraph_query"
+    assert "fused_document_count" in data["knowledge_layer"]

@@ -44,6 +44,8 @@ const {
   buildMarketResponse,
   shouldProxyToFarmer,
   mapFarmerContractToChat,
+  requiresGrounding,
+  buildFarmerRequest,
   normalizeMarketPayload,
   extractMarketCrop,
 } = require("./lib/p2_routing");
@@ -78,7 +80,7 @@ const FREE_TIER_DAILY_LIMIT = parseInt(process.env.FREE_TIER_DAILY_LIMIT || "30"
 const NODE_ENV = process.env.NODE_ENV || "development";
 
 const FARMER_API_URL = (process.env.FARMER_API_URL || process.env.PYTHON_FARMER_URL || "").replace(/\/$/, "");
-const FARMER_PROXY_ENABLED = parseBooleanEnv(process.env.FARMER_PROXY_ENABLED, false) && Boolean(FARMER_API_URL);
+const FARMER_PROXY_ENABLED = parseBooleanEnv(process.env.FARMER_PROXY_ENABLED, true) && Boolean(FARMER_API_URL);
 const NEURAL_DEFAULT = parseBooleanEnv(process.env.NEURAL_DEFAULT, false);
 
 // P0-2: Refuse to boot in production with placeholder secrets
@@ -473,7 +475,7 @@ async function fetchMarketFromFarmer(query) {
 }
 
 /** P2: multi-agent farmer /api/query */
-async function proxyFarmerQuery({ query, history, requestId, language = "mr", uid }) {
+async function proxyFarmerQuery({ query, history, requestId, language, uid, session_id, resume, enable_web, use_local_llm }) {
   if (!FARMER_API_URL) throw new Error("FARMER_API_URL not set");
   const t0 = Date.now();
   try {
@@ -484,9 +486,7 @@ async function proxyFarmerQuery({ query, history, requestId, language = "mr", ui
         "X-Request-ID": requestId || "",
         "X-Internal-Key": INTERNAL_KEY,
       },
-      body: JSON.stringify({
-        query, farm_id: uid ? `farm_${crypto.createHash("sha256").update(uid).digest("hex").slice(0, 10)}` : undefined, language, enable_web: true, use_local_llm: true, history,
-      }),
+      body: JSON.stringify(buildFarmerRequest({ query, history, language, uid, session_id, resume, enable_web, use_local_llm })),
       signal: AbortSignal.timeout(55000),
     });
     if (!res.ok) {
@@ -679,92 +679,8 @@ async function fetchWeather(city) {
   }
 }
 
-function buildWeatherResponse(query, weatherData, loc = {}) {
-  if (loc.askCity || weatherData.askCity) {
-    const isHi = detectLanguage(query) === "hi";
-    const promptText = isHi
-      ? "सटीक मौसम, बारिश और तापमान के पूर्वानुमान के लिए कृपया अपने शहर, गाँव या ज़िले का नाम बताएं (उदा. 'नासिक मौसम', 'पुणे बारिश का अनुमान')।"
-      : "आपल्या परिसरातील अचूक हवामान, पाऊस व तापमान अंदाजासाठी कृपया आपल्या गावाचे, तालुक्याचे किंवा जिल्ह्याचे नाव सांगा (उदा. 'नाशिक हवामान', 'पुणे पावसाचा अंदाज').";
-    const titleText = isHi ? "📍 मौसम पूर्वानुमान — शहर या ज़िला बताएं" : "📍 हवामान अंदाज — शहर किंवा जिल्हा सांगा";
-    return {
-      status: "needs_context",
-      kind: "weather",
-      answer: `📍 **${titleText}**\n\n${promptText}`,
-      answer_clean: promptText,
-      premium: {
-        title: titleText,
-        direct_answer: promptText,
-        type: "weather",
-        sections: [
-          {
-            title: isHi ? "उदाहरण" : "कसे विचाराल?",
-            icon: "💡",
-            color: "blue",
-            content: isHi
-              ? "• «नासिक अगले 7 दिनों का मौसम»\n• «नागपुर में बारिश का अनुमान क्या है?»\n• «पुणे तापमान और बारिश»"
-              : "• «नाशिक पुढील ७ दिवसांचे हवामान»\n• «नागपूर पावसाचा अंदाज काय आहे?»\n• «पुणे तापमान आणि पाऊस»",
-          },
-        ],
-        meta: { ...fastPathMeta({ intent: "weather_weekly", confidence: 0.95 }), askCity: true },
-      },
-      suggestions: isHi
-        ? [
-            { id: "sug_1", label: "पुणे मौसम पूर्वानुमान", query: "पुणे मौसम पूर्वानुमान" },
-            { id: "sug_2", label: "नागपुर मौसम पूर्वानुमान", query: "नागपुर मौसम पूर्वानुमान" },
-            { id: "sug_3", label: "नासिक मौसम पूर्वानुमान", query: "नासिक मौसम पूर्वानुमान" },
-          ]
-        : [
-            { id: "sug_1", label: "पुणे हवामान अंदाज", query: "पुणे हवामान अंदाज" },
-            { id: "sug_2", label: "नागपूर हवामान अंदाज", query: "नागपूर हवामान अंदाज" },
-            { id: "sug_3", label: "नाशिक हवामान अंदाज", query: "नाशिक हवामान अंदाज" },
-          ],
-    };
-  }
-
-  const days = weatherData.days || [];
-  let totalRain = 0; let rainyDays = 0;
-  const dayCards = days.map((d) => {
-    const p = Number(d.precipitation) || 0; totalRain += p; if (p >= 1) rainyDays += 1;
-    return `📅 ${d.date}: ${d.condition} | 🌡 ${d.min_temp}°C - ${d.max_temp}°C | 🌧 ${d.precipitation}mm`;
-  }).join("\n");
-
-  let answer = `🌤️ ${weatherData.city} — साप्ताहिक हवामान अंदाज (लाइव्ह)\n🌧 एकूण अंदाजित पाऊस: ${totalRain.toFixed(1)} mm · पावसाचे दिवस: ${rainyDays}/7\n\n${dayCards || "हवामान माहिती तात्पुरती अनुपलब्ध आहे."}`;
-
-  let farmTip = "मध्यम पाऊस — फवारणीसाठी सकाळ/संध्याकाळ कोरडी खिडकी निवडा.";
-  if (totalRain >= 40) farmTip = "पाऊस जास्त दिसतो — फवारणी आधी स्थानिक अंदाज तपासा; पाणी निचरा सुनिश्चित करा.";
-  else if (totalRain <= 5) farmTip = "पाऊस कमी — सिंचन नियोजन व माती ओलावा तपासा.";
-
-  const narrative = weatherData.current_temp != null
-    ? `${weatherData.city} is currently around ${Math.round(weatherData.current_temp)}°C with ${weatherData.current_condition || 'live weather'}. Today's range is roughly ${Math.round(weatherData.low || 0)}–${Math.round(weatherData.high || 0)}°C. Over the next 7 days, total rainfall is about ${totalRain.toFixed(1)} mm across ${rainyDays} wet day(s).`
-    : `${weatherData.city} — 7-day live forecast. Total rain: ${totalRain.toFixed(1)} mm across ${rainyDays} wet day(s).`;
-
-  const forecastObj = {
-    city: weatherData.city, region: weatherData.region || "Maharashtra", current_temp: weatherData.current_temp,
-    current_condition: weatherData.current_condition, weathercode: weatherData.weathercode, high: weatherData.high, low: weatherData.low,
-    precip_today_mm: weatherData.precip_today_mm, precip_prob_today: weatherData.precip_prob_today, wind_kmh: weatherData.wind_kmh,
-    total_rain_mm: Math.round(totalRain * 10) / 10, rainy_days: rainyDays, days: weatherData.days || [], narrative, farm_tip: farmTip, provider: "Open-Meteo",
-  };
-
-  const sections = days.map((d) => ({
-    title: `📅 ${d.date}`, content: `${d.condition}\n🌡 तापमान: ${d.min_temp}°C - ${d.max_temp}°C\n🌧 पाऊस: ${d.precipitation}mm`,
-    color: Number(d.precipitation) > 10 ? "blue" : "green", icon: Number(d.precipitation) > 10 ? "🌧" : "☀️",
-  }));
-
-  return {
-    answer, answer_clean: answer,
-    premium: {
-      title: `🌤️ ${weatherData.city} — साप्ताहिक हवामान`,
-      direct_answer: dayCards ? `${weatherData.city}: ७ दिवस · पाऊस ~${totalRain.toFixed(1)} mm · पावसाचे दिवस ${rainyDays}` : "हवामान माहिती अनुपलब्ध",
-      type: "weather_weekly", sections, reference: "Open-Meteo weather API (Node edge) — not neural model", raw_clean: answer,
-      meta: fastPathMeta({
-        intent: "weather_weekly", confidence: 0.95, latency_ms: weatherData.cache_hit ? 5 : 200,
-        mode: weatherData.cache_hit ? "weather_cache" : "weather_live", tokens: 100, cache_hit: !!weatherData.cache_hit,
-        extra: { city: weatherData.city, weather_provider: "open-meteo", location_source: loc.source || weatherData.source || "default_pune", total_rain_mm: Math.round(totalRain * 10) / 10, rainy_days: rainyDays, farm_tip: farmTip, ask_city_hint: Boolean(loc.askCity || weatherData.askCity), forecast: forecastObj, neural: false },
-      }),
-    },
-    latency_ms: weatherData.cache_hit ? 5 : 200, device: "node-cache", mode: weatherData.cache_hit ? "weather_cache" : "weather_live", gen_tokens: 100,
-    think: `Fast-path weather for ${weatherData.city}: ${weatherData.cache_hit ? "CACHE HIT" : "live Open-Meteo"} (no GPU)`,
-  };
+function buildWeatherResponse(query, weatherData, loc = {}, language = detectLanguage(query)) {
+  return require("./lib/localized_responses").localizedWeather(query, weatherData, loc, language);
 }
 
 // ─── SCHEME KNOWLEDGE MAP & FAST PATH ───────────────────────────────
@@ -851,6 +767,13 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       return res.status(400).json({ error: validation.error });
     }
     let query = validation.query;
+    const preferred = req.body?.language;
+    if (preferred != null && !["mr", "hi", "en", "auto"].includes(preferred)) {
+      return res.status(400).json({ error: "Supported languages: mr, hi, en, auto" });
+    }
+    const responseLanguage = detectLanguage(query, preferred);
+    req.body.language = responseLanguage;
+    const needsGraph = requiresGrounding(query, req.body);
     const history = normalizeHistory(req.body?.history);
     // ── Server-verified vision: never trust client booleans (Issue 4) ──
     const validatedImage = getValidatedVisionImage(req);
@@ -865,7 +788,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     const imageHash = validatedImage.valid ? validatedImage.hash : null;
     // Multi-turn crop context: if follow-up without crop, enrich with last crop from history
     const enrichedQuery = enrichQueryWithCropContext(query, history);
-    if (enrichedQuery !== query) {
+    if (enrichedQuery !== query && !req.body?.resume) {
       structuredLog("info", "Crop context enriched from history", { requestId, original: query.slice(0, 80), enriched: enrichedQuery.slice(0, 80), lastCrop: extractCropId(history.map(h=>h.content).join(" ")) });
       query = enrichedQuery;
     }
@@ -887,7 +810,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       crop_stage: req.body?.crop_stage || req.body?.cropStage,
       target_pest: req.body?.target_pest || req.body?.targetPest,
     });
-    const cached = queryCache.get(cacheKey);
+    const cached = !needsGraph && !req.body?.session_id ? queryCache.get(cacheKey) : null;
     if (cached) {
       structuredLog("info", "Cache hit", { requestId, uid, hashed_ip: hashIp(req.ip), endpoint: "/api/chat", status_code: 200, intent: cached.mode, cache: true, history_turns: history.length, latency_ms: 8, model: cached.premium?.meta?.model_name || cached.mode || "fast-path", tokens: cached.premium?.meta?.tokens || 0 });
       const refined = refineChatResponse(cached, {
@@ -941,7 +864,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       }
     }
 
-    if (intent === "identity") {
+    if (!needsGraph && intent === "identity") {
       const response = buildIdentityResponse({
         query,
         language: req.body?.language,
@@ -955,7 +878,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
         tokens: 60,
       });
     }
-    if (intent === "greeting") {
+    if (!needsGraph && intent === "greeting") {
       const response = buildGreetingResponse({
         query,
         language: req.body?.language,
@@ -969,19 +892,19 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
         tokens: 40,
       });
     }
-    if (intent === "weather_weekly") {
+    if (intent === "weather_weekly" && !needsGraph) {
       const city = extractCity(query, req.body || {});
       const weatherData = await fetchWeather(city);
       weatherData.city = city.name; weatherData.source = city.source; weatherData.askCity = city.askCity;
-      const response = buildWeatherResponse(query, weatherData, city);
+      const response = buildWeatherResponse(query, weatherData, city, responseLanguage);
       if (!city.askCity) queryCache.set(cacheKey, response);
       return respondOk(response, "Weather fast-path", { city: city.name, location_source: city.source, cache_hit: weatherData.cache_hit, latency_ms: Date.now() - req.startTime, model: "open-meteo", tokens: 150 });
     }
-    if (intent === "scheme") {
+    if (intent === "scheme" && !needsGraph && responseLanguage === "mr") {
       const response = getSchemeFastPath(query); queryCache.set(cacheKey, response);
       return respondOk(response, "Scheme fast-path", { latency_ms: response.latency_ms, model: "fast-path", tokens: 120 });
     }
-    if (intent === "market_price") {
+    if (intent === "market_price" && !needsGraph && responseLanguage === "mr") {
       let sourceMode = "guidance_only"; let records = null;
       const live = await fetchMarketFromFarmer(query);
       if (live && live.records && live.records.length) { records = live.records; sourceMode = live.sourceMode || "live"; }
@@ -1003,7 +926,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       hasHistory: Boolean(history && history.length > 0),
     };
 
-    if (!forceInfer) {
+    if (!forceInfer && !needsGraph) {
       const skill = skillChatPayload(query, skillOpts);
       if (skill) {
         // Don't cache chemically gated disease cards without verified photo globally — cache key already includes imageHash+uid
@@ -1027,9 +950,14 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     }
 
     const startProxy = Date.now();
-    if (shouldProxyToFarmer(intent, { farmerUrl: FARMER_API_URL, enabled: FARMER_PROXY_ENABLED && Boolean(FARMER_API_URL) }) && !forceInfer) {
+    if ((needsGraph || shouldProxyToFarmer(intent, { farmerUrl: FARMER_API_URL, enabled: FARMER_PROXY_ENABLED })) && FARMER_PROXY_ENABLED && (!forceInfer || needsGraph)) {
       try {
-        const farmerResult = await proxyFarmerQuery({ query, history, requestId, language: req.body?.language || "mr", uid });
+        const farmerResult = await proxyFarmerQuery({ query, history, requestId, language: responseLanguage, uid,
+          session_id: req.body?.session_id, resume: req.body?.resume,
+          enable_web: req.body?.enable_web, use_local_llm: req.body?.use_local_llm });
+        if (needsGraph && !["COMPLETED", "DEGRADED", "INTERRUPTED", "ERROR"].includes(farmerResult.outcome)) {
+          throw new Error("Configured farmer endpoint did not execute LangGraph");
+        }
         const userScopedCacheKey = chatCacheKey(query, history, {
           language: req.body?.language,
           city: req.body?.city,
@@ -1047,7 +975,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
           target_pest: req.body?.target_pest || req.body?.targetPest,
           uid_hash: hashUid(uid),
         });
-        queryCache.set(userScopedCacheKey, farmerResult);
+        if (!needsGraph && !req.body?.session_id && farmerResult.outcome === "COMPLETED") queryCache.set(userScopedCacheKey, farmerResult);
         structuredLog("info", "Farmer multi-agent proxy", { requestId, uid, hashed_ip: hashIp(req.ip), endpoint: "/api/chat", status_code: 200, intent, confidence, history_turns: history.length, latency_ms: Date.now() - req.startTime, proxy_ms: Date.now() - startProxy, model: farmerResult.premium?.meta?.model_variant || "farmer", path: "farmer_api_query" });
         return respondOk(farmerResult, "Farmer multi-agent response", { path: "farmer_api_query" });
       } catch (farmerErr) {
@@ -1055,12 +983,20 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       }
     }
 
+    if (needsGraph) {
+      const answer = { en: "Search or conversation continuation is currently unavailable. Please try again.",
+        hi: "खोज या बातचीत जारी रखने की सेवा अभी उपलब्ध नहीं है। कृपया फिर प्रयास करें।",
+        mr: "शोध किंवा संभाषण पुढे सुरू करण्याची सेवा सध्या उपलब्ध नाही. कृपया पुन्हा प्रयत्न करा." }[responseLanguage];
+      return respondOk({ answer, status: "unavailable", grounded: false, outcome: "ERROR",
+        error_code: "GRAPH_UNAVAILABLE", mode: "graph_unavailable", neural_used: false }, "Graph unavailable");
+    }
+
     // 9. SLOW-PATH: Proxy to Python inference
     // Cost-saving guard: If NEURAL_DEFAULT is OFF, we ONLY wake up the Python 
     // model for CONFIRMED agricultural intents. Random chit-chat is blocked.
     const isAgriIntent = ["agri_advisory", "scheme", "market_price"].includes(intent);
     
-    if (!forceInfer && !NEURAL_DEFAULT && !isAgriIntent) {
+    if (req.body?.use_local_llm === false || (!forceInfer && !NEURAL_DEFAULT && !isAgriIntent)) {
       const skillFallback = skillChatPayload(query, skillOpts);
       if (skillFallback) {
         queryCache.set(cacheKey, skillFallback);
@@ -1071,15 +1007,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
         });
       }
       
-      // Bilingual fallback for actual non-agri chit-chat
-      return respondOk({
-        answer:
-          "नमस्कार! कृपया पीक, रोग/कीड किंवा सिंचन प्रश्न स्पष्ट लिहा. (उदा. ऊस पाणी चिकण माती, कापूस ठिबक).\n\nनमस्ते! कृपया फसल, रोग/कीट या सिंचाई का प्रश्न स्पष्ट लिखें। (उदा. कपास में गुलाबी सुंडी, गेहूं में खाद).",
-        answer_clean:
-          "नमस्कार! कृपया पीक किंवा फसल प्रश्न स्पष्ट लिहा.",
-        mode: "edge-safe-fallback",
-        gateway_version: GATEWAY_VERSION,
-      }, "Edge safe fallback", { latency_ms: Date.now() - req.startTime, model: "edge-fallback" });
+      return respondOk(require("./lib/localized_responses").unavailableResponse(responseLanguage, "edge-safe-fallback"), "Edge safe fallback");
     }
 
     const maxTokens = maxTokensForIntent(intent);
@@ -1109,14 +1037,14 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
 
       let finalResult = result;
       const ansText = extractAnswerText(finalResult);
-      const queryLang = detectLanguage(query);
+      const queryLang = responseLanguage;
       if (isDegenerateNeuralAnswer(ansText, queryLang)) {
         structuredLog("warn", "Degenerate neural rejected — skill fallback", { requestId, uid, ans_snip: ansText.slice(0, 80) });
-        const skillFb = skillChatPayload(query);
+        const skillFb = skillChatPayload(query, skillOpts);
         if (skillFb) { queryCache.set(cacheKey, skillFb); return respondOk(skillFb, "Skill fallback after bad neural", { latency_ms: Date.now() - req.startTime, model: "edge-agri-card", path: "neural_quality_gate_fail" }); }
-        finalResult = { answer: "क्षमस्व — मॉडेल प्रतिसाद अस्पष्ट आला. कृपया प्रश्न थोडक्यात पुन्हा विचारा (पीक + समस्या).", answer_clean: "क्षमस्व — मॉडेल प्रतिसाद अस्पष्ट आला. कृपया प्रश्न थोडक्यात पुन्हा विचारा.", mode: "neural_quality_rejected", neural_used: false, gateway_version: GATEWAY_VERSION };
+        finalResult = require("./lib/localized_responses").unavailableResponse(responseLanguage, "neural_quality_rejected");
       } else {
-        finalResult = sanitizeNeuralPayload(finalResult, query);
+        finalResult = sanitizeNeuralPayload(finalResult, query, { language: responseLanguage });
       }
 
       finalResult.gateway_version = GATEWAY_VERSION;
@@ -1135,7 +1063,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       }
       if (proxyErr.status === 429) return res.status(429).json({ error: "Service temporarily busy", message: "AI मॉडेल सध्या व्यस्त आहे. कृपया 30 सेकंदांनी पुन्हा प्रयत्न करा.", retry_after_seconds: 30 });
 
-      const skillDown = skillChatPayload(query);
+      const skillDown = skillChatPayload(query, skillOpts);
       if (skillDown) return respondOk(skillDown, "Skill fallback (infer error)", { latency_ms: Date.now() - req.startTime, model: "edge-agri-card", path: "infer_error_skill", error: proxyErr.message });
       throw proxyErr;
     }
@@ -1451,12 +1379,19 @@ function sanitizeResponseForSession(data) {
     response_id: boundedText(data.response_id, 120),
     request_id: boundedText(data.request_id, 120),
     user_query: boundedText(data.user_query, 2000),
-    status: ["complete", "needs_context", "unavailable"].includes(data.status) ? data.status : undefined,
+    status: ["complete", "needs_context", "unavailable", "error"].includes(data.status) ? data.status : undefined,
     kind: boundedText(data.kind, 40),
     language: boundedText(data.language, 12),
     answer: boundedText(data.answer, MAX_SESSION_CONTENT_LENGTH),
     answer_clean: boundedText(data.answer_clean, MAX_SESSION_CONTENT_LENGTH),
-    think: boundedText(data.think, 1200),
+    outcome: ["COMPLETED", "DEGRADED", "INTERRUPTED", "ERROR"].includes(data.outcome) ? data.outcome : undefined,
+    session_id: boundedText(data.session_id, 200),
+    grounded: data.grounded === true,
+    grounding: { status: boundedText(data.grounding?.status, 80) },
+    search_images: Array.isArray(data.search_images) ? data.search_images.slice(0, 8).map(image => ({
+      title: boundedText(image.title, 240), image_url: boundedText(image.image_url, 2000),
+      url: boundedText(image.url, 2000), source_id: boundedText(image.source_id, 80),
+    })) : [],
     mode: boundedText(data.mode, 80),
     latency_ms: Number.isFinite(Number(data.latency_ms)) ? Number(data.latency_ms) : undefined,
     context: {
@@ -1482,6 +1417,9 @@ function sanitizeResponseForSession(data) {
       url: boundedText(source?.url, 500),
       score: Number.isFinite(Number(source?.score)) ? Number(source.score) : null,
       evidence_level: boundedText(source?.evidence_level, 40),
+      excerpt: boundedText(source?.excerpt, 600),
+      fetched_at: boundedText(source?.fetched_at, 80),
+      source_id: boundedText(source?.source_id, 80),
     })) : [],
     safety: {
       level: boundedText(data.safety?.level, 30),
@@ -1525,6 +1463,10 @@ function sanitizeResponseForSession(data) {
   return {
     answer: safe.answer,
     answer_clean: safe.answer_clean,
+    outcome: safe.outcome,
+    session_id: safe.session_id,
+    language: safe.language,
+    status: safe.status,
     mode: safe.mode,
     premium: {
       direct_answer: safe.premium.direct_answer,

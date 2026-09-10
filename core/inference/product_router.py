@@ -236,6 +236,8 @@ def apply_product_route(
     city: Optional[str] = None,
     profile_city: Optional[str] = None,
     force_override: Optional[bool] = None,
+    language: Optional[str] = None,
+    rag_context: Optional[str] = None,
 ) -> dict[str, Any]:
     """Execute Phase A routing against StandaloneModelGenerator (+ weather service).
 
@@ -245,6 +247,8 @@ def apply_product_route(
       - None  → follow product policy
     """
     decision = decide_route(query)
+    from core.inference.language_policy import resolve_response_language
+    language = resolve_response_language(query, language)
 
     # Eval / debug override
     if force_override is True:
@@ -254,6 +258,8 @@ def apply_product_route(
             temperature=temperature,
             top_k=top_k,
             force_neural=True,
+            language=language,
+            **({"rag_context": rag_context} if rag_context else {}),
         )
         res["product_route"] = {
             **decision.as_dict(),
@@ -273,6 +279,7 @@ def apply_product_route(
                 lon=lon,
                 city=city,
                 profile_city=profile_city,
+                language=language,
             )
             answer = (
                 wx.get("answer")
@@ -297,11 +304,9 @@ def apply_product_route(
             }
         except Exception as exc:
             # Soft fail — never invent weather with neural
-            fallback = (
-                "🌤️ हवामान सेवा तात्पुरती अनुपलब्ध आहे. "
-                "कृपया शहर नावासह पुन्हा विचारा (उदा. पुणे हवामान अंदाज). "
-                "Live API only — model does not invent temperatures."
-            )
+            fallback = {"mr": "हवामान सेवा सध्या उपलब्ध नाही. कृपया शहरासह पुन्हा विचारा.",
+                        "hi": "मौसम सेवा अभी उपलब्ध नहीं है। कृपया शहर के साथ फिर पूछें।",
+                        "en": "Weather service is currently unavailable. Please try again with your city."}[language]
             return {
                 "query": query,
                 "answer": fallback,
@@ -324,6 +329,8 @@ def apply_product_route(
             temperature=temperature,
             top_k=top_k,
             force_neural=True,
+            language=language,
+            **({"rag_context": rag_context} if rag_context else {}),
         )
         res["product_route"] = decision.as_dict()
         res["mode"] = res.get("mode") or "neural_agri"
@@ -337,6 +344,7 @@ def apply_product_route(
         temperature=temperature,
         top_k=top_k,
         force_neural=False,
+        language=language,
     )
     # If generator still went neural on identity, that's ok; tag product route
     res["product_route"] = decision.as_dict()
@@ -344,7 +352,7 @@ def apply_product_route(
         # Prefer explicit router_response for brand intents
         from core.inference.standalone_generator import router_response
 
-        rr = router_response(query, decision.intent if decision.intent != "other" else "other")
+        rr = router_response(query, decision.intent if decision.intent != "other" else "other", language=language)
         res["answer"] = rr["answer"]
         res["think"] = rr["think"]
         res["neural_used"] = False

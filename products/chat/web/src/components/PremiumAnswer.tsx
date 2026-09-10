@@ -2,6 +2,8 @@ import type { ChatResponse, ResponseItem, ResponseModule } from "../types";
 import { formatSourceLabel, renderSafeInline } from "../lib/format";
 import { cn } from "../lib/cn";
 import { WeatherCard } from "./WeatherCard";
+import { SearchImageGallery } from "./SearchImageGallery";
+import { safeWebUrl } from "../lib/responseLanguage";
 import { PlantVisualGallery } from "./PlantVisualGallery";
 import { getContextRecommendations } from "../lib/recommendations";
 
@@ -32,7 +34,7 @@ const kindLabels: Record<string, string> = {
   fertilizer: "Fertilizer plan",
   irrigation: "Irrigation",
   crop_advisory: "Crop advisory",
-  weather: "Live weather",
+  weather: "Weather",
   market: "Market data",
   scheme: "Government scheme",
   identity: "About",
@@ -45,7 +47,7 @@ const kindLabelsMr: Record<string, string> = {
   fertilizer: "खत नियोजन",
   irrigation: "सिंचन",
   crop_advisory: "पीक सल्ला",
-  weather: "हवामान ताज्या",
+  weather: "हवामान",
   market: "बाजार माहिती",
   scheme: "शासकीय योजना",
   identity: "माहिती",
@@ -59,7 +61,7 @@ const kindLabelsHi: Record<string, string> = {
   fertilizer: "उर्वरक योजना",
   irrigation: "सिंचाई",
   crop_advisory: "फ़सल सलाह",
-  weather: "मौसम लाइव",
+  weather: "मौसम",
   market: "ब़ाज़ार जानकारी",
   scheme: "सरकारी योजना",
   identity: "जानकारी",
@@ -71,7 +73,7 @@ function legacyTypeLabel(type?: string) {
   switch (type) {
     case "agri_grounded": return "Verified advisory";
     case "agri_skill": return "Crop advisory";
-    case "weather_weekly": return "Live weather";
+    case "weather_weekly": return "Weather";
     case "market_price": return "Market data";
     case "scheme": return "Government scheme";
     default: return "Advisory";
@@ -81,6 +83,7 @@ function legacyTypeLabel(type?: string) {
 function confidenceText(data: ChatResponse, language: string) {
   const confidence = data.summary?.confidence;
   if (!confidence?.level) return "";
+  if (confidence.level === "references") return language === "hi" ? "संदर्भ मिले" : language === "mr" ? "संदर्भ मिळाले" : "References retrieved";
   if (language === "hi") {
     // D2: Hindi confidence wording (was inheriting Marathi)
     if (confidence.basis === "live_data") return "लाइव डेटा";
@@ -115,7 +118,7 @@ export function PremiumAnswer({
 }) {
   const p = data?.premium;
   const langKey = language === "hi" ? "hi" : language === "en" ? "en" : "mr";
-  const followUps = getFollowUpsForResponse(data, langKey);
+  const followUps = getFollowUpsForResponse(data, data?.language === "en" || data?.language === "hi" || data?.language === "mr" ? data.language : langKey);
   const showRecommendations = showFollowUps && isLatest && followUps.length > 0;
   const isWeather = data?.kind === "weather" || p?.type === "weather_weekly" || Boolean(p?.meta?.forecast);
 
@@ -176,12 +179,15 @@ export function PremiumAnswer({
         <LegacyContent data={data} />
       )}
 
+      {Boolean(data.search_images?.length) && <SearchImageGallery images={data.search_images || []} language={responseLanguage} />}
       <Sources data={data} language={responseLanguage} />
 
       {showReasoning && data.trace && (
         <details className="border-t border-white/[0.08] py-4">
-          <summary className="cursor-pointer select-none text-[11px] font-medium uppercase text-zinc-500 hover:text-zinc-300">Response details</summary>
+          <summary className="cursor-pointer select-none text-[11px] font-medium uppercase text-zinc-500 hover:text-zinc-300">{responseLanguage === "en" ? "Execution details" : responseLanguage === "hi" ? "निष्पादन विवरण" : "कार्यवाही तपशील"}</summary>
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[11px] sm:grid-cols-4">
+            <Meta label="Search" value={data.grounding?.status} />
+            <Meta label="Graph" value={data.outcome} />
             <Meta label="Mode" value={data.trace.mode} />
             <Meta label="Model" value={data.trace.model} />
             <Meta label="Latency" value={data.trace.latency_ms != null ? `${Math.round(data.trace.latency_ms)} ms` : undefined} />
@@ -208,7 +214,7 @@ function ResponseHeader({ kind, source, confidence }: { kind: string; source?: s
 function SafetyNotice({ safety, language }: { safety: NonNullable<ChatResponse["safety"]>; language: string }) {
   return (
     <aside className="border-y border-amber-400/25 bg-amber-400/[0.05] py-4" aria-label="Safety notice">
-      <h4 className="text-[12px] font-semibold text-amber-200">{language === "en" ? "Safety before application" : "वापरापूर्वी सुरक्षा"}</h4>
+      <h4 className="text-[12px] font-semibold text-amber-200">{language === "en" ? "Safety before application" : language === "hi" ? "उपयोग से पहले सुरक्षा" : "वापरापूर्वी सुरक्षा"}</h4>
       <ul className="mt-2 space-y-1.5">
         {safety.notices?.slice(0, 3).map((notice, index) => (
           <li key={index} className="flex gap-2 text-[11.5px] leading-relaxed text-zinc-300">
@@ -374,11 +380,12 @@ function Sources({ data, language }: { data: ChatResponse; language: string }) {
       <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-          {language === "en" ? "Verified Sources & Research Citations" : language === "hi" ? "सत्यापित स्रोत आणि संशोधन" : "सत्यापित संदर्भ व संशोधन स्रोत"} ({data.sources.length})
+          {language === "en" ? "Sources & references" : language === "hi" ? "स्रोत और संदर्भ" : "स्रोत व संदर्भ"} ({data.sources.length})
         </span>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {data.sources.map((source, index) => {
+          const sourceUrl = safeWebUrl(source.url);
           let domain = "";
           if (source.url) {
             try {
@@ -396,9 +403,9 @@ function Sources({ data, language }: { data: ChatResponse; language: string }) {
                 <span className="line-clamp-2 text-[12px] font-medium leading-snug text-zinc-200 group-hover:text-emerald-300">
                   {source.title}
                 </span>
-                {source.url && (
+                {sourceUrl && (
                   <a
-                    href={source.url}
+                    href={sourceUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="shrink-0 rounded p-1 text-zinc-400 transition hover:text-emerald-300"
@@ -408,6 +415,8 @@ function Sources({ data, language }: { data: ChatResponse; language: string }) {
                   </a>
                 )}
               </div>
+              {source.excerpt && <p className="mt-2 text-xs leading-relaxed text-zinc-400">{source.excerpt}</p>}
+              {source.fetched_at && <p className="mt-1 text-[10px] text-zinc-500">{language === "hi" ? "प्राप्त" : language === "mr" ? "मिळवले" : "Retrieved"}: {source.fetched_at}</p>}
               <div className="mt-2 flex items-center justify-between gap-2 text-[10.5px] text-zinc-400">
                 {domain ? (
                   <span className="inline-flex items-center gap-1 rounded bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] text-sky-400">
@@ -415,12 +424,12 @@ function Sources({ data, language }: { data: ChatResponse; language: string }) {
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 rounded bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-zinc-400">
-                    📚 {source.publisher || "ICAR / SAU Repository"}
+                    📚 {source.publisher || "Source"}
                   </span>
                 )}
-                {source.url && (
+                {sourceUrl && (
                   <a
-                    href={source.url}
+                    href={sourceUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="text-[10px] text-sky-400/80 hover:underline"
@@ -445,7 +454,7 @@ function Meta({ label, value }: { label: string; value?: string }) {
 function FollowUpRow({ items, onSend, language }: { items: { text: string; query: string }[]; onSend: (query: string) => void; language: string }) {
   return (
     <section className="border-t border-white/[0.08] pt-5">
-      <h4 className="mb-2 text-[10px] font-semibold uppercase text-zinc-500">{language === "en" ? "Continue with" : "पुढे विचारा"}</h4>
+      <h4 className="mb-2 text-[10px] font-semibold uppercase text-zinc-500">{language === "en" ? "Continue with" : language === "hi" ? "आगे पूछें" : "पुढे विचारा"}</h4>
       <div className="grid gap-2 sm:grid-cols-2">
         {items.map((item) => (
           <button

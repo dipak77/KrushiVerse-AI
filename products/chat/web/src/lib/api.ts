@@ -3,6 +3,7 @@ import type { ChatMessage, ChatResponse, Session } from "../types";
 import { getAuthHeaders } from "./firebase";
 import { apiUrl, isLocalReviewMode, getApiBase } from "./config";
 import { loadSettings } from "./settings";
+import { resolveResponseLanguage } from "./responseLanguage";
 import { ensureUserLocation, getProfileCity } from "./location";
 import { performClientVisionAnalysis } from "./client_vision";
 
@@ -80,43 +81,27 @@ export { isLocalReviewMode };
 export async function postChat(
   query: string,
   history: ChatMessage[],
-  imageBase64?: string | null
+  imageBase64?: string | null,
+  conversation?: { sessionId: string; resume?: string }
 ): Promise<ChatResponse> {
+  const settings = loadSettings();
   let q = safeText(query, 2000);
   if (!q && !imageBase64) throw new Error("Empty query");
   if (!q && imageBase64) {
-    q = "पिकावरील रोग व कीड फोटो विश्लेषण करा (Analyze crop photo)";
+    q = settings.language === "hi" ? "फसल की तस्वीर का विश्लेषण करें" : settings.language === "mr" ? "पिकाच्या फोटोचे विश्लेषण करा" : "Analyze the crop photo";
   }
   if (q.length > 2000) throw new Error("प्रश्न खूप लांब (max 2000 chars)");
 
   const authHeaders = isLocalReviewMode() ? { Authorization: "Bearer local-review" } : await getAuthHeaders();
   if (!authHeaders.Authorization) throw new Error("Missing Firebase ID token — please sign in");
 
-  const settings = loadSettings();
   const recent = history.slice(-MAX_HISTORY_TURNS).map(m => ({
     role: m.role,
     content: safeText(m.content, 500),
     ...(m.imageUrl ? { imageUrl: m.imageUrl } : {})
   })).filter(m => m.content);
 
-  function detectLanguageFromQuery(q: string): "mr" | "hi" | "en" {
-    const devanagariCount = (q.match(/[\u0900-\u097F]/g) || []).length;
-    const hindiWords = ["है","हैं","था","थी","थे","का","की","के","में","से","पर","कैसे","क्या","किसने","बनाया","होता","होती","बताओ","बताइए","किसान","फसल","बीमारी","कीट","खाद","छिड़काव","सिंचाई","इलाज","रोकथाम","दवा","मौसम","बारिश","पूर्वानुमान","इल्ली"];
-    const marathiWords = ["आहे","आहेत","नाही","नाहीत","कोणी","बनवले","काय","कसे","कशी","पिक","पिके","शेतकरी","ऊस","कापूस","सोयाबीन","डोस","फवारणी","आळवणी","बद्दल","साठी","मध्ये","करावे","करावी","करावा","होतो","होते","दिले","द्यावे","घ्यावे","सांगा","माहिती","पाऊस","हवामान"];
-    const tokens = q.split(/[\s,?.!;:|()[\]{}<>"']+/).filter(Boolean);
-    const tokenSet = new Set(tokens);
-    const hiScore = hindiWords.filter(w => tokenSet.has(w)).length;
-    const mrScore = marathiWords.filter(w => tokenSet.has(w)).length;
-    if (hiScore > mrScore) return "hi";
-    if (mrScore > hiScore) return "mr";
-    if (devanagariCount > 0) return "mr";
-    // Roman Hindi vs Marathi
-    const lower = q.toLowerCase();
-    if (["tumhe","kisne","banaya","hai","hain","kya","kaise","batao","kisan","fasal","bimari"].some(w=>lower.includes(w))) return "hi";
-    if (["tula","koni","banavle","ahe","kay","kase","mahiti","sanga","shetkari","pik"].some(w=>lower.includes(w))) return "mr";
-    return "en";
-  }
-  const language = settings.language === "auto" ? detectLanguageFromQuery(q) : settings.language === "en" ? "en" : settings.language === "hi" ? "hi" : "mr";
+  const language = resolveResponseLanguage(q, settings.language);
   const profileCity = getProfileCity();
   const looksWeather = /हवामान|पाऊस|weather|rain|forecast|तापमान|आर्द्रता/i.test(q);
   const loc = looksWeather ? await ensureUserLocation(5000) : await ensureUserLocation(1500).catch(() => null);
@@ -135,6 +120,8 @@ export async function postChat(
       body: JSON.stringify({
         query: q,
         history: recent,
+        session_id: conversation?.sessionId,
+        resume: conversation?.resume,
         language,
         enable_web: settings.webSearchDefault,
         use_local_llm: settings.localLlmDefault,

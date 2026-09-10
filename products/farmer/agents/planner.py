@@ -318,7 +318,7 @@ class PlannerAgent:
         image_filename: str | None = None,
         deadline_sec: float | None = None,
         tenant_id: str = "default",
-        timeout_sec: float = 120.0,
+        timeout_sec: float = 45.0,
         resume: str | None = None,
     ) -> dict:
         """Asynchronously executes query through stateful LangGraph orchestrator."""
@@ -380,7 +380,7 @@ class PlannerAgent:
         contract = build_chat_response(
             query=query,
             answer=graph_state.get("final_answer", ""),
-            language=language or "mr",
+            language=graph_state.get("language") or language or "mr",
             farm_id=farm.get("farm_id", farm_id),
             crop=crop_name,
             location=district,
@@ -399,6 +399,13 @@ class PlannerAgent:
                 "trace_events": graph_state.get("trace_events", []),
                 "agent_outputs": graph_state.get("agent_outputs", {}),
                 "routing_paths": (graph_state.get("retrieved_context") or {}).get("routing_paths", []),
+                "knowledge_layer": {
+                    "retrieval_mode": "langgraph_decg",
+                    "fused_document_count": (graph_state.get("retrieved_context") or {}).get("count", 0),
+                    "routing_paths": (graph_state.get("retrieved_context") or {}).get("routing_paths", []),
+                    "tools_used": agent_names,
+                    "citations": clean_cites,
+                },
                 "web_search": _web_search_summary(graph_state.get("agent_outputs") or {}),
                 "images": ((graph_state.get("agent_outputs") or {}).get("image_search") or {}).get("data", {}).get("images", []),
                 "grounding": (graph_state.get("extra_metadata") or {}).get("grounding", {}),
@@ -428,7 +435,7 @@ class PlannerAgent:
         image_filename: str | None = None,
         deadline_sec: float | None = None,
         tenant_id: str = "default",
-        timeout_sec: float = 120.0,
+        timeout_sec: float = 45.0,
         resume: str | None = None,
     ) -> dict:
         """Executes query through the stateful LangGraph orchestrator with bounded timeout."""

@@ -197,10 +197,20 @@ def refine_premium_chat_response(
     query: str = "",
     *,
     allow_scripted_fallbacks: bool = True,
+    language: str | None = None,
 ) -> dict[str, str]:
     """Master Gemini 1.5 Pro / ChatGPT 4o Class Output Response Refiner."""
     clean_ans = (answer or "").strip()
     clean_think = (think or "").strip()
+    from core.inference.language_policy import resolve_response_language, language_matches, language_failure
+    response_language = resolve_response_language(query, language)
+    # The legacy formatter below contains Marathi-only agronomic cards. It must
+    # never rewrite an English/Hindi answer or invent a rationale for retrieval.
+    if response_language != "mr":
+        valid = language_matches(clean_ans, response_language)
+        return {"answer": clean_ans if valid else language_failure(response_language),
+                "think": "", "is_anchored": False, "is_template": not valid,
+                "language_status": "passed_heuristic" if valid else "mismatch_rejected"}
 
     # Clean prompt leak prefixes and internal CoT artifacts
     clean_ans = re.sub(r"^(?:User greeted|Identity query|System prompt|Agri query)[^.\n]*[.\n]*", "", clean_ans, flags=re.I).strip()
@@ -224,7 +234,7 @@ def refine_premium_chat_response(
             formatted_think.append(f"• **पायरी {idx}:** {l_clean}")
         clean_think = "\n".join(formatted_think)
     else:
-        clean_think = "• **पायरी १:** युझरच्या प्रश्नाचे विश्लेषण केले.\n• **पायरी २:** ICAR / Agromet कृषी मार्गदर्शक तत्त्वांनुसार अचूक उत्तर तयार केले."
+        clean_think = ""
 
     # Strip test harness parentheticals and developer annotations
     clean_ans = re.sub(r"\((?:SAU\s*[^)]*|fixes\s*[^)]*|ETL\s*\+\s*IPM[^)]*|ambient\s*[^)]*|label\b[^)]*|उ\s*SAU)\)", "", clean_ans, flags=re.I)
@@ -721,8 +731,24 @@ def classify_chat_intent(user_prompt: str) -> str:
     return "other" if not _AGRI_HINT_RE.search(t) else "agri"
 
 
-def router_response(user_prompt: str, intent: str) -> dict[str, str]:
+def router_response(user_prompt: str, intent: str, *, language: str | None = None) -> dict[str, str]:
     """Deterministic helpful replies for non-agri chat & founder identity."""
+    from core.inference.language_policy import resolve_response_language
+    lang = resolve_response_language(user_prompt, language)
+    if lang in {"en", "hi"}:
+        replies = {
+            "en": {"greeting": "Hello! I am AI Krushi Mitra. Ask me about crops, soil, irrigation, pests, or agricultural research.",
+                   "identity": "I am AI Krushi Mitra, developed by DipTech AI, Pune, founded by Dipak Harane.",
+                   "thanks": "You're welcome!", "other": "Please describe the crop or agricultural question you need help with."},
+            "hi": {"greeting": "नमस्ते! मैं AI Krushi Mitra हूँ। फसल, मिट्टी, सिंचाई, कीट या कृषि अनुसंधान के बारे में पूछें।",
+                   "identity": "मैं AI Krushi Mitra हूँ। मुझे Dipak Harane द्वारा स्थापित DipTech AI, पुणे ने विकसित किया है।",
+                   "thanks": "आपका स्वागत है!", "other": "कृपया अपनी फसल या कृषि संबंधी प्रश्न बताएं।"},
+        }
+        if intent != "weather":
+            return {"answer": replies[lang].get(intent, replies[lang]["other"]), "think": ""}
+        from factory.weather_service import build_weather_chat_response
+        result = build_weather_chat_response(user_prompt, language=lang)
+        return {"answer": result.get("answer") or result.get("answer_clean") or "", "think": ""}
     if intent == "greeting":
         return {
             "think": "User greeted; 18M model is agri-domain — return AIKrushiMitra greeting.",
@@ -960,6 +986,7 @@ class StandaloneModelGenerator:
         *,
         force_neural: bool = False,
         language: str = "mr",
+        rag_context: str | None = None,
     ) -> dict[str, Any]:
         t0 = time.time()
         if not self.model_ready:
@@ -967,9 +994,8 @@ class StandaloneModelGenerator:
                 "Refusing to generate: model checkpoint not loaded. "
                 "Check factory/checkpoints and the registry before serving."
             )
-        response_language = str(language or "mr").lower().strip()
-        if response_language not in {"mr", "hi", "en"}:
-            response_language = "mr"
+        from core.inference.language_policy import resolve_response_language
+        response_language = resolve_response_language(user_prompt, language)
         refined_prompt, ref_info = refine_and_normalize_query(user_prompt)
         intent = classify_chat_intent(refined_prompt)
 
@@ -978,9 +1004,9 @@ class StandaloneModelGenerator:
         #   greeting / thanks / identity → brand router (~10% surface)
         #   agri → pure neural only (below)
         if not force_neural and intent == "weather":
-            rr = router_response(refined_prompt, "weather")
+            rr = router_response(refined_prompt, "weather", language=response_language)
             latency_ms = int((time.time() - t0) * 1000)
-            refined_out = refine_premium_chat_response(rr["answer"], rr["think"], "weather", query=user_prompt)
+            refined_out = refine_premium_chat_response(rr["answer"], rr["think"], "weather", query=user_prompt, language=response_language)
             return {
                 "query": user_prompt,
                 "refined_query": refined_prompt,
@@ -1001,9 +1027,9 @@ class StandaloneModelGenerator:
             }
 
         if not force_neural and intent in ("greeting", "thanks", "identity", "other"):
-            rr = router_response(refined_prompt, intent if intent != "other" else "other")
+            rr = router_response(refined_prompt, intent if intent != "other" else "other", language=response_language)
             latency_ms = int((time.time() - t0) * 1000)
-            refined_out = refine_premium_chat_response(rr["answer"], rr["think"], intent, query=user_prompt)
+            refined_out = refine_premium_chat_response(rr["answer"], rr["think"], intent, query=user_prompt, language=response_language)
             return {
                 "query": user_prompt,
                 "refined_query": refined_prompt,
@@ -1025,15 +1051,8 @@ class StandaloneModelGenerator:
 
         # Agri path (default product): pure neural generate
         # force_neural=True also lands here for eval of any intent
-        language_instruction = {
-            "mr": "Respond in Marathi (मराठी).",
-            "hi": "Respond in Hindi (हिन्दी).",
-            "en": "Respond in English.",
-        }[response_language]
-        formatted_prompt = f"<|user|>\n{language_instruction}\n{refined_prompt}\n<|assistant|>\n"
-        input_ids = self.encode(formatted_prompt)
-        if len(input_ids) > 900:
-            input_ids = input_ids[-900:]
+        from core.inference.language_policy import grounded_prompt_ids
+        input_ids = grounded_prompt_ids(self.encode, refined_prompt, response_language, rag_context or "")
         idx_tensor = torch.tensor([input_ids], dtype=torch.long, device=self.device)
 
         with torch.no_grad():
@@ -1060,6 +1079,7 @@ class StandaloneModelGenerator:
             intent,
             query=user_prompt,
             allow_scripted_fallbacks=not force_neural,
+            language=response_language,
         )
         think_text = refined_out["think"]
         answer_text = refined_out["answer"]
@@ -1098,6 +1118,7 @@ class StandaloneModelGenerator:
             "intent": intent,
             "neural_used": neural_used,
             "force_neural": force_neural,
+            "language_status": refined_out.get("language_status"),
             "response_language": response_language,
             "timestamp": utc_now(),
         }

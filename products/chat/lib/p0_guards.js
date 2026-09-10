@@ -108,7 +108,12 @@ function sanitizeNeuralChemicalOutput(text, query = "", opts = {}) {
   const doseRegex = /(?:\b\d+(?:\.\d+)?(?:\s*ते\s*\d+(?:\.\d+)?)?\s*(?:ml|m\.l\.|gm|g|मिली|ग्रॅम|लीटर|लिटर|मिलीलीटर)\s*(?:प्रति|per|\/)\s*(?:15\s*(?:l|लीटर|लिटर)|पंप|pump|एकरी|एकर|acre|हेक्टर|ha|10\s*l|100\s*l))/gi;
   
   if (hasChemical) {
-    t = t.replace(doseRegex, "(मात्रा: अधिकृत CIBRC लेबल शिफारशीनुसार तपासा)");
+    const language = opts.language || require("./p1_chat").detectLanguage(query || t);
+    const doseNotice = language === "en" ? "(Dose: verify the registered product label)" : language === "hi" ? "(मात्रा: पंजीकृत उत्पाद के लेबल पर जांचें)" : "(मात्रा: अधिकृत CIBRC लेबल शिफारशीनुसार तपासा)";
+    t = t.replace(doseRegex, doseNotice);
+    if (language === "en" || language === "hi") {
+      return t + (language === "en" ? "\n\nSafety: verify crop, formulation, dose and harvest interval on the registered label. Use protective equipment." : "\n\nसुरक्षा: पंजीकृत लेबल पर फसल, फॉर्म्युलेशन, मात्रा और कटाई का अंतराल जांचें। सुरक्षा उपकरण पहनें।");
+    }
     if (!t.includes("CIBRC") && !t.includes("लेबल शिफारशीनुसार")) {
       t += "\n\n⚠️ **कीटकनाशक सुरक्षा सूचना (CIBRC शिफारस):**\n• रासायनिक औषधांचा वापर करताना उत्पादनाच्या अधिकृत लेबलवरील शिफारशीनुसारच (CIBRC Label Claim) अचूक डोस, PHI व REI तपासून फवारणी करावी.\n• फवारणी करताना संरक्षक किट (PPE) वापरावी व फुलोरा अवस्थेत सकाळी मधमाश्यांच्या सुरखेसाठी फवारणी टाळावी.";
     }

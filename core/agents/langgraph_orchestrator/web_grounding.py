@@ -182,6 +182,7 @@ def build_web_citations(results: List[Dict[str, Any]], fetched_at: str) -> List[
             "published_at": r.get("published_at"),
             "cache_hit": bool(r.get("cache_hit")),
             "evidence_scope": "search_excerpt",
+            "excerpt": str(r.get("snippet") or "")[:600],
             "claim_verified": False,
             "acquisition_mode": LIVE_MODE,
         })

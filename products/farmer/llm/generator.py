@@ -74,6 +74,9 @@ class MarathiResponseSynthesizer:
         failover when online LLM API calls fail or are unconfigured.
         """
         # Explicit client override wins: use_local_llm=False must disable the neural
+        from core.inference.language_policy import resolve_response_language, language_matches
+        language = resolve_response_language(query or plan_summary, language)
+        self.last_meta = {}  # Metadata is per synthesis, including sequential turns.
         # path even when settings.USE_MINI_LLM is true (P5 fix). Fall back to
         # use_mini, then to the global setting, in that precedence order.
         if use_local_llm is not None:
@@ -99,7 +102,7 @@ class MarathiResponseSynthesizer:
                     citations=citations,
                     rag_context=rag_context,
                 )
-                if answer and answer.strip():
+                if answer and answer.strip() and language_matches(answer, language):
                     meta["synthesizer"] = "local_krushiverse_llm"
                     meta.setdefault(
                         "model_variant",
@@ -118,23 +121,14 @@ class MarathiResponseSynthesizer:
             "दुष्काळ", "संशोधन", "किस्म", "किस्में", "बीज", "सूखा"
         ))
         if is_variety_drought:
-            from core.inference.fallback import template_synthesize
-            crops_list = [crop] if crop else []
-            fb = template_synthesize(
-                query=query or plan_summary,
-                intent="variety",
-                crops=crops_list,
-                context_text=rag_context or "",
-                citations=citations or [],
-                language=language,
-                location=location,
-            )
-            self.last_meta = {
-                "synthesizer": "agronomic_variety_synthesizer",
-                "use_mini_llm": False,
-                "safety_footer": True,
-            }
-            return fb.get("answer", "")
+            # A static variety card cannot substantiate new research findings.
+            # The graph appends retrieved evidence with stable citations separately.
+            self.last_meta = {"synthesizer": "evidence_required", "use_mini_llm": False}
+            return {
+                "en": "Research findings require relevant source evidence. Any retrieved excerpts below remain in their source language and have not been independently verified.",
+                "hi": "शोध निष्कर्षों के लिए संबंधित स्रोत आवश्यक हैं। नीचे दिए गए अंश मूल स्रोत की भाषा में हैं और उनका स्वतंत्र सत्यापन नहीं हुआ है।",
+                "mr": "संशोधन निष्कर्षांसाठी संबंधित स्रोत आवश्यक आहेत. खालील उतारे मूळ स्रोताच्या भाषेत आहेत आणि त्यांची स्वतंत्र पडताळणी झालेली नाही.",
+            }[language]
 
         # Fallback template-based synthesis with complete citations
         self.last_meta = self.last_meta or {"synthesizer": "template", "use_mini_llm": False}
@@ -143,9 +137,9 @@ class MarathiResponseSynthesizer:
         if lang in ("mr", "marathi"):
             text = self._synthesize_marathi(plan_summary, agent_outputs, citations=citations)
         elif lang in ("hi", "hindi"):
-            text = self._synthesize_hindi(plan_summary, agent_outputs, citations=citations)
+            text = self._synthesize_localized(agent_outputs, "hi")
         else:
-            text = self._synthesize_english(plan_summary, agent_outputs, citations=citations)
+            text = self._synthesize_localized(agent_outputs, "en")
         # Phase 7-D02: ensure safety footer even on template path
         try:
             from products.farmer.services.response_contract import ensure_safety_footer
@@ -159,6 +153,55 @@ class MarathiResponseSynthesizer:
             "safety_footer": True,
         }
         return text
+
+    def _synthesize_localized(self, outputs: dict, language: str) -> str:
+        """Select actual language-specific fields; never relabel Marathi as English/Hindi."""
+        from core.inference.language_policy import language_matches
+        labels = {
+            "en": {"title": "Agricultural guidance", "missing": "No advisory text is available in English for this result.",
+                   "crop": "Crop planning", "government": "Government schemes", "finance": "Farm finance", "disease": "Crop health", "weather": "Weather", "fertilizer": "Nutrition", "soil": "Soil", "market": "Market", "schemes": "Schemes"},
+            "hi": {"title": "कृषि मार्गदर्शन", "missing": "इस परिणाम का सलाह पाठ हिंदी में उपलब्ध नहीं है।",
+                   "crop": "फसल नियोजन", "government": "सरकारी योजना", "finance": "कृषि वित्त", "disease": "फसल स्वास्थ्य", "weather": "मौसम पूर्वानुमान", "fertilizer": "उर्वरक प्रबंधन", "soil": "मृदा स्वास्थ्य", "market": "मंडी भाव", "schemes": "योजनाएं"},
+        }[language]
+        parts = [f"### {labels['title']}"]
+        for tool, value in outputs.items():
+            if isinstance(value, list):
+                texts = [str(row.get(f"name_{language}", "")) + " — " + str(row.get(f"benefits_{language}", "")) for row in value if isinstance(row, dict) and row.get(f"name_{language}")]
+                if texts:
+                    parts.append(f"**{labels.get(tool, labels['title'])}**")
+                    parts.extend(texts)
+                continue
+            if tool in {"advanced_rag", "web_search", "image_search"} or not isinstance(value, dict):
+                continue
+            data = value.get("data") if isinstance(value.get("data"), dict) else value
+            selected = []
+            for stem in ("summary", "guidance", "disease_identified", "symptoms", "crop_advice", "application_schedule"):
+                text = data.get(f"{stem}_{language}")
+                if isinstance(text, str) and text.strip():
+                    selected.append(text.strip())
+            for key in ("organic_treatment", "chemical_treatment"):
+                treatment = data.get(key)
+                if isinstance(treatment, dict) and isinstance(treatment.get(language), str):
+                    selected.append(treatment[language])
+            for key in ("message", "summary", "guidance"):
+                text = data.get(key)
+                if isinstance(text, str) and language_matches(text, language):
+                    selected.append(text)
+            # Numeric values are language-independent, with explicitly localized labels.
+            names = {"temperature_c": ("Temperature (°C)", "तापमान (°C)"),
+                     "rainfall_mm_24h": ("Rainfall (mm)", "वर्षा (मिमी)"),
+                     "relative_humidity_pct": ("Humidity (%)", "आर्द्रता (%)"),
+                     "average_modal_price_rs_quintal": ("Average modal price (₹/quintal)", "औसत मंडी भाव (₹/क्विंटल)"),
+                     "highest_market_price_rs_quintal": ("Highest price (₹/quintal)", "उच्चतम भाव (₹/क्विंटल)")}
+            for key, pair in names.items():
+                if isinstance(data.get(key), (int, float)):
+                    selected.append(f"{pair[language == 'hi']}: {data[key]}")
+            if selected:
+                parts.append(f"**{labels.get(tool, labels['title'])}**")
+                parts.extend(f"- {text}" for text in dict.fromkeys(selected))
+        if len(parts) == 1:
+            parts.append(labels["missing"])
+        return "\n\n".join(parts)
 
     def _format_citations(self, citations: list | None, language: str = "en") -> str:
         # Per UX contract: source links belong strictly in the dedicated sources metadata/component,

@@ -24,7 +24,7 @@ const KEY = "krushi_app_settings_v3"; // bumped from v2 -> v3 for hyper premium
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: "dark",
-  language: "mr",
+  language: "auto",
   density: "comfortable",
   enterToSend: true,
   showFollowUps: true,

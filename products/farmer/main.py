@@ -7,8 +7,8 @@ from fastapi import Body, Depends, FastAPI, File, Form, Header, HTTPException, U
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
-from typing import Optional
+from pydantic import BaseModel, Field
+from typing import Optional, Literal
 
 from products.farmer import ui_dashboard
 from products.farmer.agents.planner import planner_agent
@@ -107,9 +107,11 @@ def require_admin_auth(
 class QueryRequest(BaseModel):
     query: str
     farm_id: Optional[str] = "FARM_101"
-    language: Optional[str] = "mr"  # "mr" for Marathi, "en" for English
+    language: Literal["mr", "hi", "en", "auto"] = "auto"
     enable_web: Optional[bool] = None
     use_local_llm: Optional[bool] = None  # True to force local KrushiVerse-AI model (v2-12M-fixed)
+    session_id: Optional[str] = Field(default=None, max_length=200)
+    resume: Optional[str] = Field(default=None, max_length=8000)
 
 class MiniChatRequest(BaseModel):
     query: str
@@ -224,6 +226,9 @@ def process_farmer_query(request: QueryRequest):
             language=request.language,
             enable_web=request.enable_web,
             use_local_llm=request.use_local_llm,
+            use_langgraph=True,
+            session_id=request.session_id,
+            resume=request.resume,
         )
         return response
     except Exception as e:

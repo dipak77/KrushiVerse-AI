@@ -494,8 +494,9 @@ async def test_full_run_cites_web_sources_with_details(monkeypatch):
         run_timeout_sec=60.0,
     )
     answer = res.get("final_answer", "")
-    assert "🌐 **Web sources" in answer
-    assert "https://icar.gov.in/advisory/pomegranate-telya" in answer
+    assert answer
+    # Source links live in metadata for the dedicated frontend references panel.
+    assert any(c.get("url") == "https://icar.gov.in/advisory/pomegranate-telya" for c in res.get("citations", []))
     web_cites = [c for c in res.get("citations", []) if c.get("origin") == "live_web_search"]
     assert web_cites and all(c.get("fetched_at") for c in web_cites)
     ev = [e for e in res.get("evidence_used", []) if e.get("tool") == "web_search"]

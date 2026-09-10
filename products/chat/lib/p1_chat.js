@@ -89,7 +89,7 @@ function maxTokensForIntent(intent) {
  * one key). Client alias spellings (cropId/crop_id, …) canonicalize to one
  * form so identical contexts always share a key.
  */
-const CACHE_CONTEXT_VERSION = "v1";
+const CACHE_CONTEXT_VERSION = "v2-language-grounding";
 const CACHE_CONTEXT_ALIASES = {
   cropId: "crop_id",
   cropStage: "crop_stage",
@@ -150,6 +150,7 @@ function evaluateFreeTier(uid, usage, limit, { isAdmin = false } = {}) {
  */
 function detectLanguage(query, preferredLang = null) {
   const pref = String(preferredLang || "").trim().toLowerCase();
+  if (["mr", "hi", "en"].includes(pref)) return pref;
   const q = String(query || "").trim().toLowerCase();
   if (!q) return ["mr", "hi", "en"].includes(pref) ? pref : "mr";
 
@@ -207,8 +208,10 @@ function detectLanguage(query, preferredLang = null) {
     "kisan", "fasal", "bimari", "ke bare me", "chahiye", "namaste"
   ];
 
-  let rMrScore = romanMarathi.filter((k) => q.includes(k)).length;
-  let rHiScore = romanHindi.filter((k) => q.includes(k)).length;
+  const romanTokens = new Set(q.match(/[a-z]+/g) || []);
+  const hasRoman = (k) => k.includes(" ") ? (` ${q} `).includes(` ${k} `) : romanTokens.has(k);
+  let rMrScore = romanMarathi.filter(hasRoman).length;
+  let rHiScore = romanHindi.filter(hasRoman).length;
 
   if (rMrScore > rHiScore) return "mr";
   if (rHiScore > rMrScore) return "hi";
@@ -219,7 +222,7 @@ function detectLanguage(query, preferredLang = null) {
 /**
  * Build rich, culturally authentic, localized identity response.
  */
-function buildIdentityResponse({ query = "", language = "mr", fastPathMeta = null } = {}) {
+function buildIdentityResponse({ query = "", language = "auto", fastPathMeta = null } = {}) {
   const lang = detectLanguage(query, language);
 
   let title;
@@ -381,7 +384,7 @@ function buildIdentityResponse({ query = "", language = "mr", fastPathMeta = nul
 /**
  * Build rich, localized greeting response.
  */
-function buildGreetingResponse({ query = "", language = "mr", fastPathMeta = null } = {}) {
+function buildGreetingResponse({ query = "", language = "auto", fastPathMeta = null } = {}) {
   const lang = detectLanguage(query, language);
 
   let title;

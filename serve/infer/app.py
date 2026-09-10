@@ -106,7 +106,7 @@ class InferRequest(BaseModel):
     # false/omitted values with 422. The requested response language travels
     # explicitly through the inference boundary.
     force_neural: bool = True
-    language: str = Field(default="mr", max_length=8)
+    language: Literal["mr", "hi", "en", "auto"] = "auto"
 
     @field_validator("query")
     @classmethod
@@ -239,6 +239,8 @@ def ready() -> JSONResponse:
 def infer(request: InferRequest) -> JSONResponse:
     started = time.perf_counter()
     query = request.query
+    from core.inference.language_policy import resolve_response_language
+    response_language = resolve_response_language(request.query, request.language)
     if request.history and "Previous conversation:" not in query:
         turns = [
             f"{'User' if turn.role == 'user' else 'Assistant'}: {turn.content}"
@@ -272,7 +274,7 @@ def infer(request: InferRequest) -> JSONResponse:
             max_tokens=request.max_tokens,
             temperature=request.temperature,
             force_neural=request.force_neural,
-            language=request.language,
+            language=response_language,
         )
     except Exception as exc:
         raise HTTPException(status_code=500, detail="Inference failed") from exc
@@ -280,7 +282,7 @@ def infer(request: InferRequest) -> JSONResponse:
     payload = {
         **result,
         "cached": False,
-        "language": request.language,
+        "language": response_language,
         "model_variant": result.get("model_variant", MODEL_VARIANT),
         "service": "krushi-infer",
     }
@@ -291,7 +293,7 @@ def infer(request: InferRequest) -> JSONResponse:
 class FarmerQueryRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=8000)
     farm_id: str | None = None
-    language: str | None = Field(default="mr", max_length=8)
+    language: Literal["mr", "hi", "en", "auto"] | None = "auto"
     enable_web: bool | None = True
     use_local_llm: bool | None = True
     image_filename: str | None = None
@@ -313,7 +315,7 @@ def query_agent(request: FarmerQueryRequest) -> JSONResponse:
         response = planner_agent.plan_and_execute(
             query=request.query,
             farm_id=request.farm_id or "FARM_101",
-            language=request.language or "mr",
+            language=request.language,
             enable_web=request.enable_web,
             use_local_llm=request.use_local_llm,
             image_filename=request.image_filename,

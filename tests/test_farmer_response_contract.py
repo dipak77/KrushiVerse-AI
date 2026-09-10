@@ -23,7 +23,8 @@ def test_disease_contract_has_safe_progressive_modules() -> None:
 
     assert response["schema_version"] == RESPONSE_SCHEMA_VERSION
     assert response["kind"] == "crop_disease"
-    assert response["summary"]["confidence"]["basis"] == "source_grounding"
+    assert response["summary"]["confidence"]["basis"] == "sources_retrieved"
+    assert response["grounded"] is False
     assert {module["type"] for module in response["modules"]} >= {
         "action_plan", "stage_gallery", "nutrition_plan"
     }

@@ -91,7 +91,7 @@ describe("P2 farmer proxy mapping", () => {
     assert.match(chat.answer, /निंबोळी/);
     assert.equal(chat.mode, "farmer_proxy");
     assert.equal(chat.premium.meta.model_variant, "kv-agri-18m@3.0.0");
-    assert.equal(chat.premium.meta.neural, true);
+    assert.equal(chat.premium.meta.neural, false); // No execution evidence was supplied.
     assert.equal(chat.schema_version, "2.0");
     assert.equal(chat.kind, "crop_disease");
     assert.equal(chat.modules[0].type, "action_plan");
