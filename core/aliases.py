@@ -130,23 +130,32 @@ def detect_intent(text: str) -> str:
     if any(k in t for k in ["scheme", "subsidy", "yojana", "योजना", "सबसिडी", "pmfby", "विमा", "मागेल", "प्रीमियम", "योजनेत", "अनुदान", "पोर्टल", "शेततळे", "apeda", "नोंदणी"]):
         return "scheme"
 
-    # 3. Fertilizer (fertilizer dosing, seed rate math, nitrogen/urea alternatives)
-    if any(k in t for k in ["fertilizer", "खत", "npk", "urea", "dap", "mop", "19:19:19", "जिप्सम", "शेणखत", "डोस", "अन्नद्रव्ये", "बियाणे", "नत्र", "युरिया"]):
+    # 3. Variety, Research & Drought Breeding
+    if any(k in t for k in [
+        "variety", "varieties", "hybrid", "drought", "drought-tolerant", "research",
+        "findings", "breeding", "genetics", "qtl", "snp", "gene", "cultivar", "cultivars",
+        "वाण", "सुधारित", "संकरित", "दुष्काळ", "दुष्काळ सहनशील", "संशोधन", "शोध",
+        "अनुसंधान", "किस्म", "किस्में", "उन्नत किस्में", "सूखा प्रतिरोधी", "बीज"
+    ]):
+        return "variety"
+
+    # 4. Fertilizer (fertilizer dosing, seed rate math, nitrogen/urea alternatives)
+    if any(k in t for k in ["fertilizer", "खत", "npk", "urea", "dap", "mop", "19:19:19", "जिप्सम", "शेणखत", "डोस", "अन्नद्रव्ये", "नत्र", "युरिया"]):
         return "fertilizer"
 
-    # 4. Innovation (pruning, intercrop, spacing, storage, rotation, sowing time)
+    # 5. Innovation (pruning, intercrop, spacing, storage, rotation, sowing time)
     if any(k in t for k in ["pruning", "छाटणी", "प्रुनिंग", "अंतर", "साठवणूक", "फेरपालट", "आंतरपीक", "आंतरपीकात", "sowing time", "spacing", "storage", "rotation", "बोर्डो", "पेस्ट", "हवा खेळती"]):
         return "innovation"
 
-    # 5. Irrigation & Cost math
+    # 6. Irrigation & Cost math
     if any(k in t for k in ["irrigation", "drip", "water", "ठिबक", "पाणी", "सिंचन", "दिवसांनी", "तास", "खर्च"]):
         return "irrigation"
 
-    # 6. Disease & Pest
+    # 7. Disease & Pest
     if any(k in t for k in ["pest", "disease", "रोग", "कीड", "symptom", "अळी", "करपा", "भुंगा", "नेक्रोसिस", "कुज", "विषाणू", "तुडतुडे", "बोंड अळी", "सापळा", "खोड माशी", "तेल्या", "ट्रायकोडर्मा"]):
         return "disease"
 
-    # 7. Soil
+    # 8. Soil
     if any(k in t for k in ["soil test", "माती तपासणी", "soil health"]):
         return "soil"
 

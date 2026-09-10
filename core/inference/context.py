@@ -90,17 +90,6 @@ def build_context_pack(
 
 
 def format_answer_with_citations(answer: str, citations: list[dict[str, Any]]) -> str:
-    ans = (answer or "").strip()
-    if not citations:
-        return ans
-    lines = [ans, "", "**Sources:**"]
-    for c in citations[:8]:
-        marker = c.get("marker") or ""
-        title = c.get("title") or c.get("id")
-        origin = c.get("origin") or ""
-        url = c.get("url") or ""
-        if url:
-            lines.append(f"{marker} {title} — {origin} ({url})")
-        else:
-            lines.append(f"{marker} {title} — {origin}")
-    return "\n".join(lines)
+    # Per UX contract: links and citations belong strictly in the dedicated sources
+    # section / metadata array, not appended directly into the response text body.
+    return (answer or "").strip()

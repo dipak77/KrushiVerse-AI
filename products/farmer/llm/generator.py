@@ -110,6 +110,32 @@ class MarathiResponseSynthesizer:
             except Exception as e:
                 self.last_meta = {"synthesizer": "template_fallback", "mini_error": str(e)}
 
+        # Check if query is about varieties / drought / research findings / seeds
+        q_text = (query or plan_summary or "").lower()
+        is_variety_drought = any(k in q_text for k in (
+            "variety", "varieties", "hybrid", "drought", "tolerant", "tolerance", "research", "findings",
+            "cultivar", "seed", "seeds", "breeding", "genetics", "qtl", "वाण", "सुधारित", "संकरित",
+            "दुष्काळ", "संशोधन", "किस्म", "किस्में", "बीज", "सूखा"
+        ))
+        if is_variety_drought:
+            from core.inference.fallback import template_synthesize
+            crops_list = [crop] if crop else []
+            fb = template_synthesize(
+                query=query or plan_summary,
+                intent="variety",
+                crops=crops_list,
+                context_text=rag_context or "",
+                citations=citations or [],
+                language=language,
+                location=location,
+            )
+            self.last_meta = {
+                "synthesizer": "agronomic_variety_synthesizer",
+                "use_mini_llm": False,
+                "safety_footer": True,
+            }
+            return fb.get("answer", "")
+
         # Fallback template-based synthesis with complete citations
         self.last_meta = self.last_meta or {"synthesizer": "template", "use_mini_llm": False}
 
@@ -135,21 +161,9 @@ class MarathiResponseSynthesizer:
         return text
 
     def _format_citations(self, citations: list | None, language: str = "en") -> str:
-        if not citations:
-            return ""
-        lines = []
-        title = "**स्रोत / Sources:**" if language in ("mr", "hi", "marathi", "hindi") else "**Sources:**"
-        lines.append(title)
-        for i, c in enumerate(citations[:6], 1):
-            url = c.get("url") or ""
-            origin = c.get("origin") or ""
-            src = c.get("source") or ""
-            name = c.get("title") or src or origin
-            if url:
-                lines.append(f"{i}. {name} — {origin}/{src} ({url})")
-            else:
-                lines.append(f"{i}. {name} — {origin}/{src}")
-        return "\n".join(lines)
+        # Per UX contract: source links belong strictly in the dedicated sources metadata/component,
+        # never appended inline inside the response body text.
+        return ""
 
     def _rag_summary_block(self, agent_outputs: dict, language: str = "en") -> str:
         return ""

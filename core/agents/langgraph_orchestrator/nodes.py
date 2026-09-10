@@ -507,6 +507,13 @@ async def node_decg_retrieval(state_or_input: Any) -> Dict[str, Any]:
 
             docs = getattr(gw_res, "context_payload", []) if hasattr(gw_res, "context_payload") else (gw_res if isinstance(gw_res, list) else [])
 
+            ql = query.lower()
+            is_variety = any(k in ql for k in ("variety", "varieties", "hybrid", "drought", "tolerant", "tolerance", "research", "findings", "cultivar", "seed", "वाण", "किस्म", "दुष्काळ"))
+            is_disease = any(k in ql for k in ("disease", "pest", "spot", "blight", "virus", "bollworm", "रोग", "कीड", "अळी"))
+            if is_variety and not is_disease:
+                bad_terms = ("bollworm", "leaf reddening", "mosaic virus", "blight", "pest", "रोग", "कीड", "अळी")
+                docs = [d for d in docs if not any(bt in getattr(d, "title", "").lower() for bt in bad_terms)]
+
             citations = [
                 {
                     "id": d.id,
@@ -928,14 +935,23 @@ def node_synthesizer(state: AgriState) -> Dict[str, Any]:
     last_meta = getattr(response_synthesizer, "last_meta", {}) or {}
     neural_used = bool(last_meta.get("neural_used", False) or last_meta.get("synthesizer") == "local_mini_llm")
 
-    # Cited response with correct details: every web claim traces to a titled
-    # source URL with fetch time. Appended post-synthesis so no model path can
-    # drop it (neural generators otherwise omit citations).
-    if web_sources_block and web_sources_block not in answer:
-        from core.agents.langgraph_orchestrator.web_grounding import render_search_excerpts
-        answer = "%s\n\n%s\n\n%s" % (
-            answer, render_search_excerpts(web_data.get("results") or []), web_sources_block)
-    elif web_out and web_out.get("status") != "ok":
+    # Cited response with correct details: every web claim traces to structured citations
+    # and a clean sources block at the bottom, keeping the main response clean without excerpt dumps.
+    for r in (web_data.get("results") or []):
+        if isinstance(r, dict) and r.get("url"):
+            url = str(r["url"])
+            if not any(c.get("url") == url for c in citations if isinstance(c, dict)):
+                citations.append({
+                    "title": r.get("title") or "Web Research Source",
+                    "url": url,
+                    "origin": "web_grounding",
+                    "source": "brave_search",
+                    "content": r.get("snippet", "")[:300],
+                })
+
+    # Web sources are populated in citations and sources metadata so the UI renders
+    # them in the dedicated sources section without polluting the response body with links.
+    if web_out and web_out.get("status") != "ok":
         answer += "\n\nWeb search is unavailable for this request; current external claims could not be verified."
 
     image_out = agent_outputs.get("image_search") or {}
@@ -984,8 +1000,17 @@ def node_synthesizer(state: AgriState) -> Dict[str, Any]:
         "web_evidence_used": bool(web_sources_block),
     }]
 
+    # Filter out irrelevant disease/pest citations on variety/drought queries
+    ql = q_str.lower()
+    is_var_q = any(k in ql for k in ("variety", "varieties", "hybrid", "drought", "tolerant", "tolerance", "research", "findings", "cultivar", "seed", "वाण", "किस्म", "दुष्काळ"))
+    is_dis_q = any(k in ql for k in ("disease", "pest", "spot", "blight", "virus", "bollworm", "रोग", "कीड", "अळी"))
+    if is_var_q and not is_dis_q:
+        bad_terms = ("bollworm", "leaf reddening", "mosaic virus", "blight", "pest", "रोग", "कीड", "अळी")
+        citations = [c for c in citations if not any(bt in (c.get("title") or "").lower() for bt in bad_terms)]
+
     return {
         "final_answer": answer,
+        "citations": ["__RESET__", *citations],
         "grounded": is_grounded,
         "neural_used": neural_used,
         "evidence_class": weakest,

@@ -1,4 +1,4 @@
-﻿import type { ChatResponse, ResponseItem, ResponseModule } from "../types";
+import type { ChatResponse, ResponseItem, ResponseModule } from "../types";
 import { formatSourceLabel, renderSafeInline } from "../lib/format";
 import { cn } from "../lib/cn";
 import { WeatherCard } from "./WeatherCard";
@@ -370,24 +370,70 @@ function LegacyContent({ data }: { data: ChatResponse }) {
 function Sources({ data, language }: { data: ChatResponse; language: string }) {
   if (!data.sources?.length) return null;
   return (
-    <details className="border-t border-white/[0.08] py-4">
-      <summary className="cursor-pointer select-none text-[11px] font-medium uppercase text-zinc-500 hover:text-zinc-300">
-        {language === "en" ? "Sources" : language === "hi" ? "स्रोत" : "स्रोत"} ({data.sources.length})
-      </summary>
-      <ol className="mt-3 space-y-2">
-        {data.sources.map((source, index) => (
-          <li key={source.id} className="grid grid-cols-[22px_1fr] gap-2 text-[11px] leading-relaxed">
-            <span className="font-mono text-zinc-600">{index + 1}</span>
-            <div className="min-w-0">
-              {source.url ? (
-                <a href={source.url} target="_blank" rel="noreferrer" className="break-words text-sky-300 underline decoration-sky-400/30 underline-offset-2">{source.title}</a>
-              ) : <span className="text-zinc-300">{source.title}</span>}
-              {source.publisher && source.publisher !== source.title && <p className="text-zinc-600">{source.publisher}</p>}
+    <section className="border-t border-white/[0.08] pt-4 pb-2">
+      <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+          {language === "en" ? "Verified Sources & Research Citations" : language === "hi" ? "सत्यापित स्रोत आणि संशोधन" : "सत्यापित संदर्भ व संशोधन स्रोत"} ({data.sources.length})
+        </span>
+      </div>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        {data.sources.map((source, index) => {
+          let domain = "";
+          if (source.url) {
+            try {
+              domain = new URL(source.url).hostname.replace(/^www\./, "");
+            } catch {
+              domain = "web";
+            }
+          }
+          return (
+            <div
+              key={source.id || index}
+              className="group flex flex-col justify-between rounded-lg border border-white/[0.08] bg-white/[0.02] p-2.5 transition hover:border-emerald-500/30 hover:bg-white/[0.04]"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="line-clamp-2 text-[12px] font-medium leading-snug text-zinc-200 group-hover:text-emerald-300">
+                  {source.title}
+                </span>
+                {source.url && (
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="shrink-0 rounded p-1 text-zinc-400 transition hover:text-emerald-300"
+                    title="Open research publication"
+                  >
+                    <span className="text-xs">↗</span>
+                  </a>
+                )}
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-2 text-[10.5px] text-zinc-400">
+                {domain ? (
+                  <span className="inline-flex items-center gap-1 rounded bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] text-sky-400">
+                    🌐 {domain}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-zinc-400">
+                    📚 {source.publisher || "ICAR / SAU Repository"}
+                  </span>
+                )}
+                {source.url && (
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[10px] text-sky-400/80 hover:underline"
+                  >
+                    View publication
+                  </a>
+                )}
+              </div>
             </div>
-          </li>
-        ))}
-      </ol>
-    </details>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

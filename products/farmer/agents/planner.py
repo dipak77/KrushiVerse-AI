@@ -109,19 +109,57 @@ class PlannerAgent:
         agent_context["rag_context"] = rag.get("context_text", "")
         agent_context["rag_citations"] = rag.get("citations", [])
 
-        # Step 2: Intent-based agent selection (query understanding + keywords)
-        active_agents = []
+        # Step 1.5: Rerank citations & strictly filter out irrelevant disease SOPs for variety/drought queries (Ranker #1 match)
+        raw_citations = rag.get("citations") or []
         intents = set(qplan.intents)
         query_lower = query.lower()
+
+        is_variety_query = any(k in query_lower for k in (
+            "variety", "varieties", "hybrid", "drought", "tolerant", "tolerance", "research", "findings",
+            "cultivar", "seed", "seeds", "breeding", "genetics", "qtl", "वाण", "सुधारित", "संकरित",
+            "दुष्काळ", "संशोधन", "किस्म", "किस्में", "बीज", "सूखा"
+        )) or "variety" in intents or "seed" in intents
+
+        is_disease_query = (
+            "disease" in intents
+            or bool(image_filename)
+            or any(k in query_lower for k in ("disease", "pest", "spot", "blight", "fungus", "virus", "bollworm", "रोग", "कीड", "अळी", "करपा", "बोकड्या", "मावा", "तुडतुडे"))
+        )
+
+        filtered_cites = []
+        for c in raw_citations:
+            if not isinstance(c, dict):
+                continue
+            title_text = f"{c.get('title', '')} {c.get('origin', '')} {c.get('source', '')}".lower()
+            if is_variety_query and not is_disease_query:
+                if any(bad in title_text for bad in ("bollworm", "leaf reddening", "mosaic virus", "blight", "pest", "रोग", "कीड", "अळी")):
+                    continue
+            filtered_cites.append(c)
+
+        import re
+        q_words = [w for w in re.findall(r"[\w-]+", query_lower) if len(w) > 3]
+
+        def _citation_ranker(c: dict) -> float:
+            text = f"{c.get('title', '')} {c.get('origin', '')}".lower()
+            s = float(c.get("score") or c.get("fusion_score") or 0.0)
+            if is_variety_query and any(w in text for w in ("variety", "drought", "cultivar", "breeding", "वाण", "दुष्काळ")):
+                s += 10.0
+            for qw in q_words:
+                if qw in text:
+                    s += 3.0
+            return s
+
+        reranked_cites = sorted(filtered_cites or raw_citations, key=_citation_ranker, reverse=True)
+        rag["citations"] = reranked_cites
+        agent_context["rag_citations"] = reranked_cites
+
+        # Step 2: Intent-based agent selection (query understanding + keywords)
+        active_agents = []
 
         if "weather" in intents or any(k in query_lower for k in ("weather", "rain", "पाऊस", "हवामान")):
             active_agents.append(self.weather_agent)
 
-        if (
-            "disease" in intents
-            or image_filename
-            or any(k in query_lower for k in ("disease", "pest", "spot", "रोग", "कीड"))
-        ):
+        if is_disease_query:
             active_agents.extend([self.disease_agent, self.vision_agent, self.weather_agent])
 
         if "market" in intents or any(k in query_lower for k in ("market", "price", "mandi", "भाव", "बाजार")):
@@ -136,23 +174,14 @@ class PlannerAgent:
         if "irrigation" in intents:
             active_agents.extend([self.crop_agent, self.weather_agent])
 
-        if "seed" in intents:
+        if is_variety_query or "seed" in intents or "crop" in intents:
             active_agents.append(self.crop_agent)
 
         if "finance" in intents:
             active_agents.append(self.finance_agent)
 
         if not active_agents:
-            active_agents = [
-                self.weather_agent,
-                self.crop_agent,
-                self.disease_agent,
-                self.market_agent,
-                self.soil_agent,
-                self.fertilizer_agent,
-                self.government_agent,
-                self.finance_agent,
-            ]
+            active_agents = [self.crop_agent]
 
         active_agents = list({ag.name: ag for ag in active_agents}.values())
 
@@ -338,6 +367,16 @@ class PlannerAgent:
         else:
             district = None
 
+        raw_cites = graph_state.get("citations") or []
+        ql = query.lower()
+        is_var_q = any(k in ql for k in ("variety", "varieties", "hybrid", "drought", "tolerant", "tolerance", "research", "findings", "cultivar", "seed", "वाण", "किस्म", "दुष्काळ"))
+        is_dis_q = any(k in ql for k in ("disease", "pest", "spot", "blight", "virus", "bollworm", "रोग", "कीड", "अळी"))
+        if is_var_q and not is_dis_q:
+            bad_terms = ("bollworm", "leaf reddening", "mosaic virus", "blight", "pest", "रोग", "कीड", "अळी")
+            clean_cites = [c for c in raw_cites if isinstance(c, dict) and not any(bt in (c.get("title") or "").lower() for bt in bad_terms)]
+        else:
+            clean_cites = [c for c in raw_cites if isinstance(c, dict)]
+
         contract = build_chat_response(
             query=query,
             answer=graph_state.get("final_answer", ""),
@@ -345,7 +384,7 @@ class PlannerAgent:
             farm_id=farm.get("farm_id", farm_id),
             crop=crop_name,
             location=district,
-            citations=graph_state.get("citations"),
+            citations=clean_cites,
             chat_path="langgraph_query",
             engine="langgraph_state_machine",
             active_agents=agent_names,

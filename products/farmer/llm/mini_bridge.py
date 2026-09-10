@@ -158,6 +158,9 @@ def _needs_disease_inject(answer: str, agent_notes: list[str], agent_outputs: di
     """True when the answer must be augmented with agent advisory notes."""
     if not agent_notes:
         return False
+    d_out = (agent_outputs or {}).get("disease")
+    if not d_out or not isinstance(d_out, dict) or d_out.get("disease_id") in (None, "needs_photo", "healthy"):
+        return False
     if len(answer) < 100:
         return True
     answer_lower = answer.lower()
@@ -295,6 +298,12 @@ def run_mini_chat(
                 version=ver,
             )
             answer = prod.get("answer") or ""
+            # Guard: check for degenerate / identity hallucination on non-identity agronomic questions
+            is_id_q = any(k in query.lower() for k in ("who are you", "who made", "founder", "creator", "dipak", "harane", "diptech", "कोणी बनवले", "संस्थापक", "नाव काय"))
+            if not is_id_q and answer:
+                if any(bad in answer for bad in ("Founder & CEO", "Dipak Harane", "DipTech AI", "संस्थापक: दीपक", "संस्थापक : दीपक", "Company:", "Crompany:", "Mompany:", "Dipany:")) or "<|assi" in answer:
+                    raise ValueError("Degenerate neural output detected, falling back to grounded synthesizer")
+
             # Ensure disease/crop knowledge is not lost: a resolved disease must
             # be named in the answer (decisive gate), else append agent notes.
             needs_inject = _needs_disease_inject(answer, agent_notes, agent_outputs)

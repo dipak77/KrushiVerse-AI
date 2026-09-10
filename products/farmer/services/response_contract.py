@@ -22,16 +22,14 @@ _SCHEME_TERMS = ("scheme", "subsidy", "yojana", "योजना", "अनुद
 
 SAFETY_FOOTER_MR = (
     "\n\n---\n"
-    "⚠️ **सुरक्षा सूचना:** फवारणी/खत मात्रा लेबल व स्थानिक कृषी तज्ञांनुसार तपासा. "
-    "PPE (मास्क, हातमोजे) वापरा. ही प्रणाली सामान्य मार्गदर्शन देते — वैयक्तिक प्रिस्क्रिप्शन नाही.\n"
-    "📌 **सल्ला स्रोत:** ICAR / SAU / शासकीय व स्थानिक RAG संदर्भ (उपलब्ध असल्यास)."
+    "⚠️ **सुरक्षा सूचना:** फवारणी किंवा खत मात्रा लेबल व स्थानिक कृषी तज्ञांनुसार तपासा. "
+    "PPE (मास्क, हातमोजे) वापरा. ही प्रणाली सामान्य कृषी सल्ला देते — वैयक्तिक प्रिस्क्रिप्शन नाही."
 )
 
 SAFETY_FOOTER_EN = (
     "\n\n---\n"
     "⚠️ **Safety:** Follow label rates and local agri-expert advice. Use PPE. "
-    "This system gives general guidance — not a personal prescription.\n"
-    "📌 **Sources:** ICAR / SAU / government and local RAG citations when available."
+    "This system provides agronomic advisory and scientific reference — verify with local authorities."
 )
 
 
@@ -69,38 +67,103 @@ def ensure_safety_footer(answer: str, language: str = "mr") -> str:
     return text + footer
 
 
-def normalize_citations(citations: list | None, *, limit: int = 6) -> list[dict[str, Any]]:
-    out: list[dict[str, Any]] = []
-    for c in citations or []:
+def normalize_citations(citations: list | None, *, query: str = "", limit: int = 6) -> list[dict[str, Any]]:
+    """Strictly rerank and filter citations against the user's query.
+
+    Prioritizes top-matching research and official sources (Ranker-1) and filters out
+    off-topic pest/disease SOPs when the query asks about cultivars/drought/schemes.
+    """
+    if not citations:
+        return []
+
+    import re
+    q_lower = (query or "").lower().strip()
+    q_words = [w for w in re.findall(r"[\w\u0900-\u097F]+", q_lower) if len(w) >= 3]
+
+    is_var_q = any(k in q_lower for k in ("variety", "varieties", "hybrid", "drought", "tolerant", "tolerance", "research", "findings", "cultivar", "seed", "वाण", "किस्म", "दुष्काळ", "हवामान"))
+    is_dis_q = any(k in q_lower for k in ("disease", "pest", "spot", "blight", "virus", "bollworm", "thrips", "mite", "रोग", "कीड", "अळी", "करपा", "बोंडअळी"))
+
+    candidates: list[dict[str, Any]] = []
+    for c in citations:
         if not isinstance(c, dict):
             continue
-        out.append(
-            {
-                "title": c.get("title") or c.get("source") or c.get("origin") or "source",
-                "source": c.get("source") or "",
-                "origin": c.get("origin") or "",
-                "url": c.get("url") or "",
-                "score": c.get("score") or c.get("fusion_score"),
-            }
-        )
+        title = (c.get("title") or c.get("source") or c.get("origin") or "").strip()
+        if not title or title.lower() in ("source", "citation", "document", "chunk"):
+            continue
+
+        title_lower = title.lower()
+        url = c.get("url") or ""
+
+        # Filter out irrelevant disease/pest documents when user asked for varieties/drought
+        if is_var_q and not is_dis_q:
+            bad_pest_terms = ("bollworm", "leaf reddening", "reddening", "mosaic virus", "mosaic", "blight", "pest", "fungal", "thrips", "mites", "vector", "spray", "pesticide", "compatibility", "रोग", "कीड", "अळी", "करपा")
+            if any(bt in title_lower for bt in bad_pest_terms):
+                continue
+
+        # Base score
+        try:
+            score = float(c.get("score") or c.get("fusion_score") or 1.0)
+        except (ValueError, TypeError):
+            score = 1.0
+
+        # Query keyword relevance boost
+        overlap = sum(1 for w in q_words if w in title_lower)
+        score += overlap * 4.0
+
+        # Authoritative research / live web result boost
+        if url.startswith("http"):
+            score += 3.0
+            if any(dom in url for dom in ("frontiersin.org", "mdpi.com", "icar.org.in", "springer.com", "nature.com", "sciencedirect.com", "gov.in")):
+                score += 5.0
+
+        candidates.append({
+            "title": title,
+            "source": c.get("source") or "",
+            "origin": c.get("origin") or "",
+            "url": url,
+            "score": round(score, 3),
+        })
+
+    # Sort descending by relevance score (Ranker-1 top match first)
+    candidates.sort(key=lambda x: x["score"], reverse=True)
+
+    # Deduplicate by title
+    seen = set()
+    out: list[dict[str, Any]] = []
+    for c in candidates:
+        norm_t = re.sub(r"[^\w]+", "", c["title"].lower())
+        if norm_t not in seen:
+            seen.add(norm_t)
+            out.append(c)
         if len(out) >= limit:
             break
+
     return out
 
 
 def infer_response_kind(query: str, active_agents: list[str] | None = None) -> str:
     """Infer the presentation kind, independent of model wording."""
     low = (query or "").lower()
-    agents = " ".join(active_agents or []).lower()
-    if "disease" in agents or "vision" in agents or any(term in low for term in _DISEASE_TERMS):
+    if any(term in low for term in _DISEASE_TERMS):
         return "crop_disease"
-    if "fertilizer" in agents or any(term in low for term in _FERTILIZER_TERMS):
+    if any(term in low for term in _FERTILIZER_TERMS):
         return "fertilizer"
-    if "weather" in agents or any(term in low for term in _WEATHER_TERMS):
+    if any(term in low for term in _WEATHER_TERMS):
         return "weather"
-    if "market" in agents or any(term in low for term in _MARKET_TERMS):
+    if any(term in low for term in _MARKET_TERMS):
         return "market"
-    if "government" in agents or any(term in low for term in _SCHEME_TERMS):
+    if any(term in low for term in _SCHEME_TERMS):
+        return "scheme"
+    agents = " ".join(active_agents or []).lower()
+    if ("disease" in agents or "vision" in agents) and any(term in low for term in _DISEASE_TERMS):
+        return "crop_disease"
+    if "fertilizer" in agents:
+        return "fertilizer"
+    if "weather" in agents:
+        return "weather"
+    if "market" in agents:
+        return "market"
+    if "government" in agents:
         return "scheme"
     return "crop_advisory" if active_agents else "general"
 
@@ -189,6 +252,29 @@ def _suggestions(kind: str, language: str) -> list[dict[str, str]]:
     return [{"id": f"suggestion_{idx}", "label": label, "query": label, "kind": "follow_up"} for idx, label in enumerate(labels, 1)]
 
 
+def _strip_embedded_source_links(text: str) -> str:
+    """Ensure links appear strictly in the sources section, NOT scattered in the response text body."""
+    if not text:
+        return ""
+    import re
+    # Strip trailing Web sources block
+    t = re.sub(r"\n*🌐\s*\*\*Web sources.*?(?=\n\n---\n|$)", "", text, flags=re.DOTALL)
+    # Strip trailing Sources block
+    t = re.sub(r"\n*\*\*Sources:\*\*.*?(?=\n\n---\n|$)", "", t, flags=re.DOTALL)
+    t = re.sub(r"\n*\*\*स्रोत / Sources:\*\*.*?(?=\n\n---\n|$)", "", t, flags=re.DOTALL)
+    # Strip any lines starting with 📌 Sources or 📌 सल्ला स्रोत
+    t = re.sub(r"\n*📌\s*\*\*.*?(?=\n|$)", "", t)
+    # Strip raw "Source: ICAR..." or "Sources: [1]..." citations dumped into body
+    t = re.sub(r"\n*Sources?:\s*(\[\d+\]|[^\n]+).*", "", t)
+    # Strip markdown links [Title](https://...) -> Title
+    t = re.sub(r"\[([^\]]+)\]\(https?://[^\)]+\)", r"\1", t)
+    # Strip parenthesized URLs (https://...)
+    t = re.sub(r"\s*\(https?://[^\)]+\)", "", t)
+    # Strip any bare remaining URLs
+    t = re.sub(r"https?://\S+", "", t)
+    return t.strip()
+
+
 def build_chat_response(
     *,
     query: str,
@@ -207,8 +293,9 @@ def build_chat_response(
 ) -> dict[str, Any]:
     """Canonical product response for all farmer chat entrypoints."""
     model = resolve_model_variant()
-    cites = normalize_citations(citations)
-    final = ensure_safety_footer(answer, language=language)
+    cites = normalize_citations(citations, query=query)
+    cleaned_answer = _strip_embedded_source_links(answer)
+    final = ensure_safety_footer(cleaned_answer, language=language)
     if grounded is None:
         grounded = bool(cites) or bool(active_agents)
 
