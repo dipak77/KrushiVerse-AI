@@ -1,5 +1,18 @@
 import os
+from pathlib import Path
 from pydantic import BaseModel, Field
+
+try:
+    from dotenv import load_dotenv
+
+    _repo_root = Path(__file__).resolve().parent.parent.parent
+    _env_file = _repo_root / ".env"
+    if _env_file.is_file():
+        load_dotenv(_env_file)
+    else:
+        load_dotenv()
+except ImportError:
+    pass
 
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -90,6 +103,8 @@ class Settings(BaseModel):
     OPENDATA_TIMEOUT_SEC: float = float(os.getenv("OPENDATA_TIMEOUT_SEC", "10"))
 
     # Optional external API settings
+    BRAVE_SEARCH_API_KEY: str | None = os.getenv("BRAVE_SEARCH_API_KEY")
+    TAVILY_API_KEY: str | None = os.getenv("TAVILY_API_KEY")
     OPENAI_API_KEY: str | None = os.getenv("OPENAI_API_KEY")
     XAI_API_KEY: str | None = os.getenv("XAI_API_KEY")
     OPENAI_BASE_URL: str = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")

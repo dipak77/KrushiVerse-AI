@@ -19,8 +19,19 @@ from collections import OrderedDict
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from urllib.parse import quote, urlsplit, urlunsplit
-
 import httpx
+
+try:
+    from dotenv import load_dotenv
+
+    _repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    _env_file = os.path.join(_repo_root, ".env")
+    if os.path.isfile(_env_file):
+        load_dotenv(_env_file)
+    else:
+        load_dotenv()
+except ImportError:
+    pass
 
 
 def public_url(value: object) -> str:
