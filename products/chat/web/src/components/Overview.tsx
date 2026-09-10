@@ -3,7 +3,7 @@ import { cn } from "../lib/cn";
 
 export interface SuggestionItem {
   id: string;
-  category: "crops" | "weather" | "market" | "schemes" | "soil";
+  category: "crops" | "weather" | "market" | "schemes" | "soil" | "general";
   icon: string;
   color: "emerald" | "sky" | "lime" | "amber" | "purple";
   title: { mr: string; hi: string; en: string };
@@ -282,10 +282,83 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
     sub: { mr: "फेरस, झिंक व ग्रेड-२ डोस", hi: "जिंक, बोरॉन व फेरस स्प्रे", en: "Zinc, Boron & Ferrous" },
     query: { mr: "पिकांमधील सूक्ष्म अन्नद्रव्य (झिंक, फेरस, बोरॉन) कमतरतेची लक्षणे व ग्रेड-२ फवारणी डोस काय आहे?", hi: "फसलों में सूक्ष्म पोषक तत्वों (जिंक, बोरॉन, फेरस) की कमी के लक्षण और सही स्प्रे डोज क्या है?", en: "What are the symptoms and spray dosages for zinc, iron, and boron micronutrient deficiencies?" },
   },
+  {
+    id: "s31",
+    category: "general",
+    icon: "🔬",
+    color: "sky",
+    title: { mr: "दुष्काळ सहनशील वाण संशोधन", hi: "सूखा प्रतिरोधी फसल रिसर्च", en: "Drought Resilient Varieties" },
+    sub: { mr: "कापूस व सोयाबीन नवीन वाण", hi: "कपास व सोयाबीन नई किस्में", en: "Cotton & Soybean Research" },
+    query: { mr: "कमी पाऊस आणि दुष्काळी परिस्थितीत तग धरणाऱ्या कापूस आणि सोयाबीनच्या नवीन संशोधन वाणांची माहिती द्या", hi: "कम पानी व सूखे की स्थिति में अच्छी पैदावार देने वाली कपास और सोयाबीन की नई शोध किस्मों की जानकारी दें", en: "What are the latest research findings and approved drought-tolerant varieties for cotton and soybean?" },
+  },
+  {
+    id: "s32",
+    category: "general",
+    icon: "💧",
+    color: "sky",
+    title: { mr: "स्मार्ट ठिबक व पाणी बचत", hi: "स्मार्ट ड्रिप व जल संरक्षण", en: "Smart Drip & Water Tech" },
+    sub: { mr: "ऑटोमेशन व सेन्सर शेती", hi: "सेंसर आधारित स्वचालित सिंचाई", en: "Sensor-Based Automation" },
+    query: { mr: "कमी पाण्यात शेती करण्यासाठी स्मार्ट ठिबक सिंचन ऑटोमेशन आणि मॉइश्चर सेन्सरचा वापर कसा करावा?", hi: "कम पानी में खेती के लिए स्मार्ट ड्रिप इरिगेशन ऑटोमेशन और मिट्टी की नमी सेंसर कैसे काम करते हैं?", en: "How can farmers implement smart drip automation and soil moisture sensors for water conservation?" },
+  },
+  {
+    id: "s33",
+    category: "general",
+    icon: "🌱",
+    color: "emerald",
+    title: { mr: "नैसर्गिक शेती व जीवामृत", hi: "प्राकृतिक खेती व जीवामृत", en: "Natural Farming & Jivamrut" },
+    sub: { mr: "घरच्या घरी जीवामृत कृती", hi: "जीवामृत व दशपर्णी अर्क विधि", en: "Homemade Jivamrut Protocol" },
+    query: { mr: "रासायनिक खतांचा खर्च कमी करण्यासाठी नैसर्गिक शेतीत जीवामृत आणि दशपर्णी अर्क बनवण्याची अचूक कृती काय आहे?", hi: "रासायनिक खादों पर निर्भरता घटाने हेतु प्राकृतिक खेती में जीवामृत और दशपर्णी अर्क बनाने की सही विधि क्या है?", en: "What is the complete scientific method to prepare Jivamrut and Dashaparni Ark for natural farming?" },
+  },
+  {
+    id: "s34",
+    category: "general",
+    icon: "🛰️",
+    color: "purple",
+    title: { mr: "ड्रोन फवारणी तंत्रज्ञान", hi: "कृषि ड्रोन स्प्रे तकनीक", en: "Agri Drone Spraying Tech" },
+    sub: { mr: "नियम, फायदे व औषध बचत", hi: "नियम, फायदे व पानी की बचत", en: "Guidelines & Water Ratios" },
+    query: { mr: "शेतामध्ये कृषी ड्रोनने फवारणी करण्याचे नियम, फायदे आणि औषध-पाण्याचे योग्य प्रमाण काय असावे?", hi: "खेतों में कृषि ड्रोन से कीटनाशक स्प्रे करने के नियम, फायदे और प्रति एकड़ पानी की सही मात्रा क्या है?", en: "What are the regulatory guidelines, advantages, and water-chemical ratios for drone spraying in farms?" },
+  },
+  {
+    id: "s35",
+    category: "general",
+    icon: "♻️",
+    color: "amber",
+    title: { mr: "गांडूळ खत व कचरा व्यवस्थापन", hi: "वर्मीकम्पोस्ट व कचरा प्रबंधन", en: "Vermicompost & Farm Waste" },
+    sub: { mr: "काडीकचऱ्यापासून सेंद्रिय सोने", hi: "पराली व कचरे से जैविक खाद", en: "Agri-Biomass Recycling" },
+    query: { mr: "शेतातील पराली व काडीकचरा न जाळता त्यापासून दर्जेदार गांडूळ खत (Vermicompost) कसे तयार करावे?", hi: "खेत का कचरा और पराली जलाए बिना उससे उच्च गुणवत्ता वाली केंचुआ खाद कैसे बनाएं?", en: "How can farmers produce high-grade vermicompost and recycle farm crop residues without burning?" },
+  },
+  {
+    id: "s36",
+    category: "general",
+    icon: "📊",
+    color: "lime",
+    title: { mr: "हमीभाव (MSP) ताज्या घडामोडी", hi: "न्यूनतम समर्थन मूल्य (MSP) दर", en: "Current MSP & Mandi Trends" },
+    sub: { mr: "खरीप-रब्बी हमीभाव यादी", hi: "खरीफ-रबी सरकारी भाव", en: "Kharif & Rabi MSP Outlook" },
+    query: { mr: "चालू हंगामातील सर्व प्रमुख पिकांचे अधिकृत हमीभाव (MSP) दर आणि खरेदी केंद्रांची माहिती काय आहे?", hi: "इस सीजन की सभी प्रमुख फसलों के आधिकारिक न्यूनतम समर्थन मूल्य (MSP) और खरीद केंद्रों की जानकारी क्या है?", en: "What are the latest official Minimum Support Prices (MSP) and procurement details for this season?" },
+  },
+  {
+    id: "s37",
+    category: "general",
+    icon: "🐝",
+    color: "amber",
+    title: { mr: "मधुमक्षिका पालन (Bee Keeping)", hi: "मधुमक्खी पालन व्यवसाय", en: "Apiculture & Bee Keeping" },
+    sub: { mr: "परागीभवन व अतिरिक्त उत्पन्न", hi: "परागण व अतिरिक्त आमदनी", en: "Pollination & Extra Income" },
+    query: { mr: "पिकांमध्ये परागीभवन वाढवण्यासाठी आणि अतिरिक्त उत्पन्नासाठी मधमाशी पालन कसे सुरू करावे?", hi: "फसलों में परागण बढ़ाने और अतिरिक्त आमदनी के लिए मधुमक्खी पालन कैसे शुरू करें?", en: "How to start apiculture (beekeeping) to boost crop pollination and generate secondary farm income?" },
+  },
+  {
+    id: "s38",
+    category: "general",
+    icon: "🌡️",
+    color: "sky",
+    title: { mr: "अवेळी पाऊस व गारपीट उपाय", hi: "बेमौसम बारिश व ओलावृष्टि", en: "Unseasonal Rain & Hail" },
+    sub: { mr: "आपत्कालीन पीक संरक्षण", hi: "आपातकालीन फसल बचाव", en: "Emergency Crop Protection" },
+    query: { mr: "अवेळी पाऊस किंवा गारपीट झाल्यानंतर पिकांचे नुकसान कमी करण्यासाठी तातडीने काय फवारावे?", hi: "बेमौसम बारिश या ओलावृष्टि के तुरंत बाद फसलों को बचाने के लिए क्या आपातकालीन छिड़काव करें?", en: "What emergency sprays and management practices minimize crop damage after unseasonal rain or hailstorms?" },
+  },
 ];
 
 const CATEGORY_TABS = [
   { id: "all", label: { mr: "सर्व शिफारसी", hi: "सभी प्रश्न", en: "All Questions" } },
+  { id: "general", label: { mr: "सामान्य व संशोधन", hi: "सामान्य व रिसर्च", en: "General & Research" } },
   { id: "crops", label: { mr: "पिके व कीड", hi: "फसल और कीट", en: "Crops & Pests" } },
   { id: "weather", label: { mr: "हवामान", hi: "मौसम", en: "Weather" } },
   { id: "market", label: { mr: "बाजार भाव", hi: "मंडी भाव", en: "Market Rates" } },
