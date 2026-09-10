@@ -17,6 +17,7 @@ from core.agents.langgraph_orchestrator.tools.schemes import run_schemes_tool
 from core.agents.langgraph_orchestrator.tools.soil import run_soil_tool
 from core.agents.langgraph_orchestrator.tools.vision import run_vision_tool
 from core.agents.langgraph_orchestrator.tools.weather import run_weather_tool
+from core.agents.langgraph_orchestrator.tools.web_search import run_web_search_tool, run_image_search_tool
 
 logger = logging.getLogger("ToolDispatcher")
 
@@ -32,6 +33,8 @@ TOOL_DISPATCH_MAP = {
     "vision": run_vision_tool,
     "crop": run_crop_guide_tool,
     "crop_guide": run_crop_guide_tool,
+    "web_search": run_web_search_tool,
+    "image_search": run_image_search_tool,
 }
 
 

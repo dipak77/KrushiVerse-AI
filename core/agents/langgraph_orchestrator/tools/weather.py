@@ -53,14 +53,19 @@ async def run_weather_tool(inp: ToolWorkerInput) -> ToolResult:
             city = dist
 
     if not city:
-        city = "pune"  # Default fallback only if explicitly requested under weather intent
+        from core.agents.langgraph_orchestrator.planner_node import resolve_allowlisted_city
+        city = resolve_allowlisted_city(locations, farm, payload.get("query") or "")
+    if not city:
+        return ToolResult(status="unavailable", evidence_class="unavailable", error_code="MISSING_LOCATION")
 
     # Budget calculation
     deadline = inp.get("deadline_monotonic")
     timeout = 8.0
     if deadline is not None:
         rem = deadline - time.monotonic() - 0.3
-        timeout = max(0.5, min(8.0, rem))
+        timeout = min(8.0, rem)
+        if timeout <= 0:
+            return ToolResult(status="unavailable", evidence_class="unavailable", error_code="WEATHER_TIMEOUT")
 
     try:
         raw_weather = await asyncio.wait_for(

@@ -57,8 +57,6 @@ def resolve_allowlisted_city(query_locations: List[str], farm_profile: Dict[str,
         norm = CITY_NORMALIZATION.get(district)
         if norm in ALLOWLISTED_WEATHER_CITIES:
             return norm
-        if not district:
-            return "pune"
 
     return None
 
@@ -108,7 +106,7 @@ def decide_planner(
     is_market_query = any(w in q_low for w in ["भाव", "बाजार", "market", "mandi", "rate", "दर", "किंमत"])
     is_scheme_query = any(w in q_low for w in ["योजना", "अनुदान", "scheme", "subsidy", "सबसिडी", "pm-kisan", "विमा"])
     is_finance_query = any(w in q_low for w in ["कर्ज", "बँक", "finance", "loan", "kcc", "व्याज", "क्रेडिट"])
-    is_vision_query = bool(options.get("image_bytes") or options.get("image_filename"))
+    is_vision_query = bool(options.get("has_image") or options.get("image_bytes") or options.get("image_filename"))
 
     # Resume from pending clarification
     if pending_clarification:
@@ -180,6 +178,26 @@ def decide_planner(
     if not intents:
         retrieve_only = True
 
+    # 9. Web search grounding: live evidence for freshness-sensitive needs.
+    # Stable agronomy answered from local evidence stays local. The web_search
+    # tool generates its own queries, fetches bounded live results, and fuses
+    # them into retrieval context + citations with origin and fetch time.
+    from core.agents.langgraph_orchestrator.web_grounding import plan_needs_web_search, wants_image_search
+
+    _web_enabled = options.get("enable_web", True)
+    _want_web, _web_reason = plan_needs_web_search(
+        intents,
+        query,
+        crops,
+        web_enabled=_web_enabled,
+        allowlisted_city=allowlisted_city,
+    )
+    if _want_web:
+        selected_tools.append("web_search")
+        logger.info("Web search grounding selected (%s)", _web_reason)
+    if _web_enabled is not False and wants_image_search(query) and not is_vision_query:
+        selected_tools.append("image_search")
+
     # De-duplicate selected tools while preserving order
     dedup_tools = []
     for t in selected_tools:
@@ -189,7 +207,7 @@ def decide_planner(
     return PlannerDecision(
         intents=intents or ["crop"],
         selected_tools=dedup_tools,
-        retrieve_only=retrieve_only,
+        retrieve_only=retrieve_only and not dedup_tools,
         need_clarification=need_clarification,
         clarification_type=clarification_type,
         decg_route_hint="CANONICAL" if ("disease" in intents or "fertilizer" in intents) else "HYBRID",

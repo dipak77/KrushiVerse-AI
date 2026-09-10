@@ -219,7 +219,7 @@ def test_post_synthesis_firewall_blocks_hallucination():
 # ============================================================================
 def test_planner_timeout_bounding():
     """Verify that plan_and_execute_langgraph strictly bounds synchronous executor with timeout."""
-    with patch("products.farmer.agents.planner.PlannerAgent.aplan_and_execute_langgraph") as mock_async:
+    with patch.object(type(planner_agent), "aplan_and_execute_langgraph") as mock_async:
         # Simulate a pathological hang in the async graph
         async def slow_execution(*args, **kwargs):
             await asyncio.sleep(5.0)

@@ -10,8 +10,11 @@ class VisionAgent(BaseAgriAgent):
 
     def execute(self, query: str, context: dict) -> dict:
         filename = context.get("image_filename", "uploaded_crop_leaf.jpg")
-        crop = context.get("crop", "Pomegranate")
-        diag = vision_classifier.diagnose_image(filename=filename, crop_hint=crop)
+        crop = context.get("crop")
+        diag = vision_classifier.diagnose_image(
+            image_bytes=context.get("image_bytes"), filename=filename, crop_hint=crop,
+            query=query, language=context.get("language", "mr"),
+        )
 
         return {
             "agent": self.name,

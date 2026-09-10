@@ -49,6 +49,7 @@ from core.agents.langgraph_orchestrator.state import (
     AgriState,
     DecgInput,
     GraphPrincipal,
+    GraphRunContext,
     RequestOptions,
     ToolWorkerInput,
 )
@@ -71,7 +72,7 @@ def _decg_packet(state: AgriState) -> DecgInput:
     return {
         "sanitized_query": state.get("sanitized_query") or state.get("raw_query") or "",
         "farm_profile": state.get("farm_profile") or {"known": False},
-        "enable_web": bool(opts.get("enable_web", True)),
+        "enable_web": opts.get("enable_web") is not False,
         "deadline_monotonic": opts.get("deadline_monotonic"),
         "language": state.get("language") or "mr",
         "token_budget": 1200,
@@ -98,14 +99,14 @@ def route_after_planner(state: AgriState) -> Union[str, List[Send]]:
             "payload": {
                 "query": state.get("sanitized_query") or state.get("raw_query") or "",
                 "entities": state.get("entities") or {},
+                "intents": list(state.get("intents") or []),
             },
             "constraints": state.get("conflicts") or [],
             "deadline_monotonic": opts.get("deadline_monotonic"),
             "language": state.get("language") or "mr",
             "farm_profile": state.get("farm_profile") or {"known": False},
             "enable_live_feeds": bool(opts.get("enable_live_feeds", True)),
-            "enable_web": bool(opts.get("enable_web", True)),
-            "image_bytes": opts.get("image_bytes"),
+            "enable_web": opts.get("enable_web") is not False,
         }
         sends.append(Send("node_tool_worker", worker_input))
 
@@ -130,7 +131,7 @@ def route_after_conflict(state: AgriState) -> str:
 
 def build_agri_graph(checkpointer: Optional[Any] = None) -> Any:
     """Builds and compiles the full cyclic AgriStateGraph."""
-    workflow = StateGraph(AgriState)
+    workflow = StateGraph(AgriState, context_schema=GraphRunContext)
 
     # 1. Add Nodes
     workflow.add_node("node_turn_reset", node_turn_reset)

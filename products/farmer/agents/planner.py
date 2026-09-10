@@ -39,6 +39,8 @@ class PlannerAgent:
         enable_web: bool | None = None,
         use_local_llm: bool | None = None,
         use_langgraph: bool | None = None,
+        session_id: str | None = None,
+        resume: str | None = None,
     ) -> dict:
         should_use_lg = use_langgraph if use_langgraph is not None else getattr(settings, "USE_LANGGRAPH", False)
         if should_use_lg:
@@ -49,6 +51,8 @@ class PlannerAgent:
                 enable_web=enable_web,
                 use_local_llm=use_local_llm,
                 image_filename=image_filename,
+                session_id=session_id,
+                resume=resume,
             )
 
         requested_farm_id = farm_id
@@ -286,6 +290,7 @@ class PlannerAgent:
         deadline_sec: float | None = None,
         tenant_id: str = "default",
         timeout_sec: float = 120.0,
+        resume: str | None = None,
     ) -> dict:
         """Asynchronously executes query through stateful LangGraph orchestrator."""
         import time
@@ -300,7 +305,7 @@ class PlannerAgent:
                 farm = {"farm_id": farm_id, "known": False}
 
         options = {
-            "enable_web": enable_web,
+            "enable_web": settings.ENABLE_WEB_RAG if enable_web is None else enable_web,
             "use_local_llm": use_local_llm,
             "image_filename": image_filename,
         }
@@ -316,6 +321,7 @@ class PlannerAgent:
             tenant_id=tenant_id,
             run_timeout_sec=timeout_sec,
             options=options,
+            resume=resume,
         )
 
         agent_names = list((graph_state.get("agent_outputs") or {}).keys())
@@ -354,9 +360,22 @@ class PlannerAgent:
                 "trace_events": graph_state.get("trace_events", []),
                 "agent_outputs": graph_state.get("agent_outputs", {}),
                 "routing_paths": (graph_state.get("retrieved_context") or {}).get("routing_paths", []),
+                "web_search": _web_search_summary(graph_state.get("agent_outputs") or {}),
+                "images": ((graph_state.get("agent_outputs") or {}).get("image_search") or {}).get("data", {}).get("images", []),
+                "grounding": (graph_state.get("extra_metadata") or {}).get("grounding", {}),
+                "session_id": graph_state.get("session_id") or session_id,
+                "outcome": graph_state.kind,
+                "interrupt": graph_state.interrupt_payload,
+                "error_code": graph_state.error_code,
             },
         )
         contract["synthesized_answer"] = contract["answer"]
+        if graph_state.kind == "INTERRUPTED":
+            contract["status"] = "needs_context"
+        elif graph_state.kind == "ERROR":
+            contract["status"] = "error"
+            contract["ok"] = False
+        contract["trace"]["neural"] = bool(graph_state.get("neural_used", False))
         return contract
 
     def plan_and_execute_langgraph(
@@ -371,6 +390,7 @@ class PlannerAgent:
         deadline_sec: float | None = None,
         tenant_id: str = "default",
         timeout_sec: float = 120.0,
+        resume: str | None = None,
     ) -> dict:
         """Executes query through the stateful LangGraph orchestrator with bounded timeout."""
         import asyncio
@@ -393,6 +413,7 @@ class PlannerAgent:
             deadline_sec=deadline_sec,
             tenant_id=tenant_id,
             timeout_sec=timeout_sec,
+            resume=resume,
         )
 
         if loop and loop.is_running():
@@ -406,6 +427,31 @@ class PlannerAgent:
 def contract_answer_alias(answer: str, language: str) -> str:
     """Placeholder used only if build fails mid-extra; identity otherwise."""
     return answer
+
+
+def _web_search_summary(agent_outputs: dict) -> dict:
+    """Compact web-grounding summary for the product contract (correct details
+    without dumping full snippets into every response payload)."""
+    web = (agent_outputs or {}).get("web_search") or {}
+    data = web.get("data") or {} if isinstance(web, dict) else {}
+    results = data.get("results") or []
+    return {
+        "selected": bool(web),
+        "status": web.get("status") if isinstance(web, dict) else None,
+        "queries": data.get("queries") or [],
+        "n_results": len(results),
+        "fetched_at": data.get("fetched_at"),
+        "excluded_non_evidence": data.get("excluded_non_evidence", 0),
+        "capabilities": data.get("capabilities", []),
+        "attempts": data.get("attempts", []),
+        "partial": data.get("partial", False),
+        "claim_verification": data.get("claim_verification", "not_performed"),
+        "sources": [
+            {"title": r.get("title"), "url": r.get("url")}
+            for r in results
+            if isinstance(r, dict)
+        ],
+    }
 
 
 planner_agent = PlannerAgent()

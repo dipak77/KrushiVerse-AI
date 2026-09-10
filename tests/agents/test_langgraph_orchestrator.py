@@ -32,7 +32,7 @@ async def test_langgraph_weather_query():
     assert "final_answer" in res
     assert len(res["final_answer"]) > 0
     assert "weather" in res.get("intents", [])
-    assert res.get("grounded") is True
+    assert res.get("grounded") is False  # Retrieval alone cannot verify claims.
     assert len(res.get("trace_events", [])) >= 5
 
 
@@ -291,3 +291,212 @@ def test_conflict_loop_is_bounded():
     )
     assert stepped["hop_count"] == 1
     assert "ADV-MR" in stepped["agent_outputs"]["arbitration_advisory"]
+
+
+# ---------------------------------------------------------------------------
+# Web search grounding: generated queries → bounded live fetch → reasoning
+# fusion → cited response with correct details.
+# ---------------------------------------------------------------------------
+
+def test_web_query_generation_grounded_and_bounded():
+    from core.agents.langgraph_orchestrator.web_grounding import generate_web_queries
+
+    qs = generate_web_queries(
+        "कापसावर गुलाबी बोंड अळीचा प्रादुर्भाव",
+        intents=["disease"],
+        entities={"crops": ["Cotton"], "pests": ["Pink Bollworm"], "diseases": []},
+        district="Pune",
+        language="mr",
+    )
+    assert 1 <= len(qs) <= 2
+    primary = qs[0].lower()
+    assert "cotton" in primary and "bollworm" in primary and "india" in primary
+    assert all(len(q) <= 140 for q in qs)
+    assert generate_web_queries("   ", intents=[], entities={}) == []
+
+
+def test_web_planner_gate_selects_only_freshness_needs():
+    from core.agents.langgraph_orchestrator.web_grounding import plan_needs_web_search
+
+    ok, reason = plan_needs_web_search(["scheme"], "योजना सांगा", [], web_enabled=True)
+    assert ok and reason == "scheme_updates_live"
+    ok, _ = plan_needs_web_search(
+        ["market"], "कापूस भाव", ["Cotton"], web_enabled=True
+    )
+    assert ok
+    ok, reason = plan_needs_web_search(
+        ["disease"], "भुरी रोग उपाय", ["Grapes"], web_enabled=True
+    )
+    assert not ok and reason == "stable_agronomy_local_sufficient"
+    ok, reason = plan_needs_web_search(
+        ["disease"], "भुरी रोग उपाय", ["Grapes"], web_enabled=False
+    )
+    assert not ok and reason == "web_disabled_by_settings"
+
+
+def test_web_planner_selects_tool_for_scheme_query():
+    from core.agents.langgraph_orchestrator.planner_node import decide_planner
+
+    d = decide_planner(
+        "पीक विमा योजना माहिती हवी",
+        {"crops": [], "locations": []},
+        {"known": False},
+        {"enable_web": True},
+    )
+    assert "scheme" in d.intents
+    assert "web_search" in d.selected_tools
+
+
+def test_web_planner_skips_tool_for_stable_agronomy():
+    from core.agents.langgraph_orchestrator.planner_node import decide_planner
+
+    d = decide_planner(
+        "द्राक्ष भुरी रोग उपाय",
+        {"crops": ["Grapes"], "locations": []},
+        {"known": True, "current_crop": {"crop_name": "Grapes"}},
+        {"enable_web": True},
+    )
+    assert "web_search" not in d.selected_tools
+
+
+def _live_fixture(url="https://icar.gov.in/advisory/1"):
+    return {
+        "title": "ICAR cotton advisory",
+        "snippet": "Pheromone traps 5 per acre for pink bollworm monitoring.",
+        "url": url,
+        "source": "ICAR",
+        "provider": "duckduckgo",
+        "acquisition_mode": "live_api",
+    }
+
+
+@pytest.mark.asyncio
+async def test_web_tool_keeps_only_live_evidence(monkeypatch):
+    from core.agents.langgraph_orchestrator.tools.web_search import run_web_search_tool
+
+    mixed = [
+        _live_fixture(),
+        {"title": "oops", "snippet": "err", "url": "", "provider": "duckduckgo"},
+        {"title": "stub", "snippet": "pointer", "url": "https://icar.org.in",
+         "provider": "offline_catalog", "acquisition_mode": "curated_static"},
+    ]
+
+    async def _fake_search(self, query, **kwargs):
+        from products.farmer.knowledge.search_service import SearchResponse
+        return SearchResponse(results=mixed)
+
+    from core.agents.langgraph_orchestrator.tools.web_search import search_service
+    monkeypatch.setattr(type(search_service), "search", _fake_search)
+    res = await run_web_search_tool({
+        "tool": "web_search",
+        "payload": {"query": "cotton bollworm", "entities": {}, "intents": ["disease"]},
+        "language": "en",
+        "farm_profile": {},
+        "enable_web": True,
+    })
+    assert res.status == "ok"
+    assert res.evidence_class == "live_api"
+    assert len(res.data["results"]) == 1
+    assert res.data["excluded_non_evidence"] == 2 * len(res.data["queries"])
+    assert res.citations[0]["url"] == "https://icar.gov.in/advisory/1"
+    assert res.citations[0]["fetched_at"]
+    assert "ICAR cotton advisory" in res.data["brief"]
+
+
+@pytest.mark.asyncio
+async def test_web_tool_disabled_empty_and_timeout():
+    import asyncio
+
+    from core.agents.langgraph_orchestrator.tools.web_search import run_web_search_tool
+
+    base = {"tool": "web_search", "payload": {"query": "q", "entities": {}},
+            "language": "en", "farm_profile": {}}
+    r = await run_web_search_tool({**base, "enable_web": False})
+    assert r.status == "unavailable" and r.error_code == "WEB_DISABLED"
+    r = await run_web_search_tool({**base, "payload": {"query": "  ", "entities": {}}})
+    assert r.status == "unavailable" and r.error_code == "WEB_EMPTY_QUERY"
+
+    async def _slow(self, query, **kwargs):
+        await asyncio.sleep(5)
+
+    import products.farmer.knowledge.search_service as ws_mod
+    orig = ws_mod.SearchService.search
+    ws_mod.SearchService.search = _slow
+    try:
+        r = await run_web_search_tool(
+            {**base, "deadline_monotonic": __import__("time").monotonic() + 1.0}
+        )
+    finally:
+        ws_mod.SearchService.search = orig
+    assert r.status == "unavailable" and r.error_code == "WEB_TIMEOUT"
+
+
+@pytest.mark.asyncio
+async def test_web_tool_failure_is_unavailable_not_crash(monkeypatch):
+    from core.agents.langgraph_orchestrator.tools.web_search import run_web_search_tool
+
+    async def _boom(self, query, **kwargs):
+        raise RuntimeError("net down")
+
+    from core.agents.langgraph_orchestrator.tools.web_search import search_service
+    monkeypatch.setattr(type(search_service), "search", _boom)
+    res = await run_web_search_tool({
+        "tool": "web_search",
+        "payload": {"query": "cotton", "entities": {}},
+        "language": "en",
+        "farm_profile": {},
+        "enable_web": True,
+    })
+    assert res.status == "unavailable"
+    assert res.citations == []
+
+
+def test_firewall_scans_web_evidence_text():
+    """Banned chemical inside a live web snippet must raise CRITICAL."""
+    from core.agents.langgraph_orchestrator.nodes import node_safety_firewall
+
+    out = node_safety_firewall({
+        "agent_outputs": {
+            "web_search": {
+                "status": "ok",
+                "data": {"results": [{
+                    "title": "Bad advice blog",
+                    "snippet": "Apply Monocrotophos 36% SL at 2ml/L for quick kill.",
+                    "url": "https://example.invalid/x",
+                    "provider": "duckduckgo",
+                    "acquisition_mode": "live_api",
+                }]},
+            }
+        }
+    })
+    assert any(
+        v.get("severity") == "CRITICAL" for v in out["safety_violations"]
+    ), out["safety_violations"]
+
+
+@pytest.mark.asyncio
+async def test_full_run_cites_web_sources_with_details(monkeypatch):
+    """End-to-end (mocked live web): answer carries titled sources + URLs,
+    citations bear origin + fetch time, evidence_used records live_api."""
+    import products.farmer.knowledge.search_service as ws_mod
+
+    live = [
+        _live_fixture("https://icar.gov.in/advisory/pomegranate-telya"),
+        _live_fixture("https://mpkv.ac.in/advisory/telya"),
+    ]
+    async def fake(self, q, **kwargs):
+        return ws_mod.SearchResponse(results=live)
+    monkeypatch.setattr(ws_mod.SearchService, "search", fake)
+    res = await run_agri_graph(
+        query="डाळिंब तेल्या रोग ताजी माहिती",
+        language="mr",
+        farm_profile={"known": True, "current_crop": {"crop_name": "Pomegranate"}},
+        run_timeout_sec=60.0,
+    )
+    answer = res.get("final_answer", "")
+    assert "🌐 **Web sources" in answer
+    assert "https://icar.gov.in/advisory/pomegranate-telya" in answer
+    web_cites = [c for c in res.get("citations", []) if c.get("origin") == "live_web_search"]
+    assert web_cites and all(c.get("fetched_at") for c in web_cites)
+    ev = [e for e in res.get("evidence_used", []) if e.get("tool") == "web_search"]
+    assert ev and ev[0].get("evidence_class") == "live_api"

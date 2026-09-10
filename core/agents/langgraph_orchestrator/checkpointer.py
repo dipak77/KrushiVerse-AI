@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 from typing import Any, Dict, Optional
+from urllib.parse import quote, unquote
 
 from langgraph.checkpoint.memory import MemorySaver
 
@@ -28,9 +29,9 @@ class SessionIdentityMismatchError(PermissionError):
 
 def make_thread_id(tenant_id: str, farmer_id: str, session_id: str) -> str:
     """Creates an isolated, composite thread key binding tenant and farmer identity."""
-    clean_tenant = str(tenant_id or "default").replace(":", "_")
-    clean_farmer = str(farmer_id or "anon").replace(":", "_")
-    clean_sess = str(session_id or "default").replace(":", "_")
+    clean_tenant = quote(str(tenant_id or "default"), safe="")
+    clean_farmer = quote(str(farmer_id or "anon"), safe="")
+    clean_sess = quote(str(session_id or "default"), safe="")
     return f"t={clean_tenant}::f={clean_farmer}::s={clean_sess}"
 
 
@@ -41,7 +42,7 @@ def parse_thread_id(thread_id: str) -> Dict[str, str]:
     for p in parts:
         if "=" in p:
             k, v = p.split("=", 1)
-            meta[k] = v
+            meta[k] = unquote(v)
     return meta
 
 

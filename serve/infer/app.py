@@ -296,6 +296,8 @@ class FarmerQueryRequest(BaseModel):
     use_local_llm: bool | None = True
     image_filename: str | None = None
     history: list[dict[str, Any]] | None = None
+    session_id: str | None = Field(default=None, max_length=200)
+    resume: str | None = Field(default=None, max_length=8000)
 
     @field_validator("query")
     @classmethod
@@ -316,6 +318,8 @@ def query_agent(request: FarmerQueryRequest) -> JSONResponse:
             use_local_llm=request.use_local_llm,
             image_filename=request.image_filename,
             use_langgraph=True,
+            session_id=request.session_id,
+            resume=request.resume,
         )
         return JSONResponse(response)
     except Exception as exc:

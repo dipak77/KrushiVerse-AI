@@ -243,9 +243,9 @@ def build_chat_response(
             "title": (f"{crop} guidance" if crop else "AI Krushi Mitra response") if (language or "").lower() == "en" else (f"{crop} मार्गदर्शन" if crop else "AI Krushi Mitra उत्तर"),
             "answer": answer.strip(),
             "confidence": {
-                "level": "supported" if cites else "guidance",
+                "level": "supported" if grounded else ("references" if cites else "guidance"),
                 "score": None,
-                "basis": "source_grounding" if cites else "response_route",
+                "basis": "source_grounding" if grounded else ("sources_retrieved" if cites else "response_route"),
                 "note": "Response grounding is not a confirmed laboratory or field diagnosis." if kind == "crop_disease" else None,
             },
             "urgency": "inspect_promptly" if kind == "crop_disease" else "routine",

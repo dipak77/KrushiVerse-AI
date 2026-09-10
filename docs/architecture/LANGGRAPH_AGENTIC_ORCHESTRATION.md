@@ -2,7 +2,7 @@
 
 > **KrushiVerse-AI — Stateful Multi-Agent Agriculture Operating System**  
 > **Package:** `core.agents.langgraph_orchestrator`  
-> **Status:** Production-Hardened (Feature-Flag Gated: `USE_LANGGRAPH=false` by default)  
+> **Status:** Implemented; production limitations and search audit in [SEARCH_GROUNDING_REVIEW.md](SEARCH_GROUNDING_REVIEW.md). General configuration defaults `USE_LANGGRAPH=false`; `/api/query` explicitly enables it.
 > **Target Languages:** Marathi (मराठी), Hindi (हिंदी), English  
 
 ---
@@ -85,12 +85,13 @@ Each node operates on the strongly-typed `AgriState` returning **deltas only**:
 | **3** | `node_planner` | Deterministic `PlannerDecision`: maps query to tools; avoids silent defaults; detects ambiguity. | `entities` ➔ `intents`, `selected_tools`, `decg_route_hint` |
 | **4** | `node_clarify` | Generates HITL `interrupt()` pause for incomplete inputs; resumes with user reply. | `clarification_prompt` ➔ `final_answer`, `interrupt()` |
 | **5** | `node_decg_retrieval` | Triggers asynchronous parallel retrieval across OKF Graph, BM25, and cached fixtures. | `DecgInput` ➔ `retrieved_context`, `citations` |
-| **6A** | `node_tool_worker` | Executes isolated specialist tool worker via `Send()` map-reduce (`weather`, `disease`, `fertilizer`, etc.). | `ToolWorkerInput` ➔ `agent_outputs`, `actions` |
+| **6A** | `node_tool_worker` | Executes isolated specialist tool worker via `Send()` map-reduce (`weather`, `disease`, `fertilizer`, `market`, `schemes`, `web_search`, etc.). | `ToolWorkerInput` ➔ `agent_outputs`, `actions` |
+| **6B** | `node_join_tools` | Convergence barrier joining parallel specialist tool executions and DECG retrieval. | Barrier pass-through |
 | **6B** | `node_join_tools` | Convergence barrier joining parallel specialist tool executions and DECG retrieval. | Barrier pass-through |
 | **7** | `node_conflict_arbiter` | Evaluates cross-agent agronomic conflicts (Rain vs. Spray, High pH vs. Fertilizer, Harvest vs. PHI). | Mutates `actions[].status` (`POSTPONED`, `SUPPRESSED`) |
 | **8** | `node_constraint_loop` | Bounded constraint solver; increments `replan_count < 2`; marks `DEGRADED` on budget exhaustion. | `conflicts` ➔ `replan_count`, `execution_status` |
-| **9** | `node_safety_firewall` | Pre-synthesis CIBRC regulatory firewall; validates structured `actions` and prescription dosages. | `actions`, `agent_outputs` ➔ `safety_violations` |
-| **10** | `node_synthesizer` | Compiles regional synthesis; verifies numeral grounding via `structured_numeral_allowlist`. | `agent_outputs`, `citations` ➔ `final_answer`, `grounded` |
+| **9** | `node_safety_firewall` | Pre-synthesis CIBRC regulatory firewall; validates structured `actions`, prescription dosages, and live web-evidence text (bacterial context derived per turn, so legitimate streptocycline-for-telya advice is not blocked). | `actions`, `agent_outputs` (+ web evidence) ➔ `safety_violations` |
+| **10** | `node_synthesizer` | Compiles regional synthesis; verifies numeral grounding via `structured_numeral_allowlist`; fuses the live web brief into reasoning context and appends a titled web-sources block (title — URL, fetch time) so web claims are traceable. | `agent_outputs`, `citations` (+ web evidence) ➔ `final_answer`, `grounded` |
 | **11** | `node_output_guard` | Post-synthesis output firewall intercepting model hallucinations and banned chemical mentions. | `final_answer` ➔ `final_answer` (replaced if unsafe) |
 | **12** | `node_telemetry_audit` | Records streaming node latencies, tokens used, and appends trace records. | `trace_events` ➔ `latency_ms` |
 

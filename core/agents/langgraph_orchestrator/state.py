@@ -194,7 +194,7 @@ class ToolResult(BaseModel):
 
 class ToolWorkerInput(TypedDict, total=False):
     """Input payload for a tool worker executed via Send()."""
-    tool: Literal["weather", "disease", "fertilizer", "soil", "market", "schemes", "finance", "vision", "crop_guide"]
+    tool: Literal["weather", "disease", "fertilizer", "soil", "market", "schemes", "finance", "vision", "crop_guide", "web_search", "image_search"]
     payload: dict
     constraints: list
     deadline_monotonic: Optional[float]
@@ -202,6 +202,11 @@ class ToolWorkerInput(TypedDict, total=False):
     farm_profile: dict
     enable_live_feeds: bool
     enable_web: bool
+    image_bytes: Optional[bytes]
+
+
+class GraphRunContext(TypedDict, total=False):
+    """Per-invocation dependencies excluded from durable checkpoint state."""
     image_bytes: Optional[bytes]
 
 

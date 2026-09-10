@@ -3,7 +3,7 @@ Vision Specialist Tool for KrushiVerse-AI LangGraph Orchestrator.
 
 Invariants:
 1. Requires in-memory image bytes; filename-only queries fail honestly.
-2. In-memory bytes are never checkpointed.
+2. Classification receives actual image bytes; missing/invalid inputs are unavailable.
 """
 
 from __future__ import annotations
@@ -34,9 +34,14 @@ async def run_vision_tool(inp: ToolWorkerInput) -> ToolResult:
         # In v1, pass to vision agent / model
         payload = inp.get("payload") or {}
         query = payload.get("query") or ""
-        context = {"image_bytes": img_bytes}
+        crops = (payload.get("entities") or {}).get("crops") or []
+        context = {"image_bytes": img_bytes, "crop": crops[0] if crops else None,
+                   "language": inp.get("language") or "mr"}
         res = await asyncio.to_thread(_vision_agent.execute, query, context)
         analysis = res.get("vision_analysis") or res if isinstance(res, dict) else {}
+        if not analysis or analysis.get("mode") == "needs_photo" or analysis.get("image_bytes_used") is False:
+            return ToolResult(status="unavailable", data=analysis or {}, evidence_class="unavailable",
+                              error_code="VISION_IMAGE_NOT_ANALYZED")
 
         return ToolResult(
             status="ok",
@@ -46,7 +51,6 @@ async def run_vision_tool(inp: ToolWorkerInput) -> ToolResult:
                 "id": "cv_disease_model",
                 "title": "Computer Vision Leaf Pathology Classifier",
                 "source": "KrushiVerse Vision Engine",
-                "score": 0.92,
             }],
         )
     except Exception as e:

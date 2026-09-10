@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import asyncio
 import time
 from typing import Any
 from urllib.parse import quote_plus
@@ -24,34 +25,13 @@ class WebSearchProvider:
         self.cache_ttl = getattr(settings, "WEB_CACHE_TTL_SEC", 300)
 
     def search(self, query: str, max_results: int = 5) -> list[dict]:
-        clean_q = re.sub(r"\b(kay ahe|kon ahet|mhanje kay|kay aahe|काय आहे|कोण आहेत|म्हणजे काय|माहिती)\b", "", query, flags=re.I).strip()
-        search_term = clean_q if len(clean_q) > 2 else query
-
-        cache_key = f"{search_term}::{max_results}"
-        now = time.time()
-        if cache_key in self._cache:
-            ts, hits = self._cache[cache_key]
-            if now - ts < self.cache_ttl:
-                return hits
-
-        results: list[dict] = []
-        results.extend(self._duckduckgo_instant(search_term, max_results=max_results))
-        if len(results) < max_results:
-            results.extend(self._wikipedia_search(search_term, max_results=max_results - len(results)))
-        if len(results) < 2:
-            results.extend(self._offline_web_stubs(query, max_results=max_results))
-
-        # Deduplicate by URL/title
-        seen = set()
-        unique = []
-        for r in results:
-            key = (r.get("url") or r.get("title") or "").lower()
-            if key and key not in seen:
-                seen.add(key)
-                unique.append(r)
-        unique = unique[:max_results]
-        self._cache[cache_key] = (now, unique)
-        return unique
+        """Compatibility for synchronous RAG callers; graph callers use async HTTP."""
+        from products.farmer.knowledge.search_service import search_service
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return asyncio.run(search_service.search(query, max_results=max_results, timeout=self.timeout)).results
+        raise RuntimeError("Use await search_service.search() inside async execution")
 
     def _client(self) -> httpx.Client:
         return httpx.Client(
@@ -61,6 +41,10 @@ class WebSearchProvider:
         )
 
     def _duckduckgo_instant(self, query: str, max_results: int = 5) -> list[dict]:
+        """Live DuckDuckGo Instant Answer API. Returns [] on ANY failure —
+        prod-grace: a network error must never become a fake citation record
+        (previously an error appended a 'DuckDuckGo unavailable' entry with an
+        empty URL that flowed into evidence as if it were a source)."""
         out: list[dict] = []
         try:
             with self._client() as client:
@@ -78,6 +62,7 @@ class WebSearchProvider:
                         "url": data.get("AbstractURL") or "https://duckduckgo.com/",
                         "source": "DuckDuckGo Instant Answer",
                         "provider": "duckduckgo",
+                        "acquisition_mode": "live_api",
                     })
                 for topic in data.get("RelatedTopics", [])[: max_results + 2]:
                     if isinstance(topic, dict) and topic.get("Text"):
@@ -87,6 +72,7 @@ class WebSearchProvider:
                             "url": topic.get("FirstURL") or "https://duckduckgo.com/",
                             "source": "DuckDuckGo Related",
                             "provider": "duckduckgo",
+                            "acquisition_mode": "live_api",
                         })
                     elif isinstance(topic, dict) and "Topics" in topic:
                         for t in topic["Topics"][:2]:
@@ -97,15 +83,10 @@ class WebSearchProvider:
                                     "url": t.get("FirstURL") or "https://duckduckgo.com/",
                                     "source": "DuckDuckGo Related",
                                     "provider": "duckduckgo",
+                                    "acquisition_mode": "live_api",
                                 })
-        except Exception as e:
-            out.append({
-                "title": "DuckDuckGo unavailable",
-                "snippet": f"Live web search failed ({type(e).__name__}); using local+fallback knowledge.",
-                "url": "",
-                "source": "web_error",
-                "provider": "duckduckgo",
-            })
+        except Exception:
+            return []
         return out[:max_results]
 
     def _wikipedia_search(self, query: str, max_results: int = 3) -> list[dict]:
@@ -138,6 +119,7 @@ class WebSearchProvider:
                             "url": f"https://{lang}.wikipedia.org/wiki/{quote_plus(title.replace(' ', '_'))}",
                             "source": f"Wikipedia ({lang})",
                             "provider": "wikipedia",
+                            "acquisition_mode": "live_api",
                         })
                     if out:
                         break
@@ -146,26 +128,23 @@ class WebSearchProvider:
         return out[:max_results]
 
     def _offline_web_stubs(self, query: str, max_results: int = 3) -> list[dict]:
-        """Curated open-source pointers when network is unavailable."""
-        q = query.lower()
-        
-        # Specific ICAR / SAU Agricultural Advisories for Common Queries
-        if any(k in q for k in ("कापूस", "cotton")) and any(k in q for k in ("अळी", "बोंड", "निंबोळी", "bollworm")):
-            agri_snippet = "ICAR-CICR Cotton Advisory: 5% Neem Seed Kernel Extract (NSKE @ 50 ml/10L water or 500 ml/200L water/acre) for early bollworm control. Install 5 pheromone traps/acre."
-        elif any(k in q for k in ("सोयाबीन", "soybean")):
-            agri_snippet = "ICAR-IISR Soybean Advisory: For flower stage, apply 19:19:19 NPK @ 50g/15L water. For stem fly/girdle beetle, spray Thiamethoxam 12.6% + Lambda-cyhalothrin 9.5% ZC @ 2.5 ml/10L."
-        elif any(k in q for k in ("तीळ", "sesame")):
-            agri_snippet = "ICAR-IIOR Sesame Advisory: Provide light irrigation at flowering & capsule formation stage. Avoid waterlogging to prevent root rot."
-        else:
-            agri_snippet = f"For query '{query}': consult ICAR institute package-of-practices, IPM guides, and SAU advisories (public educational sources)."
+        """Curated open-source pointers when network is unavailable.
 
+        Prod-grace: these are POINTERS (titles/URLs), never advisory content.
+        A previous version embedded invented crop-specific dosage numbers
+        labeled as ICAR advisories — fabricated authority. Stubs carry
+        acquisition_mode=curated_static + is_synthetic_stub so evidence
+        filters can exclude them from live-grounded answers.
+        """
         stubs = [
             {
                 "title": "ICAR Open Agricultural Knowledge Hub",
-                "snippet": agri_snippet,
+                "snippet": "ICAR institute package-of-practices portal (offline pointer — open for current advisories).",
                 "url": "https://icar.org.in",
-                "source": "ICAR-CICR Package of Practices",
+                "source": "Open Source Catalog (offline)",
                 "provider": "offline_catalog",
+                "acquisition_mode": "curated_static",
+                "is_synthetic_stub": True,
             },
             {
                 "title": "Agmarknet mandi prices",
@@ -173,6 +152,8 @@ class WebSearchProvider:
                 "url": "https://agmarknet.gov.in",
                 "source": "Open Source Catalog (offline)",
                 "provider": "offline_catalog",
+                "acquisition_mode": "curated_static",
+                "is_synthetic_stub": True,
             },
             {
                 "title": "IMD weather & agromet advisories",
@@ -180,6 +161,8 @@ class WebSearchProvider:
                 "url": "https://mausam.imd.gov.in",
                 "source": "Open Source Catalog (offline)",
                 "provider": "offline_catalog",
+                "acquisition_mode": "curated_static",
+                "is_synthetic_stub": True,
             },
             {
                 "title": "data.gov.in agriculture datasets",
@@ -187,6 +170,8 @@ class WebSearchProvider:
                 "url": "https://data.gov.in",
                 "source": "Open Source Catalog (offline)",
                 "provider": "offline_catalog",
+                "acquisition_mode": "curated_static",
+                "is_synthetic_stub": True,
             },
         ]
         q = query.lower()
@@ -200,10 +185,14 @@ class WebSearchProvider:
         return ranked[:max_results]
 
     def to_rag_docs(self, hits: list[dict]) -> list[dict]:
+        from products.farmer.knowledge.search_service import public_url, source_id
         docs = []
         for i, h in enumerate(hits):
+            url = public_url(h.get("url"))
+            if not url or h.get("acquisition_mode") != "live_api" or h.get("is_synthetic_stub") or not h.get("snippet"):
+                continue
             docs.append({
-                "id": f"web_{i}_{abs(hash(h.get('url') or h.get('title') or i)) % 10_000_000}",
+                "id": source_id(url),
                 "category": "Web",
                 "title": h.get("title") or "Web result",
                 "content": f"{h.get('title', '')}. {h.get('snippet', '')} Source: {h.get('source')} URL: {h.get('url', '')}",

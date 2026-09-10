@@ -173,14 +173,15 @@ async def run_agri_graph(
 
     # 3. Security: Check Session Identity
     try:
-        prev_snapshot = compiled_app.get_state(config)
+        prev_snapshot = await asyncio.wait_for(compiled_app.aget_state(config), timeout=run_timeout_sec)
         prev_values = getattr(prev_snapshot, "values", None) or {}
         if prev_values:
             verify_session_identity(prev_values, requested_farmer_id=f_id, requested_tenant_id=t_id)
     except SessionIdentityMismatchError:
         raise
     except Exception as e:
-        logger.debug("Identity verification inspection skipped: %s", e)
+        logger.error("Checkpoint inspection failed: %s", type(e).__name__)
+        return GraphOutcome(kind="ERROR", thread_id=thread_id, error_code="CHECKPOINT_READ_FAILED")
 
     # 4. Normalize RequestOptions
     now_m = time.monotonic()
@@ -191,14 +192,23 @@ async def run_agri_graph(
     elif hasattr(options, "model_dump"):
         req_opts = options.model_dump()
 
+    # Resume keeps saved controls, but refreshes process-local monotonic time.
+    if resume is not None:
+        req_opts = {**(prev_values.get("options") or {}), **req_opts}
+        req_opts["deadline_monotonic"] = deadline_m
+    if req_opts.get("enable_web") is None:
+        req_opts["enable_web"] = True
+
     if "deadline_monotonic" not in req_opts or req_opts["deadline_monotonic"] is None:
         req_opts["deadline_monotonic"] = deadline_m
-    if image_bytes is not None:
-        req_opts["image_bytes"] = image_bytes
+    legacy_image = req_opts.pop("image_bytes", None)
+    run_image = image_bytes if image_bytes is not None else legacy_image
+    req_opts["has_image"] = run_image is not None
+    run_context = {"image_bytes": run_image}
 
     # 5. Build Initial State Payload
     # Note: Durable keys persist; ephemeral keys will be reset by node_turn_reset.
-    profile = farm_profile if farm_profile is not None else {"farm_id": f_id, "known": False}
+    profile = farm_profile if farm_profile is not None else (prev_values.get("farm_profile") or {"farm_id": f_id, "known": False})
 
     payload: Dict[str, Any] = {
         "session_id": s_id,
@@ -208,7 +218,7 @@ async def run_agri_graph(
         "raw_query": query,
         "language": language or "mr",
         "options": req_opts,
-        "image_bytes_present": image_bytes is not None,
+        "image_bytes_present": run_image is not None,
     }
 
     t_start = time.perf_counter()
@@ -216,13 +226,16 @@ async def run_agri_graph(
     # 6. Execute Graph with Timeout
     try:
         if resume is not None:
+            if not getattr(prev_snapshot, "next", ()):
+                return GraphOutcome(kind="ERROR", thread_id=thread_id, error_code="NO_PENDING_INTERRUPT")
+            await compiled_app.aupdate_state(config, {"options": req_opts})
             final = await asyncio.wait_for(
-                compiled_app.ainvoke(Command(resume=resume), config=config),
+                compiled_app.ainvoke(Command(resume=resume), config=config, context=run_context),
                 timeout=run_timeout_sec,
             )
         else:
             final = await asyncio.wait_for(
-                compiled_app.ainvoke(payload, config=config),
+                compiled_app.ainvoke(payload, config=config, context=run_context),
                 timeout=run_timeout_sec,
             )
     except asyncio.TimeoutError:
@@ -265,9 +278,19 @@ async def run_agri_graph(
         return GraphOutcome(kind="ERROR", thread_id=thread_id, state=err_state, error_code=type(e).__name__)
 
     # 7. Check for Interrupted State
-    paused = detect_interrupt(compiled_app, config, final)
+    # Async checkpoint stores cannot be read using get_state on the event loop.
+    paused = _interrupt_payload_from_obj(final.get("__interrupt__")) if isinstance(final, dict) and final.get("__interrupt__") else None
+    try:
+        snap = await asyncio.wait_for(compiled_app.aget_state(config), timeout=run_timeout_sec)
+    except Exception as exc:
+        logger.error("Final checkpoint inspection failed: %s", type(exc).__name__)
+        return GraphOutcome(kind="ERROR", thread_id=thread_id, error_code="CHECKPOINT_READ_FAILED")
+    if not paused:
+        for task in getattr(snap, "tasks", ()) or ():
+            if getattr(task, "interrupts", ()):
+                paused = _interrupt_payload_from_obj(task.interrupts)
+                break
     if paused:
-        snap = compiled_app.get_state(config)
         state_dict = dict(getattr(snap, "values", None) or (final if isinstance(final, dict) else {}))
         q_text = paused.get("question") or state_dict.get("clarification_prompt")
         if q_text and not state_dict.get("final_answer"):
@@ -287,6 +310,7 @@ async def run_agri_graph(
 
     # 8. Check Status & Finalize
     final_dict = final if isinstance(final, dict) else {}
+    final_dict["latency_ms"] = round((time.perf_counter() - t_start) * 1000, 2)
     status = final_dict.get("execution_status")
     if status == "DEGRADED":
         return GraphOutcome(kind="DEGRADED", thread_id=thread_id, state=final_dict)

@@ -49,15 +49,20 @@ async def run_market_tool(inp: ToolWorkerInput) -> ToolResult:
         res = await asyncio.to_thread(_market_agent.execute, query, context)
         summary = res.get("market_summary") or res if isinstance(res, dict) else {}
 
+        if not isinstance(summary, dict) or not summary.get("found"):
+            return ToolResult(status="unavailable", data={"crop": crop}, evidence_class="unavailable",
+                              error_code="MARKET_NO_RESULTS")
+        live = summary.get("source_mode") == "live"
+
         return ToolResult(
             status="ok",
             data=summary if isinstance(summary, dict) else {"rates": str(summary)},
-            evidence_class="live_api",
+            evidence_class="live_api" if live else "rag",
             citations=[{
-                "id": "agmarknet_live",
-                "title": f"Agmarknet Mandi Rates ({crop})",
-                "source": "Agmarknet APMC",
-                "score": 0.9,
+                "id": "agmarknet_live" if live else "market_local_reference",
+                "title": f"Market rates ({crop})" if live else f"Historical local market reference ({crop})",
+                "source": "data.gov.in" if live else "local_knowledge_base",
+                "acquisition_mode": "live_api" if live else "local_reference",
             }],
         )
     except Exception as e:

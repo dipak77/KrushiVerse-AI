@@ -20,11 +20,13 @@ import time
 from typing import Any, Dict, List, Optional, Tuple
 
 from langgraph.types import interrupt
+from langgraph.runtime import Runtime
 
 from core.agents.langgraph_orchestrator.arbitration import AgronomicConflictArbiter
 from core.agents.langgraph_orchestrator.state import (
     RESET_LIST,
     AgriState,
+    GraphRunContext,
     ClarificationContext,
     DecgInput,
     RequestOptions,
@@ -52,6 +54,38 @@ from products.farmer.llm.generator import response_synthesizer
 from products.farmer.memory.farm_memory import farm_memory_store
 
 logger = logging.getLogger("LangGraphNodes")
+
+
+_BACTERIAL_CONTEXT_MARKERS = (
+    "bacterial", "जिवाणू", "जीवाणु", "तेल्या", "telya", "canker",
+)
+
+
+def _is_bacterial_context(state: AgriState) -> bool:
+    """Whether the turn concerns a bacterial pathogen (prod-grace: antibiotic
+    advice is legitimate for bacterial disease — the firewall must not block
+    streptocycline for डाळिंब तेल्या while still blocking it for भुरी/virus).
+
+    Signals: query text, extracted disease entities, and the disease agent's
+    diagnosis/output text.
+    """
+    parts: list[str] = [str(state.get("sanitized_query") or state.get("raw_query") or "")]
+    entities = state.get("entities") or {}
+    for key in ("diseases", "pests", "crops"):
+        for v in entities.get(key) or []:
+            parts.append(str(v))
+    outputs = state.get("agent_outputs") or {}
+    disease = outputs.get("disease")
+    if isinstance(disease, dict):
+        for key in ("disease_identified_en", "disease_identified_mr", "disease_identified_hi",
+                    "diagnosis", "recommendation", "recommendations", "chemical_treatment"):
+            val = disease.get(key)
+            if val:
+                parts.append(str(val) if not isinstance(val, dict) else " ".join(str(x) for x in val.values()))
+    elif disease:
+        parts.append(str(disease))
+    blob = " ".join(parts).lower()
+    return any(m in blob for m in _BACTERIAL_CONTEXT_MARKERS)
 
 _NUM_RE = re.compile(r"[0-9०-९]+(?:[.,][0-9०-९]+)?")
 
@@ -514,10 +548,12 @@ async def node_decg_retrieval(state_or_input: Any) -> Dict[str, Any]:
 # ============================================================================
 # NODE 6A: Specialist Tool Worker (Invoked via Send())
 # ============================================================================
-async def node_tool_worker(inp: ToolWorkerInput) -> Dict[str, Any]:
+async def node_tool_worker(inp: ToolWorkerInput, runtime: Runtime[GraphRunContext] = None) -> Dict[str, Any]:
     """Worker node executing an individual specialist tool via Send()."""
     t0 = time.perf_counter()
     tool_name = inp.get("tool", "unknown")
+    if runtime is not None and runtime.context:
+        inp = {**inp, "image_bytes": runtime.context.get("image_bytes")}
     result = await run_tool(inp)
 
     dumped_actions = [a.model_dump() if hasattr(a, "model_dump") else dict(a) for a in result.actions]
@@ -576,7 +612,7 @@ async def node_agent_dispatch(state: AgriState) -> Dict[str, Any]:
             "language": state.get("language") or "mr",
             "farm_profile": farm,
             "enable_live_feeds": bool(opts.get("enable_live_feeds", True)),
-            "enable_web": bool(opts.get("enable_web", True)),
+            "enable_web": opts.get("enable_web") is not False,
             "image_bytes": opts.get("image_bytes"),
         }
         tasks.append(node_tool_worker(inp))
@@ -716,13 +752,17 @@ def node_safety_firewall(state: AgriState) -> Dict[str, Any]:
     new_violations = []
 
     try:
+        # Bacterial context is derived once per turn: antibiotic advice is
+        # legitimate for bacterial disease and must not be blocked there,
+        # while remaining blocked for fungal/viral/pest contexts.
+        bacterial_ctx = _is_bacterial_context(state)
         # 1. Validate structured actions
         actions = state.get("actions") or []
         for act in actions:
             if isinstance(act, dict) and act.get("dosage"):
                 safe, viols = registry.safety.validate_text(
                     f"{act.get('product_name', '')} dose {act.get('dosage')}",
-                    is_bacterial_context=False,
+                    is_bacterial_context=bacterial_ctx,
                 )
                 if not safe:
                     for v in viols:
@@ -737,6 +777,22 @@ def node_safety_firewall(state: AgriState) -> Dict[str, Any]:
 
         # 2. Validate all string recommendations in agent_outputs
         outputs = state.get("agent_outputs") or {}
+
+        def _scan_text(txt: str) -> None:
+            if not txt:
+                return
+            safe, viols = registry.safety.validate_text(txt, is_bacterial_context=bacterial_ctx)
+            if not safe:
+                for viol in viols:
+                    d = viol.__dict__.copy() if hasattr(viol, "__dict__") else dict(viol)
+                    if "chemical" not in d:
+                        d["chemical"] = d.get("flagged_token", "")
+                    if "message" not in d:
+                        d["message"] = d.get("description", "")
+                    if "LETHAL_OVERDOSE" in d.get("code", ""):
+                        d["message"] = f"Lethal dosage exceeded: {d.get('description', '')}"
+                    new_violations.append(d)
+
         for k, v in outputs.items():
             txt = ""
             if isinstance(v, str):
@@ -749,18 +805,20 @@ def node_safety_firewall(state: AgriState) -> Dict[str, Any]:
                     str(v.get("diagnosis") or ""),
                 ]
                 txt = " ".join(p for p in parts if p)
-            if txt:
-                safe, viols = registry.safety.validate_text(txt, is_bacterial_context=False)
-                if not safe:
-                    for viol in viols:
-                        d = viol.__dict__.copy() if hasattr(viol, "__dict__") else dict(viol)
-                        if "chemical" not in d:
-                            d["chemical"] = d.get("flagged_token", "")
-                        if "message" not in d:
-                            d["message"] = d.get("description", "")
-                        if "LETHAL_OVERDOSE" in d.get("code", ""):
-                            d["message"] = f"Lethal dosage exceeded: {d.get('description', '')}"
-                        new_violations.append(d)
+            _scan_text(txt)
+
+        # 3. Validate live web evidence text with the same policy: web snippets
+        # are untrusted third-party content and must pass the firewall before
+        # they can reach the synthesized answer.
+        web_out = outputs.get("web_search") or {}
+        if isinstance(web_out, dict):
+            web_results = ((web_out.get("data") or {}).get("results")) or []
+            web_text = " ".join(
+                "%s %s" % (r.get("title", ""), r.get("snippet", ""))
+                for r in web_results
+                if isinstance(r, dict)
+            )
+            _scan_text(web_text)
     except Exception as e:
         logger.error("Pre-synthesis safety validation exception: %s", e)
         new_violations.append({
@@ -840,6 +898,19 @@ def node_synthesizer(state: AgriState) -> Dict[str, Any]:
     q_str = state.get("sanitized_query") or state.get("raw_query") or ""
     use_local = options.get("use_local_llm", False)
 
+    # Web-grounding reasoning fusion: the live brief joins the retrieval
+    # context so the synthesizer reasons over it alongside local evidence.
+    web_out = agent_outputs.get("web_search") or {}
+    web_brief = ""
+    web_sources_block = ""
+    if isinstance(web_out, dict):
+        web_data = web_out.get("data") or {}
+        web_brief = str(web_data.get("brief") or "")
+        if web_brief and web_brief not in rag_context:
+            rag_context = ("%s\n\n%s" % (web_brief, rag_context)).strip()
+        if web_data.get("sources_block"):
+            web_sources_block = str(web_data["sources_block"])
+
     synth_result = response_synthesizer.synthesize(
         plan_summary=q_str,
         agent_outputs=flat_outputs,
@@ -857,6 +928,30 @@ def node_synthesizer(state: AgriState) -> Dict[str, Any]:
     last_meta = getattr(response_synthesizer, "last_meta", {}) or {}
     neural_used = bool(last_meta.get("neural_used", False) or last_meta.get("synthesizer") == "local_mini_llm")
 
+    # Cited response with correct details: every web claim traces to a titled
+    # source URL with fetch time. Appended post-synthesis so no model path can
+    # drop it (neural generators otherwise omit citations).
+    if web_sources_block and web_sources_block not in answer:
+        from core.agents.langgraph_orchestrator.web_grounding import render_search_excerpts
+        answer = "%s\n\n%s\n\n%s" % (
+            answer, render_search_excerpts(web_data.get("results") or []), web_sources_block)
+    elif web_out and web_out.get("status") != "ok":
+        answer += "\n\nWeb search is unavailable for this request; current external claims could not be verified."
+
+    image_out = agent_outputs.get("image_search") or {}
+    if image_out:
+        if image_out.get("status") == "ok":
+            from products.farmer.knowledge.search_service import public_url, clean_text
+            answer += "\n\n**Image search / चित्र शोध**"
+            for row in (image_out.get("data") or {}).get("images", []):
+                page = public_url(row.get("source_page_url")).replace("(", "%28").replace(")", "%29")
+                title = re.sub(r"([\\`*_{}\[\]()<>!#|])", r"\\\1", clean_text(row.get("title"), 120))
+                if page:
+                    answer += f"\n- [{title}]({page})"
+            answer += "\nImage matches are reference material; diagnosis and reuse rights are not verified."
+        else:
+            answer += "\n\nImage search is unavailable for this request."
+
     # Verify numeral grounding via structured_numeral_allowlist
     allowlist = structured_numeral_allowlist(
         tool_data=list(flat_outputs.values()) if isinstance(flat_outputs, dict) else [],
@@ -866,6 +961,11 @@ def node_synthesizer(state: AgriState) -> Dict[str, Any]:
     )
     is_num_grounded = numerals_grounded(answer, allowlist)
     is_grounded = bool(citations and len(citations) > 0 and len(answer) > 0 and is_num_grounded)
+    # A bibliography or matching numbers does not establish claim entailment.
+    # Keep the legacy local heuristic, but never label a web-assisted answer
+    # verified before a claim-to-evidence verifier has actually run.
+    if web_out or image_out:
+        is_grounded = False
 
     # Classify weakest evidence class used
     evidence_classes = [e.get("evidence_class", "unavailable") for e in (state.get("evidence_used") or [])]
@@ -881,6 +981,7 @@ def node_synthesizer(state: AgriState) -> Dict[str, Any]:
         "grounded": is_grounded,
         "neural_used": neural_used,
         "evidence_class": weakest,
+        "web_evidence_used": bool(web_sources_block),
     }]
 
     return {
@@ -888,6 +989,10 @@ def node_synthesizer(state: AgriState) -> Dict[str, Any]:
         "grounded": is_grounded,
         "neural_used": neural_used,
         "evidence_class": weakest,
+        "extra_metadata": {**(state.get("extra_metadata") or {}), "grounding": {
+            "sources_retrieved": bool(citations), "numerals_supported": is_num_grounded,
+            "claim_verification": "not_performed", "web_evidence_scope": "search_excerpt" if web_sources_block else None,
+        }},
         "trace_events": trace,
     }
 
@@ -900,7 +1005,9 @@ def node_output_guard(state: AgriState) -> Dict[str, Any]:
     answer = state.get("final_answer", "") or ""
     lang = state.get("language") or "mr"
 
-    is_safe, new_violations = registry.safety.validate_text(answer, is_bacterial_context=False)
+    is_safe, new_violations = registry.safety.validate_text(
+        answer, is_bacterial_context=_is_bacterial_context(state)
+    )
 
     if not is_safe:
         v_first = new_violations[0]
