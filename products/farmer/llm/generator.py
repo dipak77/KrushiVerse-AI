@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Any
+import contextvars
 
 from products.farmer.config import settings
 
@@ -37,8 +38,20 @@ class MarathiResponseSynthesizer:
         "footer": "\n---\n*कृषि विज्ञान केंद्र, ICAR, सरकारी स्रोत व RAG आधारित AI कृषि मित्र सलाह। छिड़काव/उर्वरक स्थानीय विशेषज्ञ से जांच लें।*",
     }
 
+    _meta_var: contextvars.ContextVar[dict[str, Any]] = contextvars.ContextVar(
+        "marathi_synthesizer_meta", default={"synthesizer": "template"}
+    )
+
     def __init__(self) -> None:
-        self.last_meta: dict[str, Any] = {"synthesizer": "template"}
+        self._default_meta: dict[str, Any] = {"synthesizer": "template"}
+
+    @property
+    def last_meta(self) -> dict[str, Any]:
+        return self._meta_var.get()
+
+    @last_meta.setter
+    def last_meta(self, value: dict[str, Any]) -> None:
+        self._meta_var.set(value)
 
     def synthesize(
         self,
@@ -84,6 +97,7 @@ class MarathiResponseSynthesizer:
                     location=location,
                     enable_web=enable_web,
                     citations=citations,
+                    rag_context=rag_context,
                 )
                 if answer and answer.strip():
                     meta["synthesizer"] = "local_krushiverse_llm"

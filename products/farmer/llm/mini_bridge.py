@@ -265,6 +265,7 @@ def run_mini_chat(
     max_new_tokens: int | None = None,
     seed: int = 42,
     version: str | None = None,
+    rag_context: str | None = None,
 ) -> dict[str, Any]:
     """Call production 18M Pro (registry) or legacy Mini inference pipeline."""
     mode = mode or settings.MINI_DEFAULT_MODE or "instruct"
@@ -275,12 +276,20 @@ def run_mini_chat(
 
     enable_web = settings.ENABLE_WEB_RAG if enable_web is None else enable_web
     agent_notes = agent_outputs_to_notes(agent_outputs)
+    if rag_context and rag_context.strip():
+        rag_snippets = [line.strip() for line in rag_context.strip().split("\n") if line.strip() and not line.startswith("#")]
+        if rag_snippets:
+            agent_notes = rag_snippets[:3] + agent_notes
 
     # MWF Phase 1: default path is factory registry kv-agri-18m SFT
     if _is_registry_version(ver):
         try:
+            effective_query = query
+            if rag_context and rag_context.strip():
+                first_excerpt = rag_context.strip()[:300]
+                effective_query = f"{query}\nContext: {first_excerpt}"
             prod = _run_production_18m(
-                query,
+                effective_query,
                 language=language,
                 max_new_tokens=max_tokens,
                 version=ver,
@@ -412,6 +421,7 @@ def synthesize_with_mini(
     location: str = "Pune",
     enable_web: bool | None = None,
     citations: list | None = None,
+    rag_context: str | None = None,
 ) -> tuple[str, dict[str, Any]]:
     """Mini as planner synthesizer brain; agents remain tool specialists upstream."""
     chat = run_mini_chat(
@@ -424,6 +434,7 @@ def synthesize_with_mini(
         enable_agents=True,
         use_platform_rag=True,
         agent_outputs=agent_outputs,
+        rag_context=rag_context,
     )
     # Prefer Mini grounded answer; if it failed hard, fall back to empty to let caller use classic
     answer = chat.get("answer") or ""
@@ -433,5 +444,6 @@ def synthesize_with_mini(
         "plan_summary": plan_summary,
         "mini": chat,
         "upstream_citations": citations or [],
+        "rag_context_provided": bool(rag_context),
     }
     return answer, meta
