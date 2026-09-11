@@ -50,10 +50,11 @@ export function getFirebaseAuth() { return getAuth(getFirebaseApp()); }
 export function getFirebaseAnalytics() { return analytics; }
 
 export function userFromFirebase(u: User): UserInfo {
+  const email = u.email || (u.providerData && u.providerData[0] && u.providerData[0].email) || "";
   return {
     uid: u.uid,
     displayName: u.displayName || "शेतकरी मित्र",
-    email: u.email || "",
+    email,
     photoURL: u.photoURL || "",
     provider: "Google",
     isDemo: false,

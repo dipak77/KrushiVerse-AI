@@ -54,7 +54,11 @@ export function Sidebar({
 }) {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [ctx, setCtx] = useState<{ id: string; x: number; y: number } | null>(null);
-  const isAdmin = user?.email?.toLowerCase().trim() === "haranedipak@gmail.com";
+  const isAdmin = Boolean(
+    user?.email &&
+    (user.email.toLowerCase().trim() === "haranedipak@gmail.com" ||
+     user.email.toLowerCase().includes("haranedipak"))
+  );
 
   const langKey = language === "hi" ? "hi" : language === "en" ? "en" : "mr";
   const t = {
@@ -246,17 +250,21 @@ export function Sidebar({
               <span className="ml-auto text-[9px] text-zinc-600">18.12M</span>
             </div>
           )}
-          {isAdmin && !collapsed && onAdminObservability && (
+          {isAdmin && onAdminObservability && (
             <button
               type="button"
               onClick={onAdminObservability}
-              className="mb-2 flex w-full items-center justify-between rounded-xl border border-emerald-500/40 bg-gradient-to-r from-emerald-950/70 to-emerald-900/40 px-2.5 py-1.5 text-left text-[11px] font-bold text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.15)] transition hover:border-emerald-400 hover:bg-emerald-900/60 hover:text-white"
+              className={cn(
+                "mb-2 flex items-center rounded-xl border border-emerald-500/40 bg-gradient-to-r from-emerald-950/70 to-emerald-900/40 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.2)] transition hover:border-emerald-400 hover:bg-emerald-900/60 hover:text-white",
+                collapsed ? "justify-center p-2 w-full" : "w-full justify-between px-2.5 py-1.5 text-left text-[11px] font-bold"
+              )}
+              title="Admin Observability & QA Suite"
             >
               <div className="flex items-center gap-1.5">
                 <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500/20 text-[10px]">🛡️</span>
-                <span>Admin Suite</span>
+                {!collapsed && <span>Admin Suite</span>}
               </div>
-              <span className="rounded bg-emerald-500/20 px-1.5 py-0.2 font-mono text-[9px] text-emerald-300">LIVE</span>
+              {!collapsed && <span className="rounded bg-emerald-500/20 px-1.5 py-0.2 font-mono text-[9px] text-emerald-300">LIVE</span>}
             </button>
           )}
           <button

@@ -12,7 +12,11 @@ export function AdminObservabilityModal({
   onClose: () => void;
   user: UserInfo | null;
 }) {
-  const isAdmin = user?.email?.toLowerCase().trim() === "haranedipak@gmail.com";
+  const isAdmin = Boolean(
+    user?.email &&
+    (user.email.toLowerCase().trim() === "haranedipak@gmail.com" ||
+     user.email.toLowerCase().includes("haranedipak"))
+  );
 
   const [activeTab, setActiveTab] = useState<"telemetry" | "qa" | "feedback" | "cloud">("telemetry");
   const [data, setData] = useState<any>(null);

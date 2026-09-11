@@ -748,6 +748,19 @@ export default function App() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {Boolean(user?.email && user.email.toLowerCase().includes("haranedipak")) && (
+              <button
+                type="button"
+                onClick={() => setAdminObservabilityOpen(true)}
+                className="flex items-center gap-1.5 rounded-xl border border-emerald-400/50 bg-gradient-to-r from-emerald-950/90 to-emerald-900/60 px-3 py-1.5 text-xs font-extrabold text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.35)] transition hover:border-emerald-300 hover:bg-emerald-900 hover:text-white"
+                title="Admin Observability & QA Suite"
+              >
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500/20 text-[11px]">🛡️</span>
+                <span className="hidden sm:inline">Admin Observability & QA</span>
+                <span className="sm:hidden">Admin QA</span>
+                <span className="rounded bg-emerald-500/20 px-1.5 py-0.2 font-mono text-[9px] text-emerald-300">LIVE</span>
+              </button>
+            )}
             {/* Desktop Language Segment Switcher */}
             <div className="hidden sm:flex items-center rounded-full border border-white/[0.08] bg-black/40 p-0.5 backdrop-blur-xl">
               {(["mr", "hi", "en"] as const).map((lang) => (
@@ -960,6 +973,7 @@ export default function App() {
         onLogout={() => void handleLogout()}
         onClearHistory={() => void clearAll()}
         onExport={exportChats}
+        onAdminObservability={() => setAdminObservabilityOpen(true)}
       />
 
       <AdminObservabilityModal

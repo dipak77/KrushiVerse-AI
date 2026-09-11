@@ -126,11 +126,17 @@ export function SettingsModal({
   onLogout: () => void;
   onClearHistory: () => void;
   onExport: () => void;
+  onAdminObservability?: () => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const dialogProps = useA11yDialog(open, onClose, panelRef);
 
   const langKey = settings.language === "hi" ? "hi" : settings.language === "en" ? "en" : "mr";
+  const isAdmin = Boolean(
+    user?.email &&
+    (user.email.toLowerCase().trim() === "haranedipak@gmail.com" ||
+     user.email.toLowerCase().includes("haranedipak"))
+  );
 
   const tabsConfig = [
     {
@@ -237,6 +243,24 @@ export function SettingsModal({
               </button>
             ))}
           </div>
+          {isAdmin && onAdminObservability && (
+            <div className="border-t border-white/[0.06] p-3">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onAdminObservability();
+                }}
+                className="flex w-full items-center justify-between rounded-xl border border-emerald-500/40 bg-gradient-to-r from-emerald-950/80 to-emerald-900/50 px-3 py-2 text-left text-xs font-bold text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.2)] transition hover:border-emerald-400 hover:bg-emerald-900/80 hover:text-white"
+              >
+                <div className="flex items-center gap-2">
+                  <span>🛡️</span>
+                  <span>Admin QA Suite</span>
+                </div>
+                <span className="rounded bg-emerald-500/20 px-1.5 py-0.2 font-mono text-[9px] text-emerald-300">OPEN</span>
+              </button>
+            </div>
+          )}
           <div className="border-t border-white/[0.06] p-3">
             <div className="flex items-center gap-2 rounded-full border border-white/[0.06] bg-white/[0.03] px-3 py-1.5 text-[10px] font-medium text-zinc-500 backdrop-blur-xl">
               <span className={cn("h-1.5 w-1.5 rounded-full", healthOk ? "bg-[#D6FF3A] live-dot" : "bg-amber-400")} />
@@ -339,6 +363,29 @@ export function SettingsModal({
                       : langKey === "hi"
                       ? "सभी उपकरणों पर अपने संवाद सिंक करने और पूरा कोटा पाने के लिए साइन इन करें।"
                       : "सर्व उपकरणांवर संवाद सिंक करण्यासाठी आणि दैनिक कोटा मिळवण्यासाठी साइन इन करा."}
+                  </div>
+                )}
+                {isAdmin && onAdminObservability && (
+                  <div className="mb-4 rounded-[16px] border border-emerald-500/40 bg-gradient-to-br from-emerald-950/60 to-emerald-900/30 p-4 shadow-[0_0_15px_rgba(16,185,129,0.15)]">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/20 text-lg">🛡️</span>
+                        <div>
+                          <div className="text-[13px] font-bold text-emerald-300">Admin Observability & QA Suite</div>
+                          <div className="text-[11px] text-emerald-400/80">Authorized admin: {user?.email}</div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onAdminObservability();
+                        }}
+                        className="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-black hover:bg-emerald-400 shadow-lg shadow-emerald-500/25 transition"
+                      >
+                        डॅशबोर्ड उघडा (Open)
+                      </button>
+                    </div>
                   </div>
                 )}
                 {user ? (

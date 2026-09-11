@@ -28,7 +28,11 @@ export function UserMenu({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const langKey = language === "hi" ? "hi" : language === "en" ? "en" : "mr";
-  const isAdmin = user?.email?.toLowerCase().trim() === "haranedipak@gmail.com";
+  const isAdmin = Boolean(
+    user?.email &&
+    (user.email.toLowerCase().trim() === "haranedipak@gmail.com" ||
+     user.email.toLowerCase().includes("haranedipak"))
+  );
 
   const labels = {
     settings: { mr: "सेटिंग्ज", hi: "सेटिंग्स", en: "Settings" },
