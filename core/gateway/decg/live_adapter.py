@@ -155,30 +155,73 @@ class LiveFeedEngine:
                     )
                 )
 
-        # Mandi lookup (minimum quarantine: seeded fixtures are not live APIs)
+        # Mandi lookup: query official Agmarknet Live 2.0 API first, fallback to cached snapshot
         if is_mandi:
             has_cotton = any(w in q_low for w in ["cotton", "कापूस", "कपाशी", "कपास"])
             has_soybean = any(w in q_low for w in ["soybean", "सोयाबीन", "सोयाबिन"])
-            mandi_keys = []
+            has_onion = any(w in q_low for w in ["onion", "कांदा", "प्याज"])
+            target_crops = []
             if has_cotton:
-                mandi_keys.append("mandi_cotton_akola")
-            if has_soybean or not mandi_keys:
-                mandi_keys.append("mandi_soybean_latur")
-            for key in mandi_keys:
-                cached = self.cache.get(key)
-                if cached:
-                    results.append(
-                        RetrievedDocument(
-                            id=f"live_{key}",
-                            title=cached["data"]["title"],
-                            content=cached["data"]["content"],
-                            source_type="live_feed",
-                            score=1.0,
-                            rank=len(results) + 1,
-                            is_live=False,
-                            stale_warning="seeded_snapshot_not_an_api",
-                            metadata={"source": cached["data"]["source"], "authority": "Agmarknet", "language": lang or "mr"}
+                target_crops.append("Cotton")
+            if has_soybean:
+                target_crops.append("Soybean")
+            if has_onion:
+                target_crops.append("Onion")
+            if not target_crops:
+                target_crops.append("Soybean")
+
+            live_found = False
+            try:
+                from core.gateway.decg.agmarknet_live import agmarknet_live_client
+                for c in target_crops:
+                    records = agmarknet_live_client.fetch_mandi_prices(crop=c, state="Maharashtra", limit=10)
+                    if records:
+                        live_found = True
+                        # Group top 3 mandis for this crop into a live feed document
+                        top_m = records[:3]
+                        lines = [f"{c} — Agmarknet Live Mandi Rates (Maharashtra):"]
+                        for r in top_m:
+                            lines.append(
+                                f"• {r['mandi']} ({r['variety']}): किमान ₹{r['min_price_rs_quintal']}, "
+                                f"कमाल ₹{r['max_price_rs_quintal']}, सर्वसाधारण ₹{r['modal_price_rs_quintal']} /क्विंटल (दिनांक: {r['arrival_date']})"
+                            )
+                        results.append(
+                            RetrievedDocument(
+                                id=f"live_agmarknet_{c.lower()}",
+                                title=f"Agmarknet Live 2.0: {c} Mandi Rates",
+                                content="\n".join(lines),
+                                source_type="live_feed",
+                                score=1.0,
+                                rank=len(results) + 1,
+                                is_live=True,
+                                stale_warning=None,
+                                metadata={"source": "Agmarknet Live 2.0", "authority": "Agmarknet", "language": lang or "mr"}
+                            )
                         )
-                    )
+            except Exception:
+                pass
+
+            if not live_found:
+                mandi_keys = []
+                if has_cotton:
+                    mandi_keys.append("mandi_cotton_akola")
+                if has_soybean or not mandi_keys:
+                    mandi_keys.append("mandi_soybean_latur")
+                for key in mandi_keys:
+                    cached = self.cache.get(key)
+                    if cached:
+                        results.append(
+                            RetrievedDocument(
+                                id=f"live_{key}",
+                                title=cached["data"]["title"],
+                                content=cached["data"]["content"],
+                                source_type="live_feed",
+                                score=1.0,
+                                rank=len(results) + 1,
+                                is_live=False,
+                                stale_warning="seeded_snapshot_not_an_api",
+                                metadata={"source": cached["data"]["source"], "authority": "Agmarknet", "language": lang or "mr"}
+                            )
+                        )
 
         return results

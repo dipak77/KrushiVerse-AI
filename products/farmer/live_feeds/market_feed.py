@@ -1,8 +1,9 @@
+from core.gateway.decg.agmarknet_live import agmarknet_live_client
 from products.farmer.live_feeds.opendata_client import opendata_client
 
 
 class MarketFeedProvider:
-    """Agmarknet / data.gov.in market price provider with local open KB fallback."""
+    """Agmarknet 2.0 / data.gov.in market price provider with local open KB fallback."""
 
     def __init__(self):
         self._prices_db = None
@@ -15,7 +16,24 @@ class MarketFeedProvider:
         return self._prices_db
 
     def get_market_prices(self, crop: str | None = None, district: str | None = None) -> list[dict]:
-        # Prefer live open-data when available
+        # 1. Primary: Official Agmarknet 2.0 Live API
+        if crop:
+            try:
+                live_agmark = agmarknet_live_client.fetch_mandi_prices(crop=crop, state="Maharashtra", limit=30)
+                if live_agmark:
+                    if district:
+                        d_low = district.lower()
+                        filtered = [
+                            m for m in live_agmark
+                            if d_low in str(m.get("district", "")).lower() or d_low in str(m.get("mandi", "")).lower()
+                        ]
+                        if filtered:
+                            return filtered
+                    return live_agmark
+            except Exception:
+                pass
+
+        # 2. Secondary: data.gov.in OpenData client
         live = opendata_client.fetch_commodity_prices(
             state="Maharashtra",
             district=district,
@@ -25,6 +43,7 @@ class MarketFeedProvider:
         if live.get("mode") == "live" and live.get("records"):
             return live["records"]
 
+        # 3. Tertiary: Local curated market snapshot KB
         results = []
         for m in self.prices_db:
             m_crop = (m.get("crop") or m.get("crop_en") or "").lower()
@@ -67,6 +86,13 @@ class MarketFeedProvider:
         max_price = max(float(m.get("max_price_rs_quintal") or m["modal_price_rs_quintal"]) for m in cleaned)
         min_price = min(float(m.get("min_price_rs_quintal") or m["modal_price_rs_quintal"]) for m in cleaned)
 
+        is_live = any(
+            m.get("source_mode") == "live"
+            or "live" in str(m.get("source", "")).lower()
+            or m.get("source") == "data.gov.in"
+            for m in cleaned
+        )
+
         return {
             "crop": crop,
             "found": True,
@@ -76,7 +102,7 @@ class MarketFeedProvider:
             "reporting_mandis": [m.get("mandi") or m.get("market") for m in cleaned],
             "records": cleaned,
             "opendata": opendata_client.status(),
-            "source_mode": "live" if any(m.get("source") == "data.gov.in" for m in cleaned) else "local_or_fallback",
+            "source_mode": "live" if is_live else "local_or_fallback",
         }
 
 

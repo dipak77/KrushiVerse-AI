@@ -89,8 +89,8 @@ async def run_market_tool(inp: ToolWorkerInput) -> ToolResult:
             evidence_class="live_api" if live else "rag",
             citations=[{
                 "id": "agmarknet_live" if live else "market_local_reference",
-                "title": f"Market rates ({crop_label})" if live else f"Historical local market reference ({crop_label})",
-                "source": "data.gov.in" if live else "local_knowledge_base",
+                "title": f"Agmarknet Live 2.0 Mandi Rates ({crop_label})" if live else f"Historical local market reference ({crop_label})",
+                "source": "agmarknet.gov.in" if live else "local_knowledge_base",
                 "acquisition_mode": "live_api" if live else "local_reference",
             }],
         )
