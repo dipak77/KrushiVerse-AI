@@ -101,7 +101,8 @@ export async function postChat(
     ...(m.imageUrl ? { imageUrl: m.imageUrl } : {})
   })).filter(m => m.content);
 
-  const language = resolveResponseLanguage(q, settings.language);
+  const previousAnswer = [...history].reverse().find(message => message.role === "assistant")?.data;
+  const language = resolveResponseLanguage(q, settings.language, previousAnswer?.language, Boolean(conversation?.resume));
   const profileCity = getProfileCity();
   const looksWeather = /हवामान|पाऊस|weather|rain|forecast|तापमान|आर्द्रता/i.test(q);
   const loc = looksWeather ? await ensureUserLocation(5000) : await ensureUserLocation(1500).catch(() => null);

@@ -351,12 +351,30 @@ def build_weather_chat_response(
     city_name = loc.name
 
     if not wx.get("days"):
-        answer = f"🌤️ {city_name} — हवामान माहिती सध्या उपलब्ध नाही.\nकृपया थोड्या वेळाने पुन्हा प्रयत्न करा" + (f" ({err})." if err else ".")
+        # Localized explicit missing-data state (never Marathi-only, never
+        # silent): the caller sees which city failed and that no live data
+        # exists — not invented conditions.
+        err_text = {
+            "hi": f"🌤️ {city_name} — मौसम जानकारी अभी उपलब्ध नहीं है.\nकृपया थोड़ी देर बाद फिर प्रयास करें",
+            "en": f"🌤️ {city_name} — weather data is currently unavailable.\nPlease try again shortly",
+            "mr": f"🌤️ {city_name} — हवामान माहिती सध्या उपलब्ध नाही.\nकृपया थोड्या वेळाने पुन्हा प्रयत्न करा",
+        }[language if language in ("hi", "en") else "mr"] + (f" ({err})." if err else ".")
+        err_title = {
+            "hi": f"🌤️ {city_name} — मौसम",
+            "en": f"🌤️ {city_name} — Weather",
+            "mr": f"🌤️ {city_name} — हवामान",
+        }[language if language in ("hi", "en") else "mr"]
+        err_section = {
+            "hi": {"title": "📍 शहर", "content": f"{city_name}\nOpen-Meteo API कॉल विफल."},
+            "en": {"title": "📍 City", "content": f"{city_name}\nOpen-Meteo API call failed."},
+            "mr": {"title": "📍 शहर", "content": f"{city_name}\nOpen-Meteo API कॉल अयशस्वी."},
+        }[language if language in ("hi", "en") else "mr"]
+        answer = err_text
         return {
             "answer": answer, "answer_clean": answer,
             "premium": {
-                "title": f"🌤️ {city_name} — हवामान", "direct_answer": answer, "type": "weather_weekly",
-                "sections": [{"title": "📍 शहर", "content": f"{city_name}\nOpen-Meteo API कॉल अयशस्वी.", "color": "amber", "icon": "⚠️"}],
+                "title": err_title, "direct_answer": answer, "type": "weather_weekly",
+                "sections": [{"title": err_section["title"], "content": err_section["content"], "color": "amber", "icon": "⚠️"}],
                 "reference": "Open-Meteo live API", "raw_clean": answer,
                 "meta": {"intent": "weather_weekly", "confidence": 0.9, "latency_ms": elapsed, "latency_class": "fast", "cache_hit": False, "device": "open-meteo", "mode": "weather_error", "neural": False, "model_name": "open-meteo", "city": city_name, "location_source": loc.source}
             },

@@ -365,7 +365,7 @@ def api_chat_alias(request: V3ChatRequest):
         from core.inference.product_router import apply_product_route
 
         gen = get_shared_generator()
-        res = apply_product_route(gen, request.query, max_tokens=200)
+        res = apply_product_route(gen, request.query, max_tokens=200, language=request.language)
         intent = res.get("intent")
         kind = (
             "greeting" if intent in ("greeting", "identity", "thanks")
@@ -379,7 +379,7 @@ def api_chat_alias(request: V3ChatRequest):
             "answer": answer,
             "answer_clean": answer,
             "kind": kind,
-            "language": request.language or "mr",
+            "language": res.get("response_language") or request.language or "mr",
             "latency_ms": res.get("latency_ms", 0),
             "model_variant": "kv-agri-18m@3.0.0",
             "mode": res.get("mode"),
@@ -398,12 +398,13 @@ def v3_chat_endpoint(request: V3ChatRequest):
         from core.inference.product_router import apply_product_route
 
         gen = get_shared_generator()
-        res = apply_product_route(gen, request.query, max_tokens=200)
+        res = apply_product_route(gen, request.query, max_tokens=200, language=request.language)
         return {
             "ok": True,
             "query": request.query,
             "answer": res.get("answer", ""),
             "think": res.get("think", ""),
+            "language": res.get("response_language") or request.language or "mr",
             "latency_ms": res.get("latency_ms", 0),
             "device": str(res.get("device", "cpu")),
             "checkpoint_loaded": str(res.get("checkpoint_loaded", "checkpoint_sft_final.pt")),

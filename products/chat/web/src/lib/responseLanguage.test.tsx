@@ -6,6 +6,14 @@ import { SearchImageGallery } from "../components/SearchImageGallery";
 import { DEFAULT_SETTINGS } from "./settings";
 
 describe("language and image references", () => {
+  it("retains Hindi for a district reply and allows an explicit language change", () => {
+    expect(resolveResponseLanguage("सोलापुर", "auto", "hi", true)).toBe("hi");
+    expect(resolveResponseLanguage("Solapur", "auto", "hi", true)).toBe("hi");
+    expect(resolveResponseLanguage("सोलापुर", "auto", "hi")).toBe("hi");
+    expect(resolveResponseLanguage("और कल?", "auto", "hi")).toBe("hi");
+    expect(resolveResponseLanguage("सोलापुर", "en", "hi", true)).toBe("en");
+    expect(resolveResponseLanguage("पिकासाठी काय करावे", "auto", "hi")).toBe("mr");
+  });
   it("uses auto for new installs and honors explicit selections", () => {
     expect(DEFAULT_SETTINGS.language).toBe("auto");
     expect(resolveResponseLanguage("काय करावे", "en")).toBe("en");

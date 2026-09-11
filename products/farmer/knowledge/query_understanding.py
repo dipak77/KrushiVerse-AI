@@ -24,12 +24,28 @@ __all__ = [
     "query_understanding",
 ]
 
-# Map taxonomy category aliases → planner intents (backward compatible keys)
+# Map taxonomy category aliases → planner intents (backward compatible keys).
+# NOTE: the frozen Mini taxonomy is not edited here (factory alignment);
+# inflection/alias supplements for routing live in _ROUTING_SUPPLEMENT.
+_ROUTING_SUPPLEMENT: dict[str, list[str]] = {
+    # Marathi योजना inflections (योजनेची/योजनेसाठी/…) + hyphen-less PM-Kisan.
+    "scheme": ["योजने", "pm-kisan", "pmkisan", "pm kisan"],
+    # Romanized Marathi/Hindi (Latin script): without these the flagship
+    # user input style misses intent routing at every layer.
+    "weather": ["pavsa", "pavus", "havaman", "paus padel"],
+    "disease": ["favarani", "phavarani", "favarni", " rog ", "rogacha", "rogache", "rogavar"],
+}
 INTENT_KEYWORDS: dict[str, list[str]] = {
-    "weather": CATEGORY_ALIASES.get("weather", []),
+    "weather": list(
+        dict.fromkeys(
+            (CATEGORY_ALIASES.get("weather") or []) + _ROUTING_SUPPLEMENT.get("weather", [])
+        )
+    ),
     "disease": list(
         dict.fromkeys(
-            (CATEGORY_ALIASES.get("disease") or []) + (CATEGORY_ALIASES.get("pest") or [])
+            (CATEGORY_ALIASES.get("disease") or [])
+            + (CATEGORY_ALIASES.get("pest") or [])
+            + _ROUTING_SUPPLEMENT.get("disease", [])
         )
     ),
     "market": CATEGORY_ALIASES.get("market", []),
@@ -38,7 +54,11 @@ INTENT_KEYWORDS: dict[str, list[str]] = {
             (CATEGORY_ALIASES.get("fertilizer") or []) + (CATEGORY_ALIASES.get("soil") or [])
         )
     ),
-    "scheme": CATEGORY_ALIASES.get("scheme", []),
+    "scheme": list(
+        dict.fromkeys(
+            (CATEGORY_ALIASES.get("scheme") or []) + _ROUTING_SUPPLEMENT["scheme"]
+        )
+    ),
     "irrigation": CATEGORY_ALIASES.get("irrigation", []),
     "seed": CATEGORY_ALIASES.get("seed", []),
     "finance": CATEGORY_ALIASES.get("finance", []),

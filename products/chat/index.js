@@ -389,16 +389,17 @@ const INJECTION_BLOCKLIST = [
 const HTML_STRIP_RE = /<\/?[^>]+(>|$)/g;
 
 // ─── INTENT CLASSIFIER ──────────────────────────────────────────────
-const IDENTITY_RE = /(?:who\s+(?:developed|built|created|made)\s*(?:you|u)?|(?:you|u)\s+(?:developed|built|created|made)|who\s+are\s+you|about\s+(?:you|company|diptech|ai\s*krushi)|founder|ceo|creator|developer|dipak\s*harane|\bdipak\b|\bharane\b|\bdiptech\b|दीपक|हरणे|कोणी\s*बनवले|संस्थापक|तुम्हाला\s*कोणी|तुझे\s*नाव|तुझं\s*नाव|तुम्हें\s*किसने|किसने\s*बनाया|निर्माता\s*कोण)/i;
+const IDENTITY_RE = /(?:who\s+(?:developed|built|created|made)\s*(?:you|u)?|(?:you|u)\s+(?:developed|built|created|made)|who\s+are\s+you|about\s+(?:you|company|diptech|ai\s*krushi)|founder|ceo|creator|developer|dipak\s*harane|\bdipak\b|\bharane\b|\bdiptech\b|दीपक|हरणे|कोणी\s*बनवले|संस्थापक|तुम्हाला\s*कोणी|तुझे\s*नाव|तुझं\s*नाव|तुम्हें\s*किसने|किसने\s*बनाया|निर्माता\s*कोण|tula\s*koni\s*banavl[ea]|tula\s*kon\s*banavla|tumhala\s*koni\s*banavla|tujh[ea]\s*n[ae]v)/i;
 
-const GREETING_RE = /(?:^\s*(?:\b(?:hi|hello|hey|yo|sup|namaste|good\s*morning|good\s*evening)\b|नमस्कार|नमस्ते|शुभ\s*प्रभात|शुभ\s*सकाळ|हॅलो|हाय)(?:[\s,.!?]|$))/i;
+const GREETING_RE = /(?:^\s*(?:\b(?:hi|hello|hey|yo|sup|namaste|namaskar|namaskaar|good\s*morning|good\s*evening)\b|नमस्कार|नमस्ते|शुभ\s*प्रभात|शुभ\s*सकाळ|हॅलो|हाय)(?:[\s,.!?]|$))/i;
 
-const WEATHER_EXPLICIT_RE = /(?:weather|rain|forecast|climate|temperature|humidity|हवामान|पाऊस|तापमान|आर्द्रता|वातावरण|पावसाची|पाऊस\s*किती|weekly\s*weather|monsoon|मान्सून|गारा|ढग|हवामान\s*अंदाज|पावसाचा\s*अंदाज|आठवड्याचा\s*हवामान|आठवडा\s*हवामान|मौसम|बारिश|पूर्वानुमान|गर्मी|ठंड|बरसात|वर्षा|ओले|बादल)/i;
+const WEATHER_EXPLICIT_RE = /(?:weather|rain|forecast|climate|temperature|humidity|हवामान|पाऊस|तापमान|आर्द्रता|वातावरण|पावसाची|पाऊस\s*किती|weekly\s*weather|monsoon|मान्सून|गारा|ढग|हवामान\s*अंदाज|पावसाचा\s*अंदाज|आठवड्याचा\s*हवामान|आठवडा\s*हवामान|मौसम|बारिश|पूर्वानुमान|गर्मी|ठंड|बरसात|वर्षा|ओले|बादल|\bpavsa|\bpavus|havaman|\bpaus\s*padel)/i;
 
 const AGRI_DOSE_KEYWORDS = [
   "डोस", "फवारणी", "खत", "रोग", "कीड", "dose", "spray", "पाणी", "सिंचन", "ठिबक", "वाफसा", "निचरा", "थांबवा",
   "करावी", "उपाय", "नुकसान", "अळी", "बियाणे", "वाण", "water", "irrigation", "drip",
   "खाद", "छिड़काव", "दवा", "दवाई", "सिंचाई", "इलाज", "रोकथाम", "उपचार", "कीटनाशक", "इल्ली", "कीट", "बीमारी",
+  "favarani", "phavarani", "favarni", "phavarni",
 ];
 const AGRI_KEYWORDS = [
   "पिक", "पिके", "पिकांवरील", "खत", "कीड", "रोग", "फवारणी", "पेरणी", "बियाणे", "उत्पादन", "सिंचन", "माती",
@@ -409,14 +410,26 @@ const AGRI_KEYWORDS = [
   "फसल", "किसान", "खेती", "कपास", "गुलाबी इल्ली", "इल्ली", "सफेद मक्खी", "गन्ना", "गेहूं", "प्याज", "टमाटर",
   "मिर्च", "चना", "अरहर", "मूंगफली", "हल्दी", "लहसुन", "आम", "केला", "धान", "चावल", "सरसों", "अनार", "अदरक",
 ];
-const SCHEME_KEYWORDS = ["scheme", "subsidy", "yojana", "योजना", "अनुदान", "pm kisan", "pmfby", "शेततळे", "नमो"];
+// Romanized Marathi/Hindi farm queries (Latin script): without these, the
+// flagship user input style falls through to `general`. Tokens below are
+// chosen to avoid common-English substring collisions (no bare pik/rog/paus).
+const ROMAN_AGRI_KEYWORDS = [
+  "favarani", "phavarani", "favarni", "phavarni",
+  "pavsa", "pavus", "havaman", "padel",
+  "kapus", "kapashi", "kapas",
+  "shetkari", "biyane", "biyanya",
+  "khat", "pikache", "pikala", "pikasathi",
+  "rogacha", "rogache", "rogavar", " rog ",
+  "sanga", "mahiti", "upay",
+];
+const SCHEME_KEYWORDS = ["scheme", "subsidy", "yojana", "योजना", "योजने", "अनुदान", "pm kisan", "pm-kisan", "pmkisan", "pmfby", "शेततळे", "नमो"];
 
 function classifyIntentBase(query) {
   const q = String(query || "").trim().toLowerCase();
   const words = q.split(/\s+/).filter(Boolean);
 
   // 1. Pure greeting: short message starting with greeting word and no agri payload
-  const hasAgriSignal = AGRI_KEYWORDS.some((k) => q.includes(k)) || AGRI_DOSE_KEYWORDS.some((k) => q.includes(k));
+  const hasAgriSignal = AGRI_KEYWORDS.some((k) => q.includes(k)) || AGRI_DOSE_KEYWORDS.some((k) => q.includes(k)) || ROMAN_AGRI_KEYWORDS.some((k) => q.includes(k));
   if (GREETING_RE.test(q) && words.length <= 4 && !hasAgriSignal) {
     return { intent: "greeting", confidence: 0.95 };
   }
@@ -720,20 +733,31 @@ const SCHEME_KNOWLEDGE_MAP = {
 };
 
 function getSchemeFastPath(query) {
-  const q = query.toLowerCase().trim();
+  const q = query.toLowerCase().trim().replace(/[-_]+/g, " ").replace(/\s+/g, " ");
+  // Static curated figures can go stale: every scheme card carries an explicit
+  // verify-current-amounts pointer. Sections are rebuilt per call — the shared
+  // SCHEME_KNOWLEDGE_MAP entries are never mutated.
+  const freshnessNote = { title: "🔄 अद्ययावत माहिती तपासा", content: "रक्कम, हप्ते व पात्रता वेळोवेळी बदलू शकतात — अर्जापूर्वी mahadbt.maharashtra.gov.in / pmkisan.gov.in वर चालू माहिती तपासा.", color: "amber", icon: "🔗" };
+  const withFreshness = (resp) => ({
+    ...resp,
+    premium: {
+      ...resp.premium,
+      sections: [...(resp.premium?.sections || []), freshnessNote],
+    },
+  });
   for (const [id, data] of Object.entries(SCHEME_KNOWLEDGE_MAP)) {
     if (data.keywords.some(k => q.includes(k))) {
-      return {
+      return withFreshness({
         answer: data.raw_clean, answer_clean: data.raw_clean,
         premium: {
           title: data.title, direct_answer: data.direct_answer, type: "scheme", sections: data.sections, reference: data.reference, raw_clean: data.raw_clean,
           meta: fastPathMeta({ intent: "scheme", confidence: 0.98, latency_ms: 12, mode: "scheme_fast_path", tokens: 80, extra: { scheme_id: id } }),
         },
         latency_ms: 12, device: "node-cache", mode: "scheme_fast_path", gen_tokens: 80, think: `Fast-path scheme knowledge (no neural): ${data.title}`,
-      };
+      });
     }
   }
-  return {
+  return withFreshness({
     answer: "महाराष्ट्रातील कृषी योजनांसाठी mahadbt.maharashtra.gov.in किंवा pmkisan.gov.in वर ऑनलाइन अर्ज करा.",
     answer_clean: "महाराष्ट्रातील कृषी योजनांसाठी mahadbt.maharashtra.gov.in किंवा pmkisan.gov.in वर ऑनलाइन अर्ज करा.",
     premium: {
@@ -745,7 +769,7 @@ function getSchemeFastPath(query) {
       meta: fastPathMeta({ intent: "scheme", confidence: 0.9, latency_ms: 15, mode: "scheme_fast_path", tokens: 70, extra: { scheme_id: "general" } }),
     },
     latency_ms: 15, device: "node-cache", mode: "scheme_fast_path", gen_tokens: 70, think: "Fast-path scheme general guidance (no neural)",
-  };
+  });
 }
 
 function hashIp(ip) { return crypto.createHash("sha256").update(ip || "unknown").digest("hex"); }
@@ -901,7 +925,8 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       return respondOk(response, "Weather fast-path", { city: city.name, location_source: city.source, cache_hit: weatherData.cache_hit, latency_ms: Date.now() - req.startTime, model: "open-meteo", tokens: 150 });
     }
     if (intent === "scheme" && !needsGraph && responseLanguage === "mr") {
-      const response = getSchemeFastPath(query); queryCache.set(cacheKey, response);
+      const response = getSchemeFastPath(query);
+      queryCache.set(cacheKey, response);
       return respondOk(response, "Scheme fast-path", { latency_ms: response.latency_ms, model: "fast-path", tokens: 120 });
     }
     if (intent === "market_price" && !needsGraph && responseLanguage === "mr") {
@@ -933,6 +958,28 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
         queryCache.set(cacheKey, skill);
         return respondOk(skill, "Phase F skill anchor", { latency_ms: skill.latency_ms || 12, model: "edge-agri-card", path: "phase_f_skill_anchor", tokens: 80 });
       }
+    }
+
+    // Light-only paths never reach the quota gate: an explicit
+    // use_local_llm=false request served from edge cards, and non-agri
+    // chit-chat answered by the edge fallback, consume no heavy compute.
+    // (Previously these returns sat below the reserve and were charged.)
+    // needsGraph requests always continue to the graph path: a research
+    // query must never be answered from a static edge card.
+    const isAgriIntent = ["agri_advisory", "scheme", "market_price"].includes(intent);
+    if ((req.body?.use_local_llm === false || (!forceInfer && !NEURAL_DEFAULT && !isAgriIntent)) && !needsGraph) {
+      const skillFallback = skillChatPayload(query, skillOpts);
+      if (skillFallback) {
+        queryCache.set(cacheKey, skillFallback);
+        return respondOk(skillFallback, "Skill fallback (neural disabled)", {
+          latency_ms: 12,
+          model: "edge-agri-card",
+          path: "neural_disabled_skill",
+        });
+      }
+
+      // Bilingual fallback for actual non-agri chit-chat
+      return respondOk(require("./lib/localized_responses").unavailableResponse(responseLanguage, "edge-safe-fallback"), "Edge safe fallback");
     }
 
     // Charge AI free-tier quota ONLY for heavy paths (farmer proxy and neural GPU infer)
@@ -992,24 +1039,9 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     }
 
     // 9. SLOW-PATH: Proxy to Python inference
-    // Cost-saving guard: If NEURAL_DEFAULT is OFF, we ONLY wake up the Python 
+    // Cost-saving guard: If NEURAL_DEFAULT is OFF, we ONLY wake up the Python
     // model for CONFIRMED agricultural intents. Random chit-chat is blocked.
-    const isAgriIntent = ["agri_advisory", "scheme", "market_price"].includes(intent);
-    
-    if (req.body?.use_local_llm === false || (!forceInfer && !NEURAL_DEFAULT && !isAgriIntent)) {
-      const skillFallback = skillChatPayload(query, skillOpts);
-      if (skillFallback) {
-        queryCache.set(cacheKey, skillFallback);
-        return respondOk(skillFallback, "Skill fallback (neural disabled)", {
-          latency_ms: 12,
-          model: "edge-agri-card",
-          path: "neural_disabled_skill",
-        });
-      }
-      
-      return respondOk(require("./lib/localized_responses").unavailableResponse(responseLanguage, "edge-safe-fallback"), "Edge safe fallback");
-    }
-
+    // (Light-only skill/edge returns live above the quota gate.)
     const maxTokens = maxTokensForIntent(intent);
     const queryForInfer = buildQueryWithHistory(query, history);
     try {
@@ -1707,6 +1739,7 @@ module.exports.buildQueryWithHistory = buildQueryWithHistory;
 module.exports.maxTokensForIntent = maxTokensForIntent;
 module.exports.evaluateFreeTier = evaluateFreeTier;
 module.exports.p2_routing = require("./lib/p2_routing");
+module.exports.getSchemeFastPath = getSchemeFastPath;
 module.exports.p3_freetier = require("./lib/p3_freetier");
 module.exports.classifyIntent = classifyIntent;
 module.exports.reserveFreeTierSlot = reserveFreeTierSlot;

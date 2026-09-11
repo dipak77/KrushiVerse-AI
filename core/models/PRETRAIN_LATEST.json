@@ -19,11 +19,11 @@
   "resumed": false,
   "resume_from_step": 0,
   "corpus": {
-    "lines": 122978,
-    "docs": 122878,
-    "blocks": 51222,
-    "train_blocks": 46373,
-    "val_blocks": 4849
+    "lines": 122977,
+    "docs": 122877,
+    "blocks": 51221,
+    "train_blocks": 46345,
+    "val_blocks": 4876
   },
   "parameters": {
     "total_tensors_sum": 19012160,
@@ -32,35 +32,35 @@
     "millions": 19.0122
   },
   "train": {
-    "first_loss": 5.422332763671875,
-    "last_loss": 4.030129909515381,
-    "min_loss": 4.030129909515381,
-    "loss_dropped": true
+    "first_loss": 3.7330687046051025,
+    "last_loss": 4.568938732147217,
+    "min_loss": 2.341109037399292,
+    "loss_dropped": false
   },
   "val": {
     "ppl_start": {
-      "ppl": 253.33827805176426,
-      "loss": 5.534725663047166
+      "ppl": 125.49094986998634,
+      "loss": 4.8322336433818505
     },
     "ppl_end": {
-      "ppl": 253.5140293779629,
-      "loss": 5.535419164213744
+      "ppl": 124.43137680053951,
+      "loss": 4.823754373586403
     }
   },
   "curve": [
     {
       "step": 6,
-      "loss": 4.288463115692139,
-      "ppl": 248.96259842805148
+      "loss": 2.837435245513916,
+      "ppl": 123.88029648107766
     },
     {
       "step": 12,
-      "loss": 4.030129909515381,
-      "ppl": 253.5140293779629
+      "loss": 4.568938732147217,
+      "ppl": 124.43137680053951
     }
   ],
-  "sample_completion": "<generate failed: Out of range: piece id is out of range.>",
+  "sample_completion": "Cotton disease management",
   "checkpoint": "core\\models\\v0.6-base\\pytorch_model.pt",
   "tokenizer": "core\\models\\v0.6-base\\tokenizer.json",
-  "created_at": "2026-09-07T11:43:10Z"
+  "created_at": "2026-09-11T06:22:57Z"
 }

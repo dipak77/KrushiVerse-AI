@@ -1,6 +1,6 @@
 """
-DECG vernacular entity extractor: Aho-Corasick over Marathi, Hindi, and English agri terms.
-Public extract_entities() returns dicts so planner/router/tests share one contract.
+DECG Vernacular Trie ULTIMATE v4 - Best Merge
+Fixes: zero-width, casefold, boundary with Marathi inflections, thread-safe, longest-match
 """
 from __future__ import annotations
 
@@ -9,23 +9,23 @@ import unicodedata
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
-
 import re
 
-_INVISIBLE_RE = re.compile(r"[\u200c\u200d]")
-
+_INVISIBLE_RE = re.compile(r"[\u200b\u200c\u200d\ufeff]")
+_WS_RE = re.compile(r"\s+")
 
 def _normalize(text: str) -> str:
     if not text:
         return ""
     t = unicodedata.normalize("NFC", text.strip())
     t = _INVISIBLE_RE.sub("", t)
-    return "".join(c.lower() if ord(c) < 128 else c for c in t)
-
+    t = "".join(ch for ch in t if unicodedata.category(ch) != "Cf")
+    # casefold for Latin, preserve Devanagari
+    t = "".join(ch.casefold() if ord(ch) < 128 else ch for ch in t)
+    return _WS_RE.sub(" ", t).strip()
 
 def _is_latin_term(s: str) -> bool:
     return s.isascii() and any(c.isalpha() for c in s)
-
 
 @dataclass(frozen=True)
 class TrieEntry:
@@ -36,23 +36,21 @@ class TrieEntry:
     canonical_name: str
     metadata: Dict[str, Any] = field(default_factory=dict)
 
-
 class _Node:
-    __slots__ = ("children", "fail", "outputs")
-
-    def __init__(self) -> None:
-        self.children: Dict[str, _Node] = {}
-        self.fail: Optional[_Node] = None
-        self.outputs: List[TrieEntry] = []
-
+    __slots__ = ("children","fail","outputs")
+    def __init__(self):
+        self.children: Dict[str,_Node]={}
+        self.fail: Optional[_Node]=None
+        self.outputs: List[TrieEntry]=[]
 
 class VernacularAgriTrie:
-    """Thread-safe Aho-Corasick matcher for multilingual agricultural entities."""
+    """Thread-safe Aho-Corasick with Marathi inflection-aware boundaries - ULTIMATE"""
 
     DEFAULT_ENTITIES: List[Tuple[str, str, str, str]] = [
         ("कापूस", "cotton", "crop", "Cotton / कापूस / कपास"),
         ("कपाशी", "cotton", "crop", "Cotton / कापूस / कपास"),
         ("कपास", "cotton", "crop", "Cotton / कापूस / कपास"),
+        ("कापसा", "cotton", "crop", "Cotton / कापूस / कपास"),
         ("cotton", "cotton", "crop", "Cotton"),
         ("kapus", "cotton", "crop", "Cotton"),
         ("kapashi", "cotton", "crop", "Cotton"),
@@ -62,34 +60,41 @@ class VernacularAgriTrie:
         ("सोया", "soybean", "crop", "Soybean"),
         ("soya", "soybean", "crop", "Soybean"),
         ("ऊस", "sugarcane", "crop", "Sugarcane / ऊस / गन्ना"),
+        ("उसा", "sugarcane", "crop", "Sugarcane / ऊस / गन्ना"),
         ("गन्ना", "sugarcane", "crop", "Sugarcane / ऊस / गन्ना"),
         ("sugarcane", "sugarcane", "crop", "Sugarcane"),
         ("टोमॅटो", "tomato", "crop", "Tomato / टोमॅटो / टमाटर"),
         ("टमाटर", "tomato", "crop", "Tomato / टोमॅटो / टमाटर"),
         ("tomato", "tomato", "crop", "Tomato"),
         ("मका", "maize", "crop", "Maize / मका / मक्का"),
+        ("मक्या", "maize", "crop", "Maize / मका / मक्का"),
         ("मक्का", "maize", "crop", "Maize / मका / मक्का"),
         ("भुट्टा", "maize", "crop", "Maize / मका / मक्का"),
         ("maize", "maize", "crop", "Maize"),
         ("corn", "maize", "crop", "Maize"),
         ("कांदा", "onion", "crop", "Onion / कांदा / प्याज"),
+        ("कांद्या", "onion", "crop", "Onion / कांदा / प्याज"),
         ("प्याज", "onion", "crop", "Onion / कांदा / प्याज"),
         ("onion", "onion", "crop", "Onion"),
         ("kanda", "onion", "crop", "Onion"),
         ("द्राक्ष", "grape", "crop", "Grape / द्राक्ष / अंगूर"),
         ("द्राक्षे", "grape", "crop", "Grape / द्राक्ष / अंगूर"),
+        ("द्राक्षा", "grape", "crop", "Grape / द्राक्ष / अंगूर"),
         ("अंगूर", "grape", "crop", "Grape / द्राक्ष / अंगूर"),
         ("grapes", "grape", "crop", "Grape"),
         ("grape", "grape", "crop", "Grape"),
         ("डाळिंब", "pomegranate", "crop", "Pomegranate / डाळिंब / अनार"),
+        ("डाळिंबा", "pomegranate", "crop", "Pomegranate / डाळिंब / अनार"),
         ("अनार", "pomegranate", "crop", "Pomegranate / डाळिंब / अनार"),
         ("pomegranate", "pomegranate", "crop", "Pomegranate"),
         ("dalimb", "pomegranate", "crop", "Pomegranate"),
         ("तूर", "tur", "crop", "Pigeon Pea / तूर / अरहर"),
+        ("तुरी", "tur", "crop", "Pigeon Pea / तूर / अरहर"),
         ("अरहर", "tur", "crop", "Pigeon Pea / तूर / अरहर"),
         ("तुअर", "tur", "crop", "Pigeon Pea / तूर / अरहर"),
         ("tur", "tur", "crop", "Pigeon Pea"),
         ("गहू", "wheat", "crop", "Wheat / गहू / गेहूं"),
+        ("गव्हा", "wheat", "crop", "Wheat / गहू / गेहूं"),
         ("गेहूं", "wheat", "crop", "Wheat / गहू / गेहूं"),
         ("गेहू", "wheat", "crop", "Wheat / गहू / गेहूं"),
         ("wheat", "wheat", "crop", "Wheat"),
@@ -101,6 +106,7 @@ class VernacularAgriTrie:
         ("केला", "banana", "crop", "Banana / केळी / केला"),
         ("banana", "banana", "crop", "Banana"),
         ("हरभरा", "chickpea", "crop", "Chickpea / हरभरा / चना"),
+        ("हरभऱ्या", "chickpea", "crop", "Chickpea / हरभरा / चना"),
         ("चना", "chickpea", "crop", "Chickpea / हरभरा / चना"),
         ("chickpea", "chickpea", "crop", "Chickpea"),
         ("गुलाबी बोंडअळी", "pink_bollworm", "pest", "Pink Bollworm / गुलाबी बोंडअळी / गुलाबी सुंडी"),
