@@ -1,0 +1,259 @@
+[
+  {
+    "name": "home-desktop",
+    "url": "http://127.0.0.1:5175/?lang=en",
+    "title": "AI Krushi Mitra · DipTech AI",
+    "lang": "en",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "height": 6568,
+    "headings": [
+      "AI Krushi MitraIntelligent Agri AI Companion Built for Bharat & Field Use",
+      "No typing required,Speak directly by voice",
+      "Save Unnecessary Spray Cost with Precision AI",
+      "Technology Engineered for Bharat's Farms",
+      "AI Krushi Mitra Product Suite",
+      "Trusted by 12,000+ Farmers",
+      "Scan with your Phone Camera",
+      "Empower your farm today with AI Krushi Mitra"
+    ],
+    "smallControls": 11,
+    "unnamedButtons": 1,
+    "brokenImages": [],
+    "runningAnimations": 70
+  },
+  {
+    "name": "product-desktop",
+    "url": "http://127.0.0.1:5175/product?lang=en",
+    "title": "AI Krushi Mitra · DipTech AI",
+    "lang": "en",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "height": 2634,
+    "headings": [
+      "Autonomous Agriculture KrushiVerse AI",
+      "Experience Autonomous Agriculture AI"
+    ],
+    "smallControls": 9,
+    "unnamedButtons": 0,
+    "brokenImages": [],
+    "runningAnimations": 38
+  },
+  {
+    "name": "blog-desktop",
+    "url": "http://127.0.0.1:5175/blog?lang=en",
+    "title": "AI Krushi Mitra · DipTech AI",
+    "lang": "en",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "height": 1609,
+    "headings": [
+      "Product notes & engineering",
+      "Introducing AI Krushi Mitra",
+      "Inside the multi-agent agri stack",
+      "Product surfaces: www · chat · dashboard"
+    ],
+    "smallControls": 9,
+    "unnamedButtons": 0,
+    "brokenImages": [],
+    "runningAnimations": 36
+  },
+  {
+    "name": "article-desktop",
+    "url": "http://127.0.0.1:5175/blog/introducing-ai-krushi-mitra?lang=en",
+    "title": "AI Krushi Mitra · DipTech AI",
+    "lang": "en",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "height": 1609,
+    "headings": [
+      "Introducing AI Krushi Mitra"
+    ],
+    "smallControls": 9,
+    "unnamedButtons": 0,
+    "brokenImages": [],
+    "runningAnimations": 35
+  },
+  {
+    "name": "releases-desktop",
+    "url": "http://127.0.0.1:5175/releases?lang=en",
+    "title": "AI Krushi Mitra · DipTech AI",
+    "lang": "en",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "height": 2657,
+    "headings": [
+      "Changelog",
+      "Product site + chat subdomain architecture",
+      "Chat P3 — free tier, farmer proxy, Vite shell",
+      "Chat P0–P2 production honesty",
+      "KrushiVerse factory observability"
+    ],
+    "smallControls": 9,
+    "unnamedButtons": 0,
+    "brokenImages": [],
+    "runningAnimations": 37
+  },
+  {
+    "name": "about-desktop",
+    "url": "http://127.0.0.1:5175/about?lang=en",
+    "title": "AI Krushi Mitra · DipTech AI",
+    "lang": "en",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "height": 2448,
+    "headings": [
+      "Pioneering Agri AI from Pune for DipTech AI"
+    ],
+    "smallControls": 10,
+    "unnamedButtons": 0,
+    "brokenImages": [],
+    "runningAnimations": 35
+  },
+  {
+    "name": "home-mobile-en",
+    "url": "http://127.0.0.1:5175/?lang=en",
+    "title": "AI Krushi Mitra · DipTech AI",
+    "lang": "en",
+    "viewport": 390,
+    "documentWidth": 390,
+    "height": 10833,
+    "headings": [
+      "AI Krushi MitraIntelligent Agri AI Companion Built for Bharat & Field Use",
+      "No typing required,Speak directly by voice",
+      "Save Unnecessary Spray Cost with Precision AI",
+      "Technology Engineered for Bharat's Farms",
+      "AI Krushi Mitra Product Suite",
+      "Trusted by 12,000+ Farmers",
+      "Scan with your Phone Camera",
+      "Empower your farm today with AI Krushi Mitra"
+    ],
+    "smallControls": 11,
+    "unnamedButtons": 1,
+    "brokenImages": [],
+    "runningAnimations": 66
+  },
+  {
+    "name": "home-mobile-hi",
+    "url": "http://127.0.0.1:5175/?lang=hi",
+    "title": "AI Krushi Mitra · DipTech AI",
+    "lang": "hi",
+    "viewport": 390,
+    "documentWidth": 390,
+    "height": 10505,
+    "headings": [
+      "AI Krushi Mitraकिसानों का सबसे बुद्धिमान विश्वसनीय AI साथी",
+      "टाइपिंग की जरूरत नहीं,सीधे अपनी भाषा में बोलें",
+      "अनावश्यक स्प्रे लागत बचाएं",
+      "भारत के खेतों के लिए निर्मित तकनीक",
+      "AI Krushi Mitra उत्पाद श्रृंखला",
+      "12,000+ किसानों का विश्वास",
+      "अपने मोबाइल कैमरे से QR स्कैन करें",
+      "अपनी खेती के लिए आज ही AI Krushi Mitra जोड़ें"
+    ],
+    "smallControls": 11,
+    "unnamedButtons": 1,
+    "brokenImages": [],
+    "runningAnimations": 66
+  },
+  {
+    "name": "home-mobile-mr",
+    "url": "http://127.0.0.1:5175/?lang=mr",
+    "title": "AI Krushi Mitra · DipTech AI",
+    "lang": "mr",
+    "viewport": 390,
+    "documentWidth": 390,
+    "height": 10553,
+    "headings": [
+      "AI Krushi Mitraमहाराष्ट्रातील शेतकऱ्यांचे विश्वासू AI साथीदार",
+      "टायपिंगची गरज नाही,थेट मराठीत बोला",
+      "अनावश्यक फवारणी खर्च वाचवा",
+      "भारताच्या शेतांसाठी खास बनवलेले तंत्रज्ञान",
+      "AI Krushi Mitra उत्पादन शृंखला",
+      "12,000+ शेतकऱ्यांचा विश्वास",
+      "तुमच्या मोबाईल कॅमेऱ्याने QR स्कॅन करा",
+      "तुमच्या शेतीसाठी आजच AI Krushi Mitra जोडा"
+    ],
+    "smallControls": 11,
+    "unnamedButtons": 1,
+    "brokenImages": [],
+    "runningAnimations": 66
+  },
+  {
+    "name": "chat-empty-desktop-hi",
+    "url": "http://127.0.0.1:5174/",
+    "title": "AI Krushi Mitra · DipTech AI",
+    "lang": "hi",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "height": 1000,
+    "headings": [
+      "नमस्कार, Local"
+    ],
+    "smallControls": 5,
+    "unnamedButtons": 0,
+    "brokenImages": [],
+    "runningAnimations": 2
+  },
+  {
+    "name": "chat-settings-desktop-hi",
+    "url": "http://127.0.0.1:5174/",
+    "title": "AI Krushi Mitra · DipTech AI",
+    "lang": "hi",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "height": 1000,
+    "headings": [
+      "नमस्कार, Local",
+      "General"
+    ],
+    "smallControls": 5,
+    "unnamedButtons": 0,
+    "brokenImages": [],
+    "runningAnimations": 3
+  },
+  {
+    "name": "chat-empty-mobile-hi",
+    "url": "http://127.0.0.1:5174/",
+    "title": "AI Krushi Mitra · DipTech AI",
+    "lang": "hi",
+    "viewport": 390,
+    "documentWidth": 390,
+    "height": 844,
+    "headings": [
+      "नमस्कार, Local"
+    ],
+    "smallControls": 1,
+    "unnamedButtons": 0,
+    "brokenImages": [],
+    "runningAnimations": 5
+  },
+  {
+    "name": "chat-clarification-mobile-hi",
+    "url": "http://127.0.0.1:5174/",
+    "title": "AI Krushi Mitra · DipTech AI",
+    "lang": "hi",
+    "viewport": 390,
+    "documentWidth": 390,
+    "height": 844,
+    "headings": [],
+    "smallControls": 1,
+    "unnamedButtons": 0,
+    "brokenImages": [],
+    "runningAnimations": 1
+  },
+  {
+    "name": "chat-clarification-desktop-hi",
+    "url": "http://127.0.0.1:5174/",
+    "title": "AI Krushi Mitra · DipTech AI",
+    "lang": "hi",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "height": 1000,
+    "headings": [],
+    "smallControls": 4,
+    "unnamedButtons": 0,
+    "brokenImages": [],
+    "runningAnimations": 13
+  }
+]

@@ -1,0 +1,52 @@
+{
+  "checks": [
+    {
+      "view": "home",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "view": "chat",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "view": "plan",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "view": "home",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "view": "chat",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "view": "plan",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "view": "home",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "view": "chat",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "view": "plan",
+      "width": 320,
+      "overflow": false
+    }
+  ],
+  "selection": true,
+  "keyboardTabs": true,
+  "runtimeErrors": []
+}
