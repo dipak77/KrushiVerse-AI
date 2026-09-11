@@ -1,7 +1,28 @@
 import type { ChatResponse } from "../types";
 import { cn } from "../lib/cn";
+import { renderSafeInline } from "../lib/format";
 type ForecastDay = { date?: string; max_temp?: number | null; min_temp?: number | null; precipitation?: number | null; precip_prob?: number | null; wind_max?: number | null; condition?: string; weathercode?: number | null; };
 type Forecast = { city?: string; region?: string; current_temp?: number | null; current_condition?: string; weathercode?: number | null; high?: number | null; low?: number | null; precip_today_mm?: number | null; precip_prob_today?: number | null; wind_kmh?: number | null; total_rain_mm?: number | null; rainy_days?: number | null; days?: ForecastDay[]; narrative?: string; farm_tip?: string; provider?: string; };
+
+function cleanWeatherNarrative(text?: string, lang = "en"): string {
+  if (!text) return "";
+  const str = text.trim();
+  // Format legacy unformatted single-line text with dates
+  if (str.includes("Forecast rainfall") && /\d{4}-\d{2}-\d{2}:/.test(str)) {
+    const totalRainMatch = str.match(/(?:Forecast rainfall|अंदाजित पाऊस|अनुमानित वर्षा)[:\s]*([\d.]+\s*mm)/i);
+    const totalRain = totalRainMatch ? totalRainMatch[1] : null;
+    const dateRegex = /(\d{4}-\d{2}-\d{2}):\s*(?:Temperature|तापमान)?\s*([\d.–-]+)\s*°?C?;\s*(?:Forecast rainfall|अंदाजित पाऊस|अनुमानित वर्षा)\s*([\d.]+\s*mm)?/gi;
+    const items: string[] = [];
+    let match: RegExpExecArray | null;
+    while ((match = dateRegex.exec(str)) !== null) {
+      items.push(`• **${match[1].slice(5)}:** ${match[2]}°C | 🌧️ ${match[3] || "0 mm"}`);
+    }
+    const rainLabel = lang === "hi" ? "कुल अनुमानित वर्षा" : lang === "mr" ? "एकूण अंदाजित पाऊस" : "Total estimated rainfall";
+    const header = totalRain ? `• **${rainLabel}:** ${totalRain}` : "";
+    return [header, ...items].filter(Boolean).join("\n");
+  }
+  return str;
+}
 function iconForCode(code?: number | null, condition?: string): string {
   if (code == null) { if (condition?.includes("🌧") || condition?.includes("⛈")) return "🌧️"; if (condition?.includes("⛅") || condition?.includes("☁")) return "⛅"; if (condition?.includes("🌫")) return "🌫️"; return "🌤️"; }
   if (code === 0) return "☀️"; if (code <= 2) return "⛅"; if (code === 3) return "☁️"; if (code >= 45 && code <= 48) return "🌫️"; if (code >= 51 && code <= 67) return "🌧️"; if (code >= 71 && code <= 77) return "❄️"; if (code >= 80 && code <= 82) return "🌦️"; if (code >= 95) return "⛈️"; return "🌤️";
@@ -11,7 +32,7 @@ function longDayLabel(iso?: string, language = "en"): string { if (!iso) return 
 function n(v: number | null | undefined, digits = 0): string { if (v == null || Number.isNaN(Number(v))) return "—"; return Number(v).toFixed(digits); }
 export function WeatherCard({ data }: { data?: ChatResponse | null }) {
   const lang = data?.language === "hi" ? "hi" : data?.language === "mr" ? "mr" : "en";
-  const t = lang === "hi" ? {weather:"मौसम", forecast:"मौसम पूर्वानुमान", high:"अधिकतम", low:"न्यूनतम", rain:"वर्षा", tip:"कृषि सलाह", days:"दिन", city:"अपना शहर या जिला बताएं।"} : lang === "mr" ? {weather:"हवामान", forecast:"हवामान अंदाज", high:"कमाल", low:"किमान", rain:"पाऊस", tip:"कृषी सल्ला", days:"दिवस", city:"आपले शहर किंवा जिल्हा सांगा."} : {weather:"Weather", forecast:"Weather forecast", high:"High", low:"Low", rain:"Precipitation", tip:"Farm tip", days:"days", city:"Please provide your city or district."};
+  const t = lang === "hi" ? {weather:"मौसम", forecast:"मौसम पूर्वानुमान", high:"अधिकतम", low:"न्यूनतम", rain:"वर्षा", tip:"कृषि सलाह", days:"दिन", city:"अपना शहर या जिला बताएं।", outlook:"साप्ताहिक मौसम दृष्टिकोण"} : lang === "mr" ? {weather:"हवामान", forecast:"हवामान अंदाज", high:"कमाल", low:"किमान", rain:"पाऊस", tip:"कृषी सल्ला", days:"दिवस", city:"आपले शहर किंवा जिल्हा सांगा.", outlook:"साप्ताहिक अंदाज दृष्टिक्षेप"} : {weather:"Weather", forecast:"Weather forecast", high:"High", low:"Low", rain:"Precipitation", tip:"Farm tip", days:"days", city:"Please provide your city or district.", outlook:"Weekly Weather Outlook"};
   if (data?.status === "needs_context" || data?.status === "unavailable" || data?.status === "error") return <p className="whitespace-pre-wrap text-sm">{data.summary?.answer || data.answer || t.city}</p>;
   const p = data?.premium;
   const meta = (p?.meta || {}) as Record<string, unknown>;
@@ -82,7 +103,18 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
         })}
       </div>
       <p className="px-6 pt-1 text-[10px] font-medium tracking-wide text-zinc-600 sm:px-7">{forecast?.provider || "Open-Meteo"} • {days.length} {t.days} • Asia/Kolkata {meta.total_rain_mm != null && <span> • Total ~{String(meta.total_rain_mm)}mm • {String(meta.rainy_days ?? "—")} wet</span>}</p>
-      {narrative && <div className="mx-5 mt-4 rounded-[16px] border border-white/[0.06] bg-gradient-to-br from-black/30 to-black/10 px-5 py-4 backdrop-blur-xl sm:mx-6"><p className="text-[13.5px] leading-relaxed text-zinc-300 sm:text-[14px]">{narrative}</p></div>}
+      {narrative && (
+        <div className="mx-5 mt-4 rounded-[16px] border border-white/[0.08] bg-gradient-to-br from-black/40 via-black/20 to-black/30 p-5 backdrop-blur-xl sm:mx-6 shadow-inner">
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-sky-400 mb-2.5">
+            <span className="text-sm">🌤️</span>
+            <span>{t.outlook}</span>
+          </div>
+          <div
+            className="text-[13.5px] leading-relaxed text-zinc-200 sm:text-[14px] whitespace-pre-line"
+            dangerouslySetInnerHTML={{ __html: renderSafeInline(cleanWeatherNarrative(narrative, lang)) }}
+          />
+        </div>
+      )}
       {tip && <div className="mx-5 mt-3 rounded-[16px] border border-emerald-500/20 bg-gradient-to-br from-emerald-500/[0.08] to-emerald-600/[0.04] px-5 py-4 backdrop-blur-xl shadow-[0_0_20px_-8px_rgba(16,185,129,0.2),inset_0_1px_0_0_rgba(255,255,255,0.04)] sm:mx-6"><p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400"><span>🌾</span> {t.tip}</p><p className="mt-2 text-[13px] leading-relaxed text-zinc-300">{tip}</p></div>}
       {askCity && <p className="px-6 pb-2 pt-4 text-[11px] font-medium text-amber-300/70 sm:px-7">{t.city}</p>}
       <div className="h-5" />
