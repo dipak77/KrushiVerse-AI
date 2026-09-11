@@ -176,7 +176,7 @@ function localizedWeather(query, weather = {}, location = {}, language = "en") {
     }
 
     // 3. Rain & Showers
-    if ((code != null && [51, 53, 61, 63, 80, 81].includes(code)) || r >= 1.2 || p >= 65) {
+    if ((code != null && [61, 63, 65, 80, 81, 82].includes(code) && (r >= 0.6 || p >= 60)) || r >= 1.5 || (r >= 1.0 && p >= 65)) {
       return ({
         en: "🌧️ Rain & Showers",
         hi: "🌧️ वर्षा / बौछारें",
@@ -185,7 +185,7 @@ function localizedWeather(query, weather = {}, location = {}, language = "en") {
     }
 
     // 4. Mix of Sun & Passing Showers (धूप-छांव व बौछारें / ऊन-पाऊस)
-    if ((r > 0 || p >= 35) && (code == null || code <= 3 || code === 80)) {
+    if ((r >= 0.4 && r < 1.5) || ((code === 51 || code === 53) && (r >= 0.4 || p >= 50))) {
       return ({
         en: "🌦️ Sun & Showers",
         hi: "🌦️ धूप-छांव व बौछारें",
@@ -276,15 +276,33 @@ function localizedWeather(query, weather = {}, location = {}, language = "en") {
     `---\n📌 **${l.source}**`;
 
   const d0 = days[0] || {};
+  const isDay = weather.is_day != null ? weather.is_day : 1;
+  const curCode = weather.weathercode ?? d0.weathercode ?? 0;
+  const curRain = weather.precip_today_mm ?? 0;
+  const curProb = weather.precip_prob_today ?? 10;
+
+  let currentCondStr;
+  if (curRain === 0 && curProb <= 35) {
+    if (curCode === 3) {
+      currentCondStr = { en: "☁️ Overcast", hi: "☁️ घने बादल", mr: "☁️ पूर्ण ढगाळ" }[language] || "☁️ Overcast";
+    } else if (curCode === 1 || curCode === 2) {
+      currentCondStr = { en: "⛅ Partly Cloudy", hi: "⛅ आंशिक बादल", mr: "⛅ अंशतः ढगाळ" }[language] || "⛅ Partly Cloudy";
+    } else if (curCode === 0) {
+      currentCondStr = isDay
+        ? ({ en: "☀️ Clear", hi: "☀️ साफ धूप", mr: "☀️ निरभ्र व स्वच्छ" }[language] || "☀️ Clear")
+        : ({ en: "🌙 Clear Sky", hi: "🌙 साफ रात", mr: "🌙 निरभ्र रात्र" }[language] || "🌙 Clear Sky");
+    } else {
+      currentCondStr = { en: "☁️ Cloudy", hi: "☁️ बादल", mr: "☁️ ढगाळ" }[language] || "☁️ Cloudy";
+    }
+  } else {
+    currentCondStr = condition(curCode, curRain, curProb);
+  }
+
   const forecast = {
     ...weather,
     city: localizedCity,
     days: days.map(day => ({...day, condition: condition(day.weathercode, day.precipitation, day.precip_prob)})),
-    current_condition: condition(
-      weather.weathercode ?? d0.weathercode,
-      d0.precipitation ?? weather.precip_today_mm,
-      d0.precip_prob ?? weather.precip_prob_today
-    ),
+    current_condition: currentCondStr,
     total_rain_mm: rain,
     narrative,
     farm_tip: l.tip,

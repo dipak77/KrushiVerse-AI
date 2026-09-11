@@ -30,54 +30,54 @@ export function detectWeatherState(input: WeatherInput): WeatherState {
   }
 
   // 2. Heavy Rain / torrential downpour
-  if ((code != null && [55, 65, 82].includes(code)) || rain >= 4.5 || (prob >= 80 && rain >= 3.0) || cond.includes("मुसळधार") || cond.includes("भारी") || cond.includes("heavy rain")) {
+  if ((code != null && [55, 65, 82].includes(code)) || rain >= 4.0 || (prob >= 80 && rain >= 3.0) || cond.includes("मुसळधार") || cond.includes("भारी") || cond.includes("heavy rain")) {
     return "heavy_rain";
   }
 
-  // 3. Explicit Mix of Sun & Passing Rain (ऊन-पाऊस / धूप-छांव)
+  // 3. Explicit Mix of Sun & Passing Rain (ऊन-पाऊस / धूप-छांव / scattered showers)
   const isExplicitMix = cond.includes("ऊन") || cond.includes("धूप") || cond.includes("mix") || cond.includes("scattered");
   if (isExplicitMix) {
     return "mix_sun_rain";
   }
 
-  // 4. Rain & Showers (High probability or sustained volume)
-  if ((code != null && [51, 53, 61, 63, 81].includes(code)) || rain >= 1.2 || prob >= 65 || cond.includes("🌧") || cond.includes("पाऊस") || cond.includes("वर्षा")) {
+  // 4. Rain & Showers (WMO Rain codes 61, 63, 80, 81 OR measurable rain >= 1.5mm OR (rain >= 1.0 & prob >= 65))
+  const isExplicitRainCode = code != null && [61, 63, 80, 81].includes(code);
+  if (isExplicitRainCode || rain >= 1.5 || (rain >= 1.0 && prob >= 65)) {
     return "rain";
   }
 
-  // 5. Light Passing Showers / Mix
-  const hasRainSignal = rain > 0.1 || prob >= 30 || cond.includes("शिडकावा") || cond.includes("बौछार") || cond.includes("shower") || cond.includes("drizzle");
-  if (hasRainSignal) {
+  // 5. Passing light shower / drizzle (Only if measurable rain >= 0.4mm or explicit drizzle keyword)
+  if ((rain >= 0.4 && rain < 1.5) || cond.includes("शिडकावा") || cond.includes("बौछार") || cond.includes("drizzle")) {
     return "mix_sun_rain";
   }
 
-  // 5. Fog / Mist
+  // 6. Fog / Mist
   if ((code != null && (code === 45 || code === 48)) || cond.includes("🌫") || cond.includes("धुके") || cond.includes("कोहरा") || cond.includes("fog") || cond.includes("mist")) {
     return "fog";
   }
 
-  // 6. Windy (High air velocity with calm/dry conditions)
-  if (wind >= 24 && rain < 0.5) {
+  // 7. Windy (High air velocity with calm/dry conditions)
+  if (wind >= 24 && rain < 0.4) {
     return "windy";
   }
 
-  // 7. Overcast (Dense clouds, no rain)
-  if (code === 3 || cond.includes("☁") || cond.includes("overcast") || cond.includes("घने बादल") || cond.includes("पूर्ण ढगाळ")) {
+  // 8. Overcast / Cloudy (Dense clouds, dry conditions)
+  if (code === 3 || cond.includes("overcast") || cond.includes("घने बादल") || cond.includes("पूर्ण ढगाळ") || (cond.includes("cloud") && !cond.includes("partly") && !cond.includes("⛅"))) {
     return "overcast";
   }
 
-  // 8. Partly Cloudy (Sun + soft clouds)
-  if (code === 1 || code === 2 || cond.includes("⛅") || cond.includes("partly") || cond.includes("अंशतः") || cond.includes("आंशिक") || cond.includes("cloud")) {
+  // 9. Partly Cloudy (Sun + soft clouds)
+  if (code === 1 || code === 2 || cond.includes("⛅") || cond.includes("partly") || cond.includes("अंशतः") || cond.includes("आंशिक")) {
     return "partly_cloudy";
   }
 
-  // 9. Sunny & Clear
+  // 10. Sunny & Clear
   if (code === 0 || cond.includes("☀️") || cond.includes("sunny") || cond.includes("clear") || cond.includes("निरभ्र") || cond.includes("साफ")) {
     return "sunny";
   }
 
   // Default fallback based on rain probability
-  if (prob >= 40 || rain > 0) return "rain";
+  if (rain >= 1.0 || prob >= 70) return "rain";
   return "partly_cloudy";
 }
 
@@ -99,16 +99,16 @@ export function getLocalizedCondition(
     case "mix_sun_rain":
       return lang === "mr" ? `🌦️ ऊन-पाऊस (हलका शिडकावा)${probStr}` : lang === "hi" ? `🌦️ धूप-छांव व बौछारें${probStr}` : `🌦️ Sun & Showers${probStr}`;
     case "overcast":
-      return lang === "mr" ? "☁️ पूर्ण ढगाळ हवामान" : lang === "hi" ? "☁️ घने बादल (मेघाच्छादित)" : "☁️ Overcast Cloudy";
+      return lang === "mr" ? "☁️ ढगाळ हवामान" : lang === "hi" ? "☁️ बादल (मेघाच्छादित)" : "Cloudy";
     case "partly_cloudy":
-      return lang === "mr" ? "⛅ अंशतः ढगाळ" : lang === "hi" ? "⛅ आंशिक बादल" : "⛅ Partly Cloudy";
+      return lang === "mr" ? "⛅ अंशतः ढगाळ" : lang === "hi" ? "⛅ आंशिक बादल" : "Partly Cloudy";
     case "sunny":
-      return lang === "mr" ? "☀️ निरभ्र व स्वच्छ सूर्यप्रकाश" : lang === "hi" ? "☀️ साफ मौसम व धूप" : "☀️ Sunny & Clear";
+      return lang === "mr" ? "☀️ निरभ्र व स्वच्छ सूर्यप्रकाश" : lang === "hi" ? "☀️ साफ मौसम व धूप" : "Sunny & Clear";
     case "fog":
-      return lang === "mr" ? "🌫️ दाट धुके" : lang === "hi" ? "🌫️ कोहरा व धुंध" : "🌫️ Fog & Mist";
+      return lang === "mr" ? "🌫️ दाट धुके" : lang === "hi" ? "🌫️ कोहरा व धुंध" : "Fog & Mist";
     case "windy":
-      return lang === "mr" ? "💨 जोरदार वारे" : lang === "hi" ? "💨 तेज हवाएं" : "💨 Windy & Breezy";
+      return lang === "mr" ? "💨 जोरदार वारे" : lang === "hi" ? "💨 तेज हवाएं" : "Windy & Breezy";
     default:
-      return lang === "mr" ? "⛅ हवामान" : lang === "hi" ? "⛅ मौसम" : "⛅ Weather";
+      return lang === "mr" ? "⛅ हवामान" : lang === "hi" ? "⛅ मौसम" : "Weather";
   }
 }

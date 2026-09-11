@@ -50,6 +50,15 @@ export interface WeatherForecastDay {
   weathercode?: number | null;
 }
 
+export interface WeatherHourlySlot {
+  time?: string;
+  temp?: number | null;
+  precip_prob?: number | null;
+  precip_mm?: number | null;
+  weathercode?: number | null;
+  is_day?: number;
+}
+
 export interface WeatherForecast {
   city?: string;
   region?: string;
@@ -61,8 +70,12 @@ export interface WeatherForecast {
   precip_today_mm?: number | null;
   precip_prob_today?: number | null;
   wind_kmh?: number | null;
+  humidity?: number | null;
+  apparent_temp?: number | null;
+  is_day?: number;
   total_rain_mm?: number | null;
   rainy_days?: number | null;
+  hours?: WeatherHourlySlot[];
   days?: WeatherForecastDay[];
   narrative?: string;
   farm_tip?: string;

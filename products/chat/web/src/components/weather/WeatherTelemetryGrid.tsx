@@ -7,6 +7,8 @@ export interface WeatherTelemetryGridProps {
   precipProb?: number | null;
   precipMm?: number | null;
   windKmh?: number | null;
+  humidity?: number | null;
+  apparentTemp?: number | null;
   lang?: string;
   className?: string;
 }
@@ -18,18 +20,21 @@ export function WeatherTelemetryGrid({
   precipProb,
   precipMm,
   windKmh,
+  humidity,
+  apparentTemp,
   lang = "en",
   className,
 }: WeatherTelemetryGridProps) {
-  const wind = windKmh != null && !Number.isNaN(Number(windKmh)) ? Math.round(Number(windKmh)) : 12;
-  const rainP = precipProb != null && !Number.isNaN(Number(precipProb)) ? Math.round(Number(precipProb)) : 0;
+  const wind = windKmh != null && !Number.isNaN(Number(windKmh)) ? Math.round(Number(windKmh)) : 11;
+  const rainP = precipProb != null && !Number.isNaN(Number(precipProb)) ? Math.round(Number(precipProb)) : 10;
   const rainAmount = precipMm != null && !Number.isNaN(Number(precipMm)) ? Number(precipMm) : 0;
   const temp = currentTemp != null && !Number.isNaN(Number(currentTemp)) ? Math.round(Number(currentTemp)) : 25;
+  const hum = humidity != null && !Number.isNaN(Number(humidity)) ? Math.round(Number(humidity)) : 79;
 
-  // Approximate RealFeel calculation (simplified wind chill / heat index)
-  const feelsLike = Math.round(
-    temp + (rainP > 60 ? -1 : rainP > 30 ? 0 : 1) - (wind > 20 ? 1.5 : wind > 10 ? 0.5 : 0)
-  );
+  // RealFeel calculation with apparent temp fallback
+  const feelsLike = apparentTemp != null && !Number.isNaN(Number(apparentTemp))
+    ? Math.round(Number(apparentTemp))
+    : Math.round(temp + (rainP > 60 ? -1 : rainP > 30 ? 0 : 1) - (wind > 20 ? 1.5 : wind > 10 ? 0.5 : 0));
 
   const t = lang === "hi" ? {
     wind: "हवा की गति",
@@ -37,11 +42,13 @@ export function WeatherTelemetryGrid({
     windMod: "मध्यम हवा",
     windStrong: "तेज हवा",
     precip: "वर्षा संभावना",
+    humidity: "आर्द्रता (नमी)",
+    humidityDesc: "सापेक्ष आर्द्रता",
     feels: "महसूस तापमान",
     sprayTitle: "कृषि फवारणी सूचकांक",
     sprayAlertRain: "⚠️ वर्षा की संभावना: कीटनाशक/उर्वरक छिड़काव स्थगित करें",
     sprayAlertWind: "⚠️ तेज हवा: छिड़काव का बहाव (Drift) संभव, प्रतीक्षा करें",
-    sprayGood: "✅ फवारणी और पोषण प्रबंधन के लिए अनुकूल मौसम",
+    sprayGood: "✅ छिड़काव व कृषि कार्यों के लिए अनुकूल (सध्या पाऊस नाही)",
     idealSpraying: "अनुकूल",
     cautionSpraying: "सावधानी",
   } : lang === "mr" ? {
@@ -50,11 +57,13 @@ export function WeatherTelemetryGrid({
     windMod: "मध्यम वारा",
     windStrong: "जोरदार वारा",
     precip: "पाऊस शक्यता",
+    humidity: "आर्द्रता",
+    humidityDesc: "हवेतील ओलावा",
     feels: "जाणवणारे तापमान",
     sprayTitle: "कृषी फवारणी निर्देशांक",
     sprayAlertRain: "⚠️ पाऊस अपेक्षित: आज कीटकनाशक किंवा विद्राव्य खत फवारणी टाळा",
     sprayAlertWind: "⚠️ जोरदार वारा: फवारणीचा तुषार उडून जाण्याचा धोका आहे",
-    sprayGood: "✅ फवारणी व शेतीकामांसाठी उत्तम व अनुकूल हवामान",
+    sprayGood: "✅ फवारणीसाठी उत्तम व अनुकूल (सध्या पाऊस नाही)",
     idealSpraying: "अनुकूल",
     cautionSpraying: "सावधगिरी",
   } : {
@@ -63,11 +72,13 @@ export function WeatherTelemetryGrid({
     windMod: "Moderate Wind",
     windStrong: "Strong Wind",
     precip: "Precipitation",
+    humidity: "Humidity",
+    humidityDesc: "Relative Moisture",
     feels: "Feels Like",
     sprayTitle: "Krushi Spray Advisory",
     sprayAlertRain: "⚠️ Rain likely: Postpone foliar pesticide/fertilizer spraying",
     sprayAlertWind: "⚠️ High wind drift risk: Wait for calmer air before spraying",
-    sprayGood: "✅ Optimal weather conditions for spraying & field operations",
+    sprayGood: "✅ Optimal for spraying (No rain currently)",
     idealSpraying: "Optimal",
     cautionSpraying: "Caution",
   };
@@ -75,25 +86,25 @@ export function WeatherTelemetryGrid({
   const windDesc =
     wind < 8 ? t.windGentle : wind < 22 ? t.windMod : t.windStrong;
 
-  // Evaluate farming spraying condition
+  // Evaluate farming spraying condition: only caution if genuine rain is active/high
   const isRainRisk = rainP >= 40 || rainAmount >= 1.5;
   const isWindRisk = wind >= 22;
   const isOptimal = !isRainRisk && !isWindRisk;
 
   return (
     <div className={cn("mt-4 space-y-2.5", className)}>
-      {/* 3 Telemetry Metrics Grid */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      {/* 4 Telemetry Metrics Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
         {/* 1. Wind Telemetry */}
         <div className="group/metric relative overflow-hidden rounded-[18px] border border-white/[0.08] bg-white/[0.025] p-3 backdrop-blur-xl transition-all duration-300 hover:border-sky-500/30 hover:bg-sky-500/[0.04]">
           <div className="flex items-center justify-between">
-            <span className="text-[10.5px] font-semibold tracking-wider uppercase text-zinc-400">
+            <span className="text-[10px] font-semibold tracking-wider uppercase text-zinc-400">
               {t.wind}
             </span>
             {/* Animated Micro Wind Turbine */}
             <svg
               viewBox="0 0 24 24"
-              className="weather-animate-wind-spin h-4 w-4 text-sky-400 drop-shadow-[0_0_6px_rgba(56,189,248,0.5)]"
+              className="weather-animate-wind-spin h-3.5 w-3.5 text-sky-400 drop-shadow-[0_0_6px_rgba(56,189,248,0.5)]"
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
@@ -110,7 +121,7 @@ export function WeatherTelemetryGrid({
             </span>
             <span className="text-[11px] font-medium text-zinc-400">km/h</span>
           </div>
-          <p className="mt-0.5 truncate text-[10.5px] font-medium text-sky-300/80">
+          <p className="mt-0.5 truncate text-[10px] font-medium text-sky-300/80">
             {windDesc}
           </p>
         </div>
@@ -118,7 +129,7 @@ export function WeatherTelemetryGrid({
         {/* 2. Precipitation Probability */}
         <div className="group/metric relative overflow-hidden rounded-[18px] border border-white/[0.08] bg-white/[0.025] p-3 backdrop-blur-xl transition-all duration-300 hover:border-cyan-500/30 hover:bg-cyan-500/[0.04]">
           <div className="flex items-center justify-between">
-            <span className="text-[10.5px] font-semibold tracking-wider uppercase text-zinc-400">
+            <span className="text-[10px] font-semibold tracking-wider uppercase text-zinc-400">
               {t.precip}
             </span>
             <span className="text-xs">💧</span>
@@ -127,9 +138,13 @@ export function WeatherTelemetryGrid({
             <span className="text-lg sm:text-xl font-bold font-mono tracking-tight text-white">
               {rainP}%
             </span>
-            {rainAmount > 0 && (
-              <span className="text-[11px] font-semibold text-cyan-300">
+            {rainAmount > 0 ? (
+              <span className="text-[10.5px] font-semibold text-cyan-300">
                 {rainAmount}mm
+              </span>
+            ) : (
+              <span className="text-[10.5px] font-medium text-zinc-500">
+                0mm
               </span>
             )}
           </div>
@@ -147,10 +162,28 @@ export function WeatherTelemetryGrid({
           </div>
         </div>
 
-        {/* 3. RealFeel & Range */}
+        {/* 3. Humidity (Relative Moisture) */}
+        <div className="group/metric relative overflow-hidden rounded-[18px] border border-white/[0.08] bg-white/[0.025] p-3 backdrop-blur-xl transition-all duration-300 hover:border-teal-500/30 hover:bg-teal-500/[0.04]">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-semibold tracking-wider uppercase text-zinc-400">
+              {t.humidity}
+            </span>
+            <span className="text-xs">💦</span>
+          </div>
+          <div className="mt-2 flex items-baseline gap-1">
+            <span className="text-lg sm:text-xl font-bold font-mono tracking-tight text-teal-300">
+              {hum}%
+            </span>
+          </div>
+          <p className="mt-0.5 truncate text-[10px] font-medium text-zinc-400">
+            {t.humidityDesc}
+          </p>
+        </div>
+
+        {/* 4. RealFeel & Range */}
         <div className="group/metric relative overflow-hidden rounded-[18px] border border-white/[0.08] bg-white/[0.025] p-3 backdrop-blur-xl transition-all duration-300 hover:border-amber-500/30 hover:bg-amber-500/[0.04]">
           <div className="flex items-center justify-between">
-            <span className="text-[10.5px] font-semibold tracking-wider uppercase text-zinc-400">
+            <span className="text-[10px] font-semibold tracking-wider uppercase text-zinc-400">
               {t.feels}
             </span>
             <span className="text-xs">🌡️</span>
@@ -161,14 +194,14 @@ export function WeatherTelemetryGrid({
             </span>
             <span className="text-[11px] text-zinc-400">C</span>
           </div>
-          <p className="mt-0.5 text-[10.5px] font-medium text-zinc-400">
+          <p className="mt-0.5 text-[10px] font-medium text-zinc-400">
             {high != null && `${Math.round(Number(high))}°`}
             {low != null && ` / ${Math.round(Number(low))}°`}
           </p>
         </div>
       </div>
 
-      {/* 4. Krushi Smart Agricultural Field Advisory (Super Max Skill Badge) */}
+      {/* Krushi Smart Agricultural Field Advisory (Super Max Skill Badge) */}
       <div
         className={cn(
           "flex items-center justify-between gap-3 rounded-[16px] border px-3.5 py-2.5 backdrop-blur-xl transition-all duration-300",

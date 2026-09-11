@@ -153,13 +153,36 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
     ? (activeDay.max_temp ?? d0?.max_temp ?? 25)
     : (forecast?.current_temp ?? (meta.current_temp as number) ?? d0?.max_temp ?? 25);
 
-  const activeHigh = activeDay.max_temp ?? forecast?.high ?? (meta.high as number) ?? d0?.max_temp;
-  const activeLow = activeDay.min_temp ?? forecast?.low ?? (meta.low as number) ?? d0?.min_temp;
-  const activeCond = activeDay.condition || forecast?.current_condition || (meta.current_condition as string) || d0?.condition || "—";
-  const activeCode = activeDay.weathercode ?? forecast?.weathercode ?? (meta.weathercode as number) ?? d0?.weathercode;
-  const activePrecipProb = activeDay.precip_prob ?? forecast?.precip_prob_today ?? (meta.precip_prob_today as number) ?? d0?.precip_prob;
-  const activePrecipMm = activeDay.precipitation ?? forecast?.precip_today_mm ?? (meta.precip_today_mm as number) ?? d0?.precipitation;
-  const activeWind = activeDay.wind_max ?? forecast?.wind_kmh ?? (meta.wind_kmh as number) ?? 12;
+  const activeHigh = isViewingFuture
+    ? (activeDay.max_temp ?? d0?.max_temp)
+    : (forecast?.high ?? (meta.high as number) ?? d0?.max_temp);
+
+  const activeLow = isViewingFuture
+    ? (activeDay.min_temp ?? d0?.min_temp)
+    : (forecast?.low ?? (meta.low as number) ?? d0?.min_temp);
+
+  const activeCond = isViewingFuture
+    ? (activeDay.condition || "—")
+    : (forecast?.current_condition || (meta.current_condition as string) || activeDay.condition || "—");
+
+  const activeCode = isViewingFuture
+    ? (activeDay.weathercode ?? d0?.weathercode)
+    : (forecast?.weathercode ?? (meta.weathercode as number) ?? d0?.weathercode);
+
+  const activePrecipProb = isViewingFuture
+    ? (activeDay.precip_prob ?? d0?.precip_prob)
+    : (forecast?.precip_prob_today ?? (meta.precip_prob_today as number) ?? 10);
+
+  const activePrecipMm = isViewingFuture
+    ? (activeDay.precipitation ?? d0?.precipitation)
+    : (forecast?.precip_today_mm ?? (meta.precip_today_mm as number) ?? 0);
+
+  const activeWind = isViewingFuture
+    ? (activeDay.wind_max ?? 12)
+    : (forecast?.wind_kmh ?? (meta.wind_kmh as number) ?? 11);
+
+  const activeHumidity = forecast?.humidity ?? 79;
+  const activeApparent = forecast?.apparent_temp ?? null;
 
   // Real Prediction-Based State Detection
   const activeState = detectWeatherState({
@@ -244,11 +267,11 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
 
             {/* Giant Dynamic Temperature & Realistic Condition */}
             <div className="flex flex-col">
-              <div className="flex items-baseline gap-1.5">
-                <span className="font-display text-6xl sm:text-7xl font-extrabold tracking-tighter text-white drop-shadow-[0_4px_24px_rgba(255,255,255,0.2)]">
+              <div className="flex items-start">
+                <span className="font-display text-6xl sm:text-7xl font-extrabold tracking-tight text-white drop-shadow-[0_4px_24px_rgba(255,255,255,0.2)]">
                   {n(currentTemp as number)}
                 </span>
-                <span className="text-2xl sm:text-3xl font-bold text-zinc-400">
+                <span className="ml-1 text-2xl sm:text-3xl font-medium text-zinc-400">
                   °C
                 </span>
               </div>
@@ -279,9 +302,88 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
           precipProb={activePrecipProb as number}
           precipMm={activePrecipMm as number}
           windKmh={activeWind as number}
+          humidity={activeHumidity}
+          apparentTemp={activeApparent}
           lang={lang}
         />
       </div>
+
+      {/* 4.5. Google Weather-Style Hourly Forecast Strip (Next 8 Hours) */}
+      {Array.isArray(forecast?.hours) && forecast.hours.length > 0 && !isViewingFuture && (
+        <div className="relative z-10 mx-5 mt-4 sm:mx-6">
+          <div className="flex items-center justify-between pb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+            <span className="flex items-center gap-1.5">
+              <span className="text-sky-400">⏱️</span>
+              {lang === "mr" ? "ताशी हवामान अंदाज" : lang === "hi" ? "घंटेवार मौसम पूर्वानुमान" : "Hourly Forecast"}
+            </span>
+            <span className="text-[10px] text-zinc-500 font-normal">
+              {lang === "mr" ? "पुढील काही तास" : lang === "hi" ? "अगले कुछ घंटे" : "Next 8 Hours"}
+            </span>
+          </div>
+
+          <div className="no-scrollbar flex gap-2 overflow-x-auto rounded-[20px] border border-white/[0.07] bg-black/25 p-2.5 backdrop-blur-xl shadow-inner">
+            {forecast.hours.map((h, idx) => {
+              const timeLabel = (() => {
+                if (!h.time) return idx === 0 ? "Now" : `+${idx}h`;
+                try {
+                  const hour = parseInt(h.time.slice(11, 13), 10);
+                  const period = hour >= 12 ? "pm" : "am";
+                  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+                  return idx === 0 ? (lang === "mr" ? "आता" : lang === "hi" ? "अभी" : "Now") : `${h12} ${period}`;
+                } catch {
+                  return h.time.slice(11, 16);
+                }
+              })();
+
+              const hProb = typeof h.precip_prob === "number" ? Math.round(h.precip_prob) : 0;
+              const hTemp = typeof h.temp === "number" ? Math.round(h.temp) : null;
+
+              return (
+                <div
+                  key={h.time || idx}
+                  className={cn(
+                    "flex w-[4.4rem] shrink-0 flex-col items-center gap-1 rounded-[14px] px-1.5 py-2 transition-all",
+                    idx === 0
+                      ? "bg-white/[0.08] border border-white/[0.12] shadow-sm"
+                      : "hover:bg-white/[0.04]"
+                  )}
+                >
+                  <span className={cn(
+                    "text-[10px] font-bold tracking-tight",
+                    idx === 0 ? "text-[#D6FF3A]" : "text-zinc-400"
+                  )}>
+                    {timeLabel}
+                  </span>
+
+                  <div className="h-7 w-7 flex items-center justify-center overflow-hidden">
+                    <RealisticWeatherHero
+                      code={h.weathercode}
+                      rainMm={h.precip_mm}
+                      precipProb={h.precip_prob}
+                      size="sm"
+                    />
+                  </div>
+
+                  {hProb > 0 ? (
+                    <span className={cn(
+                      "text-[9.5px] font-bold",
+                      hProb >= 40 ? "text-sky-300" : "text-zinc-500"
+                    )}>
+                      {hProb}%
+                    </span>
+                  ) : (
+                    <span className="text-[9.5px] text-zinc-600 font-medium">0%</span>
+                  )}
+
+                  <span className="text-[12px] font-bold font-mono text-zinc-200">
+                    {hTemp != null ? `${hTemp}°` : "—"}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* 5. Synchronized Interactive 7-Day Forecast Strip */}
       <div className="relative z-10 mt-5">
@@ -324,7 +426,7 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
                 </span>
 
                 {/* Mini Realistic Hero Icon */}
-                <div className="h-8 w-8 flex items-center justify-center">
+                <div className="h-8 w-8 flex items-center justify-center overflow-hidden">
                   <RealisticWeatherHero
                     code={d.weathercode}
                     condition={d.condition}

@@ -656,33 +656,79 @@ async function fetchWeather(city) {
   if (cached) return { ...cached, cache_hit: true };
 
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current_weather=true&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,weathercode,windspeed_10m_max&timezone=Asia%2FKolkata&forecast_days=7`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,weather_code,cloud_cover,wind_speed_10m&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,cloud_cover,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,weather_code,wind_speed_10m_max&timezone=Asia%2FKolkata&forecast_days=7`;
     const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
     if (!res.ok) throw new Error(`Open-Meteo ${res.status}`);
     const data = await res.json();
     const daily = data.daily || {};
-    const current = data.current_weather || {};
+    const current = data.current || data.current_weather || {};
+    const hourly = data.hourly || {};
 
     const days = (daily.time || []).map((date, i) => {
-      const code = daily.weathercode?.[i];
+      const code = daily.weather_code?.[i] ?? daily.weathercode?.[i];
       return {
-        date, max_temp: daily.temperature_2m_max?.[i] ?? null, min_temp: daily.temperature_2m_min?.[i] ?? null,
+        date,
+        max_temp: daily.temperature_2m_max?.[i] ?? null,
+        min_temp: daily.temperature_2m_min?.[i] ?? null,
         precipitation: daily.precipitation_sum?.[i] ?? null,
         precip_prob: daily.precipitation_probability_max?.[i] != null ? Math.round(daily.precipitation_probability_max[i]) : null,
-        wind_max: daily.windspeed_10m_max?.[i] ?? null, condition: WEATHER_CODES[code] || "❓ अज्ञात", weathercode: code ?? null,
+        wind_max: daily.wind_speed_10m_max?.[i] ?? daily.windspeed_10m_max?.[i] ?? null,
+        condition: WEATHER_CODES[code] || "❓ अज्ञात",
+        weathercode: code ?? null,
       };
     });
 
+    // Extract next 8 hours of hourly forecast (matching Google Weather hourly view)
+    const nowIso = current.time ? current.time.slice(0, 13) + ":00" : "";
+    const startIdx = hourly.time ? hourly.time.findIndex(t => t.startsWith(nowIso)) : -1;
+    const hours = startIdx >= 0 ? hourly.time.slice(startIdx, startIdx + 8).map((t, idx) => {
+      const i = startIdx + idx;
+      return {
+        time: t,
+        temp: hourly.temperature_2m?.[i] != null ? Math.round(hourly.temperature_2m[i]) : null,
+        precip_prob: hourly.precipitation_probability?.[i] != null ? Math.round(hourly.precipitation_probability[i]) : 0,
+        precip_mm: hourly.precipitation?.[i] ?? 0,
+        weathercode: hourly.weather_code?.[i] ?? null,
+        is_day: hourly.is_day?.[i] ?? 1,
+      };
+    }) : [];
+
     const d0 = days[0] || {};
-    const heroTemp = current.temperature ?? d0.max_temp ?? null;
-    const heroCode = current.weathercode ?? d0.weathercode ?? null;
-    const heroCondition = (current.weathercode != null ? WEATHER_CODES[current.weathercode] : null) || d0.condition || "☀️ निरभ्र";
-    const windNow = current.windspeed ?? d0.wind_max ?? null;
+    const curTemp = current.temperature_2m != null ? Math.round(current.temperature_2m) : (current.temperature ?? d0.max_temp ?? 25);
+    const curCode = current.weather_code ?? current.weathercode ?? d0.weathercode ?? 0;
+    const curWind = current.wind_speed_10m != null ? Math.round(current.wind_speed_10m) : (current.windspeed ?? d0.wind_max ?? 11);
+    const curHumidity = current.relative_humidity_2m != null ? Math.round(current.relative_humidity_2m) : 75;
+    const curApparent = current.apparent_temperature != null ? Math.round(current.apparent_temperature) : curTemp;
+    const curPrecip = current.precipitation ?? 0;
+    const curProb = hours[0]?.precip_prob ?? (curPrecip > 0 ? 70 : 10);
+    const isDay = current.is_day != null ? current.is_day : 1;
+
+    // Real Current Condition (reflecting actual current weather right now, not 24h sum)
+    let curCondition = WEATHER_CODES[curCode] || (curCode === 0 ? (isDay ? "☀️ निरभ्र" : "🌙 निरभ्र") : "☁️ ढगाळ");
+    if (curPrecip >= 1.5) {
+      curCondition = "🌧️ पाऊस";
+    } else if (curPrecip > 0) {
+      curCondition = "🌦️ हलका शिडकावा";
+    }
 
     const result = {
-      city: city.name, region: "Maharashtra", current_temp: heroTemp, current_condition: heroCondition, weathercode: heroCode,
-      high: d0.max_temp ?? null, low: d0.min_temp ?? null, precip_today_mm: d0.precipitation ?? null,
-      precip_prob_today: d0.precip_prob ?? null, wind_kmh: windNow, days, fetched_at: new Date().toISOString(), cache_hit: false,
+      city: city.name,
+      region: "Maharashtra",
+      current_temp: curTemp,
+      current_condition: curCondition,
+      weathercode: curCode,
+      high: d0.max_temp ?? null,
+      low: d0.min_temp ?? null,
+      precip_today_mm: curPrecip,
+      precip_prob_today: curProb,
+      wind_kmh: curWind,
+      humidity: curHumidity,
+      apparent_temp: curApparent,
+      is_day: isDay,
+      hours,
+      days,
+      fetched_at: new Date().toISOString(),
+      cache_hit: false,
     };
 
     weatherCache.set(cacheKey, result);

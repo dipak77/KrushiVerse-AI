@@ -169,5 +169,59 @@ describe("Realistic Weather Prediction & State Detection System", () => {
       expect(html).toContain("weatherHighArea");
       expect(html).toContain("weather-animate-wind-spin");
     });
+
+    it("truthfully detects calm dry current moment (0mm rain, 10% prob) without rain streaks", () => {
+      const dryRealResponse: ChatResponse = {
+        language: "en",
+        kind: "weather",
+        status: "ready",
+        answer: "Pune — Weather Forecast",
+        premium: {
+          type: "weather_weekly",
+          meta: {
+            city: "Pune",
+            region: "Maharashtra",
+            current_temp: 25,
+            current_condition: "Cloudy",
+            weathercode: 0,
+            high: 30,
+            low: 22,
+            precip_prob_today: 10,
+            precip_today_mm: 0,
+            wind_kmh: 11,
+            forecast: {
+              city: "Pune",
+              region: "Maharashtra",
+              current_temp: 25,
+              current_condition: "Cloudy",
+              weathercode: 0,
+              high: 30,
+              low: 22,
+              precip_prob_today: 10,
+              precip_today_mm: 0,
+              wind_kmh: 11,
+              humidity: 79,
+              hours: [
+                { time: "2026-09-11T20:00", temp: 25, precip_prob: 10, precip_mm: 0, weathercode: 0 },
+                { time: "2026-09-11T21:00", temp: 24, precip_prob: 10, precip_mm: 0, weathercode: 1 },
+              ],
+              days: [
+                { date: "2026-09-11", min_temp: 22, max_temp: 30, precipitation: 1.5, precip_prob: 71, weathercode: 53 },
+                { date: "2026-09-12", min_temp: 21, max_temp: 29, precipitation: 4.0, precip_prob: 86, weathercode: 55 },
+              ],
+            },
+          },
+        },
+      };
+
+      const html = renderToString(React.createElement(WeatherCard, { data: dryRealResponse }));
+      expect(html).toContain("Pune");
+      expect(html).toContain("25");
+      expect(html).toContain("Cloudy");
+      expect(html).toMatch(/79<!-- -->%|79%/);
+      expect(html).toContain("Hourly Forecast");
+      // Must NOT render active rain streaks when it is dry right now!
+      expect(html).not.toContain("weather-rain-streak");
+    });
   });
 });

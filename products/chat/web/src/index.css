@@ -763,6 +763,24 @@ body {
   }
 }
 
+@keyframes weather-drop-drip-sm {
+  0% {
+    transform: translateY(0) scale(0.85);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.95;
+  }
+  80% {
+    transform: translateY(6px) scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(9px) scale(0.4);
+    opacity: 0;
+  }
+}
+
 @keyframes weather-wind-spin {
   0% {
     transform: rotate(0deg);

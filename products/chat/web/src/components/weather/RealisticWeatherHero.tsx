@@ -23,6 +23,8 @@ export function RealisticWeatherHero({
     windKmh,
   });
 
+  const isSm = size === "sm";
+
   const dimClasses = {
     sm: "h-10 w-10 sm:h-12 sm:w-12",
     md: "h-14 w-14 sm:h-16 sm:w-16",
@@ -225,18 +227,21 @@ export function RealisticWeatherHero({
           </svg>
 
           {/* Glistening Animated Raindrops */}
-          <div className="absolute inset-x-3 bottom-0 z-20 flex justify-around px-1">
-            {[
+          <div className={cn("absolute inset-x-3 bottom-0 z-20 flex justify-around px-1", isSm && "overflow-hidden bottom-0.5 px-2")}>
+            {(isSm ? [
+              { delay: "0s", duration: "1.0s", h: "4.5px" },
+              { delay: "0.4s", duration: "1.1s", h: "4.5px" },
+            ] : [
               { delay: "0s", duration: "1.1s", h: "11px" },
               { delay: "0.3s", duration: "0.95s", h: "13px" },
               { delay: "0.6s", duration: "1.2s", h: "10px" },
-            ].map((drop, i) => (
+            ]).map((drop, i) => (
               <span
                 key={i}
-                className="inline-block w-[2.5px] rounded-full bg-gradient-to-b from-amber-200 via-sky-300 to-cyan-100 shadow-[0_0_8px_rgba(56,189,248,0.8)]"
+                className="inline-block w-[2px] sm:w-[2.5px] rounded-full bg-gradient-to-b from-amber-200 via-sky-300 to-cyan-100 shadow-[0_0_8px_rgba(56,189,248,0.8)]"
                 style={{
                   height: drop.h,
-                  animation: `weather-drop-drip ${drop.duration} ease-in infinite`,
+                  animation: `${isSm ? "weather-drop-drip-sm" : "weather-drop-drip"} ${drop.duration} ease-in infinite`,
                   animationDelay: drop.delay,
                 }}
               />
@@ -304,19 +309,22 @@ export function RealisticWeatherHero({
             />
           </svg>
 
-          <div className="absolute inset-x-2 bottom-0 z-20 flex justify-around px-1">
-            {[
+          <div className={cn("absolute inset-x-2 bottom-0 z-20 flex justify-around px-1", isSm && "overflow-hidden bottom-0.5 px-2")}>
+            {(isSm ? [
+              { delay: "0s", duration: "1.0s", h: "5px" },
+              { delay: "0.3s", duration: "0.95s", h: "5px" },
+            ] : [
               { delay: "0s", duration: "1.1s", h: "12px" },
               { delay: "0.25s", duration: "0.95s", h: "14px" },
               { delay: "0.5s", duration: "1.2s", h: "11px" },
               { delay: "0.15s", duration: "1.05s", h: "13px" },
-            ].map((drop, i) => (
+            ]).map((drop, i) => (
               <span
                 key={i}
-                className="inline-block w-[2.5px] rounded-full bg-gradient-to-b from-sky-300 via-cyan-400 to-sky-100 shadow-[0_0_8px_rgba(56,189,248,0.7)]"
+                className="inline-block w-[2px] sm:w-[2.5px] rounded-full bg-gradient-to-b from-sky-300 via-cyan-400 to-sky-100 shadow-[0_0_8px_rgba(56,189,248,0.7)]"
                 style={{
                   height: drop.h,
-                  animation: `weather-drop-drip ${drop.duration} ease-in infinite`,
+                  animation: `${isSm ? "weather-drop-drip-sm" : "weather-drop-drip"} ${drop.duration} ease-in infinite`,
                   animationDelay: drop.delay,
                 }}
               />
@@ -348,20 +356,23 @@ export function RealisticWeatherHero({
             />
           </svg>
 
-          <div className="absolute inset-x-1 bottom-0 z-20 flex justify-around">
-            {[
+          <div className={cn("absolute inset-x-1 bottom-0 z-20 flex justify-around", isSm && "overflow-hidden bottom-0.5 px-1.5")}>
+            {(isSm ? [
+              { delay: "0s", duration: "0.75s", h: "5.5px" },
+              { delay: "0.25s", duration: "0.8s", h: "5.5px" },
+            ] : [
               { delay: "0s", duration: "0.75s", h: "15px" },
               { delay: "0.2s", duration: "0.85s", h: "17px" },
               { delay: "0.4s", duration: "0.7s", h: "14px" },
               { delay: "0.1s", duration: "0.8s", h: "16px" },
               { delay: "0.35s", duration: "0.75s", h: "15px" },
-            ].map((drop, i) => (
+            ]).map((drop, i) => (
               <span
                 key={i}
-                className="inline-block w-[2.8px] rounded-full bg-gradient-to-b from-sky-200 via-cyan-300 to-sky-100 shadow-[0_0_10px_rgba(56,189,248,0.9)]"
+                className="inline-block w-[2px] sm:w-[2.8px] rounded-full bg-gradient-to-b from-sky-200 via-cyan-300 to-sky-100 shadow-[0_0_10px_rgba(56,189,248,0.9)]"
                 style={{
                   height: drop.h,
-                  animation: `weather-drop-drip ${drop.duration} ease-in infinite`,
+                  animation: `${isSm ? "weather-drop-drip-sm" : "weather-drop-drip"} ${drop.duration} ease-in infinite`,
                   animationDelay: drop.delay,
                 }}
               />
