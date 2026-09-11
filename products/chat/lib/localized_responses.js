@@ -153,14 +153,96 @@ function localizedWeather(query, weather = {}, location = {}, language = "en") {
   const minTempStr = minTemp !== Infinity ? `${minTemp}` : "—";
   const maxTempStr = maxTemp !== -Infinity ? `${maxTemp}` : "—";
 
-  const condition = code => {
-    if (code == null) return "—";
-    const key = code === 0 ? 0 : code <= 3 ? 1 : code <= 48 ? 2 : code <= 67 ? 3 : code <= 77 ? 4 : code <= 82 ? 3 : 5;
+  const condition = (code, rainMm = null, precipProb = null) => {
+    const r = typeof rainMm === "number" ? rainMm : 0;
+    const p = typeof precipProb === "number" ? precipProb : 0;
+
+    // 1. Thunderstorm / squall
+    if (code != null && code >= 95) {
+      return ({
+        en: "⛈️ Thunderstorm",
+        hi: "⛈️ आंधी-तूफान",
+        mr: "⛈️ वादळी पाऊस"
+      }[language] || "⛈️ Thunderstorm");
+    }
+
+    // 2. Heavy Rain
+    if ((code != null && [55, 65, 82].includes(code)) || r >= 5.0 || (p >= 80 && r >= 3.0)) {
+      return ({
+        en: "🌧️ Heavy Rain",
+        hi: "🌧️ भारी बारिश",
+        mr: "🌧️ मुसळधार पाऊस"
+      }[language] || "🌧️ Heavy Rain");
+    }
+
+    // 3. Rain & Showers
+    if ((code != null && [51, 53, 61, 63, 80, 81].includes(code)) || r >= 1.2 || p >= 65) {
+      return ({
+        en: "🌧️ Rain & Showers",
+        hi: "🌧️ वर्षा / बौछारें",
+        mr: "🌧️ पाऊस / शिडकावा"
+      }[language] || "🌧️ Rain & Showers");
+    }
+
+    // 4. Mix of Sun & Passing Showers (धूप-छांव व बौछारें / ऊन-पाऊस)
+    if ((r > 0 || p >= 35) && (code == null || code <= 3 || code === 80)) {
+      return ({
+        en: "🌦️ Sun & Showers",
+        hi: "🌦️ धूप-छांव व बौछारें",
+        mr: "🌦️ ऊन-पाऊस (शिडकावा)"
+      }[language] || "🌦️ Sun & Showers");
+    }
+
+    // 5. Snow
+    if (code != null && code >= 71 && code <= 77) {
+      return ({
+        en: "❄️ Snow",
+        hi: "❄️ बर्फ",
+        mr: "❄️ बर्फ"
+      }[language] || "❄️ Snow");
+    }
+
+    // 6. Fog
+    if (code != null && (code === 45 || code === 48)) {
+      return ({
+        en: "🌫️ Foggy",
+        hi: "🌫️ कोहरा",
+        mr: "🌫️ धुके"
+      }[language] || "🌫️ Foggy");
+    }
+
+    // 7. Overcast
+    if (code === 3) {
+      return ({
+        en: "☁️ Overcast",
+        hi: "☁️ घने बादल",
+        mr: "☁️ पूर्ण ढगाळ"
+      }[language] || "☁️ Overcast");
+    }
+
+    // 8. Partly Cloudy
+    if (code === 1 || code === 2) {
+      return ({
+        en: "⛅ Partly Cloudy",
+        hi: "⛅ आंशिक बादल",
+        mr: "⛅ अंशतः ढगाळ"
+      }[language] || "⛅ Partly Cloudy");
+    }
+
+    // 9. Clear
+    if (code === 0) {
+      return ({
+        en: "☀️ Clear",
+        hi: "☀️ साफ धूप",
+        mr: "☀️ निरभ्र व स्वच्छ"
+      }[language] || "☀️ Clear");
+    }
+
     return ({
-      en: ["☀️ Clear", "⛅ Partly Cloudy", "🌫️ Foggy", "🌧️ Rain", "❄️ Snow", "⛈️ Thunderstorm"],
-      hi: ["☀️ साफ", "⛅ आंशिक बादल", "🌫️ कोहरा", "🌧️ वर्षा", "❄️ बर्फ", "⛈️ आंधी-तूफान"],
-      mr: ["☀️ निरभ्र", "⛅ अंशतः ढगाळ", "🌫️ धुके", "🌧️ पाऊस", "❄️ बर्फ", "⛈️ वादळी पाऊस"]
-    }[language] || [])[key] || "—";
+      en: "🌤️ Clear",
+      hi: "🌤️ साफ",
+      mr: "🌤️ स्वच्छ"
+    }[language] || "🌤️ Clear");
   };
 
   // Concise agricultural weather narrative for WeatherCard widget
@@ -176,7 +258,7 @@ function localizedWeather(query, weather = {}, location = {}, language = "en") {
   // Full clean Markdown response for chat stream, screen readers and exports
   const tableRows = days.map(d => {
     const { dateStr, dayName } = formatDay(d.date, language);
-    const cond = condition(d.weathercode);
+    const cond = condition(d.weathercode, d.precipitation, d.precip_prob);
     const tRange = `${value(d.max_temp)}°C / ${value(d.min_temp)}°C`;
     const rVal = d.precipitation != null ? `${value(d.precipitation)} mm` : "—";
     const probVal = d.precip_prob != null ? ` (${d.precip_prob}%)` : "";
@@ -193,11 +275,16 @@ function localizedWeather(query, weather = {}, location = {}, language = "en") {
     `🌾 **${l.advisory}:** ${l.tip}\n\n` +
     `---\n📌 **${l.source}**`;
 
+  const d0 = days[0] || {};
   const forecast = {
     ...weather,
     city: localizedCity,
-    days: days.map(day => ({...day, condition: condition(day.weathercode)})),
-    current_condition: condition(weather.weathercode),
+    days: days.map(day => ({...day, condition: condition(day.weathercode, day.precipitation, day.precip_prob)})),
+    current_condition: condition(
+      weather.weathercode ?? d0.weathercode,
+      d0.precipitation ?? weather.precip_today_mm,
+      d0.precip_prob ?? weather.precip_prob_today
+    ),
     total_rain_mm: rain,
     narrative,
     farm_tip: l.tip,

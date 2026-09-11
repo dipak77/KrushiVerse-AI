@@ -6,6 +6,7 @@ import { WeatherChart, type ForecastDay } from "./WeatherChart";
 import { RealisticWeatherAtmosphere } from "./weather/RealisticWeatherAtmosphere";
 import { RealisticWeatherHero } from "./weather/RealisticWeatherHero";
 import { WeatherTelemetryGrid } from "./weather/WeatherTelemetryGrid";
+import { detectWeatherState, getLocalizedCondition } from "./weather/weatherStateDetector";
 
 type Forecast = {
   city?: string;
@@ -160,18 +161,35 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
   const activePrecipMm = activeDay.precipitation ?? forecast?.precip_today_mm ?? (meta.precip_today_mm as number) ?? d0?.precipitation;
   const activeWind = activeDay.wind_max ?? forecast?.wind_kmh ?? (meta.wind_kmh as number) ?? 12;
 
+  // Real Prediction-Based State Detection
+  const activeState = detectWeatherState({
+    code: activeCode,
+    condition: activeCond,
+    rainMm: activePrecipMm,
+    precipProb: activePrecipProb,
+    windKmh: activeWind,
+  });
+
+  const displayCondition = getLocalizedCondition(
+    activeState,
+    lang,
+    activePrecipProb,
+    activePrecipMm
+  );
+
   const narrative = forecast?.narrative || p?.direct_answer || data?.answer || "";
   const tip = forecast?.farm_tip || String(meta.farm_tip || "");
   const askCity = Boolean(meta.ask_city_hint);
 
   return (
     <div className="weather-card group relative overflow-hidden rounded-[26px] border border-white/[0.12] bg-gradient-to-b from-[rgba(14,24,18,0.92)] via-[rgba(9,15,11,0.95)] to-[rgba(5,9,7,0.98)] backdrop-blur-[32px] shadow-[0_20px_60px_-16px_rgba(0,0,0,0.8),inset_0_1px_0_0_rgba(255,255,255,0.08)]">
-      {/* 1. Realistic Animated Weather Atmosphere Engine */}
+      {/* 1. Realistic Animated Weather Atmosphere Engine (Synced with Real State) */}
       <RealisticWeatherAtmosphere
-        weathercode={activeCode}
+        code={activeCode}
         condition={activeCond}
         rainMm={activePrecipMm}
         precipProb={activePrecipProb}
+        windKmh={activeWind}
       />
 
       {/* 2. Top Header & Live Telemetry Radar Pills */}
@@ -214,15 +232,17 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4 sm:gap-6">
-            {/* 3D Realistic Weather Hero Graphic */}
+            {/* 3D Realistic Weather Hero Graphic (Accurately reflecting state) */}
             <RealisticWeatherHero
-              weathercode={activeCode}
+              code={activeCode}
               condition={activeCond}
               rainMm={activePrecipMm}
+              precipProb={activePrecipProb}
+              windKmh={activeWind}
               size="lg"
             />
 
-            {/* Giant Dynamic Temperature */}
+            {/* Giant Dynamic Temperature & Realistic Condition */}
             <div className="flex flex-col">
               <div className="flex items-baseline gap-1.5">
                 <span className="font-display text-6xl sm:text-7xl font-extrabold tracking-tighter text-white drop-shadow-[0_4px_24px_rgba(255,255,255,0.2)]">
@@ -233,7 +253,7 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
                 </span>
               </div>
               <p className="text-[17px] sm:text-[19px] font-bold tracking-tight text-zinc-100 drop-shadow-sm">
-                {String(activeCond).replace(/^[\p{Emoji}\s]+/u, "") || activeCond}
+                {displayCondition}
               </p>
             </div>
           </div>
@@ -306,9 +326,11 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
                 {/* Mini Realistic Hero Icon */}
                 <div className="h-8 w-8 flex items-center justify-center">
                   <RealisticWeatherHero
-                    weathercode={d.weathercode}
+                    code={d.weathercode}
                     condition={d.condition}
                     rainMm={d.precipitation}
+                    precipProb={d.precip_prob}
+                    windKmh={d.wind_max}
                     size="sm"
                   />
                 </div>

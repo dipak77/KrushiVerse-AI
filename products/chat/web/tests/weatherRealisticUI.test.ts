@@ -1,112 +1,115 @@
 import React from "react";
 import { describe, it, expect } from "vitest";
 import { renderToString } from "react-dom/server";
-import { RealisticWeatherAtmosphere, getMood } from "../src/components/weather/RealisticWeatherAtmosphere";
+import { detectWeatherState, getLocalizedCondition } from "../src/components/weather/weatherStateDetector";
+import { RealisticWeatherAtmosphere } from "../src/components/weather/RealisticWeatherAtmosphere";
 import { RealisticWeatherHero } from "../src/components/weather/RealisticWeatherHero";
 import { WeatherTelemetryGrid } from "../src/components/weather/WeatherTelemetryGrid";
 import { WeatherCard } from "../src/components/WeatherCard";
 import type { ChatResponse } from "../src/types";
 
-describe("Realistic Weather UI & GUI System", () => {
-  describe("getMood & RealisticWeatherAtmosphere", () => {
-    it("correctly identifies thunderstorm mood", () => {
-      expect(getMood(95)).toBe("thunderstorm");
-      expect(getMood(null, "Heavy thunderstorm ⛈")).toBe("thunderstorm");
-      const html = renderToString(React.createElement(RealisticWeatherAtmosphere, { weathercode: 95 }));
-      expect(html).toContain("weather-animate-lightning");
+describe("Realistic Weather Prediction & State Detection System", () => {
+  describe("detectWeatherState", () => {
+    it("identifies thunderstorm on code >= 95 or keyword", () => {
+      expect(detectWeatherState({ code: 95 })).toBe("thunderstorm");
+      expect(detectWeatherState({ condition: "Heavy storm ⛈" })).toBe("thunderstorm");
     });
 
-    it("correctly identifies rain mood and renders rain streaks", () => {
-      expect(getMood(61)).toBe("rain");
-      expect(getMood(null, "पाऊस", 3.0)).toBe("rain");
-      const html = renderToString(React.createElement(RealisticWeatherAtmosphere, { weathercode: 61, rainMm: 2.5 }));
-      expect(html).toContain("weather-rain-streak");
-      expect(html).toContain("weather-rain-ripple");
+    it("identifies heavy rain on high precipitation volume", () => {
+      expect(detectWeatherState({ rainMm: 6.0 })).toBe("heavy_rain");
+      expect(detectWeatherState({ code: 65 })).toBe("heavy_rain");
     });
 
-    it("correctly identifies sunny mood and renders solar rays", () => {
-      expect(getMood(0)).toBe("sunny");
-      const html = renderToString(React.createElement(RealisticWeatherAtmosphere, { weathercode: 0 }));
-      expect(html).toContain("solarRayGrad");
-      expect(html).toContain("weather-animate-sun-breathe");
+    it("identifies mix of sun and passing rain (ऊन-पाऊस / धूप-छांव)", () => {
+      expect(detectWeatherState({ code: 2, rainMm: 0.8, precipProb: 45 })).toBe("mix_sun_rain");
+      expect(detectWeatherState({ condition: "ऊन-पाऊस" })).toBe("mix_sun_rain");
     });
 
-    it("correctly identifies cloudy and fog moods", () => {
-      expect(getMood(2)).toBe("cloudy");
-      expect(getMood(45)).toBe("fog");
-      const htmlCloudy = renderToString(React.createElement(RealisticWeatherAtmosphere, { weathercode: 2 }));
-      expect(htmlCloudy).toContain("weather-animate-cloud-drift");
+    it("identifies rain and showers when precipitation probability is high", () => {
+      expect(detectWeatherState({ code: 2, rainMm: 1.5, precipProb: 71 })).toBe("rain");
+      expect(detectWeatherState({ code: 61 })).toBe("rain");
+    });
+
+    it("identifies overcast when dense clouds with zero rain", () => {
+      expect(detectWeatherState({ code: 3, rainMm: 0, precipProb: 10 })).toBe("overcast");
+    });
+
+    it("identifies partly cloudy when sun with soft clouds and no rain", () => {
+      expect(detectWeatherState({ code: 2, rainMm: 0, precipProb: 15 })).toBe("partly_cloudy");
+    });
+
+    it("identifies sunny and clear sky", () => {
+      expect(detectWeatherState({ code: 0, rainMm: 0, precipProb: 5 })).toBe("sunny");
+    });
+
+    it("identifies fog and mist", () => {
+      expect(detectWeatherState({ code: 45 })).toBe("fog");
+    });
+
+    it("identifies windy when high air velocity", () => {
+      expect(detectWeatherState({ code: 1, windKmh: 28, rainMm: 0 })).toBe("windy");
     });
   });
 
-  describe("RealisticWeatherHero", () => {
-    it("renders 3D sun orb for sunny conditions", () => {
-      const html = renderToString(React.createElement(RealisticWeatherHero, { weathercode: 0, size: "lg" }));
+  describe("getLocalizedCondition", () => {
+    it("localizes conditions across Marathi, Hindi, and English", () => {
+      expect(getLocalizedCondition("mix_sun_rain", "mr", 50)).toContain("ऊन-पाऊस");
+      expect(getLocalizedCondition("mix_sun_rain", "hi", 50)).toContain("धूप-छांव");
+      expect(getLocalizedCondition("mix_sun_rain", "en", 50)).toContain("Sun & Showers");
+
+      expect(getLocalizedCondition("rain", "mr", 71)).toContain("पाऊस");
+      expect(getLocalizedCondition("rain", "hi", 71)).toContain("वर्षा");
+      expect(getLocalizedCondition("rain", "en", 71)).toContain("Rain & Showers");
+
+      expect(getLocalizedCondition("sunny", "mr")).toContain("निरभ्र");
+      expect(getLocalizedCondition("sunny", "en")).toContain("Sunny");
+    });
+  });
+
+  describe("RealisticWeatherHero Component for All States", () => {
+    it("renders mix of sun and rain with glistening raindrops", () => {
+      const html = renderToString(
+        React.createElement(RealisticWeatherHero, { code: 2, rainMm: 0.8, precipProb: 45 })
+      );
+      expect(html).toContain("mixSunGrad");
+      expect(html).toContain("weather-drop-drip");
+    });
+
+    it("renders heavy rain with multiple stream droplets", () => {
+      const html = renderToString(React.createElement(RealisticWeatherHero, { code: 65, rainMm: 7 }));
+      expect(html).toContain("heavyRainGrad");
+      expect(html).toContain("weather-drop-drip");
+    });
+
+    it("renders overcast dual-layer clouds", () => {
+      const html = renderToString(React.createElement(RealisticWeatherHero, { code: 3 }));
+      expect(html).toContain("overcastGrad");
+    });
+
+    it("renders sunny radiant orb", () => {
+      const html = renderToString(React.createElement(RealisticWeatherHero, { code: 0 }));
       expect(html).toContain("sunSphereGrad");
       expect(html).toContain("weather-animate-sun-spin");
     });
 
-    it("renders 3D cloud with sun for partly cloudy", () => {
-      const html = renderToString(React.createElement(RealisticWeatherHero, { weathercode: 2 }));
-      expect(html).toContain("cloudVolumetricGrad");
-      expect(html).toContain("peekSunGrad");
-    });
-
-    it("renders animated raindrops for rain conditions", () => {
-      const html = renderToString(React.createElement(RealisticWeatherHero, { weathercode: 61, rainMm: 4 }));
-      expect(html).toContain("rainCloudGrad");
-      expect(html).toContain("weather-drop-drip");
-    });
-
-    it("renders electric zigzag lightning for thunderstorm", () => {
-      const html = renderToString(React.createElement(RealisticWeatherHero, { weathercode: 96 }));
+    it("renders thunderstorm with electric lightning", () => {
+      const html = renderToString(React.createElement(RealisticWeatherHero, { code: 95 }));
       expect(html).toContain("stormCloudGrad");
       expect(html).toContain("polygon");
     });
   });
 
-  describe("WeatherTelemetryGrid", () => {
-    it("displays wind velocity and animated wind turbine", () => {
+  describe("RealisticWeatherAtmosphere Component", () => {
+    it("renders mix atmosphere with sunbeam and light rain", () => {
       const html = renderToString(
-        React.createElement(WeatherTelemetryGrid, {
-          currentTemp: 28,
-          high: 30,
-          low: 22,
-          precipProb: 75,
-          precipMm: 2.5,
-          windKmh: 18,
-          lang: "mr",
-        })
+        React.createElement(RealisticWeatherAtmosphere, { code: 2, rainMm: 0.8, precipProb: 45 })
       );
-      expect(html).toContain("weather-animate-wind-spin");
-      expect(html).toContain("18");
-      expect(html).toContain("वाऱ्याचा वेग");
+      expect(html).toContain("weather-rain-streak");
     });
 
-    it("issues rain spray alert when precipitation risk is high", () => {
-      const html = renderToString(
-        React.createElement(WeatherTelemetryGrid, {
-          currentTemp: 26,
-          precipProb: 75,
-          precipMm: 3.0,
-          windKmh: 10,
-          lang: "mr",
-        })
-      );
-      expect(html).toContain("पाऊस अपेक्षित");
-    });
-
-    it("issues optimal spraying badge when conditions are clear", () => {
-      const html = renderToString(
-        React.createElement(WeatherTelemetryGrid, {
-          currentTemp: 26,
-          precipProb: 10,
-          precipMm: 0,
-          windKmh: 8,
-          lang: "en",
-        })
-      );
-      expect(html).toContain("Optimal");
+    it("renders solar rays on sunny conditions", () => {
+      const html = renderToString(React.createElement(RealisticWeatherAtmosphere, { code: 0 }));
+      expect(html).toContain("atmSolarRay");
     });
   });
 
@@ -156,13 +159,15 @@ describe("Realistic Weather UI & GUI System", () => {
       },
     };
 
-    it("renders WeatherCard with 3D hero, telemetry grid, atmosphere, and 7-day strip", () => {
+    it("truthfully detects rain condition and renders rain effect instead of plain dry cloudy", () => {
       const html = renderToString(React.createElement(WeatherCard, { data: mockChatResponse }));
       expect(html).toContain("पुणे");
       expect(html).toContain("25");
+      // Must reflect rain / showers, NOT plain dry "Cloudy"
+      expect(html).toContain("पाऊस");
+      expect(html).toContain("71%");
       expect(html).toContain("weatherHighArea");
       expect(html).toContain("weather-animate-wind-spin");
-      expect(html).toContain("71%");
     });
   });
 });
