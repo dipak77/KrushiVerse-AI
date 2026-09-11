@@ -26,7 +26,7 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
   const isMr = lang === "mr";
   const isHi = lang === "hi";
   const lKey = (lang === "hi" ? "hi" : lang === "en" ? "en" : "mr") as "mr" | "hi" | "en";
-  const liveLabel = isHi ? "लाइव मंडी" : isMr ? "लाइव्ह बाजारभाव" : "Live APMC";
+  const liveLabel = isHi ? "मंडी भाव (बाजार स्नैपशॉट)" : isMr ? "बाजार भाव (बाजार संदर्भ)" : "Mandi Rates (Market Snapshot)";
 
   const labels: Record<PageId, string> = {
     home: t.nav.home,

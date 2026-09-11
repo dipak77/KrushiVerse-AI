@@ -5,30 +5,89 @@ export function LoginPage({
   onContinueLocal,
   loading = false,
   error,
+  language = "mr",
 }: {
   onGoogle: () => void;
   onContinueLocal?: () => void;
   loading?: boolean;
   error?: string | null;
+  language?: "mr" | "hi" | "en" | "auto";
 }) {
+  const langKey = language === "hi" ? "hi" : language === "en" ? "en" : "mr";
+
+  const copy = {
+    tagline: {
+      mr: '"महाराष्ट्रातील सर्वात बुद्धिमान कृषी AI साथी"',
+      hi: '"किसानों के लिए सबसे सटीक और विश्वसनीय कृषि AI साथी"',
+      en: '"Intelligent Agricultural AI Assistant for Indian Farmers"',
+    },
+    sub: {
+      mr: "पिक रोग, खत नियोजन, हवामान व सरकारी योजना — मराठी, हिंदी आणि इंग्रजी. Google ने साइन इन करा.",
+      hi: "फसल रोग, खाद प्रबंधन, मौसम और सरकारी योजनाएं — हिंदी, मराठी व अंग्रेजी। गूगल से साइन इन करें।",
+      en: "Crop health, fertilizer management, weather & schemes in Marathi, Hindi & English. Sign in with Google to sync.",
+    },
+    btn: {
+      mr: "Continue with Google • गूगल लॉगिन",
+      hi: "Continue with Google • गूगल से जारी रखें",
+      en: "Continue with Google",
+    },
+    connecting: {
+      mr: "लॉगिन होत आहे… (Connecting)",
+      hi: "लॉगिन हो रहा है… (Connecting)",
+      en: "Connecting to Google…",
+    },
+    bullets: {
+      mr: ["⚡ दैनिक कृषी सल्ला (रोग व खत)", "📜 संवाद इतिहास सुरक्षित क्लाउड सिंक", "🛡️ ICAR / कृषी विद्यापीठ शिफारशी"],
+      hi: ["⚡ दैनिक कृषि सलाह (रोग व खाद)", "📜 संवाद इतिहास सुरक्षित क्लाउड सिंक", "🛡️ ICAR / कृषि विश्वविद्यालय संस्तुतियां"],
+      en: ["⚡ Real-time farm advisory & crop care", "📜 Cloud sync across your phone & desktop", "🛡️ Agricultural university verified recommendations"],
+    },
+    disclaimer: {
+      mr: "चालू ठेवल्यास आपण मान्य करता की हे सर्वसाधारण कृषी मार्गदर्शन आहे. प्रत्यक्ष वापरापूर्वी लेबल व कृषी तज्ञांचा सल्ला घ्या.",
+      hi: "जारी रखकर आप सहमत होते हैं कि यह सामान्य कृषि मार्गदर्शन है। उपयोग से पहले लेबल व स्थानीय विशेषज्ञ की सलाह लें।",
+      en: "By continuing you agree this is general agricultural guidance — not a legal prescription. Always follow label rates and PPE.",
+    },
+  };
+
   return (
     <div className="site-bg flex h-full min-h-screen flex-col text-zinc-100">
       <header className="flex items-center justify-between px-6 py-6 backdrop-blur-xl">
         <div className="flex items-center gap-3">
-          <div className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 text-xl shadow-[0_0_20px_-4px_rgba(214,255,58,0.4)] backdrop-blur-xl">🌿<div className="absolute inset-0 rounded-xl bg-gradient-to-br from-white/10 to-transparent" /></div>
-          <div><div className="brand-text text-[14px] font-bold tracking-tight">AI Krushi Mitra</div><div className="flex items-center gap-1.5 font-mono text-[10px] text-zinc-500"><div className="live-dot h-1 w-1 rounded-full bg-[#D6FF3A]" /> DipTech AI Pune • Live</div></div>
+          <div className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 text-xl shadow-[0_0_20px_-4px_rgba(214,255,58,0.4)] backdrop-blur-xl">
+            🌿<div className="absolute inset-0 rounded-xl bg-gradient-to-br from-white/10 to-transparent" />
+          </div>
+          <div>
+            <div className="brand-text text-[14px] font-bold tracking-tight">AI Krushi Mitra</div>
+            <div className="flex items-center gap-1.5 font-mono text-[10px] text-zinc-500">
+              <div className="live-dot h-1 w-1 rounded-full bg-[#D6FF3A]" /> DipTech AI Pune • 18.12M Edge
+            </div>
+          </div>
         </div>
-        <span className="hidden items-center gap-1.5 rounded-full border border-[#D6FF3A]/15 bg-[#D6FF3A]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#D6FF3A] backdrop-blur-xl sm:inline-flex"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#D6FF3A]" /> Live</span>
+        <span className="hidden items-center gap-1.5 rounded-full border border-[#D6FF3A]/15 bg-[#D6FF3A]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#D6FF3A] backdrop-blur-xl sm:inline-flex">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#D6FF3A]" /> Live
+        </span>
       </header>
       <main className="flex flex-1 flex-col items-center justify-center px-4 pb-20">
         <div className="relative mb-8 h-32 w-32 sm:h-36 sm:w-36">
           <div className="absolute inset-[-24px] rounded-full bg-gradient-to-br from-emerald-500/20 via-[#D6FF3A]/15 to-transparent blur-[24px] animate-pulse" />
-          <div className="orb-wrap relative h-full w-full animate-float"><div className="orb-glow" /><div className="orb-ring-out" /><div className="orb-ring-in" /><span className="relative z-10 text-5xl sm:text-6xl">🌿</span></div>
+          <div className="orb-wrap relative h-full w-full animate-float">
+            <div className="orb-glow" />
+            <div className="orb-ring-out" />
+            <div className="orb-ring-in" />
+            <span className="relative z-10 text-5xl sm:text-6xl">🌿</span>
+          </div>
         </div>
         <h1 className="brand-text max-w-lg text-center text-4xl font-black tracking-tighter sm:text-6xl">AI Krushi Mitra</h1>
-        <p className="mt-4 max-w-md text-center text-[15px] font-bold tracking-wide text-[#D6FF3A] sm:text-[17px]">"महाराष्ट्रातील सर्वात बुद्धिमान कृषी AI साथी"</p>
-        <p className="mt-3 max-w-md text-center text-[13px] leading-relaxed text-zinc-400 sm:text-[14px]">Crop disease, fertilizer, weather, schemes — Marathi & English. Sign in with Google to sync chats.</p>
-        {error && <div className="mt-6 w-full max-w-sm rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/15 to-orange-500/10 px-4 py-3 text-[13px] text-amber-100 backdrop-blur-xl shadow-[0_8px_24px_-8px_rgba(245,158,11,0.3)]">{error}</div>}
+        <p className="mt-4 max-w-md text-center text-[15px] font-bold tracking-wide text-[#D6FF3A] sm:text-[17px]">
+          {copy.tagline[langKey]}
+        </p>
+        <p className="mt-3 max-w-md text-center text-[13px] leading-relaxed text-zinc-400 sm:text-[14px]">
+          {copy.sub[langKey]}
+        </p>
+        {error && (
+          <div className="mt-6 w-full max-w-sm rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/15 to-orange-500/10 px-4 py-3 text-[13px] text-amber-100 backdrop-blur-xl shadow-[0_8px_24px_-8px_rgba(245,158,11,0.3)]">
+            {error}
+          </div>
+        )}
         <div className="glass-strong mt-10 w-full max-w-sm space-y-4 rounded-[24px] border border-white/[0.08] p-6 shadow-[0_16px_48px_-16px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-[32px]">
           <button
             type="button"
@@ -39,12 +98,12 @@ export function LoginPage({
             {loading ? (
               <span className="flex items-center gap-2">
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/30 border-t-black" />
-                <span className="relative z-10">लॉगिन होत आहे… (Connecting)</span>
+                <span className="relative z-10">{copy.connecting[langKey]}</span>
               </span>
             ) : (
               <>
                 <GoogleIcon />
-                <span className="relative z-10">Continue with Google • गूगल लॉगिन</span>
+                <span className="relative z-10">{copy.btn[langKey]}</span>
               </>
             )}
           </button>
@@ -54,19 +113,26 @@ export function LoginPage({
               onClick={onContinueLocal}
               className="group w-full rounded-[14px] border border-dashed border-white/10 bg-white/[0.03] py-2.5 text-[12px] font-medium text-zinc-400 backdrop-blur-xl transition-all hover:border-white/20 hover:bg-white/[0.06] hover:text-zinc-200"
             >
-              🧪 स्थानिक चाचणी (Local Test Mode Only)
+              🧪 {langKey === "en" ? "Local review mode" : langKey === "hi" ? "स्थानीय परीक्षण मोड" : "स्थानिक चाचणी मोड"}
             </button>
           )}
           <div className="space-y-2 pt-2">
-            {["⚡ दैनिक कृषी सल्ला (रोग व खत)", "📜 संवाद इतिहास क्लाउड सिंक", "🛡️ ICAR / कृषी विद्यापीठ शिफारस"].map((t) => (
+            {copy.bullets[langKey].map((t) => (
               <div key={t} className="flex items-center gap-2 text-[12px] text-zinc-400">
                 <span className="h-1 w-1 rounded-full bg-emerald-400/60" /> {t}
               </div>
             ))}
           </div>
         </div>
-        <p className="mt-8 max-w-xs text-center text-[11px] leading-relaxed text-zinc-600">By continuing you agree this is general agri guidance — not a legal/medical prescription. Use PPE & label rates.</p>
-        <a href={getSiteUrl()} className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.03] px-4 py-2 text-[12px] font-medium text-zinc-500 backdrop-blur-xl transition-all hover:border-[#D6FF3A]/20 hover:bg-[#D6FF3A]/10 hover:text-[#D6FF3A]">← Product, blog & releases</a>
+        <p className="mt-8 max-w-xs text-center text-[11px] leading-relaxed text-zinc-600">
+          {copy.disclaimer[langKey]}
+        </p>
+        <a
+          href={getSiteUrl()}
+          className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.03] px-4 py-2 text-[12px] font-medium text-zinc-500 backdrop-blur-xl transition-all hover:border-[#D6FF3A]/20 hover:bg-[#D6FF3A]/10 hover:text-[#D6FF3A]"
+        >
+          ← {langKey === "en" ? "Product, blog & releases" : langKey === "hi" ? "उत्पाद, ब्लॉग और रिलीज़" : "उत्पादन, ब्लॉग आणि प्रसिद्धी"}
+        </a>
       </main>
     </div>
   );

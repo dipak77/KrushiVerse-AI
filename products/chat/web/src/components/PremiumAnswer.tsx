@@ -6,6 +6,7 @@ import { SearchImageGallery } from "./SearchImageGallery";
 import { safeWebUrl } from "../lib/responseLanguage";
 import { PlantVisualGallery } from "./PlantVisualGallery";
 import { getContextRecommendations } from "../lib/recommendations";
+import { ClarificationCard } from "./ClarificationCard";
 
 export function getFollowUpsForResponse(
   data?: ChatResponse | null,
@@ -118,8 +119,25 @@ export function PremiumAnswer({
 }) {
   const p = data?.premium;
   const langKey = language === "hi" ? "hi" : language === "en" ? "en" : "mr";
+  const isClarification =
+    data?.outcome === "INTERRUPTED" ||
+    data?.status === "needs_context" ||
+    Boolean((data as any)?.interrupt) ||
+    Boolean((data as any)?.clarification_prompt);
+
+  const clarificationPrompt =
+    (data as any)?.clarification_prompt ||
+    (data as any)?.interrupt?.prompt ||
+    (data as any)?.interrupt?.clarification_prompt ||
+    "";
+
+  const clarificationField =
+    (data as any)?.interrupt?.field ||
+    (data as any)?.interrupt?.clarification_type ||
+    (data?.context?.location ? "crop" : "location");
+
   const followUps = getFollowUpsForResponse(data, data?.language === "en" || data?.language === "hi" || data?.language === "mr" ? data.language : langKey);
-  const showRecommendations = showFollowUps && isLatest && followUps.length > 0;
+  const showRecommendations = showFollowUps && isLatest && followUps.length > 0 && !isClarification;
   const isWeather = data?.kind === "weather" || p?.type === "weather_weekly" || Boolean(p?.meta?.forecast);
 
   if (!data) return null;
@@ -141,6 +159,14 @@ export function PremiumAnswer({
       <div className="space-y-4">
         <ResponseHeader kind={kindLabel} source={sourceLabel} confidence={confidenceText(data, responseLanguage)} />
         <WeatherCard data={data} />
+        {isClarification && (
+          <ClarificationCard
+            prompt={clarificationPrompt}
+            field={clarificationField}
+            language={responseLanguage}
+            onSelect={onSend}
+          />
+        )}
         <Sources data={data} language={responseLanguage} />
         {showRecommendations && <FollowUpRow items={followUps} onSend={onSend} language={responseLanguage} />}
       </div>
@@ -165,6 +191,15 @@ export function PremiumAnswer({
           </p>
         )}
       </header>
+
+      {isClarification && (
+        <ClarificationCard
+          prompt={clarificationPrompt}
+          field={clarificationField}
+          language={responseLanguage}
+          onSelect={onSend}
+        />
+      )}
 
       {data.safety?.level === "caution" && <SafetyNotice safety={data.safety} language={responseLanguage} />}
 

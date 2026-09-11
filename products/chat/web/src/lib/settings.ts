@@ -1,5 +1,5 @@
 
-export type ThemeMode = "dark" | "dim" | "system";
+export type ThemeMode = "dark" | "emerald" | "light" | "oled" | "dim" | "system";
 export type LanguagePref = "mr" | "hi" | "en" | "auto";
 export type Density = "comfortable" | "compact";
 
@@ -39,11 +39,13 @@ export const DEFAULT_SETTINGS: AppSettings = {
   cropPestAnimation: true,
 };
 
+const VALID_THEMES: ThemeMode[] = ["dark", "emerald", "light", "oled", "dim", "system"];
+
 function migrate(old: any): AppSettings {
   const base = { ...DEFAULT_SETTINGS };
   if (!old || typeof old !== "object") return base;
   // v2 -> v3 migration
-  if (old.theme && !["dark","dim","system"].includes(old.theme)) old.theme = "dark";
+  if (old.theme && !VALID_THEMES.includes(old.theme)) old.theme = "dark";
   if (old.language && !["mr","hi","en","auto"].includes(old.language)) old.language = "mr";
   if (typeof old.cropPestAnimation !== "boolean") old.cropPestAnimation = true;
   return { ...base, ...old };

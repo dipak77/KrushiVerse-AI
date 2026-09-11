@@ -241,6 +241,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
   const [isPlayingVoice, setIsPlayingVoice] = useState(false);
   const [voiceProgress, setVoiceProgress] = useState(0);
   const [acreage, setAcreage] = useState(5);
+  const [selectedDemoDistrict, setSelectedDemoDistrict] = useState<string>("सोलापूर");
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
   const selectedCrop = VISION_DEMO_CROPS[selectedCropIndex] || VISION_DEMO_CROPS[0];
@@ -345,7 +346,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 </span>
                 <span className="hidden sm:inline-block h-3 w-px bg-white/20" />
                 <span className="hidden sm:inline-block text-[11px] text-zinc-400 shrink-0">
-                  {lKey === "hi" ? "12k+ किसान" : lKey === "en" ? "12k+ Farmers" : "12k+ शेतकरी"}
+                  {lKey === "hi" ? "बहुभाषी कृषि AI" : lKey === "en" ? "Vernacular AI" : "मराठी व बहुभाषिक कृषी AI"}
                 </span>
               </div>
 
@@ -443,10 +444,10 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               {/* Metrics */}
               <div className="mt-8 sm:mt-12 grid grid-cols-2 gap-2.5 sm:gap-4 sm:grid-cols-4">
                 {[
-                  { icon: "🌾", value: "98.4%", label: lKey === "hi" ? "Vision सटीकता" : lKey === "en" ? "Vision Accuracy" : "Vision अचूकता" },
-                  { icon: "⚡", value: "<50ms", label: lKey === "hi" ? "सुपरफास्ट परिणाम" : lKey === "en" ? "Sub-50ms Speed" : "अतिजलद निकाल" },
-                  { icon: "🧑‍🌾", value: "12,000+", label: lKey === "hi" ? "सक्रिय किसान" : lKey === "en" ? "Active Farmers" : "सक्रिय शेतकरी" },
-                  { icon: "💰", value: "₹4,200", label: lKey === "hi" ? "प्रति एकड़ बचत" : lKey === "en" ? "Per Acre Savings" : "एकर बचत" },
+                  { icon: "🌱", value: "30+", label: lKey === "hi" ? "प्रमुख फसलें" : lKey === "en" ? "Major Crops" : "प्रमुख पिके" },
+                  { icon: "⚡", value: "Multi-Agent", label: lKey === "hi" ? "कृषि ग्राफ ऑर्केस्ट्रेशन" : lKey === "en" ? "Agri Graph Engine" : "कृषी आलेख प्रणाली" },
+                  { icon: "🌐", value: "३ भाषा", label: lKey === "hi" ? "मराठी • हिंदी • English" : lKey === "en" ? "MR • HI • EN" : "मराठी • हिंदी • English" },
+                  { icon: "📜", value: "ICAR / CIBRC", label: lKey === "hi" ? "प्रमाणित मानक" : lKey === "en" ? "Verified Standards" : "प्रमाणित निकष" },
                 ].map((s) => (
                   <div
                     key={s.label}
@@ -681,6 +682,163 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                   </div>
                 </div>
 
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══ 2.5 INTERACTIVE CONTINUOUS CONVERSATION & CLARIFICATION PREVIEW ═══ */}
+      <section className="relative py-12 sm:py-20 border-t border-white/[0.06] bg-[#070D09]">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
+          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
+            {/* Left: Capability description */}
+            <div className="lg:col-span-5">
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/25 bg-amber-400/[0.08] px-3.5 py-1">
+                <span className="text-[13px]">📍</span>
+                <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-amber-300">
+                  {lKey === "hi" ? "सतत संवाद और संदर्भ" : lKey === "en" ? "Contextual Clarification" : "अखंड संवाद व संदर्भ"}
+                </span>
+              </div>
+              <h2 className="mt-4 text-[clamp(1.8rem,3.5vw,2.75rem)] font-bold leading-tight tracking-tight text-white">
+                {lKey === "hi" ? "अधूरे सवाल पर भटके नहीं," : lKey === "en" ? "A clearer next step," : "अपूर्ण प्रश्नावर अडखळू नका,"}
+                <br />
+                <span className="bg-gradient-to-r from-amber-300 via-lime-300 to-emerald-300 bg-clip-text text-transparent">
+                  {lKey === "hi" ? "सटीक संदर्भ के साथ सही उत्तर" : lKey === "en" ? "Rooted in your farm's context" : "अचूक संदर्भ टिकवून योग्य सल्ला"}
+                </span>
+              </h2>
+              <p className="mt-4 text-[15px] leading-relaxed text-zinc-400">
+                {lKey === "hi"
+                  ? "यदि आप मौसम या स्प्रे के बारे में पूछते हैं और जिले का उल्लेख छूट जाता है, तो AI Krushi Mitra तुरंत स्पष्टीकरण मांगता है और संदर्भ बनाए रखता है।"
+                  : lKey === "en"
+                  ? "When local conditions matter, the assistant asks for your missing district and preserves the entire conversation context across turns."
+                  : "पाऊस, हवामान किंवा फवारणी विचारताना जिल्ह्याचा उल्लेख राहिल्यास, AI Krushi Mitra लगेच जिल्हा विचारतो आणि आधीचा संवाद टिकवून ठेवतो."}
+              </p>
+
+              {/* 2 Core Principles */}
+              <div className="mt-6 space-y-3">
+                <div className="flex items-start gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+                  <span className="mt-0.5 text-base">🌱</span>
+                  <div>
+                    <div className="text-[13px] font-semibold text-white">
+                      {lKey === "hi" ? "एक बातचीत, उपयोगी संदर्भ" : lKey === "en" ? "One conversation, useful context" : "एक अखंड संवाद, उपयुक्त संदर्भ"}
+                    </div>
+                    <div className="text-[11px] text-zinc-400">
+                      {lKey === "hi" ? "जिला और फसल का विवरण सत्र में याद रहता है।" : lKey === "en" ? "District and crop stay scoped to the session." : "जिल्हा व पिकाचा संदर्भ सत्रात कायम राहतो."}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+                  <span className="mt-0.5 text-base">🔎</span>
+                  <div>
+                    <div className="text-[13px] font-semibold text-white">
+                      {lKey === "hi" ? "सत्यापित स्रोत और तारीख" : lKey === "en" ? "Sources you can inspect" : "तपासण्यायोग्य स्रोत व तारीख"}
+                    </div>
+                    <div className="text-[11px] text-zinc-400">
+                      {lKey === "hi" ? "ICAR, CIBRC और मौसम डेटा का स्रोत व अवलोकन।" : lKey === "en" ? "Shows agronomic publication and observation date." : "ICAR, CIBRC आणि हवामान निरीक्षणाची अचूक तारीख."}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: The Light Paper Preview Card */}
+            <div className="lg:col-span-7">
+              {/* Paper Card */}
+              <div className="relative rounded-[22px] bg-[#F1F2E8] p-6 sm:p-7 text-[#14271C] shadow-[0_24px_60px_rgba(0,0,0,0.5)] border border-[#D7DEC9]">
+                <div className="flex items-center justify-between border-b border-[#CBD4C7] pb-3.5">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-[#2E7D32]" />
+                    <strong className="text-[14px] font-bold text-[#14271C]">
+                      {lKey === "hi" ? "आपकी खेती, आपका सवाल" : lKey === "en" ? "Your farm, your question" : "आपली शेती, आपला प्रश्न"}
+                    </strong>
+                  </div>
+                  <span className="rounded-full bg-[#2E7D32]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#2E7D32]">
+                    {lKey === "hi" ? "उदाहरण संवाद · स्नैपशॉट" : lKey === "en" ? "Interactive Demo" : "उदाहरण संवाद · स्नॅपशॉट"}
+                  </span>
+                </div>
+
+                {/* Question bubble */}
+                <div className="my-4 ml-6 sm:ml-12 rounded-2xl bg-[#E0E6D6] p-4 text-[14.5px] sm:text-[15.5px] leading-relaxed text-[#14271C] shadow-sm">
+                  {lKey === "hi"
+                    ? "बरसात और बादलों वाले मौसम में कीटनाशक छिड़काव करते समय क्या सावधानी बरतें?"
+                    : lKey === "en"
+                    ? "What precautions should I take before spraying pesticide during rainy and cloudy weather?"
+                    : "पाऊस आणि ढगाळ हवामानात कीटकनाशक फवारणी करताना काय काळजी घ्यावी?"}
+                </div>
+
+                {/* AI Clarification response */}
+                <div className="my-3 rounded-2xl bg-white p-4 sm:p-5 border border-[#D7DEC9] shadow-sm">
+                  <div className="flex items-center gap-2 text-[12px] font-bold text-[#2E7D32]">
+                    <span>🌿 AI Krushi Mitra</span>
+                    <span className="rounded bg-[#EAF2E5] px-1.5 py-0.5 text-[9.5px] text-[#2E7D32]">Clarification</span>
+                  </div>
+                  <p className="mt-2 text-[14.5px] sm:text-[15.5px] font-semibold text-[#14271C]">
+                    {lKey === "hi"
+                      ? "स्थानीय मौसम और सटीक वर्षा पूर्वानुमान देखने के लिए आपका जिला कौन सा है?"
+                      : lKey === "en"
+                      ? "To check local rain probability and forecast, which district is your farm located in?"
+                      : "स्थानिक पाऊस व हवामानाचा अंदाज तपासण्यासाठी आपला जिल्हा कोणता आहे?"}
+                  </p>
+
+                  {/* Interactive District Chips */}
+                  <div className="mt-3.5 flex flex-wrap gap-2">
+                    {[
+                      { id: "solapur", mr: "सोलापूर", hi: "सोलापुर", en: "Solapur" },
+                      { id: "pune", mr: "पुणे", hi: "पुणे", en: "Pune" },
+                      { id: "nashik", mr: "नाशिक", hi: "नासिक", en: "Nashik" },
+                      { id: "latur", mr: "लातूर", hi: "लातूर", en: "Latur" },
+                    ].map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => setSelectedDemoDistrict(d[lKey as "mr" | "hi" | "en"] || d.mr)}
+                        className={`min-h-[38px] rounded-lg border px-3 py-1.5 text-[13px] font-semibold transition-all ${
+                          selectedDemoDistrict === (d[lKey as "mr" | "hi" | "en"] || d.mr)
+                            ? "border-[#2E7D32] bg-[#2E7D32] text-white shadow-sm"
+                            : "border-[#9FAD98] bg-[#F7F8F2] text-[#14271C] hover:bg-[#EAF2E5]"
+                        }`}
+                      >
+                        📍 {d[lKey as "mr" | "hi" | "en"] || d.mr}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Dynamic Resolution Box */}
+                  {selectedDemoDistrict && (
+                    <div className="mt-3.5 rounded-xl border border-[#2E7D32]/30 bg-[#EAF2E5] p-3 text-[13px] leading-relaxed text-[#14271C] animate-[fade-in_0.2s_ease]">
+                      <div className="font-bold text-[#1B5E20]">
+                        ✓ {selectedDemoDistrict} {lKey === "hi" ? "का संदर्भ चुना गया:" : lKey === "en" ? "selected:" : "निवडला:"}
+                      </div>
+                      <p className="mt-1 text-[12.5px] text-[#2D3E33]">
+                        {lKey === "hi"
+                          ? `${selectedDemoDistrict} में अगले 48 घंटों में 35% बारिश की संभावना है। यदि आज स्प्रे करना जरूरी हो तो स्टीकर (Spreader/Sticker) का इस्तेमाल करें या बारिश रुकने तक 2 दिन रुकें।`
+                          : lKey === "en"
+                          ? `In ${selectedDemoDistrict}, 35% rain probability in next 48h. Postpone foliar spray by 2 days or use an approved silicone spreader.`
+                          : `${selectedDemoDistrict} मध्ये पुढील ४८ तासांत ३५% पावसाची शक्यता. फवारणी २ दिवस पुढे ढकलावी किंवा सिलिकॉन स्प्रेडरचा वापर करावा.`}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-[#CBD4C7]">
+                  <span className="text-[12px] text-[#526448]">
+                    {lKey === "hi"
+                      ? "अगले सवाल में यह जिला संदर्भ बना रहेगा।"
+                      : lKey === "en"
+                      ? "Conversation continuity is preserved across turns."
+                      : "पुढील प्रश्नात हा जिल्हा संदर्भ कायम राहील."}
+                  </span>
+                  <a
+                    href={CHAT_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#2E7D32] px-4 py-2 text-[12.5px] font-bold text-white shadow-sm transition hover:bg-[#1B5E20]"
+                  >
+                    <span>{lKey === "hi" ? "चैट ऐप में पूरा सवाल पूछें" : lKey === "en" ? "Ask full question in Chat" : "चॅट ॲपमध्ये थेट विचारा"}</span>
+                    <span>↗</span>
+                  </a>
+                </div>
               </div>
             </div>
           </div>

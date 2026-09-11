@@ -21,15 +21,17 @@ export function Footer({ onNavigate }: { onNavigate: (id: PageId) => void }) {
               {tagline}. {t.footer.builtBy} {COMPANY.name}, {COMPANY.city}. Built for Bharat, Maharashtra first.
             </p>
 
-            {/* Trust Badges */}
+            {/* Verified Product Badges */}
             <div className="mt-5 flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> 4.9/5 · 12k+ farmers
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Multi-Agent Agri Graph
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] text-zinc-400">
-                🏛️ Govt Recognized
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] text-zinc-300">
+                🌐 Marathi • Hindi • English
               </span>
-              <span className="inline-flex rounded-full bg-[#D6FF3A] px-3 py-1 text-[11px] font-bold text-black">18.12M Model Live</span>
+              <span className="inline-flex rounded-full bg-[#D6EE8B] px-3 py-1 text-[11px] font-bold text-[#14271C]">
+                18.12M Vernacular SLM
+              </span>
             </div>
 
             {/* QR + App */}

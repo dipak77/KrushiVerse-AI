@@ -146,8 +146,8 @@ const en: Dict = {
       { label: "Languages", value: "MR+HI+EN", icon: "🗣️" },
       { label: "HQ", value: "Pune", icon: "📍" },
     ],
-    trust: { rating: "4.9/5 from 12k+ farmers", users: "50k+ Queries Solved", gov: "Maharashtra Govt Recognized" },
-    ticker: { liveLabel: "LIVE MANDI", items: [
+    trust: { rating: "Multi-Agent Agri Graph", users: "30+ Major Crops", gov: "ICAR / CIBRC Standards" },
+    ticker: { liveLabel: "MANDI SNAPSHOT", items: [
       { crop: "Soybean", price: "₹4,850", change: "+2.3%" },
       { crop: "Cotton", price: "₹7,120", change: "+1.1%" },
       { crop: "Onion", price: "₹2,450", change: "-0.8%" },
@@ -217,7 +217,7 @@ const en: Dict = {
       free: { name: "Free", price: "₹0", period: "/forever", features: ["5 chats/day", "Weather + Mandi bhav", "Basic disease detection", "Community support"], cta: "Start Free" },
       pro: { name: "Krushi Pro", price: "₹299", period: "/year", badge: "Most Popular", features: ["Unlimited chats", "Voice + Photo diagnosis 98% acc", "14-day weather + rain alerts", "Mandi price alerts 300+ markets", "Scheme eligibility tracker", "Priority support"], cta: "Go Pro →" }
     },
-    testiEyebrow: "Loved by farmers", testiTitle: "Trusted by 12k+ farmers in Maharashtra",
+    testiEyebrow: "Farmer Feedback", testiTitle: "Direct feedback from farmers across Maharashtra",
     testimonials: [
       { name: "Ramesh Patil", meta: "Nashik · Onion · 3 Acre", quote: "कांदा भाव अचूक सांगितला, ₹12,000 जास्त मिळाले. WhatsApp वरच सगळं झालं.", lift: "+22% income", avatar: "🧑‍🌾" },
       { name: "Sunita Pawar", meta: "Pune · Tomato", quote: "टोमॅटोवर काळे डाग - फोटो टाकला, 2 मिनिटात उपाय मिळाला. पीक वाचलं.", lift: "Crop saved", avatar: "👩‍🌾" },
@@ -231,7 +231,7 @@ const en: Dict = {
       { q: "Is advice trustworthy?", a: "Grounded in Open-Meteo live weather, ICAR/MPKV dose patterns, Agmarknet mandi, and official scheme portals. We show neural vs edge labeling and always add PPE/label disclaimer." },
     ],
     latestRelease: "Latest release", fromBlog: "From the blog", allReleases: "All releases →", allPosts: "All posts →",
-    bottomTitle: "Join 12k+ farmers already asking Krushi Mitra daily",
+    bottomTitle: "Get actionable advice for your farm decisions today",
     bottomSub: "Crop, weather, market, schemes — in Marathi, Hindi & English. Built in Pune for Bharat.",
     bottomCtaQr: "Scan QR for WhatsApp Bot", bottomCtaWa: "Open WhatsApp Bot →",
     aboutCompany: "About DipTech AI",
@@ -286,8 +286,8 @@ const mr: Dict = {
       { label: "भाषा", value: "मर+हिं+EN", icon: "🗣️" },
       { label: "मुख्यालय", value: "पुणे", icon: "📍" },
     ],
-    trust: { rating: "४.९/५ - १२ हजार+ शेतकरी", users: "५० हजार+ प्रश्न सोडवले", gov: "शासन मान्यताप्राप्त" },
-    ticker: { liveLabel: "लाइव्ह बाजारभाव", items: [
+    trust: { rating: "मल्टी-एजंट कृषी आलेख", users: "३०+ मुख्य पिके", gov: "ICAR / CIBRC प्रमाणित निकष" },
+    ticker: { liveLabel: "बाजार भाव (संदर्भ)", items: [
       { crop: "सोयाबीन", price: "₹४,८५०", change: "+२.३%" },
       { crop: "कापूस", price: "₹७,१२०", change: "+१.१%" },
       { crop: "कांदा", price: "₹२,४५०", change: "-०.८%" },
@@ -424,8 +424,8 @@ const hi: Dict = {
       { label: "भाषाएँ", value: "मर+हिं+EN", icon: "🗣️" },
       { label: "मुख्यालय", value: "पुणे", icon: "📍" },
     ],
-    trust: { rating: "४.९/५ - १२ हजार+ किसान", users: "५० हजार+ सवाल हल", gov: "सरकार मान्यता प्राप्त" },
-    ticker: { liveLabel: "लाइव मंडी भाव", items: [
+    trust: { rating: "मल्टी-एजेंट कृषि ग्राफ", users: "३०+ प्रमुख फसलें", gov: "ICAR / CIBRC प्रमाणित मानक" },
+    ticker: { liveLabel: "मंडी भाव (स्नैपशॉट)", items: [
       { crop: "सोयाबीन", price: "₹४,८५०", change: "+२.३%" },
       { crop: "कपास", price: "₹७,१२०", change: "+१.१%" },
       { crop: "प्याज", price: "₹२,४५०", change: "-०.८%" },

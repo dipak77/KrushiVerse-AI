@@ -17,6 +17,7 @@ export function Sidebar({
   search,
   onSearch,
   user,
+  language = "mr",
   onLogin,
   onLogout,
   onSwitchAccount,
@@ -38,6 +39,7 @@ export function Sidebar({
   search: string;
   onSearch: (v: string) => void;
   user: UserInfo | null;
+  language?: "mr" | "hi" | "en" | "auto";
   onLogin: () => void;
   onLogout: () => void;
   onSwitchAccount?: () => void;
@@ -50,6 +52,21 @@ export function Sidebar({
 }) {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [ctx, setCtx] = useState<{ id: string; x: number; y: number } | null>(null);
+
+  const langKey = language === "hi" ? "hi" : language === "en" ? "en" : "mr";
+  const t = {
+    newChat: { mr: "नवीन संवाद", hi: "नया संवाद", en: "New chat" },
+    search: { mr: "संवाद शोधा…", hi: "संवाद खोजें…", en: "Search chats…" },
+    chats: { mr: "संवाद", hi: "संवाद", en: "Chats" },
+    noChats: { mr: "कोणताही संवाद नाही", hi: "अभी कोई संवाद नहीं है", en: "No chats yet" },
+    startNew: { mr: "नवीन संवाद सुरू करा", hi: "नया संवाद शुरू करें", en: "Start a new conversation" },
+    connecting: { mr: "जोडत आहे…", hi: "कनेक्ट हो रहा है…", en: "Connecting…" },
+    live: { mr: "लाइव्ह • जोडलेले", hi: "लाइव • कनेक्टेड", en: "Live • Connected" },
+    offline: { mr: "ऑफलाइन", hi: "ऑफ़लाइन", en: "API offline" },
+    guest: { mr: "अतिथी • मोफत", hi: "अतिथि • मुफ़्त", en: "Guest • Free" },
+    pro: { mr: "प्रो • सत्यापित", hi: "प्रो • सत्यापित", en: "Pro • Verified" },
+    signIn: { mr: "लॉग इन करा", hi: "लॉग इन करें", en: "Sign in" },
+  };
 
   const width = collapsed ? "w-[72px]" : "w-[300px]";
 
@@ -136,10 +153,10 @@ export function Sidebar({
               collapsed ? "justify-center px-0" : "px-4",
               "shadow-[0_0_0_1px_rgba(214,255,58,0.2)_inset,0_1px_0_0_rgba(255,255,255,0.5)_inset,0_8px_24px_-8px_rgba(214,255,58,0.5)] hover:shadow-[0_0_0_1px_rgba(214,255,58,0.4)_inset,0_1px_0_0_rgba(255,255,255,0.7)_inset,0_12px_32px_-10px_rgba(214,255,58,0.6),0_0_40px_-10px_rgba(214,255,58,0.4)] hover:-translate-y-0.5 active:translate-y-0"
             )}
-            title="New chat"
+            title={t.newChat[langKey]}
           >
             <span className="relative z-10 flex h-5 w-5 items-center justify-center rounded-full bg-black/10 text-[16px] leading-none">＋</span>
-            {!collapsed && <span className="relative z-10">नवीन संवाद</span>}
+            {!collapsed && <span className="relative z-10">{t.newChat[langKey]}</span>}
           </button>
         </div>
 
@@ -150,7 +167,7 @@ export function Sidebar({
               <input
                 value={search}
                 onChange={(e) => onSearch(e.target.value)}
-                placeholder="Search chats…"
+                placeholder={t.search[langKey]}
                 className="h-10 w-full rounded-xl border border-white/[0.06] bg-black/30 py-2 pl-9 pr-3 text-[13px] text-zinc-200 outline-none backdrop-blur-xl transition-all placeholder:text-zinc-600 focus:border-[#D6FF3A]/20 focus:bg-black/40 focus:shadow-[0_0_0_1px_rgba(214,255,58,0.1)_inset]"
               />
             </div>
@@ -158,7 +175,7 @@ export function Sidebar({
         )}
 
         <div className="relative z-10 flex-1 overflow-y-auto px-2.5 scrollbar-thin">
-          {!collapsed && <div className="px-2.5 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-600">Chats • {sessions.length}</div>}
+          {!collapsed && <div className="px-2.5 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-600">{t.chats[langKey]} • {sessions.length}</div>}
           <div className="space-y-1 pb-4">
             {sessions.map((s) => (
               <div
@@ -211,8 +228,8 @@ export function Sidebar({
             {sessions.length === 0 && !collapsed && (
               <div className="px-3 py-12 text-center">
                 <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.03] text-xl">🌱</div>
-                <p className="text-[13px] font-medium text-zinc-500">No chats yet</p>
-                <p className="mt-1 text-[11px] text-zinc-600">Start a new conversation</p>
+                <p className="text-[13px] font-medium text-zinc-500">{t.noChats[langKey]}</p>
+                <p className="mt-1 text-[11px] text-zinc-600">{t.startNew[langKey]}</p>
               </div>
             )}
           </div>
@@ -222,7 +239,7 @@ export function Sidebar({
           {!collapsed && (
             <div className="mb-2.5 flex items-center gap-2 px-2.5 font-mono text-[10px]">
               <span className={cn("h-1.5 w-1.5 rounded-full", healthOk === null ? "bg-zinc-600 animate-pulse" : healthOk ? "bg-[#D6FF3A] live-dot shadow-[0_0_8px_rgba(214,255,58,0.5)]" : "bg-amber-400")} />
-              <span className={cn(healthOk ? "text-[#D6FF3A]/80" : "text-zinc-600")}>{healthOk === null ? "Connecting…" : healthOk ? "Live • Connected" : "API offline"}</span>
+              <span className={cn(healthOk ? "text-[#D6FF3A]/80" : "text-zinc-600")}>{healthOk === null ? t.connecting[langKey] : healthOk ? t.live[langKey] : t.offline[langKey]}</span>
               <span className="ml-auto text-[9px] text-zinc-600">18.12M</span>
             </div>
           )}
@@ -244,17 +261,17 @@ export function Sidebar({
             {!collapsed && (
               <>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13px] font-semibold tracking-tight text-zinc-100 group-hover:text-white">{user?.displayName || "Sign in"}</div>
+                  <div className="truncate text-[13px] font-semibold tracking-tight text-zinc-100 group-hover:text-white">{user?.displayName || t.signIn[langKey]}</div>
                   <div className="flex items-center gap-1 truncate text-[11px] text-zinc-500">
                     <span className={cn("h-1 w-1 rounded-full", user?.verified ? "bg-emerald-400" : "bg-zinc-600")} />
-                    {user ? (user.verified ? "Pro • Verified" : user.isDemo ? "Local review" : "Account") : "Guest • Free"}
+                    {user ? (user.verified ? t.pro[langKey] : user.isDemo ? "Local review" : "Account") : t.guest[langKey]}
                   </div>
                 </div>
                 <span className="text-zinc-600 transition group-hover:text-zinc-400">⋯</span>
               </>
             )}
           </button>
-          <UserMenu open={userMenuOpen} onClose={() => setUserMenuOpen(false)} user={user} onSettings={onSettings} onHelp={onHelp} onLogin={onLogin} onLogout={onLogout} onSwitchAccount={onSwitchAccount} />
+          <UserMenu open={userMenuOpen} onClose={() => setUserMenuOpen(false)} user={user} language={language} onSettings={onSettings} onHelp={onHelp} onLogin={onLogin} onLogout={onLogout} onSwitchAccount={onSwitchAccount} />
         </div>
       </aside>
 

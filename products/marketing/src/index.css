@@ -496,4 +496,30 @@ body {
   animation: menuSlideDown 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Accessibility: Comprehensive prefers-reduced-motion override */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .marquee-track {
+    animation: none !important;
+  }
+  .live-dot,
+  .animate-pulse,
+  .animate-ping,
+  .animate-float,
+  .animate-scan-line,
+  .shimmer-border::after,
+  .btn-lime::before {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+
 

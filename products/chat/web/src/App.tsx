@@ -655,6 +655,7 @@ export default function App() {
         }
         loading={authLoading}
         error={error}
+        language={settings.language}
       />
     );
   }
@@ -678,6 +679,7 @@ export default function App() {
         search={search}
         onSearch={setSearch}
         user={user}
+        language={settings.language}
         onLogin={() => setShowLoginGate(true)}
         onLogout={() => void handleLogout()}
         onSwitchAccount={() => void handleLogin()}
@@ -905,16 +907,37 @@ export default function App() {
           )}
         </div>
 
-        <Composer
-          value={input}
-          onChange={setInput}
-          onSend={() => void send()}
-          attachedImage={attachedImage}
-          onAttachImage={setAttachedImage}
-          loading={loading}
-          enterToSend={settings.enterToSend}
-          language={settings.language}
-        />
+        {(() => {
+          const curMsgs = current?.messages || [];
+          const lastMsg = curMsgs[curMsgs.length - 1];
+          const isInterrupted =
+            lastMsg?.role === "assistant" &&
+            (lastMsg.data?.outcome === "INTERRUPTED" ||
+              lastMsg.data?.status === "needs_context" ||
+              Boolean((lastMsg.data as any)?.interrupt) ||
+              Boolean((lastMsg.data as any)?.clarification_prompt));
+          const clarificationPlaceholder = isInterrupted
+            ? settings.language === "hi"
+              ? "अपना जिला या फसल लिखें (उदा. सोलापुर)…"
+              : settings.language === "en"
+              ? "Type your district or crop (e.g. Solapur)…"
+              : "आपला जिल्हा किंवा पीक लिहा (उदा. सोलापूर)…"
+            : undefined;
+
+          return (
+            <Composer
+              value={input}
+              onChange={setInput}
+              onSend={() => void send()}
+              attachedImage={attachedImage}
+              onAttachImage={setAttachedImage}
+              loading={loading}
+              enterToSend={settings.enterToSend}
+              language={settings.language}
+              placeholder={clarificationPlaceholder}
+            />
+          );
+        })()}
       </main>
 
       <SettingsModal
