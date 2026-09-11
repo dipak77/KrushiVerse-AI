@@ -118,18 +118,29 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
   // Compute temperature limits
   let minT = Infinity;
   let maxT = -Infinity;
-  let maxRain = 0;
-  let peakRainDay: { idx: number; rain: number; date: string } | null = null;
+  // Honest aggregates from measured day values only. Declarative shape also
+  // avoids TS narrowing `peakRainDay` to never (assignments used to live
+  // inside a forEach closure). Unknown stays unknown — totals are summed
+  // from measured days or passed via prop, never estimated as maxRain*2.5.
+  const measuredRains: Array<{ idx: number; rain: number; date: string }> = days
+    .map((d, i) => ({
+      idx: i,
+      rain: typeof d.precipitation === "number" ? d.precipitation : NaN,
+      date: d.date || "",
+    }))
+    .filter((r) => Number.isFinite(r.rain) && r.rain > 0);
+  const peakRainDay = measuredRains.length
+    ? measuredRains.reduce((a, b) => (b.rain > a.rain ? b : a))
+    : null;
+  const maxRain = peakRainDay ? peakRainDay.rain : 0;
+  const summedRain = measuredRains.length
+    ? Math.round(measuredRains.reduce((a, b) => a + b.rain, 0) * 10) / 10
+    : null;
 
-  days.forEach((d, i) => {
+  for (const d of days) {
     if (typeof d.min_temp === "number" && d.min_temp < minT) minT = d.min_temp;
     if (typeof d.max_temp === "number" && d.max_temp > maxT) maxT = d.max_temp;
-    const r = typeof d.precipitation === "number" ? d.precipitation : 0;
-    if (r > maxRain) maxRain = r;
-    if (r > 0 && (peakRainDay == null || r > peakRainDay.rain)) {
-      peakRainDay = { idx: i, rain: r, date: d.date || "" };
-    }
-  });
+  }
 
   if (minT === Infinity) minT = 18;
   if (maxT === -Infinity) maxT = 32;
@@ -510,7 +521,9 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
           <span>
             {totalRain != null
               ? `${t.totalRain}: ~${totalRain} mm`
-              : `${t.totalRain}: ~${maxRain > 0 ? (maxRain * 2.5).toFixed(1) : "0"} mm`}
+              : summedRain != null
+                ? `${t.totalRain}: ~${summedRain} mm`
+                : `${t.totalRain}: —`}
           </span>
         </div>
         {peakRainDay && (

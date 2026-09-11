@@ -112,6 +112,7 @@ export function SettingsModal({
   onLogout,
   onClearHistory,
   onExport,
+  onAdminObservability,
 }: {
   open: boolean;
   tab: SettingsTab;

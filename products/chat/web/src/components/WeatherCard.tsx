@@ -21,6 +21,12 @@ type Forecast = {
   wind_kmh?: number | null;
   total_rain_mm?: number | null;
   rainy_days?: number | null;
+  humidity?: number | null;
+  apparent_temp?: number | null;
+  hours?: Array<{
+    time?: string; temp?: number | null; rain?: number | null; code?: number | null;
+    precip_prob?: number | null; precip_mm?: number | null; weathercode?: number | null;
+  }>;
   days?: ForecastDay[];
   narrative?: string;
   farm_tip?: string;
