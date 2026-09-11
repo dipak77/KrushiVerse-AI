@@ -1,8 +1,30 @@
+import { useState } from "react";
 import type { ChatResponse } from "../types";
 import { cn } from "../lib/cn";
 import { renderSafeInline } from "../lib/format";
 import { WeatherChart, type ForecastDay } from "./WeatherChart";
-type Forecast = { city?: string; region?: string; current_temp?: number | null; current_condition?: string; weathercode?: number | null; high?: number | null; low?: number | null; precip_today_mm?: number | null; precip_prob_today?: number | null; wind_kmh?: number | null; total_rain_mm?: number | null; rainy_days?: number | null; days?: ForecastDay[]; narrative?: string; farm_tip?: string; provider?: string; };
+import { RealisticWeatherAtmosphere } from "./weather/RealisticWeatherAtmosphere";
+import { RealisticWeatherHero } from "./weather/RealisticWeatherHero";
+import { WeatherTelemetryGrid } from "./weather/WeatherTelemetryGrid";
+
+type Forecast = {
+  city?: string;
+  region?: string;
+  current_temp?: number | null;
+  current_condition?: string;
+  weathercode?: number | null;
+  high?: number | null;
+  low?: number | null;
+  precip_today_mm?: number | null;
+  precip_prob_today?: number | null;
+  wind_kmh?: number | null;
+  total_rain_mm?: number | null;
+  rainy_days?: number | null;
+  days?: ForecastDay[];
+  narrative?: string;
+  farm_tip?: string;
+  provider?: string;
+};
 
 function getAdvisoryNarrative(text?: string): string | null {
   if (!text) return null;
@@ -18,17 +40,81 @@ function getAdvisoryNarrative(text?: string): string | null {
   }
   return str;
 }
-function iconForCode(code?: number | null, condition?: string): string {
-  if (code == null) { if (condition?.includes("🌧") || condition?.includes("⛈")) return "🌧️"; if (condition?.includes("⛅") || condition?.includes("☁")) return "⛅"; if (condition?.includes("🌫")) return "🌫️"; return "🌤️"; }
-  if (code === 0) return "☀️"; if (code <= 2) return "⛅"; if (code === 3) return "☁️"; if (code >= 45 && code <= 48) return "🌫️"; if (code >= 51 && code <= 67) return "🌧️"; if (code >= 71 && code <= 77) return "❄️"; if (code >= 80 && code <= 82) return "🌦️"; if (code >= 95) return "⛈️"; return "🌤️";
+
+function weekdayLabel(iso?: string, language = "en"): string {
+  if (!iso) return "—";
+  try {
+    const d = new Date(iso + "T12:00:00");
+    return d.toLocaleDateString(`${language}-IN`, { weekday: "short" });
+  } catch {
+    return iso.slice(5);
+  }
 }
-function weekdayLabel(iso?: string, language = "en"): string { if (!iso) return "—"; try { const d = new Date(iso + "T12:00:00"); return d.toLocaleDateString(`${language}-IN`, { weekday: "short" }); } catch { return iso.slice(5); } }
-function longDayLabel(iso?: string, language = "en"): string { if (!iso) return ""; try { const d = new Date(iso + "T12:00:00"); return d.toLocaleDateString(`${language}-IN`, { weekday: "long" }); } catch { return iso; } }
-function n(v: number | null | undefined, digits = 0): string { if (v == null || Number.isNaN(Number(v))) return "—"; return Number(v).toFixed(digits); }
+
+function longDayLabel(iso?: string, language = "en"): string {
+  if (!iso) return "";
+  try {
+    const d = new Date(iso + "T12:00:00");
+    return d.toLocaleDateString(`${language}-IN`, { weekday: "long" });
+  } catch {
+    return iso;
+  }
+}
+
+function n(v: number | null | undefined, digits = 0): string {
+  if (v == null || Number.isNaN(Number(v))) return "—";
+  return Number(v).toFixed(digits);
+}
+
 export function WeatherCard({ data }: { data?: ChatResponse | null }) {
+  const [selectedDayIdx, setSelectedDayIdx] = useState<number>(0);
+
   const lang = data?.language === "hi" ? "hi" : data?.language === "mr" ? "mr" : "en";
-  const t = lang === "hi" ? {weather:"मौसम", forecast:"मौसम पूर्वानुमान", high:"अधिकतम", low:"न्यूनतम", rain:"वर्षा", tip:"कृषि सलाह", days:"दिन", city:"अपना शहर या जिला बताएं।", outlook:"साप्ताहिक मौसम दृष्टिकोण"} : lang === "mr" ? {weather:"हवामान", forecast:"हवामान अंदाज", high:"कमाल", low:"किमान", rain:"पाऊस", tip:"कृषी सल्ला", days:"दिवस", city:"आपले शहर किंवा जिल्हा सांगा.", outlook:"साप्ताहिक अंदाज दृष्टिक्षेप"} : {weather:"Weather", forecast:"Weather forecast", high:"High", low:"Low", rain:"Precipitation", tip:"Farm tip", days:"days", city:"Please provide your city or district.", outlook:"Weekly Weather Outlook"};
-  if (data?.status === "needs_context" || data?.status === "unavailable" || data?.status === "error") return <p className="whitespace-pre-wrap text-sm">{data.summary?.answer || data.answer || t.city}</p>;
+  const t = lang === "hi" ? {
+    weather: "मौसम",
+    forecast: "लाइव मौसम रडार",
+    high: "अधिकतम",
+    low: "न्यूनतम",
+    rain: "वर्षा",
+    tip: "कृषि सलाह",
+    days: "दिन",
+    city: "अपना शहर या जिला बताएं।",
+    outlook: "साप्ताहिक मौसम दृष्टिकोण",
+    nowViewing: "पूर्वानुमान दृश्य",
+    backToToday: "आज पर लौटें",
+    liveTelemetry: "लाइव मौसम टेलीमेट्री",
+  } : lang === "mr" ? {
+    weather: "हवामान",
+    forecast: "लाइव्ह हवामान रडार",
+    high: "कमाल",
+    low: "किमान",
+    rain: "पाऊस",
+    tip: "कृषी सल्ला",
+    days: "दिवस",
+    city: "आपले शहर किंवा जिल्हा सांगा.",
+    outlook: "साप्ताहिक अंदाज दृष्टिक्षेप",
+    nowViewing: "दिवसाची पाहणी",
+    backToToday: "आज पहा",
+    liveTelemetry: "लाइव्ह हवामान माहिती",
+  } : {
+    weather: "Weather",
+    forecast: "Live Weather Radar",
+    high: "High",
+    low: "Low",
+    rain: "Precipitation",
+    tip: "Farm Tip",
+    days: "days",
+    city: "Please provide your city or district.",
+    outlook: "Weekly Weather Outlook",
+    nowViewing: "Viewing Forecast",
+    backToToday: "Back to Today",
+    liveTelemetry: "Live Meteorological Telemetry",
+  };
+
+  if (data?.status === "needs_context" || data?.status === "unavailable" || data?.status === "error") {
+    return <p className="whitespace-pre-wrap text-sm">{data.summary?.answer || data.answer || t.city}</p>;
+  }
+
   const p = data?.premium;
   const meta = (p?.meta || {}) as Record<string, unknown>;
   const forecast = (meta.forecast || null) as Forecast | null;
@@ -57,62 +143,227 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
   const city = forecast?.city || String(meta.city || "—");
   const region = forecast?.region || "";
   const d0 = days[0];
-  const temp = forecast?.current_temp ?? (meta.current_temp as number) ?? d0?.max_temp;
-  const high = forecast?.high ?? (meta.high as number) ?? d0?.max_temp;
-  const low = forecast?.low ?? (meta.low as number) ?? d0?.min_temp;
-  const cond = forecast?.current_condition || (meta.current_condition as string) || d0?.condition || "—";
-  const code = forecast?.weathercode ?? (meta.weathercode as number) ?? d0?.weathercode;
-  const precipProb = forecast?.precip_prob_today ?? (meta.precip_prob_today as number) ?? d0?.precip_prob;
+
+  // Active day selection (defaults to 0 for today)
+  const isViewingFuture = selectedDayIdx > 0 && selectedDayIdx < days.length;
+  const activeDay = days[selectedDayIdx] || d0 || {};
+
+  const currentTemp = isViewingFuture
+    ? (activeDay.max_temp ?? d0?.max_temp ?? 25)
+    : (forecast?.current_temp ?? (meta.current_temp as number) ?? d0?.max_temp ?? 25);
+
+  const activeHigh = activeDay.max_temp ?? forecast?.high ?? (meta.high as number) ?? d0?.max_temp;
+  const activeLow = activeDay.min_temp ?? forecast?.low ?? (meta.low as number) ?? d0?.min_temp;
+  const activeCond = activeDay.condition || forecast?.current_condition || (meta.current_condition as string) || d0?.condition || "—";
+  const activeCode = activeDay.weathercode ?? forecast?.weathercode ?? (meta.weathercode as number) ?? d0?.weathercode;
+  const activePrecipProb = activeDay.precip_prob ?? forecast?.precip_prob_today ?? (meta.precip_prob_today as number) ?? d0?.precip_prob;
+  const activePrecipMm = activeDay.precipitation ?? forecast?.precip_today_mm ?? (meta.precip_today_mm as number) ?? d0?.precipitation;
+  const activeWind = activeDay.wind_max ?? forecast?.wind_kmh ?? (meta.wind_kmh as number) ?? 12;
+
   const narrative = forecast?.narrative || p?.direct_answer || data?.answer || "";
   const tip = forecast?.farm_tip || String(meta.farm_tip || "");
   const askCity = Boolean(meta.ask_city_hint);
+
   return (
-    <div className="weather-card group relative overflow-hidden rounded-[24px] border border-white/[0.08] bg-gradient-to-b from-[rgba(12,20,14,0.9)] to-[rgba(7,11,8,0.9)] backdrop-blur-[24px] shadow-[0_16px_48px_-16px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(255,255,255,0.06)]">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-emerald-500/[0.04] via-transparent to-[#D6FF3A]/[0.02]" />
-      <div className="relative flex items-center justify-between gap-2 px-5 pt-5 sm:px-6">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-gradient-to-br from-emerald-500/15 to-emerald-600/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300 shadow-[0_0_12px_-4px_rgba(16,185,129,0.4)] backdrop-blur-xl"><span className="h-1 w-1 animate-pulse rounded-full bg-emerald-400" /> {t.forecast}</span>
-        <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-3.5 py-1.5 text-[11px] font-semibold tracking-tight text-zinc-300 backdrop-blur-xl">{city} {t.weather}</span>
-      </div>
-      <div className="relative px-6 pb-2 pt-6 sm:px-7 sm:pt-7">
-        <p className="text-[12px] font-medium tracking-wide text-zinc-500">{longDayLabel(d0?.date, lang)} <span className="text-zinc-600">•</span> {city}{region ? `, ${region}` : ""}</p>
-        <div className="mt-4 flex flex-wrap items-end gap-4 sm:gap-5">
-          <span className="text-6xl leading-none drop-shadow-[0_0_20px_rgba(255,255,255,0.15)] sm:text-7xl" aria-hidden>{iconForCode(code as number | null, cond)}</span>
-          <div className="flex items-baseline gap-1.5"><span className="font-display text-6xl font-bold tracking-tighter text-white sm:text-7xl">{n(temp as number)}</span><span className="text-xl font-medium text-zinc-500 sm:text-2xl">°C</span></div>
+    <div className="weather-card group relative overflow-hidden rounded-[26px] border border-white/[0.12] bg-gradient-to-b from-[rgba(14,24,18,0.92)] via-[rgba(9,15,11,0.95)] to-[rgba(5,9,7,0.98)] backdrop-blur-[32px] shadow-[0_20px_60px_-16px_rgba(0,0,0,0.8),inset_0_1px_0_0_rgba(255,255,255,0.08)]">
+      {/* 1. Realistic Animated Weather Atmosphere Engine */}
+      <RealisticWeatherAtmosphere
+        weathercode={activeCode}
+        condition={activeCond}
+        rainMm={activePrecipMm}
+        precipProb={activePrecipProb}
+      />
+
+      {/* 2. Top Header & Live Telemetry Radar Pills */}
+      <div className="relative z-10 flex items-center justify-between gap-2 px-5 pt-5 sm:px-6">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300 shadow-[0_0_16px_-4px_rgba(16,185,129,0.5)] backdrop-blur-xl">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399]" />
+          {t.forecast}
+        </span>
+
+        <div className="flex items-center gap-2">
+          {isViewingFuture && (
+            <button
+              type="button"
+              onClick={() => setSelectedDayIdx(0)}
+              className="rounded-full border border-[#D6FF3A]/30 bg-[#D6FF3A]/10 px-2.5 py-1 text-[10px] font-bold tracking-tight text-[#D6FF3A] hover:bg-[#D6FF3A]/20 transition-all backdrop-blur-xl"
+            >
+              ⟲ {t.backToToday}
+            </button>
+          )}
+          <span className="rounded-full border border-white/[0.1] bg-black/30 px-3.5 py-1.5 text-[11px] font-semibold tracking-tight text-zinc-200 backdrop-blur-xl shadow-sm">
+            📍 {city} {t.weather}
+          </span>
         </div>
-        <p className="mt-4 text-[18px] font-bold tracking-tight text-zinc-100 sm:text-[20px]">{String(cond).replace(/^[\p{Emoji}\s]+/u, "") || cond}</p>
-        <div className="mt-2 flex flex-wrap gap-3 text-[12px] font-medium text-zinc-500"><span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.04] px-2.5 py-1 backdrop-blur-xl">{t.high}: {n(high as number)}°</span><span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.04] px-2.5 py-1 backdrop-blur-xl">{t.low}: {n(low as number)}°</span><span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 backdrop-blur-xl", precipProb != null && Number(precipProb) > 40 ? "border-sky-500/20 bg-sky-500/10 text-sky-300" : "border-white/[0.06] bg-white/[0.04] text-zinc-500")}>{t.rain}: {precipProb != null ? `${n(precipProb as number, 0)}%` : "—"}</span></div>
       </div>
-      <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto px-4 pb-3 sm:px-5">
-        {days.map((d, i) => {
-          const wet = Number(d.precipitation || 0) >= 1 || Number(d.precip_prob || 0) >= 40;
-          return (
-            <div key={d.date || i} className={cn("group/day relative flex w-[5rem] shrink-0 flex-col items-center gap-1.5 rounded-[16px] border px-2 py-3.5 backdrop-blur-xl transition-all duration-300 sm:w-[5.25rem]", i === 0 ? "border-[#D6FF3A]/20 bg-gradient-to-b from-[#D6FF3A]/15 to-emerald-500/10 shadow-[0_0_20px_-8px_rgba(214,255,58,0.3),inset_0_1px_0_0_rgba(255,255,255,0.08)]" : "border-white/[0.04] bg-white/[0.02] hover:border-white/[0.08] hover:bg-white/[0.05]")}>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 group-[.group\/day]:text-zinc-400">{weekdayLabel(d.date, lang)}</span>
-              <span className="text-2xl leading-none drop-shadow-sm">{iconForCode(d.weathercode, d.condition)}</span>
-              {d.precip_prob != null && <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-bold", wet ? "bg-sky-500/15 text-sky-400" : "text-zinc-600")}>{n(d.precip_prob, 0)}%</span>}
-              <span className="text-[14px] font-bold tracking-tight text-zinc-100">{n(d.max_temp as number)}°</span>
-              <span className="text-[11px] font-medium text-zinc-500">{n(d.min_temp as number)}°</span>
-              {d.precipitation != null && Number(d.precipitation) > 0 && <span className="rounded-full bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-400">{n(d.precipitation as number, 1)}mm</span>}
+
+      {/* 3. Hero Section: 3D Animated Realistic Weather & Giant Temperature */}
+      <div className="relative z-10 px-6 pb-2 pt-5 sm:px-7 sm:pt-6">
+        <div className="flex items-center justify-between">
+          <p className="text-[12px] font-semibold tracking-wide text-zinc-400">
+            {longDayLabel(activeDay?.date || d0?.date, lang)}
+            <span className="mx-1.5 text-zinc-600">•</span>
+            <span className="text-zinc-300">{city}{region ? `, ${region}` : ""}</span>
+          </p>
+          {isViewingFuture && (
+            <span className="rounded-md border border-sky-500/30 bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-300">
+              {t.nowViewing}
+            </span>
+          )}
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4 sm:gap-6">
+            {/* 3D Realistic Weather Hero Graphic */}
+            <RealisticWeatherHero
+              weathercode={activeCode}
+              condition={activeCond}
+              rainMm={activePrecipMm}
+              size="lg"
+            />
+
+            {/* Giant Dynamic Temperature */}
+            <div className="flex flex-col">
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-display text-6xl sm:text-7xl font-extrabold tracking-tighter text-white drop-shadow-[0_4px_24px_rgba(255,255,255,0.2)]">
+                  {n(currentTemp as number)}
+                </span>
+                <span className="text-2xl sm:text-3xl font-bold text-zinc-400">
+                  °C
+                </span>
+              </div>
+              <p className="text-[17px] sm:text-[19px] font-bold tracking-tight text-zinc-100 drop-shadow-sm">
+                {String(activeCond).replace(/^[\p{Emoji}\s]+/u, "") || activeCond}
+              </p>
             </div>
-          );
-        })}
-      </div>
-      <p className="px-6 pt-1 text-[10px] font-medium tracking-wide text-zinc-600 sm:px-7">{forecast?.provider || "Open-Meteo"} • {days.length} {t.days} • Asia/Kolkata {meta.total_rain_mm != null && <span> • Total ~{String(meta.total_rain_mm)}mm • {String(meta.rainy_days ?? "—")} wet</span>}</p>
-      {/* Interactive Visual Weather Graph */}
-      {days.length >= 2 ? (
-        <WeatherChart
-          days={days}
+          </div>
+
+          {/* High / Low Quick Badges */}
+          <div className="flex items-center gap-2">
+            <div className="rounded-2xl border border-white/[0.08] bg-black/35 px-3 py-2 text-center backdrop-blur-xl">
+              <span className="text-[10px] font-semibold uppercase text-zinc-500 block">{t.high}</span>
+              <span className="text-sm font-bold text-[#D6FF3A] font-mono">{n(activeHigh as number)}°</span>
+            </div>
+            <div className="rounded-2xl border border-white/[0.08] bg-black/35 px-3 py-2 text-center backdrop-blur-xl">
+              <span className="text-[10px] font-semibold uppercase text-zinc-500 block">{t.low}</span>
+              <span className="text-sm font-bold text-sky-400 font-mono">{n(activeLow as number)}°</span>
+            </div>
+          </div>
+        </div>
+
+        {/* 4. Super Max Telemetry Dashboard (Wind Turbine, Rain Gauge, RealFeel, Krushi Spray Advisory) */}
+        <WeatherTelemetryGrid
+          currentTemp={currentTemp as number}
+          high={activeHigh as number}
+          low={activeLow as number}
+          precipProb={activePrecipProb as number}
+          precipMm={activePrecipMm as number}
+          windKmh={activeWind as number}
           lang={lang}
-          totalRain={forecast?.total_rain_mm ?? (meta.total_rain_mm as number | null)}
         />
+      </div>
+
+      {/* 5. Synchronized Interactive 7-Day Forecast Strip */}
+      <div className="relative z-10 mt-5">
+        <div className="flex items-center justify-between px-6 pb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+          <span>{lang === "mr" ? "साप्ताहिक दिवस निवड" : lang === "hi" ? "साप्ताहिक दिन चयन" : "7-Day Forecast Strip"}</span>
+          <span className="text-[10px] text-zinc-500 normal-case font-medium">
+            {lang === "mr" ? "कोणत्याही दिवसावर स्पर्श करून पाहणी करा" : lang === "hi" ? "दिन पर टैप कर मौसम देखें" : "Tap any day to inspect"}
+          </span>
+        </div>
+
+        <div className="no-scrollbar flex gap-2.5 overflow-x-auto px-5 pb-3 sm:px-6">
+          {days.map((d, i) => {
+            const isSelected = selectedDayIdx === i;
+            const wet = Number(d.precipitation || 0) >= 1 || Number(d.precip_prob || 0) >= 40;
+
+            return (
+              <button
+                type="button"
+                key={d.date || i}
+                onClick={() => setSelectedDayIdx(i)}
+                className={cn(
+                  "group/day relative flex w-[5.1rem] shrink-0 cursor-pointer flex-col items-center gap-1.5 rounded-[18px] border px-2 py-3 backdrop-blur-xl transition-all duration-300 sm:w-[5.4rem]",
+                  isSelected
+                    ? "border-[#D6FF3A]/60 bg-gradient-to-b from-[#D6FF3A]/20 via-emerald-500/10 to-transparent shadow-[0_0_24px_-6px_rgba(214,255,58,0.45)] ring-2 ring-[#D6FF3A]/50 scale-[1.03]"
+                    : "border-white/[0.06] bg-white/[0.03] hover:border-white/[0.14] hover:bg-white/[0.06]"
+                )}
+              >
+                {/* Active Indicator Dot */}
+                {isSelected && (
+                  <span className="absolute -top-1 right-2 h-2 w-2 rounded-full bg-[#D6FF3A] shadow-[0_0_8px_#D6FF3A]" />
+                )}
+
+                <span
+                  className={cn(
+                    "text-[11px] font-bold uppercase tracking-wider transition-colors",
+                    isSelected ? "text-[#D6FF3A]" : "text-zinc-400 group-hover/day:text-zinc-200"
+                  )}
+                >
+                  {weekdayLabel(d.date, lang)}
+                </span>
+
+                {/* Mini Realistic Hero Icon */}
+                <div className="h-8 w-8 flex items-center justify-center">
+                  <RealisticWeatherHero
+                    weathercode={d.weathercode}
+                    condition={d.condition}
+                    rainMm={d.precipitation}
+                    size="sm"
+                  />
+                </div>
+
+                {d.precip_prob != null && (
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-0.5 text-[10px] font-bold",
+                      wet ? "bg-sky-500/20 text-sky-300 border border-sky-500/30" : "text-zinc-500"
+                    )}
+                  >
+                    {n(d.precip_prob, 0)}%
+                  </span>
+                )}
+
+                <div className="flex items-baseline gap-1 text-[13px] font-bold tracking-tight text-zinc-100">
+                  <span>{n(d.max_temp as number)}°</span>
+                  <span className="text-[10.5px] font-normal text-zinc-500">{n(d.min_temp as number)}°</span>
+                </div>
+
+                {d.precipitation != null && Number(d.precipitation) > 0 && (
+                  <span className="rounded-full bg-sky-500/15 border border-sky-500/25 px-1.5 py-0.5 text-[9.5px] font-bold font-mono text-cyan-300">
+                    {n(d.precipitation as number, 1)}mm
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <p className="relative z-10 px-6 pt-1 text-[10px] font-medium tracking-wide text-zinc-500 sm:px-7">
+        {forecast?.provider || "Open-Meteo"} • {days.length} {t.days} • Asia/Kolkata
+        {meta.total_rain_mm != null && (
+          <span> • Total ~{String(meta.total_rain_mm)}mm • {String(meta.rainy_days ?? "—")} wet</span>
+        )}
+      </p>
+
+      {/* 6. Interactive Visual Weather Graph */}
+      {days.length >= 2 ? (
+        <div className="relative z-10">
+          <WeatherChart
+            days={days}
+            lang={lang}
+            totalRain={forecast?.total_rain_mm ?? (meta.total_rain_mm as number | null)}
+          />
+        </div>
       ) : null}
 
-      {/* Concise agricultural advisory narrative if present */}
+      {/* 7. Concise Agricultural Advisory Narrative if present */}
       {(() => {
         const adv = getAdvisoryNarrative(narrative);
         if (!adv) return null;
         return (
-          <div className="mx-5 mt-3 rounded-[16px] border border-white/[0.08] bg-black/25 px-4 py-3 backdrop-blur-xl sm:mx-6">
+          <div className="relative z-10 mx-5 mt-3 rounded-[18px] border border-white/[0.08] bg-black/35 px-4 py-3 backdrop-blur-xl sm:mx-6 shadow-inner">
             <div
               className="text-[12.5px] leading-relaxed text-zinc-300 sm:text-[13px]"
               dangerouslySetInnerHTML={{ __html: renderSafeInline(adv) }}
@@ -120,8 +371,21 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
           </div>
         );
       })()}
-      {tip && <div className="mx-5 mt-3 rounded-[16px] border border-emerald-500/20 bg-gradient-to-br from-emerald-500/[0.08] to-emerald-600/[0.04] px-5 py-4 backdrop-blur-xl shadow-[0_0_20px_-8px_rgba(16,185,129,0.2),inset_0_1px_0_0_rgba(255,255,255,0.04)] sm:mx-6"><p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400"><span>🌾</span> {t.tip}</p><p className="mt-2 text-[13px] leading-relaxed text-zinc-300">{tip}</p></div>}
-      {askCity && <p className="px-6 pb-2 pt-4 text-[11px] font-medium text-amber-300/70 sm:px-7">{t.city}</p>}
+
+      {/* 8. Farm Tip Box */}
+      {tip && (
+        <div className="relative z-10 mx-5 mt-3 rounded-[18px] border border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.1] to-emerald-600/[0.04] px-5 py-4 backdrop-blur-xl shadow-[0_0_24px_-8px_rgba(16,185,129,0.25),inset_0_1px_0_0_rgba(255,255,255,0.06)] sm:mx-6">
+          <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+            <span>🌾</span> {t.tip}
+          </p>
+          <p className="mt-2 text-[13px] leading-relaxed text-zinc-200">{tip}</p>
+        </div>
+      )}
+
+      {askCity && (
+        <p className="relative z-10 px-6 pb-2 pt-4 text-[11px] font-medium text-amber-300/80 sm:px-7">{t.city}</p>
+      )}
+
       <div className="h-5" />
     </div>
   );
