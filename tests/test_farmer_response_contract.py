@@ -52,3 +52,32 @@ def test_fertilizer_contract_exposes_inputs_and_calculation() -> None:
     assert response["kind"] == "fertilizer"
     assert response["modules"][0]["type"] == "input_requirements"
     assert any(module["type"] == "nutrition_plan" for module in response["modules"])
+
+
+def test_infer_response_kind_for_market() -> None:
+    assert infer_response_kind("महाराष्ट्र की प्रमुख मंडियों में आज के सोयाबीन और कपास के भाव बताएं", ["Market Agent"]) == "market"
+    assert infer_response_kind("अकोला बाजार समिती कापूस बाजारभाव", ["Market Agent"]) == "market"
+    assert infer_response_kind("soybean mandi rates today", ["Market Agent"]) == "market"
+
+
+def test_market_contract_formatting_and_safety() -> None:
+    response = build_chat_response(
+        query="महाराष्ट्र की प्रमुख मंडियों में आज के सोयाबीन और कपास के भाव बताएं",
+        answer="| मंडी | न्यूनतम | अधिकतम |\n| :--- | :--- | :--- |\n| अकोला | ₹6900 | ₹7400 |",
+        language="hi",
+        crop="सोयाबीन, कपास",
+        active_agents=["Market Agent"],
+        latency_ms=15,
+    )
+
+    assert response["schema_version"] == RESPONSE_SCHEMA_VERSION
+    assert response["kind"] == "market"
+    assert response["summary"]["title"] == "सोयाबीन, कपास — मंडी भाव"
+    assert response["safety"]["level"] == "standard"
+    assert len(response["safety"]["notices"]) == 0
+    # Mandi notice present, chemical PPE warning absent
+    assert "मंडी भाव सूचना" in response["answer"]
+    assert "सुरक्षा उपकरण" not in response["answer"]
+    assert "पीपीई" not in response["answer"]
+    assert any(m["type"] == "market_guidance" for m in response["modules"])
+

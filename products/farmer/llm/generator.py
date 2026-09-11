@@ -86,8 +86,11 @@ class MarathiResponseSynthesizer:
         else:
             use_local = bool(settings.USE_MINI_LLM)
 
+        # Market rates with APMC data require exact numbers and tables, not mini LLM hallucinations
+        is_pure_market = isinstance(agent_outputs, dict) and "market" in agent_outputs and not any(k in agent_outputs for k in ("disease", "vision"))
+
         # Attempt synthesis with local KrushiVerse-AI model only when enabled
-        if use_local and (query or plan_summary):
+        if use_local and not is_pure_market and (query or plan_summary):
             try:
                 from products.farmer.llm.mini_bridge import synthesize_with_mini
 
@@ -103,13 +106,20 @@ class MarathiResponseSynthesizer:
                     rag_context=rag_context,
                 )
                 if answer and answer.strip() and language_matches(answer, language):
-                    meta["synthesizer"] = "local_krushiverse_llm"
-                    meta.setdefault(
-                        "model_variant",
-                        (meta.get("mini") or {}).get("model_variant") or "kv-agri-18m@production",
-                    )
-                    self.last_meta = meta
-                    return answer
+                    # If market data is present, require that mini actually rendered price data
+                    if isinstance(agent_outputs, dict) and "market" in agent_outputs:
+                        m_data = agent_outputs["market"]
+                        has_records = bool(isinstance(m_data, dict) and (m_data.get("records") or m_data.get("summaries")))
+                        if has_records and ("₹" not in answer and "|" not in answer):
+                            answer = None
+                    if answer and answer.strip():
+                        meta["synthesizer"] = "local_krushiverse_llm"
+                        meta.setdefault(
+                            "model_variant",
+                            (meta.get("mini") or {}).get("model_variant") or "kv-agri-18m@production",
+                        )
+                        self.last_meta = meta
+                        return answer
             except Exception as e:
                 self.last_meta = {"synthesizer": "template_fallback", "mini_error": str(e)}
 
@@ -137,14 +147,15 @@ class MarathiResponseSynthesizer:
         if lang in ("mr", "marathi"):
             text = self._synthesize_marathi(plan_summary, agent_outputs, citations=citations)
         elif lang in ("hi", "hindi"):
-            text = self._synthesize_localized(agent_outputs, "hi")
+            text = self._synthesize_hindi(plan_summary, agent_outputs, citations=citations)
         else:
             text = self._synthesize_localized(agent_outputs, "en")
         # Phase 7-D02: ensure safety footer even on template path
         try:
-            from products.farmer.services.response_contract import ensure_safety_footer
+            from products.farmer.services.response_contract import ensure_safety_footer, infer_response_kind
 
-            text = ensure_safety_footer(text, language=language)
+            inferred_k = infer_response_kind(query or plan_summary or "", list(agent_outputs.keys()) if isinstance(agent_outputs, dict) else None)
+            text = ensure_safety_footer(text, language=language, kind=inferred_k)
         except Exception:
             pass
         self.last_meta = {
@@ -211,6 +222,69 @@ class MarathiResponseSynthesizer:
     def _rag_summary_block(self, agent_outputs: dict, language: str = "en") -> str:
         return ""
 
+    def _format_market_section(self, m: Any, language: str = "mr") -> list[str]:
+        lines: list[str] = []
+        is_hi = language in ("hi", "hindi")
+        is_en = language in ("en", "english")
+
+        summaries = []
+        if isinstance(m, dict):
+            if "summaries" in m and isinstance(m["summaries"], list):
+                summaries = m["summaries"]
+            elif m.get("found"):
+                summaries = [m]
+            elif "records" in m or "mandi_prices" in m:
+                summaries = [{"records": m.get("records") or m.get("mandi_prices"), "crop": m.get("crop", "")}]
+        elif isinstance(m, list):
+            summaries = [{"records": m, "crop": ""}]
+
+        if not summaries and isinstance(m, dict):
+            s_txt = m.get(f"summary_{language}", m.get("summary_en", m.get("summary_mr", str(m))))
+            return [f"- {s_txt}"]
+
+        for s in summaries:
+            crop_label = s.get("crop") or ""
+            records = s.get("records") or []
+            avg = s.get("average_modal_price_rs_quintal")
+            high = s.get("highest_market_price_rs_quintal")
+            low = s.get("lowest_market_price_rs_quintal")
+
+            if crop_label:
+                lines.append(f"#### 🌾 **{crop_label}**")
+
+            if avg:
+                if is_hi:
+                    lines.append(f"- **औसत मंडी भाव:** ₹{avg} / क्विंटल | **न्यूनतम:** ₹{low} | **अधिकतम:** ₹{high}")
+                elif is_en:
+                    lines.append(f"- **Average Modal Price:** ₹{avg} / quintal | **Min:** ₹{low} | **Max:** ₹{high}")
+                else:
+                    lines.append(f"- **सरासरी बाजारभाव:** ₹{avg} / क्विंटल | **किमान:** ₹{low} | **कमाल:** ₹{high}")
+
+            if records:
+                lines.append("")
+                if is_hi:
+                    lines.append("| मंडी (APMC) | किस्म | न्यूनतम दर (₹) | मॉडल दर (₹) | अधिकतम दर (₹) | दिनांक |")
+                    lines.append("| :--- | :--- | :---: | :---: | :---: | :---: |")
+                elif is_en:
+                    lines.append("| Mandi (APMC) | Variety | Min (₹) | Modal (₹) | Max (₹) | Date |")
+                    lines.append("| :--- | :--- | :---: | :---: | :---: | :---: |")
+                else:
+                    lines.append("| बाजार समिती (APMC) | जात / प्रत | किमान भाव (₹) | सर्वसाधारण दर (₹) | कमाल भाव (₹) | दिनांक |")
+                    lines.append("| :--- | :--- | :---: | :---: | :---: | :---: |")
+
+                for r in records[:8]:
+                    mandi = r.get("mandi") or r.get("market") or "APMC"
+                    var = r.get("variety") or "-"
+                    min_p = r.get("min_price_rs_quintal") or "-"
+                    mod_p = r.get("modal_price_rs_quintal") or "-"
+                    max_p = r.get("max_price_rs_quintal") or "-"
+                    raw_dt = str(r.get("arrival_date") or r.get("date") or "").strip()
+                    dt = raw_dt if raw_dt else ("उपलब्ध नोंद" if not is_en else "Available")
+                    lines.append(f"| **{mandi}** | {var} | ₹{min_p} | **₹{mod_p}** | ₹{max_p} | {dt} |")
+                lines.append("")
+
+        return lines
+
     def _synthesize_marathi(self, plan_summary: str, agent_outputs: dict, citations: list | None = None) -> str:
         parts = [f"### 🩺 **{plan_summary}**\n"]
 
@@ -272,14 +346,7 @@ class MarathiResponseSynthesizer:
         if "market" in agent_outputs:
             m = agent_outputs["market"]
             parts.append(f"{self.MARATHI_TEMPLATES['market_prefix']}")
-            if isinstance(m, dict) and "average_modal_price_rs_quintal" in m:
-                parts.append(f"- **सरासरी बाजारभाव:** ₹{m['average_modal_price_rs_quintal']} / क्विंटल (उच्चतम: ₹{m.get('highest_market_price_rs_quintal')})")
-            elif isinstance(m, list) and len(m) > 0:
-                item = m[0]
-                if isinstance(item, dict):
-                    parts.append(f"- **मंडी:** {item.get('mandi')} | **दर:** ₹{item.get('modal_price_rs_quintal')} / क्विंटल ({item.get('trend', 'स्थिर')})")
-            elif isinstance(m, dict):
-                parts.append(f"- {m.get('summary_mr', m.get('summary_en', str(m)))}")
+            parts.extend(self._format_market_section(m, language="mr"))
             parts.append("")
 
         gov_data = agent_outputs.get("government") or agent_outputs.get("scheme")
@@ -308,7 +375,8 @@ class MarathiResponseSynthesizer:
             parts.append(cite)
             parts.append("")
 
-        parts.append("⚠️ **सुरक्षा सल्ला:** लेबल डोस पाळा, पीपीई किट (मास्क, हँडग्लोव्हज) वापरा, औषध डोस दुप्पट करू नका.")
+        if "disease" in agent_outputs or "fertilizer" in agent_outputs:
+            parts.append("⚠️ **सुरक्षा सल्ला:** लेबल डोस पाळा, पीपीई किट (मास्क, हँडग्लोव्हज) वापरा, औषध डोस दुप्पट करू नका.")
         return "\n".join(parts)
 
     def _synthesize_hindi(self, plan_summary: str, agent_outputs: dict, citations: list | None = None) -> str:
@@ -370,14 +438,7 @@ class MarathiResponseSynthesizer:
         if "market" in agent_outputs:
             m = agent_outputs["market"]
             parts.append(f"{self.HINDI_TEMPLATES['market_prefix']}")
-            if isinstance(m, dict) and "average_modal_price_rs_quintal" in m:
-                parts.append(f"- **औसत मंडी भाव:** ₹{m['average_modal_price_rs_quintal']} / क्विंटल (उच्चतम: ₹{m.get('highest_market_price_rs_quintal')})")
-            elif isinstance(m, list) and len(m) > 0:
-                item = m[0]
-                if isinstance(item, dict):
-                    parts.append(f"- **मंडी:** {item.get('mandi')} | **दर:** ₹{item.get('modal_price_rs_quintal')} / क्विंटल ({item.get('trend', 'स्थिर')})")
-            elif isinstance(m, dict):
-                parts.append(f"- {m.get('summary_hi', m.get('summary_en', str(m)))}")
+            parts.extend(self._format_market_section(m, language="hi"))
             parts.append("")
 
         gov_data = agent_outputs.get("government") or agent_outputs.get("scheme")
@@ -406,7 +467,8 @@ class MarathiResponseSynthesizer:
             parts.append(cite)
             parts.append("")
 
-        parts.append("⚠️ **सुरक्षा सलाह:** लेबल डोज का पालन करें, पीपीई पहनें, दवा की मात्रा दोगुनी न करें।")
+        if "disease" in agent_outputs or "fertilizer" in agent_outputs:
+            parts.append("⚠️ **सुरक्षा सलाह:** लेबल डोज का पालन करें, पीपीई पहनें, दवा की मात्रा दोगुनी न करें।")
         return "\n".join(parts)
 
     def _synthesize_english(self, plan_summary: str, agent_outputs: dict, citations: list | None = None) -> str:

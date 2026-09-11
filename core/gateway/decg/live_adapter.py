@@ -67,16 +67,16 @@ class LiveFeedEngine:
             "timestamp": now,
             "ttl": self.ttl_seconds["mandi"],
             "data": {
-                "title": "Agmarknet Live Mandi: Latur APMC (Soybean)",
+                "title": "Agmarknet Mandi Rates: Latur APMC (Soybean)",
                 "content": (
-                    "कृषी उत्पन्न बाजार समिती (APMC) लातूर — सोयाबीन बाजारभाव:\n"
+                    "कृषी उत्पन्न बाजार समिती (APMC) लातूर — सोयाबीन बाजारभाव (दिनांक: 18 जुलै 2026 / नवीनतम उपलब्ध नोंद):\n"
                     "• किमान भाव: ₹४,३०० / क्विंटल\n"
                     "• कमाल भाव: ₹४,८५० / क्विंटल\n"
                     "• सर्वसाधारण (Modal) दर: ₹४,६८० / क्विंटल\n"
                     "• एकूण आवक: १५,४०० पोती\n"
                     "बाजार स्थिती: स्थिर मागणी, चांगल्या प्रतीच्या मालाला प्रीमियम."
                 ),
-                "source": "Agmarknet Latur APMC Live",
+                "source": "Agmarknet Latur APMC",
             }
         }
 
@@ -84,9 +84,9 @@ class LiveFeedEngine:
             "timestamp": now,
             "ttl": self.ttl_seconds["mandi"],
             "data": {
-                "title": "Agmarknet Live Mandi: Akola APMC (Cotton)",
+                "title": "Agmarknet Mandi Rates: Akola APMC (Cotton)",
                 "content": (
-                    "अकोला APMC — कापूस (मध्यम लांब धागा) बाजारभाव:\n"
+                    "अकोला APMC — कापूस (मध्यम लांब धागा) बाजारभाव (दिनांक: 18 जुलै 2026 / नवीनतम उपलब्ध नोंद):\n"
                     "• किमान भाव: ₹६,९०० / क्विंटल\n"
                     "• कमाल भाव: ₹७,४०० / क्विंटल\n"
                     "• सर्वसाधारण दर: ₹७,२५० / क्विंटल\n"
@@ -157,25 +157,28 @@ class LiveFeedEngine:
 
         # Mandi lookup (minimum quarantine: seeded fixtures are not live APIs)
         if is_mandi:
-            key = (
-                "mandi_cotton_akola"
-                if any(w in q_low for w in ["cotton", "कापूस", "कपाशी", "कपास"])
-                else "mandi_soybean_latur"
-            )
-            cached = self.cache.get(key)
-            if cached:
-                results.append(
-                    RetrievedDocument(
-                        id=f"live_{key}",
-                        title=cached["data"]["title"],
-                        content=cached["data"]["content"],
-                        source_type="live_feed",
-                        score=1.0,
-                        rank=len(results) + 1,
-                        is_live=False,
-                        stale_warning="seeded_snapshot_not_an_api",
-                        metadata={"source": cached["data"]["source"], "authority": "Agmarknet", "language": lang or "mr"}
+            has_cotton = any(w in q_low for w in ["cotton", "कापूस", "कपाशी", "कपास"])
+            has_soybean = any(w in q_low for w in ["soybean", "सोयाबीन", "सोयाबिन"])
+            mandi_keys = []
+            if has_cotton:
+                mandi_keys.append("mandi_cotton_akola")
+            if has_soybean or not mandi_keys:
+                mandi_keys.append("mandi_soybean_latur")
+            for key in mandi_keys:
+                cached = self.cache.get(key)
+                if cached:
+                    results.append(
+                        RetrievedDocument(
+                            id=f"live_{key}",
+                            title=cached["data"]["title"],
+                            content=cached["data"]["content"],
+                            source_type="live_feed",
+                            score=1.0,
+                            rank=len(results) + 1,
+                            is_live=False,
+                            stale_warning="seeded_snapshot_not_an_api",
+                            metadata={"source": cached["data"]["source"], "authority": "Agmarknet", "language": lang or "mr"}
+                        )
                     )
-                )
 
         return results

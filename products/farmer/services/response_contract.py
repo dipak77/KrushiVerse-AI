@@ -16,7 +16,7 @@ RESPONSE_SCHEMA_VERSION = "2.0"
 _DISEASE_TERMS = ("disease", "pest", "blight", "mosaic", "रोग", "कीड", "अळी", "करपा", "मोझॅक")
 _FERTILIZER_TERMS = ("fertilizer", "fertigation", "nutrient", "npk", "खत", "अन्नद्रव्य", "युरिया")
 _WEATHER_TERMS = ("weather", "rain", "forecast", "हवामान", "पाऊस")
-_MARKET_TERMS = ("market", "mandi", "price", "भाव", "बाजार")
+_MARKET_TERMS = ("market", "mandi", "price", "rate", "bhav", "भाव", "बाजार", "मंडी", "दाम", "कीमत")
 _SCHEME_TERMS = ("scheme", "subsidy", "yojana", "योजना", "अनुदान")
 
 
@@ -30,6 +30,27 @@ SAFETY_FOOTER_EN = (
     "\n\n---\n"
     "⚠️ **Safety:** Follow label rates and local agri-expert advice. Use PPE. "
     "This system provides agronomic advisory and scientific reference — verify with local authorities."
+)
+
+MARKET_FOOTER_HI = (
+    "\n\n---\n"
+    "📌 **मंडी भाव सूचना:** यह दरें Agmarknet / APMC के नवीनतम उपलब्ध रिकॉर्ड के अनुसार हैं। "
+    "दैनिक आवक और गुणवत्ता के अनुसार वास्तविक मंडी भाव में उतार-चढ़ाव संभव है। "
+    "अंतिम विक्रय से पूर्व स्थानीय मंडी समिति से दर अवश्य सत्यापित करें।"
+)
+
+MARKET_FOOTER_MR = (
+    "\n\n---\n"
+    "📌 **बाजारभाव सूचना:** हे दर Agmarknet / APMC च्या नवीनतम उपलब्ध नोंदींनुसार आहेत. "
+    "दैनंदिन आवक व प्रतवारीनुसार प्रत्यक्ष बाजारभावात बदल होऊ शकतो. "
+    "अंतिम व्यवहारापूर्वी स्थानिक बाजार समितीशी संपर्क साधावा."
+)
+
+MARKET_FOOTER_EN = (
+    "\n\n---\n"
+    "📌 **Market Rates Notice:** Prices shown reflect the latest available records from Agmarknet / APMC. "
+    "Actual rates may vary based on daily arrivals and quality grading. "
+    "Please verify with your local mandi committee before trade."
 )
 
 
@@ -55,14 +76,18 @@ def resolve_model_variant() -> dict[str, Any]:
     return out
 
 
-def ensure_safety_footer(answer: str, language: str = "mr") -> str:
+def ensure_safety_footer(answer: str, language: str = "mr", kind: str | None = None) -> str:
     text = (answer or "").rstrip()
     if not text:
         return text
     # Avoid double footer
-    if "सुरक्षा सूचना" in text or "**Safety:**" in text or "Safety:**" in text:
+    if any(marker in text for marker in ("सुरक्षा सूचना", "**Safety:**", "Safety:**", "मंडी भाव सूचना", "बाजारभाव सूचना", "Market Rates Notice")):
         return text
     lang = (language or "mr").lower()
+    if kind == "market":
+        return text + (MARKET_FOOTER_HI if lang in ("hi", "hindi") else MARKET_FOOTER_MR if lang in ("mr", "marathi") else MARKET_FOOTER_EN)
+    if kind in ("weather", "scheme", "greeting", "identity", "general"):
+        return text
     footer = "\n\n---\n⚠️ **सुरक्षा सूचना:** लेबल पर दी गई मात्रा और स्थानीय कृषि विशेषज्ञ की सलाह का पालन करें। सुरक्षा उपकरण पहनें। यह सामान्य कृषि मार्गदर्शन है।" if lang in ("hi", "hindi") else SAFETY_FOOTER_MR if lang in ("mr", "marathi") else SAFETY_FOOTER_EN
     return text + footer
 
@@ -172,6 +197,11 @@ def infer_response_kind(query: str, active_agents: list[str] | None = None) -> s
 def _response_modules(kind: str, agent_outputs: dict[str, Any] | None = None, language: str = "en") -> list[dict[str, Any]]:
     outputs = agent_outputs or {}
     if language == "hi":
+        if kind == "market":
+            return [{"id": "market_advisory", "type": "market_guidance", "title": "मंडी व्यापार सलाह", "items": [
+                {"id": "m1", "detail": "दर दैनिक आवक व गुणवत्ता (FAQ मानक) के अनुसार तय होते हैं। बोली लगाने से पहले स्थानीय मंडी से दर सत्यापित करें।"},
+                {"id": "m2", "detail": "फसल में नमी का स्तर मानक सीमा (10-12%) के भीतर रखें ताकि बेहतर व अधिकतम भाव मिल सके।"},
+            ]}]
         if kind == "crop_disease":
             return [{"id": "next_actions", "type": "action_plan", "title": "आगे क्या करें", "items": [
                 {"id": "inspect", "detail": "प्रभावित और स्वस्थ पौधों की तुलना करें। फसल की आयु, लक्षणों का फैलाव और पहले इस्तेमाल किए गए उत्पाद लिखें।"},
@@ -185,6 +215,16 @@ def _response_modules(kind: str, agent_outputs: dict[str, Any] | None = None, la
             ]}]
         return []
     is_english = (language or "").lower() == "en"
+    if kind == "market":
+        return [{
+            "id": "market_advisory",
+            "type": "market_guidance",
+            "title": "Mandi Trading Advisory" if is_english else "बाजारभाव व व्यापार सल्ला",
+            "items": [
+                {"id": "m1", "detail": "Prices fluctuate based on daily arrivals and FAQ quality standards. Confirm with local APMC before final sale." if is_english else "दर दैनंदिन आवक व प्रतवारीनुसार (FAQ) बदलू शकतात. अंतिम व्यवहारापूर्वी स्थानिक APMC शी संपर्क साधावा."},
+                {"id": "m2", "detail": "Ensure crop moisture content is within optimal limits (10-12%) to secure higher modal rates." if is_english else "मालातील आर्द्रता (मॉइश्चर) योग्य प्रमाणात (१०-१२%) ठेवल्यास चांगला कमाल भाव मिळतो."},
+            ]
+        }]
     if kind == "crop_disease":
         return [
             {
@@ -308,15 +348,46 @@ def build_chat_response(
     extra: dict[str, Any] | None = None,
     grounded: bool | None = None,
 ) -> dict[str, Any]:
-    """Canonical product response for all farmer chat entrypoints."""
+    kind = infer_response_kind(query, active_agents)
     model = resolve_model_variant()
     cites = normalize_citations(citations, query=query)
     cleaned_answer = _strip_embedded_source_links(answer)
-    final = ensure_safety_footer(cleaned_answer, language=language)
+    final = ensure_safety_footer(cleaned_answer, language=language, kind=kind)
     if grounded is None:
         grounded = False  # Sources and tool execution alone do not prove a claim.
 
-    kind = infer_response_kind(query, active_agents)
+    lang_lower = (language or "").lower()
+    is_en = lang_lower in ("en", "english")
+    is_hi = lang_lower in ("hi", "hindi")
+
+    if kind == "market":
+        if is_hi:
+            title = f"{crop} — मंडी भाव" if crop else "प्रमुख मंडी भाव"
+        elif is_en:
+            title = f"{crop} — Mandi Rates" if crop else "Mandi Market Rates"
+        else:
+            title = f"{crop} — बाजारभाव" if crop else "प्रमुख बाजारभाव"
+    elif kind == "weather":
+        if is_hi:
+            title = f"{crop} मौसम पूर्वानुमान" if crop else "मौसम पूर्वानुमान"
+        elif is_en:
+            title = f"{crop} Weather Advisory" if crop else "Weather Advisory"
+        else:
+            title = f"{crop} हवामान अंदाज" if crop else "हवामान अंदाज"
+    elif kind == "scheme":
+        if is_hi:
+            title = f"{crop} सरकारी योजनाएं" if crop else "कृषि योजनाएं"
+        elif is_en:
+            title = f"{crop} Government Schemes" if crop else "Government Schemes"
+        else:
+            title = f"{crop} शासकीय योजना" if crop else "शासकीय कृषी योजना माहिती"
+    elif is_en:
+        title = f"{crop} guidance" if crop else "AI Krushi Mitra response"
+    elif is_hi:
+        title = f"{crop} कृषि मार्गदर्शन" if crop else "AI Krushi Mitra उत्तर"
+    else:
+        title = f"{crop} मार्गदर्शन" if crop else "AI Krushi Mitra उत्तर"
+
     agent_outputs = (extra or {}).get("agent_outputs") if isinstance(extra, dict) else None
     response_id = f"resp_{uuid.uuid4().hex}"
 
@@ -344,7 +415,7 @@ def build_chat_response(
         "active_agents": active_agents or [],
         "context": {"crop": crop, "location": location},
         "summary": {
-            "title": (f"{crop} guidance" if crop else "AI Krushi Mitra response") if (language or "").lower() == "en" else (f"{crop} मार्गदर्शन" if crop else "AI Krushi Mitra उत्तर"),
+            "title": title,
             "answer": answer.strip(),
             "confidence": {
                 "level": "supported" if grounded else ("references" if cites else "guidance"),

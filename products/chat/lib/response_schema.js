@@ -21,6 +21,9 @@ const FERTILIZER_TERMS = [
   "खत", "अन्नद्रव्य", "युरिया", "सल्फर", "सूक्ष्म अन्नद्रव्य", "खाद", "उर्वरक", "पोषण",
 ];
 const IRRIGATION_TERMS = ["irrigation", "water", "drip", "सिंचन", "पाणी", "ठिबक", "सिंचाई", "पानी"];
+const MARKET_TERMS = [
+  "market", "mandi", "apmc", "bhav", "बाजारभाव", "मंडी भाव", "बाजार भाव", "मंडी", "बाजार दर",
+];
 
 const CROP_NAMES = [
   ["cotton", "कापूस", "कपास"], ["soybean", "सोयाबीन"], ["tomato", "टोमॅटो", "टमाटर"],
@@ -94,6 +97,7 @@ function inferResponseKind(response = {}, query = "", intent = "") {
   if (hasAny(haystack, IRRIGATION_TERMS) && (onlyHealthy || !hasAny(haystack, DISEASE_TERMS))) return "irrigation";
   if (hasAny(haystack, FERTILIZER_TERMS) && !hasAny(haystack, DISEASE_TERMS)) return "fertilizer";
   if ((hasImages && !onlyHealthy) || hasAny(haystack, DISEASE_TERMS)) return "crop_disease";
+  if (hasAny(haystack, MARKET_TERMS)) return "market";
   if (type.includes("irrigation")) return "irrigation";
   if (type.includes("fertilizer")) return "fertilizer";
   if (type.includes("agri") || intent === "agri_advisory") return "crop_advisory";
@@ -104,9 +108,11 @@ function inferCrop(query, response = {}) {
   const explicit = text(response.crop || response.premium?.meta?.crop, 80);
   if (explicit) return explicit;
   const low = text(query).toLowerCase();
+  const matched = [];
   for (const names of CROP_NAMES) {
-    if (names.some((name) => low.includes(name))) return names[1];
+    if (names.some((name) => low.includes(name))) matched.push(names[1]);
   }
+  if (matched.length > 0) return matched.join(", ");
   return null;
 }
 
@@ -388,7 +394,7 @@ function safetyBlock(kind, response = {}, language = "en") {
         : "मिश्रण व वापर करताना PPE वापरा आणि माणसे, पशुधन व जलस्रोत दूर ठेवा."
     );
   }
-  if (existing.disclaimer) {
+  if (existing.disclaimer && !["market", "weather", "scheme", "greeting", "identity"].includes(kind)) {
     notices.push(
       language === "en"
         ? "This is general guidance, not an individual prescription."
@@ -420,7 +426,17 @@ function refineChatResponse(response = {}, context = {}) {
   const crop = inferCrop(query, safeResponse);
   const answer = text(safeResponse.answer || safeResponse.answer_clean || premium.direct_answer, 12000);
   const directAnswer = text(premium.direct_answer || safeResponse.answer_clean || answer, 6000);
-  const title = stripLeadingIcon(premium.title) || (kind === "crop_disease" ? "Crop health guidance" : "AI Krushi Mitra response");
+  const rawTitle = stripLeadingIcon(premium.title);
+  let title = rawTitle;
+  if (!title || (kind === "market" && (title.includes("मार्गदर्शन") || title.includes("guidance")))) {
+    if (kind === "market") {
+      title = language === "hi" ? (crop ? `${crop} — मंडी भाव` : "प्रमुख मंडी भाव") : language === "en" ? (crop ? `${crop} — Mandi Rates` : "Mandi Market Rates") : (crop ? `${crop} — बाजारभाव` : "प्रमुख बाजारभाव");
+    } else if (kind === "crop_disease") {
+      title = "Crop health guidance";
+    } else {
+      title = rawTitle || "AI Krushi Mitra response";
+    }
+  }
   const images = premium.images || safeResponse.images || [];
   const existingModules = Array.isArray(safeResponse.modules) ? safeResponse.modules.filter((module) => module && typeof module === "object") : [];
   const modules = [...existingModules];

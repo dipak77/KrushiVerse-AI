@@ -31,8 +31,20 @@ async def run_market_tool(inp: ToolWorkerInput) -> ToolResult:
     crops = entities.get("crops") or []
     farm = inp.get("farm_profile") or {}
 
-    crop = crops[0] if crops else (farm.get("current_crop", {}).get("crop_name") if farm.get("known", True) else None)
-    if not crop:
+    target_crops = [c for c in crops if c]
+    if not target_crops:
+        fallback = farm.get("current_crop", {}).get("crop_name") if farm.get("known", True) else None
+        if fallback:
+            target_crops = [fallback]
+
+    # Detect crops in query if entities list was incomplete
+    q_low = query.lower()
+    if any(w in q_low for w in ["cotton", "कापूस", "कपाशी", "कपास"]) and not any(str(c).lower() in ("cotton", "कापूस", "कपास") for c in target_crops):
+        target_crops.append("Cotton")
+    if any(w in q_low for w in ["soybean", "सोयाबीन", "सोयाबिन"]) and not any(str(c).lower() in ("soybean", "सोयाबीन") for c in target_crops):
+        target_crops.append("Soybean")
+
+    if not target_crops:
         return ToolResult(
             status="unavailable",
             data={"reason": "Crop required for market rate query"},
@@ -40,27 +52,44 @@ async def run_market_tool(inp: ToolWorkerInput) -> ToolResult:
             error_code="MISSING_CROP",
         )
 
-    context = {
-        "crop": crop,
-        "district": farm.get("location", {}).get("district", "Maharashtra") if farm.get("known", True) else "Maharashtra",
-    }
+    district = farm.get("location", {}).get("district", "Maharashtra") if farm.get("known", True) else "Maharashtra"
 
     try:
-        res = await asyncio.to_thread(_market_agent.execute, query, context)
-        summary = res.get("market_summary") or res if isinstance(res, dict) else {}
+        summaries = []
+        all_records = []
+        for c in target_crops[:3]:
+            context = {"crop": c, "district": district}
+            res = await asyncio.to_thread(_market_agent.execute, query, context)
+            s = res.get("market_summary") or res if isinstance(res, dict) else {}
+            if isinstance(s, dict) and s.get("found"):
+                summaries.append(s)
+                all_records.extend(s.get("records") or [])
 
-        if not isinstance(summary, dict) or not summary.get("found"):
-            return ToolResult(status="unavailable", data={"crop": crop}, evidence_class="unavailable",
+        if not summaries:
+            return ToolResult(status="unavailable", data={"crops": target_crops}, evidence_class="unavailable",
                               error_code="MARKET_NO_RESULTS")
-        live = summary.get("source_mode") == "live"
+
+        live = any(s.get("source_mode") == "live" for s in summaries)
+        if len(summaries) == 1:
+            data = summaries[0]
+            crop_label = summaries[0].get("crop") or target_crops[0]
+        else:
+            data = {
+                "crops": [s.get("crop") for s in summaries],
+                "found": True,
+                "summaries": summaries,
+                "records": all_records,
+                "source_mode": "live" if live else "local_or_fallback",
+            }
+            crop_label = ", ".join(str(s.get("crop") or "") for s in summaries)
 
         return ToolResult(
             status="ok",
-            data=summary if isinstance(summary, dict) else {"rates": str(summary)},
+            data=data,
             evidence_class="live_api" if live else "rag",
             citations=[{
                 "id": "agmarknet_live" if live else "market_local_reference",
-                "title": f"Market rates ({crop})" if live else f"Historical local market reference ({crop})",
+                "title": f"Market rates ({crop_label})" if live else f"Historical local market reference ({crop_label})",
                 "source": "data.gov.in" if live else "local_knowledge_base",
                 "acquisition_mode": "live_api" if live else "local_reference",
             }],

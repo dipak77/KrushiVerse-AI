@@ -661,7 +661,7 @@ def node_synthesizer(state: AgriState) -> Dict[str,Any]:
 
     farm=state.get("farm_profile") or {"known":False}
     crops=(state.get("entities") or {}).get("crops") or []
-    crop_name=crops[0] if crops else (farm.get("current_crop",{}).get("crop_name") if farm.get("known") else "Generic")
+    crop_name=", ".join(crops) if crops else (farm.get("current_crop",{}).get("crop_name") if farm.get("known") else "Generic")
     district=farm.get("location",{}).get("district","Maharashtra") if farm.get("known") else "Maharashtra"
 
     flat={}
@@ -704,8 +704,8 @@ def node_synthesizer(state: AgriState) -> Dict[str,Any]:
             if not any(c.get("url")==url for c in citations if isinstance(c, dict)):
                 citations.append({"title":r.get("title") or "Web Source","url":url,"origin":"web_grounding","source":"brave_search","content":r.get("snippet","")[:300]})
 
-    if web_sources_block and web_sources_block not in answer:
-        answer=f"{answer.rstrip()}\n\n{web_sources_block}"
+    # Web sources are collected into citations[] and displayed cleanly in the sources UI component,
+    # never dumped as raw unformatted markdown text into the answer body.
 
     if web_out and web_out.get("status")!="ok" and web_out:
         msg={"en":"Web search unavailable; external claims not verified.","hi":"वेब खोज उपलब्ध नहीं","mr":"वेब शोध उपलब्ध नाही"}[lang if lang in ("en","hi","mr") else "mr"]
