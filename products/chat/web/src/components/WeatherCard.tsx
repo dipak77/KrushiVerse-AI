@@ -1,25 +1,20 @@
 import type { ChatResponse } from "../types";
 import { cn } from "../lib/cn";
 import { renderSafeInline } from "../lib/format";
-type ForecastDay = { date?: string; max_temp?: number | null; min_temp?: number | null; precipitation?: number | null; precip_prob?: number | null; wind_max?: number | null; condition?: string; weathercode?: number | null; };
+import { WeatherChart, type ForecastDay } from "./WeatherChart";
 type Forecast = { city?: string; region?: string; current_temp?: number | null; current_condition?: string; weathercode?: number | null; high?: number | null; low?: number | null; precip_today_mm?: number | null; precip_prob_today?: number | null; wind_kmh?: number | null; total_rain_mm?: number | null; rainy_days?: number | null; days?: ForecastDay[]; narrative?: string; farm_tip?: string; provider?: string; };
 
-function cleanWeatherNarrative(text?: string, lang = "en"): string {
-  if (!text) return "";
+function getAdvisoryNarrative(text?: string): string | null {
+  if (!text) return null;
   const str = text.trim();
-  // Format legacy unformatted single-line text with dates
+  // If it's the legacy raw string with ISO dates, omit text since the graph visualizes it
   if (str.includes("Forecast rainfall") && /\d{4}-\d{2}-\d{2}:/.test(str)) {
-    const totalRainMatch = str.match(/(?:Forecast rainfall|अंदाजित पाऊस|अनुमानित वर्षा)[:\s]*([\d.]+\s*mm)/i);
-    const totalRain = totalRainMatch ? totalRainMatch[1] : null;
-    const dateRegex = /(\d{4}-\d{2}-\d{2}):\s*(?:Temperature|तापमान)?\s*([\d.–-]+)\s*°?C?;\s*(?:Forecast rainfall|अंदाजित पाऊस|अनुमानित वर्षा)\s*([\d.]+\s*mm)?/gi;
-    const items: string[] = [];
-    let match: RegExpExecArray | null;
-    while ((match = dateRegex.exec(str)) !== null) {
-      items.push(`• **${match[1].slice(5)}:** ${match[2]}°C | 🌧️ ${match[3] || "0 mm"}`);
-    }
-    const rainLabel = lang === "hi" ? "कुल अनुमानित वर्षा" : lang === "mr" ? "एकूण अंदाजित पाऊस" : "Total estimated rainfall";
-    const header = totalRain ? `• **${rainLabel}:** ${totalRain}` : "";
-    return [header, ...items].filter(Boolean).join("\n");
+    return null;
+  }
+  // If it contains the full markdown answer table, extract the clean outlook bullet
+  if (str.includes("| :--- |") || str.includes("### ⛅")) {
+    const outlookMatch = str.match(/•\s*\*\*(?:साप्ताहिक अंदाज दृष्टिक्षेप|साप्ताहिक मौसम दृष्टिकोण|Weekly weather outlook)\*\*:\s*(.+?)(?:\n|$)/i);
+    return outlookMatch ? outlookMatch[1].trim() : null;
   }
   return str;
 }
@@ -103,18 +98,28 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
         })}
       </div>
       <p className="px-6 pt-1 text-[10px] font-medium tracking-wide text-zinc-600 sm:px-7">{forecast?.provider || "Open-Meteo"} • {days.length} {t.days} • Asia/Kolkata {meta.total_rain_mm != null && <span> • Total ~{String(meta.total_rain_mm)}mm • {String(meta.rainy_days ?? "—")} wet</span>}</p>
-      {narrative && (
-        <div className="mx-5 mt-4 rounded-[16px] border border-white/[0.08] bg-gradient-to-br from-black/40 via-black/20 to-black/30 p-5 backdrop-blur-xl sm:mx-6 shadow-inner">
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-sky-400 mb-2.5">
-            <span className="text-sm">🌤️</span>
-            <span>{t.outlook}</span>
+      {/* Interactive Visual Weather Graph */}
+      {days.length >= 2 ? (
+        <WeatherChart
+          days={days}
+          lang={lang}
+          totalRain={forecast?.total_rain_mm ?? (meta.total_rain_mm as number | null)}
+        />
+      ) : null}
+
+      {/* Concise agricultural advisory narrative if present */}
+      {(() => {
+        const adv = getAdvisoryNarrative(narrative);
+        if (!adv) return null;
+        return (
+          <div className="mx-5 mt-3 rounded-[16px] border border-white/[0.08] bg-black/25 px-4 py-3 backdrop-blur-xl sm:mx-6">
+            <div
+              className="text-[12.5px] leading-relaxed text-zinc-300 sm:text-[13px]"
+              dangerouslySetInnerHTML={{ __html: renderSafeInline(adv) }}
+            />
           </div>
-          <div
-            className="text-[13.5px] leading-relaxed text-zinc-200 sm:text-[14px] whitespace-pre-line"
-            dangerouslySetInnerHTML={{ __html: renderSafeInline(cleanWeatherNarrative(narrative, lang)) }}
-          />
-        </div>
-      )}
+        );
+      })()}
       {tip && <div className="mx-5 mt-3 rounded-[16px] border border-emerald-500/20 bg-gradient-to-br from-emerald-500/[0.08] to-emerald-600/[0.04] px-5 py-4 backdrop-blur-xl shadow-[0_0_20px_-8px_rgba(16,185,129,0.2),inset_0_1px_0_0_rgba(255,255,255,0.04)] sm:mx-6"><p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400"><span>🌾</span> {t.tip}</p><p className="mt-2 text-[13px] leading-relaxed text-zinc-300">{tip}</p></div>}
       {askCity && <p className="px-6 pb-2 pt-4 text-[11px] font-medium text-amber-300/70 sm:px-7">{t.city}</p>}
       <div className="h-5" />
