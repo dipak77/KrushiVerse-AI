@@ -38,6 +38,7 @@ import { Overview } from "./components/Overview";
 import { MessageList } from "./components/MessageList";
 import { Composer, type AttachedImageData } from "./components/Composer";
 import { SettingsModal } from "./components/settings/SettingsModal";
+import { AdminObservabilityModal } from "./components/admin/AdminObservabilityModal";
 import { LoginPage } from "./components/LoginPage";
 import { ThinkingBar } from "./components/ThinkingBar";
 import { cn } from "./lib/cn";
@@ -73,6 +74,7 @@ export default function App() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [adminObservabilityOpen, setAdminObservabilityOpen] = useState(false);
   // B3: monotonically increasing token; async chat handlers compare before writing state
   const sendSeqRef = useRef(0);
   // Account changes need their own epoch: uid alone is insufficient for an
@@ -695,6 +697,7 @@ export default function App() {
         onDeleteSession={(id) => void deleteSessionLocal(id)}
         onDuplicateSession={duplicateSession}
         healthOk={healthOk}
+        onAdminObservability={() => setAdminObservabilityOpen(true)}
       />
 
       <main className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden">
@@ -957,6 +960,12 @@ export default function App() {
         onLogout={() => void handleLogout()}
         onClearHistory={() => void clearAll()}
         onExport={exportChats}
+      />
+
+      <AdminObservabilityModal
+        open={adminObservabilityOpen}
+        onClose={() => setAdminObservabilityOpen(false)}
+        user={user}
       />
 
       {/* D1: screen-reader live region - loading/answer/error are now announced */}

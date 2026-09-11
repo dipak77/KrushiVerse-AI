@@ -12,11 +12,85 @@
 const express = require("express");
 const helmet = require("helmet");
 const cors = require("cors");
+const fs = require("fs");
+const path = require("path");
 const LRUCacheModule = require("lru-cache");
 const LRUCache = LRUCacheModule.LRUCache || LRUCacheModule;
 const { v4: uuidv4 } = require("uuid");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
+
+// ─── TELEMETRY & OBSERVABILITY BUFFER (Admin Insight) ────────────────
+const MAX_TELEMETRY_LOGS = 150;
+const telemetryLogs = [];
+const telemetryStats = {
+  startedAt: new Date().toISOString(),
+  totalRequests: 0,
+  success2xx: 0,
+  clientError4xx: 0,
+  serverError5xx: 0,
+  rateLimit429: 0,
+  cacheHits: 0,
+  totalLatencyMs: 0,
+  intentCounts: {},
+  statusCounts: {},
+  endpointCounts: {},
+};
+
+function recordTelemetry(entry) {
+  telemetryLogs.unshift(entry);
+  if (telemetryLogs.length > MAX_TELEMETRY_LOGS) {
+    telemetryLogs.pop();
+  }
+  telemetryStats.totalRequests++;
+  const status = Number(entry.statusCode) || 200;
+  telemetryStats.statusCounts[status] = (telemetryStats.statusCounts[status] || 0) + 1;
+  if (status >= 200 && status < 300) telemetryStats.success2xx++;
+  else if (status === 429) {
+    telemetryStats.rateLimit429++;
+    telemetryStats.clientError4xx++;
+  } else if (status >= 400 && status < 500) telemetryStats.clientError4xx++;
+  else if (status >= 500) telemetryStats.serverError5xx++;
+
+  if (entry.cached) telemetryStats.cacheHits++;
+  if (typeof entry.latencyMs === "number" && entry.latencyMs >= 0) {
+    telemetryStats.totalLatencyMs += entry.latencyMs;
+  }
+  if (entry.intent) {
+    telemetryStats.intentCounts[entry.intent] = (telemetryStats.intentCounts[entry.intent] || 0) + 1;
+  }
+  if (entry.endpoint) {
+    telemetryStats.endpointCounts[entry.endpoint] = (telemetryStats.endpointCounts[entry.endpoint] || 0) + 1;
+  }
+}
+
+function getTelemetrySnapshot() {
+  const total = telemetryStats.totalRequests;
+  const avgLatency = total > 0 ? Math.round(telemetryStats.totalLatencyMs / total) : 0;
+  const successRate = total > 0 ? Number(((telemetryStats.success2xx / total) * 100).toFixed(1)) : 100;
+  const errorRate = total > 0 ? Number((((telemetryStats.clientError4xx + telemetryStats.serverError5xx) / total) * 100).toFixed(1)) : 0;
+  const cacheHitRate = total > 0 ? Number(((telemetryStats.cacheHits / total) * 100).toFixed(1)) : 0;
+  return {
+    ...telemetryStats,
+    avgLatencyMs: avgLatency,
+    successRatePct: successRate,
+    errorRatePct: errorRate,
+    cacheHitRatePct: cacheHitRate,
+    recentLogs: telemetryLogs.slice(0, 100),
+  };
+}
+
+function readJsonSafe(relPath) {
+  try {
+    const fullPath = path.resolve(__dirname, relPath);
+    if (fs.existsSync(fullPath)) {
+      return JSON.parse(fs.readFileSync(fullPath, "utf8"));
+    }
+  } catch (err) {
+    structuredLog("warn", "Failed to read lake json", { relPath, error: err.message });
+  }
+  return null;
+}
 
 // ─── STRUCTURED LOGGING (Top of file for reliable hoisting) ─────────
 function structuredLog(level, message, meta = {}) {
@@ -259,6 +333,29 @@ app.use((req, res, next) => {
   req.requestId = (typeof reqId === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(reqId)) ? reqId : uuidv4();
   req.startTime = Date.now();
   res.setHeader("X-Request-ID", req.requestId);
+
+  res.on("finish", () => {
+    if (req.path === "/healthz" || req.path === "/favicon.ico") return;
+    const latency = Date.now() - req.startTime;
+    const isCached = Boolean(res.getHeader("X-Cache-Hit") || req._isCached);
+    const querySnip = req.body?.query ? String(req.body.query).slice(0, 100) : undefined;
+    recordTelemetry({
+      timestamp: new Date().toISOString(),
+      requestId: req.requestId,
+      method: req.method,
+      endpoint: req.path,
+      statusCode: res.statusCode,
+      latencyMs: latency,
+      uid: req.user?.uid || (req.ip ? `anon_${crypto.createHash("sha256").update(req.ip).digest("hex").slice(0, 8)}` : "unknown"),
+      email: req.user?.email || null,
+      intent: req._detectedIntent || req.body?.intent || null,
+      model: req._selectedModel || null,
+      cached: isCached,
+      querySnippet: querySnip,
+      error: req._lastError || (res.statusCode >= 400 ? res.statusMessage : null),
+    });
+  });
+
   next();
 });
 
@@ -882,6 +979,10 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     });
     const cached = !needsGraph && !req.body?.session_id ? queryCache.get(cacheKey) : null;
     if (cached) {
+      req._isCached = true;
+      req._detectedIntent = cached.premium?.meta?.intent || cached.mode;
+      req._selectedModel = cached.premium?.meta?.model_name || cached.mode || "fast-path";
+      res.setHeader("X-Cache-Hit", "1");
       structuredLog("info", "Cache hit", { requestId, uid, hashed_ip: hashIp(req.ip), endpoint: "/api/chat", status_code: 200, intent: cached.mode, cache: true, history_turns: history.length, latency_ms: 8, model: cached.premium?.meta?.model_name || cached.mode || "fast-path", tokens: cached.premium?.meta?.tokens || 0 });
       const refined = refineChatResponse(cached, {
         query,
@@ -896,6 +997,8 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     let { intent, confidence } = classifyIntent(query);
 
     const respondOk = (response, logEvent, extraLog = {}) => {
+      req._detectedIntent = intent || extraLog.intent;
+      req._selectedModel = extraLog.model || response?.premium?.meta?.model_name || response?.mode;
       structuredLog("info", logEvent, { requestId, uid, hashed_ip: hashIp(req.ip), endpoint: "/api/chat", status_code: 200, history_turns: history.length, ...extraLog });
       const refined = refineChatResponse(response, {
         query,
@@ -1304,6 +1407,12 @@ function extractUid(req) {
 function isAdminUser(req) {
   if (!req.user) return false;
   if (req.user.admin || req.user.role === "admin") return true;
+  const email = (req.user.email || "").toLowerCase().trim();
+  const adminEmails = (process.env.ADMIN_EMAILS || "haranedipak@gmail.com")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  if (email && adminEmails.includes(email)) return true;
   const adminUids = (process.env.ADMIN_UIDS || "").split(",").map((u) => u.trim()).filter(Boolean);
   return adminUids.includes(req.user.uid);
 }
@@ -1739,6 +1848,102 @@ app.delete("/api/sessions/:sessionId", verifyAppCheck, verifyFirebaseAuth, hybri
   }
 });
 
+// ─── ADMIN OBSERVABILITY & QA EVALUATION (haranedipak@gmail.com only) ──
+app.get("/api/admin/observability", verifyAppCheck, verifyFirebaseAuth, (req, res) => {
+  if (!isAdminUser(req)) {
+    structuredLog("warn", "Unauthorized access attempt to /api/admin/observability", {
+      uid: req.user?.uid,
+      email: req.user?.email,
+      ip: req.ip,
+    });
+    return res.status(403).json({
+      error: "Forbidden",
+      message: "ॲडमिन अधिकारांशिवाय हा डेटा पाहता येत नाही. केवळ haranedipak@gmail.com साठी मर्यादित (Admin access restricted to haranedipak@gmail.com).",
+    });
+  }
+
+  const qaSynth = readJsonSafe("../../data/lake/QASYNTH_LATEST.json");
+  const quality = readJsonSafe("../../data/lake/QUALITY_LATEST.json");
+  const feedbackStats = readJsonSafe("../../data/lake/feedback/FEEDBACK_STATS.json");
+
+  let feedbackItems = [];
+  try {
+    const feedbackPath = path.resolve(__dirname, "../../data/lake/feedback/feedback.jsonl");
+    if (fs.existsSync(feedbackPath)) {
+      const lines = fs.readFileSync(feedbackPath, "utf8").split("\n").filter(Boolean);
+      feedbackItems = lines.slice(-10).map((l) => {
+        try { return JSON.parse(l); } catch { return null; }
+      }).filter(Boolean).reverse();
+    }
+  } catch {}
+
+  const payload = {
+    ok: true,
+    admin_user: {
+      email: req.user.email || "haranedipak@gmail.com",
+      uid: req.user.uid,
+      role: "admin",
+    },
+    system: {
+      node_env: NODE_ENV,
+      uptime_seconds: Math.floor(process.uptime()),
+      timestamp: new Date().toISOString(),
+      memory_mb: {
+        rss: Math.round(process.memoryUsage().rss / 1024 / 1024),
+        heapTotal: Math.round(process.memoryUsage().heapTotal / 1024 / 1024),
+        heapUsed: Math.round(process.memoryUsage().heapUsed / 1024 / 1024),
+      },
+      circuit_breaker: {
+        state: inferBreaker.state,
+        failureCount: inferBreaker.failureCount,
+        lastFailureTime: inferBreaker.lastFailureTime,
+        failureThreshold: inferBreaker.failureThreshold,
+        resetTimeoutMs: inferBreaker.resetTimeout,
+      },
+      gateway_version: GATEWAY_VERSION,
+      free_tier_daily_limit: FREE_TIER_DAILY_LIMIT,
+      farmer_api_url: FARMER_API_URL || null,
+      python_infer_url: PYTHON_INFER_URL,
+    },
+    telemetry: getTelemetrySnapshot(),
+    qa_evaluation: qaSynth ? {
+      version: qaSynth.version,
+      sprint: qaSynth.sprint,
+      created_at: qaSynth.created_at,
+      counts: qaSynth.counts,
+      by_category: qaSynth.by_category,
+      by_language: qaSynth.by_language,
+      by_pack: qaSynth.by_pack,
+    } : null,
+    data_lake_quality: quality ? {
+      run_id: quality.run_id,
+      started_at: quality.started_at,
+      finished_at: quality.finished_at,
+      ok: quality.ok,
+      validation: {
+        ok: quality.validation?.ok,
+        files_scanned: quality.validation?.files_scanned,
+        valid: quality.validation?.valid,
+        invalid: quality.validation?.invalid,
+        quarantined: quality.validation?.quarantined,
+      },
+    } : null,
+    user_feedback: {
+      stats: feedbackStats,
+      recent: feedbackItems,
+    },
+    gcp_cloud_run: {
+      project_id: "aikrushimitrav1",
+      service_name: "krushi-api-node",
+      region: "asia-south1",
+      log_query: 'resource.type="cloud_run_revision" AND jsonPayload.endpoint="/api/chat"',
+      console_url: "https://console.cloud.google.com/logs/query?project=aikrushimitrav1",
+    },
+  };
+
+  return res.json(payload);
+});
+
 app.use((_req, res) => { res.status(404).json({ error: "Not found" }); });
 
 app.use((err, req, res, _next) => {
@@ -1792,3 +1997,6 @@ module.exports.reserveFreeTierSlot = reserveFreeTierSlot;
 module.exports.sanitizeSessionMessages = sanitizeSessionMessages;
 module.exports.fitSessionBytes = fitSessionBytes;
 module.exports.writeSessionAtomically = writeSessionAtomically;
+module.exports.isAdminUser = isAdminUser;
+module.exports.recordTelemetry = recordTelemetry;
+module.exports.getTelemetrySnapshot = getTelemetrySnapshot;

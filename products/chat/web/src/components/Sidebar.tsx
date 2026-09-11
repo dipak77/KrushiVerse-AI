@@ -27,6 +27,7 @@ export function Sidebar({
   onDeleteSession,
   onDuplicateSession,
   healthOk,
+  onAdminObservability,
 }: {
   open: boolean;
   onClose: () => void;
@@ -49,9 +50,11 @@ export function Sidebar({
   onDeleteSession: (id: string) => void;
   onDuplicateSession: (id: string) => void;
   healthOk: boolean | null;
+  onAdminObservability?: () => void;
 }) {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [ctx, setCtx] = useState<{ id: string; x: number; y: number } | null>(null);
+  const isAdmin = user?.email?.toLowerCase().trim() === "haranedipak@gmail.com";
 
   const langKey = language === "hi" ? "hi" : language === "en" ? "en" : "mr";
   const t = {
@@ -243,6 +246,19 @@ export function Sidebar({
               <span className="ml-auto text-[9px] text-zinc-600">18.12M</span>
             </div>
           )}
+          {isAdmin && !collapsed && onAdminObservability && (
+            <button
+              type="button"
+              onClick={onAdminObservability}
+              className="mb-2 flex w-full items-center justify-between rounded-xl border border-emerald-500/40 bg-gradient-to-r from-emerald-950/70 to-emerald-900/40 px-2.5 py-1.5 text-left text-[11px] font-bold text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.15)] transition hover:border-emerald-400 hover:bg-emerald-900/60 hover:text-white"
+            >
+              <div className="flex items-center gap-1.5">
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500/20 text-[10px]">🛡️</span>
+                <span>Admin Suite</span>
+              </div>
+              <span className="rounded bg-emerald-500/20 px-1.5 py-0.2 font-mono text-[9px] text-emerald-300">LIVE</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setUserMenuOpen((v) => !v)}
@@ -271,7 +287,7 @@ export function Sidebar({
               </>
             )}
           </button>
-          <UserMenu open={userMenuOpen} onClose={() => setUserMenuOpen(false)} user={user} language={language} onSettings={onSettings} onHelp={onHelp} onLogin={onLogin} onLogout={onLogout} onSwitchAccount={onSwitchAccount} />
+          <UserMenu open={userMenuOpen} onClose={() => setUserMenuOpen(false)} user={user} language={language} onSettings={onSettings} onHelp={onHelp} onLogin={onLogin} onLogout={onLogout} onSwitchAccount={onSwitchAccount} onAdminObservability={onAdminObservability} />
         </div>
       </aside>
 

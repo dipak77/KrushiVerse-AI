@@ -371,3 +371,15 @@ export function exportChats(sessions: Record<string, Session>) {
   a.click();
   setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
 }
+
+export async function fetchAdminObservability(): Promise<any> {
+  const authHeaders = await getAuthHeaders();
+  return request<any>("/api/admin/observability", {
+    method: "GET",
+    headers: {
+      ...authHeaders,
+      "Content-Type": "application/json",
+    },
+    timeoutMs: 15000,
+  });
+}
