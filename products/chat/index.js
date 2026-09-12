@@ -20,6 +20,24 @@ const { v4: uuidv4 } = require("uuid");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
 
+// ─── LANGFUSE AI OBSERVABILITY (Live + 30-Day Cloud Tracing) ─────────
+let langfuseClient = null;
+try {
+  const pk = process.env.LANGFUSE_PUBLIC_KEY;
+  const sk = process.env.LANGFUSE_SECRET_KEY;
+  const baseUrl = process.env.LANGFUSE_BASE_URL || process.env.LANGFUSE_HOST || "https://jp.cloud.langfuse.com";
+  if (pk && sk) {
+    const { Langfuse } = require("langfuse");
+    langfuseClient = new Langfuse({
+      publicKey: pk,
+      secretKey: sk,
+      baseUrl,
+    });
+  }
+} catch (_lfInitErr) {
+  // Non-blocking fallback
+}
+
 // ─── TELEMETRY & OBSERVABILITY BUFFER (Admin Insight) ────────────────
 const MAX_TELEMETRY_LOGS = 150;
 const telemetryLogs = [];
@@ -61,6 +79,41 @@ function recordTelemetry(entry) {
   }
   if (entry.endpoint) {
     telemetryStats.endpointCounts[entry.endpoint] = (telemetryStats.endpointCounts[entry.endpoint] || 0) + 1;
+  }
+
+  // Export to Langfuse cloud tracing for 30-day historical tracking
+  if (langfuseClient) {
+    try {
+      langfuseClient.trace({
+        id: entry.requestId,
+        name: `${entry.method || "POST"} ${entry.endpoint || "/api/chat"}`,
+        userId: entry.uid,
+        sessionId: entry.sessionId || (entry.requestId ? `req_${entry.requestId.slice(0, 8)}` : undefined),
+        input: entry.querySnippet || entry.fullQuery,
+        output: entry.finalAnswer,
+        metadata: {
+          statusCode: entry.statusCode,
+          latencyMs: entry.latencyMs,
+          intent: entry.intent,
+          crop: entry.crop,
+          language: entry.language,
+          model: entry.model,
+          grounded: entry.grounded,
+          tokensIn: entry.tokensIn || entry.tokens_in,
+          tokensOut: entry.tokensOut || entry.tokens_out,
+          costUsd: entry.costUsd || entry.cost_usd,
+          error: entry.error,
+        },
+        tags: [
+          `env:${NODE_ENV}`,
+          `status:${entry.statusCode}`,
+          entry.language || "mr",
+          entry.intent || "general",
+        ],
+      });
+    } catch (_lfErr) {
+      // Non-blocking telemetry
+    }
   }
 }
 
@@ -2125,6 +2178,16 @@ app.get("/api/admin/observability", verifyAppCheck, verifyFirebaseAuth, (req, re
       python_infer_url: PYTHON_INFER_URL,
     },
     telemetry: getTelemetrySnapshot(),
+    langfuse: {
+      enabled: Boolean(langfuseClient),
+      configured: Boolean(process.env.LANGFUSE_PUBLIC_KEY && process.env.LANGFUSE_SECRET_KEY),
+      status: (process.env.LANGFUSE_PUBLIC_KEY && process.env.LANGFUSE_SECRET_KEY) ? "active" : "unconfigured",
+      host: process.env.LANGFUSE_BASE_URL || process.env.LANGFUSE_HOST || "https://jp.cloud.langfuse.com",
+      baseUrl: process.env.LANGFUSE_BASE_URL || process.env.LANGFUSE_HOST || "https://jp.cloud.langfuse.com",
+      projectUrl: "https://jp.cloud.langfuse.com",
+      dashboard_url: "https://jp.cloud.langfuse.com",
+      retention_days: 30,
+    },
     // Availability flags: the UI must render honest empty states (with the
     // probed paths) instead of fabricated fallback numbers when lake files
     // are absent — e.g. fresh deploys where data/ is not shipped.
@@ -2198,6 +2261,9 @@ const server = require.main === module ? app.listen(PORT, () => {
 function gracefulShutdown(signal) {
   if (!server) return;
   structuredLog("info", `Received ${signal}. Shutting down gracefully...`);
+  if (langfuseClient) {
+    langfuseClient.flushAsync().catch(() => {});
+  }
   server.close(() => {
     structuredLog("info", "HTTP server closed.");
     process.exit(0);

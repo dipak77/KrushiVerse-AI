@@ -25,3 +25,7 @@ fastparquet==2024.11.0
 langgraph>=1.2,<1.3
 langgraph-checkpoint>=2.0.0
 langgraph-checkpoint-sqlite>=2.0.0
+
+# LLM & Agent Observability
+langfuse>=2.0.0
+langchain>=1.4.0

@@ -278,6 +278,41 @@ async def run_agri_graph(
 
     t_start = time.perf_counter()
 
+    # Langfuse Observability Integration
+    langfuse_handler = None
+    try:
+        pk = os.environ.get("LANGFUSE_PUBLIC_KEY")
+        sk = os.environ.get("LANGFUSE_SECRET_KEY")
+        if pk and sk:
+            from langfuse.langchain import CallbackHandler
+            langfuse_handler = CallbackHandler()
+            config_callbacks = list(config.get("callbacks") or [])
+            config_callbacks.append(langfuse_handler)
+            config["callbacks"] = config_callbacks
+            config_meta = dict(config.get("metadata") or {})
+            config_meta.update({
+                "langfuse_session_id": s_id,
+                "langfuse_user_id": f_id,
+                "langfuse_trace_name": "krushiverse-agri-graph",
+                "langfuse_tags": ["langgraph", resolved_lang, f"tenant:{t_id}"],
+                "tenant_id": t_id,
+                "farmer_id": f_id,
+                "language": resolved_lang,
+                "farm_profile_known": bool(profile.get("known")),
+            })
+            config["metadata"] = config_meta
+    except Exception as _lf_err:
+        logger.debug(f"Langfuse callback registration skipped: {_lf_err}")
+
+    def _flush_lf():
+        if langfuse_handler is not None:
+            try:
+                client = getattr(langfuse_handler, "_langfuse_client", None)
+                if client and hasattr(client, "flush"):
+                    client.flush()
+            except Exception:
+                pass
+
     # 6. Execute with timeout
     try:
         if resume is not None:
@@ -299,7 +334,9 @@ async def run_agri_graph(
                 compiled_app.ainvoke(payload, config=config, context=run_context),
                 timeout=run_timeout_sec,
             )
+        _flush_lf()
     except asyncio.TimeoutError:
+        _flush_lf()
         logger.error(f"Graph timeout {run_timeout_sec}s thread={thread_id}")
         dur = round((time.perf_counter()-t_start)*1000,2)
         fb = FALLBACK_ANSWERS["timeout"].get(resolved_lang, FALLBACK_ANSWERS["timeout"]["mr"])
@@ -310,11 +347,13 @@ async def run_agri_graph(
         }
         return GraphOutcome(kind="ERROR", thread_id=thread_id, state=err_state, error_code="TimeoutError")
     except GraphInterrupt as gi:
+        _flush_lf()
         dur = round((time.perf_counter()-t_start)*1000,2)
         return GraphOutcome(kind="INTERRUPTED", thread_id=thread_id, interrupt_payload=_interrupt_payload_from_obj(gi), state={"latency_ms":dur})
     except SessionIdentityMismatchError:
         raise
     except Exception as e:
+        _flush_lf()
         dur = round((time.perf_counter()-t_start)*1000,2)
         logger.error(f"Unexpected error thread={thread_id}: {e}", exc_info=True)
         fb = FALLBACK_ANSWERS["error"].get(resolved_lang, FALLBACK_ANSWERS["error"]["mr"])

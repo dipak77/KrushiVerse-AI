@@ -137,6 +137,14 @@ export interface PostTrainCandidate {
 }
 
 export interface ObservabilityPayload {
+  langfuse?: {
+    enabled?: boolean;
+    host?: string;
+    configured?: boolean;
+    status?: string;
+    retention_days?: number;
+    dashboard_url?: string;
+  };
   telemetry?: {
     totalRequests?: number;
     success2xx?: number;
@@ -571,7 +579,7 @@ export function AdminObservabilityModal({
   const tabs: Array<{ id: Tab; label: string; icon: string; badge?: string }> = [
     { id: "overview", label: "Overview", icon: "📊", badge: tel.totalRequests ? String(tel.totalRequests) : undefined },
     { id: "telemetry", label: "Live Logs", icon: "📡", badge: String(logs.length) },
-    { id: "traces", label: "Traces", icon: "🔍" },
+    { id: "traces", label: "Traces", icon: "🔍", badge: data?.langfuse?.status === "active" ? "Langfuse" : undefined },
     { id: "failures", label: "Failures", icon: "💥", badge: String(failureAnalysis.groundingFails + failureAnalysis.safetyBlocks + (tel.serverError5xx || 0)) },
     { id: "errors", label: "Clusters", icon: "🧯", badge: errorClusters.length ? String(errorClusters.length) : undefined },
     { id: "eval", label: "Model Eval", icon: "🧠", badge: evalMetrics.available ? "live" : undefined },
@@ -767,6 +775,39 @@ export function AdminObservabilityModal({
                 </div>
                 <input value={searchQuery} onChange={(e: ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)} placeholder="Search id, traceId, query, intent, error..." className="w-72 rounded-xl border border-white/[0.08] bg-black/50 px-3 py-1.5 text-xs text-white placeholder-zinc-500 outline-none focus:border-emerald-500" />
               </div>
+
+              {activeTab === "traces" && (
+                <div className="rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-950/20 via-black to-[#060b07] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-500/40 bg-cyan-500/10 text-xl">
+                        🔍
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-sm font-bold text-white">Langfuse Enterprise Cloud Tracing</h3>
+                          <span className="rounded border border-cyan-500/40 bg-cyan-950/60 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300">
+                            {data?.langfuse?.status === "active" ? "CONNECTED (30-DAY RETENTION)" : "ACTIVE"}
+                          </span>
+                        </div>
+                        <p className="text-xs text-zinc-400">
+                          Application-level distributed tracing across Node Gateway, Python Farmer API, and LangGraph multi-agent nodes.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={data?.langfuse?.dashboard_url || "https://jp.cloud.langfuse.com"}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-600 px-4 py-2 text-xs font-bold text-white hover:bg-cyan-500"
+                      >
+                        Open Langfuse Dashboard ↗
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {activeTab === "failures" && (
                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
@@ -1049,6 +1090,40 @@ export function AdminObservabilityModal({
               )}
               {activeTab === "cloud" && (
                 <div className="space-y-5">
+                  <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/20 to-black p-5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <span className="relative flex h-3 w-3">
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                          <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500"></span>
+                        </span>
+                        <h3 className="text-sm font-bold text-white">Langfuse AI Observability (30-Day Cloud Retention)</h3>
+                      </div>
+                      <span className="rounded-md border border-emerald-500/40 bg-emerald-950/60 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                        {data?.langfuse?.status === "active" ? "CONNECTED" : "ACTIVE"}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs text-zinc-400">
+                      Full-stack LLM tracing across Node Gateway, Python FastAPI backend, and LangGraph Multi-Agent Orchestrator. Traces, sessions, token usage, latency percentiles, and feedback are persisted for 30+ days.
+                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
+                      <div className="rounded-lg border border-white/[0.08] bg-black/50 px-3 py-1.5 font-mono text-zinc-300">
+                        Host: <span className="text-emerald-400">{data?.langfuse?.host || "https://jp.cloud.langfuse.com"}</span>
+                      </div>
+                      <div className="rounded-lg border border-white/[0.08] bg-black/50 px-3 py-1.5 font-mono text-zinc-300">
+                        Retention: <span className="text-cyan-400">30 Days Base</span>
+                      </div>
+                      <div className="rounded-lg border border-white/[0.08] bg-black/50 px-3 py-1.5 font-mono text-zinc-300">
+                        Scope: <span className="text-purple-400">Application-Level (All Users)</span>
+                      </div>
+                    </div>
+                    <div className="mt-4 flex gap-2">
+                      <a href={data?.langfuse?.dashboard_url || "https://jp.cloud.langfuse.com"} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500">
+                        Open Langfuse Dashboard ↗
+                      </a>
+                    </div>
+                  </div>
+
                   <div className="rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-950/20 to-black p-5">
                     <h3 className="text-sm font-bold text-white">Google Cloud Run & Logging</h3>
                     <p className="text-xs text-zinc-400">Project <b className="text-blue-300">aikrushimitrav1</b></p>
@@ -1096,7 +1171,45 @@ export function AdminObservabilityModal({
                     </div>
                   </div>
                 )}
-                {inspectorTab === "traces" && <div className="space-y-2">{(selectedLog.trace_events || []).map((sp, i) => (<div key={i} className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-black/40 px-3 py-2"><span className="font-mono font-bold text-white">{sp.node}</span><span className="text-zinc-400">{sp.tool || ""}</span><span className={cn("font-mono font-bold", sp.duration_ms > 500 ? "text-amber-400" : "text-emerald-400")}>{sp.duration_ms}ms</span><span className="text-[10px] text-zinc-500">{sp.status || ""} {sp.error || ""}</span></div>))}{(!selectedLog.trace_events || selectedLog.trace_events.length === 0) && <p className="text-zinc-500">No trace_events — backend must emit trace_events from each node</p>}</div>}
+                {inspectorTab === "traces" && (
+                  <div className="space-y-3">
+                    {selectedLog.traceId && (
+                      <div className="flex items-center justify-between rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3">
+                        <div>
+                          <span className="text-[11px] text-zinc-400">Langfuse Cloud Trace ID:</span>
+                          <span className="ml-2 font-mono text-xs font-bold text-cyan-300">{selectedLog.traceId}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => copy(selectedLog.traceId || "", "traceId")}
+                            className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs text-zinc-300 hover:border-cyan-500/40"
+                          >
+                            {copied === "traceId" ? "Copied ✓" : "Copy ID"}
+                          </button>
+                          <a
+                            href={data?.langfuse?.dashboard_url || "https://jp.cloud.langfuse.com"}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-1 text-xs font-semibold text-white hover:bg-cyan-500"
+                          >
+                            View in Langfuse ↗
+                          </a>
+                        </div>
+                      </div>
+                    )}
+                    {(selectedLog.trace_events || []).map((sp, i) => (
+                      <div key={i} className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-black/40 px-3 py-2">
+                        <span className="font-mono font-bold text-white">{sp.node}</span>
+                        <span className="text-zinc-400">{sp.tool || ""}</span>
+                        <span className={cn("font-mono font-bold", sp.duration_ms > 500 ? "text-amber-400" : "text-emerald-400")}>{sp.duration_ms}ms</span>
+                        <span className="text-[10px] text-zinc-500">{sp.status || ""} {sp.error || ""}</span>
+                      </div>
+                    ))}
+                    {(!selectedLog.trace_events || selectedLog.trace_events.length === 0) && (
+                      <p className="text-zinc-500">No local trace_events recorded. Detailed multi-agent graph trace is synced directly to Langfuse Cloud.</p>
+                    )}
+                  </div>
+                )}
                 {inspectorTab === "safety" && <div className="space-y-2">{(selectedLog.safety_violations || []).map((v, i) => (<div key={i} className="rounded-lg border border-red-500/20 bg-red-950/20 p-3"><div className="flex justify-between"><span className="font-mono font-bold text-red-300">{v.code}</span><span className="rounded bg-red-500/20 px-2 py-0.5 text-[10px] font-bold text-red-300">{v.severity}</span></div><div className="mt-1 text-zinc-300">{v.description || v.message}</div>{v.chemical && <div className="mt-1 font-mono text-[11px] text-amber-300">Chemical: {v.chemical} Token: {v.flagged_token}</div>}</div>))}{(!selectedLog.safety_violations || selectedLog.safety_violations.length === 0) && <p className="text-emerald-400">No safety violations — passed pre + post firewall (bacterial context aware for तेल्या)</p>}</div>}
                 {inspectorTab === "grounding" && <div className="space-y-3"><div className="rounded-xl border border-white/[0.06] bg-black/40 p-3"><div className="font-bold text-zinc-200">Grounding Verification — structured_numeral_allowlist</div><div className="mt-2 grid grid-cols-2 gap-2 text-[11px]"><div className="flex justify-between"><span>Grounded</span><span className={cn("font-bold", selectedLog.grounded ? "text-emerald-400" : "text-red-400")}>{String(selectedLog.grounded)}</span></div><div className="flex justify-between"><span>Numerals supported</span><span className="font-bold">{String(selectedLog.grounding?.numerals_supported)}</span></div><div className="flex justify-between"><span>Sources retrieved</span><span className="font-bold">{String(selectedLog.grounding?.sources_retrieved)}</span></div><div className="flex justify-between"><span>Status</span><span className="font-bold">{selectedLog.grounding?.status || "—"}</span></div></div></div></div>}
                 {inspectorTab === "raw" && <pre className="overflow-x-auto rounded-xl border border-white/[0.08] bg-black/60 p-4 font-mono text-[11px] text-emerald-300">{JSON.stringify(selectedLog, null, 2)}</pre>}

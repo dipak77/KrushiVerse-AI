@@ -33,6 +33,14 @@ from products.farmer.vision.disease_classifier import vision_classifier
 from products.farmer.vision.ocr_processor import ocr_processor
 from products.farmer.workflows.automation import workflow_engine
 
+try:
+    from langfuse import observe
+except Exception:
+    def observe(*args, **kwargs):
+        def _dec(fn):
+            return fn
+        return _dec
+
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.VERSION,
@@ -217,6 +225,7 @@ def read_root():
     return api_health()
 
 @app.post("/api/query")
+@observe(name="farmer_api_query")
 def process_farmer_query(request: QueryRequest):
     """Canonical farmer chat path (Phase 7-D01): planner + RAG + local LLM + response contract."""
     try:
