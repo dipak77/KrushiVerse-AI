@@ -26,6 +26,6 @@ langgraph>=1.2,<1.3
 langgraph-checkpoint>=2.0.0
 langgraph-checkpoint-sqlite>=2.0.0
 
-# LLM & Agent Observability
-langfuse>=2.0.0
+# LLM & Agent Observability (Langfuse Python SDK v4 — pinned; v2 API removed upstream)
+langfuse==4.15.2
 langchain>=1.4.0

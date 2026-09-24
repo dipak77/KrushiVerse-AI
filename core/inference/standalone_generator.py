@@ -1052,21 +1052,41 @@ class StandaloneModelGenerator:
         # Agri path (default product): pure neural generate
         # force_neural=True also lands here for eval of any intent
         from core.inference.language_policy import grounded_prompt_ids
+        from core.observability import langfuse_tracer as _lf
+
         input_ids = grounded_prompt_ids(self.encode, refined_prompt, response_language, rag_context or "")
         idx_tensor = torch.tensor([input_ids], dtype=torch.long, device=self.device)
 
-        with torch.no_grad():
-            output_tensor = self.model.generate(
-                idx_tensor,
-                max_new_tokens=max_tokens,
-                temperature=max(temperature, 1e-5),
-                top_k=top_k,
-                eos_token_id=3,
-                stop_token_ids=self._stop_ids,
-            )
+        with _lf.trace_generation(
+            "kv-agri-18m.generate",
+            model="kv-agri-18m",
+            input=refined_prompt,
+            metadata={
+                "intent": intent,
+                "language": response_language,
+                "max_tokens": max_tokens,
+                "temperature": temperature,
+                "rag_context_chars": len(rag_context or ""),
+                "force_neural": force_neural,
+            },
+            tags=["model", "kv-agri-18m", f"lang:{response_language}"],
+        ) as _lf_gen:
+            with torch.no_grad():
+                output_tensor = self.model.generate(
+                    idx_tensor,
+                    max_new_tokens=max_tokens,
+                    temperature=max(temperature, 1e-5),
+                    top_k=top_k,
+                    eos_token_id=3,
+                    stop_token_ids=self._stop_ids,
+                )
 
         gen_tokens = output_tensor[0].cpu().tolist()[len(input_ids) :]
         gen_text = self.decode(gen_tokens)
+        _lf_gen.update(
+            output=gen_text,
+            usage_details={"input": len(input_ids), "output": len(gen_tokens)},
+        )
         latency_ms = int((time.time() - t0) * 1000)
 
         think_text, answer_text = extract_cot_and_answer(gen_text)

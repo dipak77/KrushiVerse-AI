@@ -388,8 +388,17 @@ export function Overview({
   }, [activeTab]);
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-[820px] flex-col justify-center px-4 py-6 sm:px-6 sm:py-10">
-      {/* Brand Hero */}
+    <div className="relative mx-auto flex min-h-full w-full max-w-[820px] flex-col justify-center px-4 py-6 sm:px-6 sm:py-10">
+      {/* Premium mesh + grain empty-state backdrop — CSS only, no external fetches */}
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[28px]">
+        <div className="absolute inset-0 mesh-hero opacity-[0.38]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[var(--theme-canvas)]/40" />
+        {/* floating crop art placeholders — gradient + emoji, zero network */}
+        <div className="absolute -top-6 left-[8%] h-24 w-24 rounded-full bg-[radial-gradient(circle_at_center,rgba(214,255,58,0.16),transparent_70%)] blur-[16px]" />
+        <div className="absolute top-[18%] right-[6%] h-20 w-20 rounded-full bg-[radial-gradient(circle_at_center,rgba(0,201,80,0.14),transparent_70%)] blur-[14px]" />
+        <div className="absolute bottom-[12%] left-[18%] hidden h-16 w-16 rounded-full bg-[radial-gradient(circle_at_center,rgba(52,211,153,0.10),transparent_70%)] blur-[12px] sm:block" />
+      </div>
+      {/* Brand Hero — premium glass orb with mesh */}
       <div className="text-center">
         <div className="relative mx-auto mb-6 h-20 w-20 sm:mb-8 sm:h-24 sm:w-24">
           <div className="absolute inset-[-16px] rounded-full bg-gradient-to-br from-emerald-500/20 via-[#D6FF3A]/15 to-transparent blur-2xl animate-pulse" />

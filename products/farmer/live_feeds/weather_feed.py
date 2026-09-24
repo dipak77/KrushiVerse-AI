@@ -3,8 +3,12 @@ from typing import Any, Dict
 
 import httpx
 
+# Live weather via Open-Meteo with explicit fallback labeling (acquisition_mode)
+# No random synthetic fallback — unavailable returns nulls with acquisition_mode="unavailable"
 class WeatherFeedProvider:
-    """Live weather data provider using Open-Meteo API with honest source provenance."""
+    """Live weather data provider using Open-Meteo API with honest source provenance.
+    acquisition_mode: "live_api" when Open-Meteo succeeds, "unavailable" on failure (no synthetic random).
+    """
 
     def __init__(self):
         self.city_coordinates = {
@@ -56,6 +60,8 @@ class WeatherFeedProvider:
                 "timestamp": current.get("time") or datetime.now(timezone.utc).isoformat(),
                 "source": "Open-Meteo live API",
                 "provider": "open-meteo",
+                "acquisition_mode": "live_api",
+                "disclaimer": None,
                 "temperature_c": current["temperature_2m"],
                 "relative_humidity_pct": current["relative_humidity_2m"],
                 "rainfall_mm_24h": rain_24h,
@@ -75,6 +81,8 @@ class WeatherFeedProvider:
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "source": None,
             "provider": "unavailable",
+            "acquisition_mode": "unavailable",
+            "disclaimer": "Live weather unavailable — no synthetic fallback; not live telemetry",
             "temperature_c": None,
             "relative_humidity_pct": None,
             "rainfall_mm_24h": None,

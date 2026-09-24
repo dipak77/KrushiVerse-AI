@@ -60,13 +60,17 @@ def bootstrap(farm_id: str = "FARM_101") -> dict[str, Any]:
         for m in prices[:12]:
             name = m.get("crop") or m.get("commodity") or "Crop"
             modal = m.get("modal_price_rs_quintal") or m.get("modal_price") or m.get("price") or 0
+            # demo jitter — not live price delta; labeled synthetic_demo (shows "(demo)" in UI)
             ticker_rows.append(
                 {
                     "e": emoji.get(str(name).lower().split()[0], "📦"),
                     "name": name,
                     "mandi": m.get("market") or m.get("mandi") or m.get("district") or "APMC",
                     "price": int(float(modal) or 0),
-                    "d": round(random.uniform(-2.0, 3.0), 1),
+                    "d": round(random.uniform(-2.0, 3.0), 1),  # demo jitter (not live)
+                    "d_label": "(demo)",  # UI should render delta as demo
+                    "acquisition_mode": "synthetic_demo",
+                    "disclaimer": "Demo delta jitter — not live price change",
                 }
             )
     except Exception:
@@ -74,9 +78,9 @@ def bootstrap(farm_id: str = "FARM_101") -> dict[str, Any]:
 
     if not ticker_rows:
         ticker_rows = [
-            {"e": "🔴", "name": "Pomegranate", "mandi": "Solapur", "price": 11850, "d": 1.2},
-            {"e": "🧅", "name": "Onion", "mandi": "Lasalgaon", "price": 2340, "d": 2.4},
-            {"e": "☁️", "name": "Cotton", "mandi": "Akola", "price": 7420, "d": 0.6},
+            {"e": "🔴", "name": "Pomegranate", "mandi": "Solapur", "price": 11850, "d": 1.2, "d_label": "(demo)", "acquisition_mode": "synthetic_demo", "disclaimer": "Demo ticker — not live market"},
+            {"e": "🧅", "name": "Onion", "mandi": "Lasalgaon", "price": 2340, "d": 2.4, "d_label": "(demo)", "acquisition_mode": "synthetic_demo", "disclaimer": "Demo ticker — not live market"},
+            {"e": "☁️", "name": "Cotton", "mandi": "Akola", "price": 7420, "d": 0.6, "d_label": "(demo)", "acquisition_mode": "synthetic_demo", "disclaimer": "Demo ticker — not live market"},
         ]
 
     # Taxonomy crops for sidebar (prefer mini taxonomy if importable)
@@ -205,23 +209,27 @@ def live_feeds(farm_id: str = "FARM_101", location: str = "Solapur", crop: str =
     # Honesty: never invent a temperature series from a None measurement (H5 crash fix).
     wx_temp = wx.get("temperature_c")
     wx_hum = wx.get("relative_humidity_pct")
+    # demo jitter for chart baseline — not live forecast series; labeled synthetic_demo
+    # UI should show "(demo)" suffix for series and use acquisition_mode
     weather_series: list = (
-        [round(float(wx_temp) + random.uniform(-2, 2), 1) for _ in range(7)]
+        [round(float(wx_temp) + random.uniform(-2, 2), 1) for _ in range(7)]  # demo jitter (not live)
         if isinstance(wx_temp, (int, float))
         else []
     )
+    # demo spatial jitter for NDVI grid — deterministic-ish from base_ndvi plus random demo noise
     grid = []
     for r in range(9):
         row = []
         for c in range(14):
-            v = round(max(0.35, min(0.9, base_ndvi + (r - 4) * -0.015 + (c - 7) * 0.008 + random.uniform(-0.03, 0.03))), 2)
+            v = round(max(0.35, min(0.9, base_ndvi + (r - 4) * -0.015 + (c - 7) * 0.008 + random.uniform(-0.03, 0.03))), 2)  # demo jitter (not live satellite)
             row.append(v)
         grid.append(row)
 
     sensors = iot.get("sensors") or {}
     iot_moisture = sensors.get("soil_moisture_vol_pct")
+    # demo jitter for IoT moisture chart — not live sensor; labeled synthetic_demo
     iot_series: list = (
-        [round(float(iot_moisture) + random.uniform(-3, 3), 1) for _ in range(8)]
+        [round(float(iot_moisture) + random.uniform(-3, 3), 1) for _ in range(8)]  # demo jitter (not live sensor)
         if isinstance(iot_moisture, (int, float))
         else []
     )
@@ -246,24 +254,36 @@ def live_feeds(farm_id: str = "FARM_101", location: str = "Solapur", crop: str =
             "conditionMr": wx.get("condition"),
             "rain7d": wx.get("rainfall_mm_24h"),
             "series": weather_series,
+            "series_acquisition_mode": "synthetic_demo" if weather_series else wx.get("acquisition_mode") or "unavailable",
+            "series_disclaimer": "Demo jitter — not live forecast; chart is synthetic_demo (demo) with live baseline" if weather_series else "No series — live unavailable",
+            "series_label": "(demo)" if weather_series else "",
             "advisory": (wx.get("weather_alerts") or ["No severe weather alerts."])[0],
             "advisoryMr": (wx.get("weather_alerts") or ["हवामान सामान्य."])[0],
             "raw": wx,
         },
         "iot": {
-            "gateway": f"LoRa gateway {farm_id}",
+            "gateway": f"LoRa gateway {farm_id} (demo)",
             "gateway_is_example": True,
+            "acquisition_mode": iot.get("acquisition_mode") or "synthetic_demo",
+            "disclaimer": iot.get("disclaimer") or "Demo telemetry — not live sensor/Sentinel-2",
             "simulated": bool(iot.get("simulated")),
             "moisture": iot_moisture,
             "soilTemp": sensors.get("soil_temperature_c"),
             "ec": sensors.get("electrical_conductivity_dS_m"),
-            "battery": random.randint(78, 96),
+            "battery": random.randint(78, 96),  # demo jitter (not live sensor)
+            "battery_acquisition_mode": "synthetic_demo",
+            "battery_label": "(demo)",
             "series": iot_series,
+            "series_acquisition_mode": "synthetic_demo" if iot_series else "unavailable",
+            "series_disclaimer": "Demo jitter — not live sensor",
+            "series_label": "(demo)",
             "status": iot.get("status"),
             "raw": iot,
         },
         "satellite": {
             "pass": f"{sat.get('satellite_constellation')} · {sat.get('last_overpass_date')}",
+            "acquisition_mode": sat.get("acquisition_mode") or "synthetic_demo",
+            "disclaimer": sat.get("disclaimer") or "Demo telemetry — not live sensor/Sentinel-2",
             "ndvi": (sat.get("indices") or {}).get("NDVI_normalized_difference_vegetation_index"),
             "evi": round(base_ndvi * 0.55, 2),
             "ndwi": (sat.get("indices") or {}).get("NDWI_normalized_difference_water_index"),
@@ -273,6 +293,9 @@ def live_feeds(farm_id: str = "FARM_101", location: str = "Solapur", crop: str =
         },
         "mandi": mandi,
         "ndvi_grid": grid,
+        "ndvi_grid_acquisition_mode": "synthetic_demo",
+        "ndvi_grid_disclaimer": "Demo spatial jitter — not live satellite grid",
+        "ndvi_grid_label": "(demo)",
     }
 
 

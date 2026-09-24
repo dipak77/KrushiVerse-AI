@@ -12,8 +12,8 @@
 
 | # | Item | Status | Owner | Details |
 |---|------|--------|-------|---------|
-| 1 | **Deploy krushi-infer Cloud Run** | ⏳ Pending | DevOps | Private, 4GB/2CPU, asia-south1, internal-only ingress. See `docs/DEPLOYMENT_PROCEDURE.md` Step 2. |
-| 2 | **Deploy krushi-api-node Cloud Run** | ⏳ Pending | DevOps | Public, 512MB/1CPU, asia-south1. See `docs/DEPLOYMENT_PROCEDURE.md` Step 3. |
+| 1 | **Deploy krushi-infer Cloud Run** | ✅ Deployed (verify rewrite) | DevOps | Private, 4GB/2CPU, asia-south1, internal-only ingress — LIVE per GROK review; verify Secret Manager & end-to-end. See `docs/DEPLOYMENT_PROCEDURE.md` Step 2. |
+| 2 | **Deploy krushi-api-node Cloud Run** | ✅ Deployed (verify rewrite) | DevOps | Public, 512MB/1CPU, asia-south1 — LIVE per GROK review; firebase.json `chat` hosting rewrite `/api/** → krushi-api-node (asia-south1)` verified, secret/rewrite still pending verify. See `docs/DEPLOYMENT_PROCEDURE.md` Step 3. |
 | 3 | **Create GCP Secrets** | ⏳ Pending | DevOps | `krushi-internal-key` and `krushi-admin-secret` in Secret Manager. |
 | 4 | **Add Cloud Run rewrite to firebase.json** | ⏳ Pending | DevOps | Add `/api/** → krushi-api-node` rewrite after Cloud Run is live. |
 | 5 | **Set up Firebase App Check** | ⏳ Pending | Frontend | Create reCAPTCHA Enterprise site key in GCP Console, initialize in `public/index.html`. |

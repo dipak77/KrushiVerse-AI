@@ -701,11 +701,18 @@ export default function App() {
       />
 
       <main className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center justify-between border-b border-white/[0.05] bg-[#050a07]/90 px-2.5 pt-[env(safe-area-inset-top)] backdrop-blur-2xl sm:h-14 sm:px-4">
-          <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+        {/* Premium sticky glass header — KrushiVerse wordmark + mesh gradient + command palette hint */}
+        <header className="sticky top-0 z-30 flex h-[56px] shrink-0 items-center justify-between border-b border-white/[0.06] bg-[rgba(5,11,7,0.78)] px-2.5 pt-[env(safe-area-inset-top)] backdrop-blur-[28px] backdrop-saturate-[160%] shadow-[0_8px_32px_-12px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.05)] sm:h-[64px] sm:px-4">
+          {/* subtle mesh glow behind header */}
+          <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+            <div className="absolute -top-10 left-[18%] h-28 w-[420px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,201,80,0.14),transparent_68%)] blur-[18px]" />
+            <div className="absolute -top-8 right-[12%] h-20 w-64 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(214,255,58,0.11),transparent_70%)] blur-[14px]" />
+            <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#D6FF3A]/20 to-transparent" />
+          </div>
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <button
               type="button"
-              className="rounded-xl p-2.5 text-zinc-400 transition hover:bg-white/5 hover:text-zinc-200 md:hidden"
+              className="rounded-2xl p-2.5 text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-100 md:hidden"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open sidebar"
             >
@@ -715,7 +722,7 @@ export default function App() {
             </button>
             <button
               type="button"
-              className="hidden rounded-xl p-2 text-zinc-500 transition hover:bg-white/5 hover:text-zinc-300 md:inline-flex"
+              className="hidden rounded-xl p-2 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-300 md:inline-flex"
               onClick={() => setSidebarCollapsed((c) => !c)}
               title="Toggle sidebar"
             >
@@ -723,29 +730,29 @@ export default function App() {
                 <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
               </svg>
             </button>
-            <div className="min-w-0 pl-0.5">
-              <button
-                type="button"
-                onClick={handleNew}
-                className="truncate text-left text-[13.5px] font-semibold tracking-tight text-zinc-100 transition hover:text-white sm:text-[14.5px]"
-                title="नवीन संवाद (New Chat / Overview)"
-              >
-                {showOverview ? "AI Krushi Mitra" : displaySessionTitle(current) || "Chat"}
-              </button>
-              {showOverview && (
-                <div className="hidden text-[10px] text-zinc-600 sm:block">
-                  Chat product ·{" "}
-                  <a
-                    href={getSiteUrl()}
-                    className="text-emerald-500/80 hover:text-emerald-400"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    aikrushimitra.in
-                  </a>
-                </div>
-              )}
-            </div>
+            {/* KrushiVerse premium wordmark — logo + animated gradient */}
+            <button type="button" onClick={handleNew} className="group flex min-w-0 items-center gap-2.5 text-left" title="नवीन संवाद — Premium Overview">
+              <span className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/20 via-emerald-500/15 to-emerald-900/20 shadow-[0_0_0_1px_rgba(214,255,58,0.08)_inset,0_8px_24px_-8px_rgba(214,255,58,0.32)] backdrop-blur-xl transition group-hover:scale-[1.02] sm:inline-flex">
+                <span className="text-[18px]">🌿</span>
+                <span className="absolute inset-0 rounded-2xl bg-gradient-to-br from-white/[0.09] to-transparent" />
+              </span>
+              <span className="min-w-0 pl-0.5">
+                <span className="flex items-center gap-1.5">
+                  <span className="wordmark-premium truncate font-display text-[14.5px] font-extrabold tracking-tight sm:text-[15.5px]">{showOverview ? "KrushiVerse" : displaySessionTitle(current) || "Chat"}</span>
+                  {showOverview && <span className="hidden items-center rounded-full border border-[#D6FF3A]/15 bg-[#D6FF3A]/10 px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase tracking-widest text-[#D6FF3A] sm:inline-flex">Premium 2026</span>}
+                </span>
+                {showOverview ? (
+                  <span className="hidden items-center gap-1.5 text-[10.5px] leading-none sm:flex">
+                    <span className="h-1 w-1 rounded-full bg-emerald-400 live-dot" />
+                    <span className="font-mono text-zinc-500">aikrushimitra.in</span>
+                    <span className="text-zinc-600">·</span>
+                    <span className="text-zinc-500">18.12M Slm · Edge</span>
+                  </span>
+                ) : (
+                  <span className="hidden text-[10px] font-medium text-zinc-500 sm:block">AI Krushi Mitra — {displaySessionTitle(current) ? "Active session" : "New chat"}</span>
+                )}
+              </span>
+            </button>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {Boolean(user?.email && user.email.toLowerCase().includes("haranedipak")) && (
@@ -833,8 +840,16 @@ export default function App() {
             </div>
 
 
+            {/* Command palette hint — premium */}
+            <span className="hidden items-center gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.04] px-2.5 py-1.5 backdrop-blur-xl sm:inline-flex" title="Press ⌘K for quick actions">
+              <span className="kbd-premium hidden lg:inline-flex">⌘ K</span>
+              <span className="hidden text-[11px] font-medium text-zinc-400 lg:inline">Quick</span>
+              <span className="h-3 w-px bg-white/10 lg:block hidden" />
+              <span className="text-[10px] font-bold tracking-wide text-zinc-500">Premium</span>
+            </span>
             {freeTier && !freeTier.unlimited && (
-              <span className="hidden rounded-full border border-white/[0.06] bg-white/[0.03] px-2 py-1 font-mono text-[10px] text-zinc-500 sm:inline-block sm:px-2.5">
+              <span className="hidden items-center gap-1 rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 font-mono text-[10px] font-bold text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.18)] backdrop-blur-xl sm:inline-flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
                 {freeTier.remaining ?? "?"} left
               </span>
             )}
@@ -844,7 +859,7 @@ export default function App() {
                 setSettingsTab("general");
                 setSettingsOpen(true);
               }}
-              className="rounded-xl p-2 text-zinc-400 transition hover:bg-white/5 hover:text-zinc-200"
+              className="rounded-2xl border border-white/[0.06] bg-white/[0.04] p-2 text-zinc-400 backdrop-blur-xl transition hover:border-white/[0.10] hover:bg-white/[0.08] hover:text-white"
               title="Settings"
               aria-label="Settings"
             >

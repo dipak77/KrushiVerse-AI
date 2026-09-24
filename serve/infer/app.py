@@ -107,6 +107,7 @@ class InferRequest(BaseModel):
     # explicitly through the inference boundary.
     force_neural: bool = True
     language: Literal["mr", "hi", "en", "auto"] = "auto"
+    gateway_request_id: str | None = Field(default=None, max_length=64)
 
     @field_validator("query")
     @classmethod
@@ -240,6 +241,8 @@ def infer(request: InferRequest) -> JSONResponse:
     started = time.perf_counter()
     query = request.query
     from core.inference.language_policy import resolve_response_language
+    from core.observability import langfuse_tracer as _lf
+
     response_language = resolve_response_language(request.query, request.language)
     if request.history and "Previous conversation:" not in query:
         turns = [
@@ -269,13 +272,25 @@ def infer(request: InferRequest) -> JSONResponse:
         raise HTTPException(status_code=503, detail="Model is not ready") from exc
 
     try:
-        result = generator.generate_chat_response(
-            query,
-            max_tokens=request.max_tokens,
-            temperature=request.temperature,
-            force_neural=request.force_neural,
-            language=response_language,
-        )
+        with _lf.trace_span(
+            "infer-generate",
+            input=query,
+            metadata={
+                "language": response_language,
+                "max_tokens": request.max_tokens,
+                "force_neural": request.force_neural,
+                "gateway_request_id": request.gateway_request_id,
+            },
+            tags=["serve-infer", "chat", "model"],
+        ) as _span:
+            result = generator.generate_chat_response(
+                query,
+                max_tokens=request.max_tokens,
+                temperature=request.temperature,
+                force_neural=request.force_neural,
+                language=response_language,
+            )
+            _span.update(output=str(result.get("answer") or ""))
     except Exception as exc:
         raise HTTPException(status_code=500, detail="Inference failed") from exc
 
@@ -286,6 +301,10 @@ def infer(request: InferRequest) -> JSONResponse:
         "model_variant": result.get("model_variant", MODEL_VARIANT),
         "service": "krushi-infer",
     }
+    _tid = _lf.current_trace_id()
+    if _tid:
+        payload["trace_id"] = _tid
+        payload["trace_url"] = _lf.trace_url(_tid)
     _infer_cache.set(cache_key, payload)
     return JSONResponse(payload)
 
@@ -300,6 +319,7 @@ class FarmerQueryRequest(BaseModel):
     history: list[dict[str, Any]] | None = None
     session_id: str | None = Field(default=None, max_length=200)
     resume: str | None = Field(default=None, max_length=8000)
+    gateway_request_id: str | None = Field(default=None, max_length=64)
 
     @field_validator("query")
     @classmethod
@@ -311,18 +331,37 @@ class FarmerQueryRequest(BaseModel):
 def query_agent(request: FarmerQueryRequest) -> JSONResponse:
     try:
         from products.farmer.agents.planner import planner_agent
+        from core.observability import langfuse_tracer as _lf
 
-        response = planner_agent.plan_and_execute(
-            query=request.query,
-            farm_id=request.farm_id or "FARM_101",
-            language=request.language,
-            enable_web=request.enable_web,
-            use_local_llm=request.use_local_llm,
-            image_filename=request.image_filename,
-            use_langgraph=True,
+        with _lf.trace_span(
+            "infer-agent-query",
+            input=request.query,
+            metadata={
+                "farm_id": request.farm_id,
+                "language": request.language,
+                "session_id": request.session_id,
+                "has_resume": bool(request.resume),
+            },
+            user_id=request.farm_id,
             session_id=request.session_id,
-            resume=request.resume,
-        )
+            tags=["serve-infer", "chat", "langgraph"],
+        ) as _span:
+            response = planner_agent.plan_and_execute(
+                query=request.query,
+                farm_id=request.farm_id or "FARM_101",
+                language=request.language,
+                enable_web=request.enable_web,
+                use_local_llm=request.use_local_llm,
+                image_filename=request.image_filename,
+                use_langgraph=True,
+                session_id=request.session_id,
+                resume=request.resume,
+            )
+            _span.update(output=str(response.get("answer") or response.get("synthesized_answer") or ""))
+        _tid = _lf.current_trace_id()
+        if _tid:
+            response["trace_id"] = _tid
+            response["trace_url"] = _lf.trace_url(_tid)
         return JSONResponse(response)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Agent execution failed: {exc}") from exc

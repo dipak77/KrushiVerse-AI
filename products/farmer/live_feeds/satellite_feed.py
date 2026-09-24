@@ -1,8 +1,12 @@
+# Synthetic demo telemetry — not live sensor/Sentinel-2
+# acquisition_mode: "synthetic_demo" — Demo telemetry — not live sensor/Sentinel-2
+# Numeric indices are random demo placeholders; integrate live satellite feed for production.
+# Strings labeled "Synthetic demo (replace with live feed)" must be replaced before production.
 import random
 from datetime import datetime
 
 class SatelliteFeedProvider:
-    """Sentinel-2 & Google Earth Engine NDVI/NDWI Satellite imagery telemetry provider."""
+    """Synthetic demo (replace with live feed) — NDVI/NDWI satellite imagery (demo placeholders)."""
 
     def get_satellite_indices(self, farm_id: str = "FARM_101", crop_name: str = "Pomegranate") -> dict:
         ndvi = round(random.uniform(0.68, 0.82), 2)
@@ -19,13 +23,16 @@ class SatelliteFeedProvider:
         return {
             "farm_id": farm_id,
             "simulated": True,
+            "acquisition_mode": "synthetic_demo",
+            "disclaimer": "Demo telemetry — not live sensor/Sentinel-2",
             "simulation_note": (
-                "Synthetic demo indices (random). Not a real Sentinel-2 pass — "
-                "integrate Copernicus/GEE for production NDVI."
+                "Synthetic demo indices (random). Not a real satellite pass — "
+                "integrate live satellite feed for production NDVI."
             ),
-            "satellite_constellation": "Copernicus Sentinel-2 MSI",
+            "satellite_constellation": "Synthetic demo (replace with live feed)",
             "constellation_is_example": True,
-            "resolution": "10 meters spatial resolution",
+            "source_label": "Synthetic demo (replace with live feed)",
+            "resolution": "Synthetic demo (replace with live feed) — 10 m placeholder",
             "last_overpass_date": datetime.now().strftime("%Y-%m-%d"),
             "crop_name": crop_name,
             "indices": {

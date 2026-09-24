@@ -190,7 +190,7 @@ KrushiVerse-AI/
 │   ├── archive/v2_15M_plan/          # Historical v2 15M planning docs
 │   ├── sprint-notes/                 # Sprint completion notes (S00–S20)
 │   └── reference/                    # Codebase structural index
-├── tests/                            # Comprehensive PyTest Suite (44 test files)
+├── tests/                            # Comprehensive PyTest Suite (85 test files across 10 suites)
 ├── ui/                               # Streamlit Dashboard & React Web UI
 ├── eval/                             # Standalone evaluation scripts
 ├── ARCHITECTURE.md                   # Full 9-layer Architecture Blueprint

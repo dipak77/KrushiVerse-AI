@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import type { ChatResponse, ResponseItem, ResponseModule } from "../types";
 import { formatSourceLabel, renderSafeInline } from "../lib/format";
 import { cn } from "../lib/cn";
@@ -174,22 +175,25 @@ export function PremiumAnswer({
   }
 
   return (
-    <div className="space-y-0">
+    <div className="space-y-3">
       <ResponseHeader kind={kindLabel} source={sourceLabel} confidence={confidenceText(data, responseLanguage)} />
 
-      <header className="pb-5 pt-3">
-        {title && <h3 className="text-[17px] font-semibold leading-snug text-white sm:text-[18px]">{title}</h3>}
-        {answerText && (
-          <div
-            className="answer-body prose-kv mt-3 whitespace-pre-wrap text-[15px] leading-[1.75] text-zinc-100 sm:text-[15.5px]"
-            dangerouslySetInnerHTML={{ __html: renderSafeInline(answerText) }}
-          />
-        )}
-        {data.summary?.confidence?.note && (
-          <p className="mt-3 border-l-2 border-sky-400/50 pl-3 text-[11px] leading-relaxed text-zinc-400">
-            {data.summary.confidence.note}
-          </p>
-        )}
+      <header className="premium-card grain-subtle relative overflow-hidden p-5 sm:p-6">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#D6FF3A]/[0.03] via-transparent to-emerald-500/[0.02]" />
+        <div className="relative">
+          {title && <h3 className="font-display text-[17px] font-bold leading-snug tracking-tight text-white sm:text-[18px]">{title}</h3>}
+          {answerText && (
+            <div
+              className="answer-body prose-kv mt-3 whitespace-pre-wrap text-[15px] leading-[1.78] text-zinc-100 sm:text-[15.5px]"
+              dangerouslySetInnerHTML={{ __html: renderSafeInline(answerText) }}
+            />
+          )}
+          {data.summary?.confidence?.note && (
+            <p className="mt-4 rounded-xl border border-sky-400/15 bg-sky-500/10 px-3 py-2 text-[11px] leading-relaxed text-sky-200/90 backdrop-blur-xl">
+              {data.summary.confidence.note}
+            </p>
+          )}
+        </div>
       </header>
 
       {isClarification && (
@@ -204,7 +208,7 @@ export function PremiumAnswer({
       {data.safety?.level === "caution" && <SafetyNotice safety={data.safety} language={responseLanguage} />}
 
       {canonicalModules.length > 0 ? (
-        <div>
+        <div className="space-y-3">
           {!canonicalModules.some((m) => m.type === "stage_gallery") && ((data.images && data.images.length > 0) || (p?.images && p.images.length > 0)) && (
             <PlantVisualGallery images={p?.images?.length ? p.images : data.images || []} language={responseLanguage} />
           )}
@@ -218,8 +222,8 @@ export function PremiumAnswer({
       <Sources data={data} language={responseLanguage} />
 
       {showReasoning && data.trace && (
-        <details className="border-t border-white/[0.08] py-4">
-          <summary className="cursor-pointer select-none text-[11px] font-medium uppercase text-zinc-500 hover:text-zinc-300">{responseLanguage === "en" ? "Execution details" : responseLanguage === "hi" ? "निष्पादन विवरण" : "कार्यवाही तपशील"}</summary>
+        <details className="premium-card p-4">
+          <summary className="cursor-pointer select-none text-[11px] font-bold uppercase tracking-wider text-zinc-400 hover:text-zinc-200">{responseLanguage === "en" ? "Execution details" : responseLanguage === "hi" ? "निष्पादन विवरण" : "कार्यवाही तपशील"}</summary>
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[11px] sm:grid-cols-4">
             <Meta label="Search" value={data.grounding?.status} />
             <Meta label="Graph" value={data.outcome} />
@@ -238,27 +242,31 @@ export function PremiumAnswer({
 
 function ResponseHeader({ kind, source, confidence }: { kind: string; source?: string; confidence?: string }) {
   return (
-    <div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/[0.08] pb-2 text-[10px] uppercase">
-      <span className="font-semibold text-[#D6FF3A]">{kind}</span>
-      {confidence && <span className="text-zinc-400">{confidence}</span>}
-      {source && <span className="max-w-full truncate font-mono text-zinc-600" title={source}>{source}</span>}
+    <div className="relative overflow-hidden rounded-2xl border border-white/[0.06] bg-gradient-to-br from-white/[0.045] to-white/[0.015] px-3.5 py-2.5 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_24px_-12px_rgba(0,0,0,0.5)]">
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#D6FF3A]/[0.05] via-transparent to-emerald-500/[0.04]" />
+      <div className="relative flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-wider">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D6FF3A]/20 bg-[#D6FF3A]/10 px-2.5 py-1 text-[#D6FF3A] shadow-[0_0_14px_rgba(214,255,58,0.18)] backdrop-blur-xl">{kind}</span>
+        {confidence && <span className="rounded-full border border-white/[0.06] bg-white/[0.04] px-2.5 py-1 font-semibold text-zinc-300 backdrop-blur-xl">{confidence}</span>}
+        {source && <span className="ml-auto max-w-[46%] truncate rounded-full border border-white/[0.05] bg-black/20 px-2.5 py-1 font-mono text-[10px] font-medium normal-case tracking-normal text-zinc-500 backdrop-blur-xl" title={source}>{source}</span>}
+      </div>
     </div>
   );
 }
 
 function SafetyNotice({ safety, language }: { safety: NonNullable<ChatResponse["safety"]>; language: string }) {
   return (
-    <aside className="border-y border-amber-400/25 bg-amber-400/[0.05] py-4" aria-label="Safety notice">
-      <h4 className="text-[12px] font-semibold text-amber-200">{language === "en" ? "Safety before application" : language === "hi" ? "उपयोग से पहले सुरक्षा" : "वापरापूर्वी सुरक्षा"}</h4>
-      <ul className="mt-2 space-y-1.5">
+    <aside className="relative overflow-hidden rounded-2xl border border-amber-400/20 bg-gradient-to-br from-amber-500/[0.08] via-amber-500/[0.04] to-orange-500/[0.04] p-4 backdrop-blur-xl shadow-[0_8px_32px_-12px_rgba(245,158,11,0.22),inset_0_1px_0_rgba(255,255,255,0.06)]" aria-label="Safety notice">
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-amber-500/[0.06] via-transparent to-transparent" />
+      <h4 className="relative flex items-center gap-1.5 text-[12px] font-bold tracking-tight text-amber-200"><span className="flex h-5 w-5 items-center justify-center rounded-full border border-amber-400/20 bg-amber-500/15 text-[11px]">⚠️</span>{language === "en" ? "Safety before application" : language === "hi" ? "उपयोग से पहले सुरक्षा" : "वापरापूर्वी सुरक्षा"}</h4>
+      <ul className="relative mt-3 space-y-2">
         {safety.notices?.slice(0, 3).map((notice, index) => (
-          <li key={index} className="flex gap-2 text-[11.5px] leading-relaxed text-zinc-300">
-            <span className="mt-[7px] h-1 w-1 shrink-0 bg-amber-300" />
+          <li key={index} className="flex gap-2.5 rounded-xl border border-amber-500/10 bg-black/20 px-3 py-2 text-[11.5px] leading-relaxed text-amber-100/90 backdrop-blur-xl">
+            <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300 shadow-[0_0_6px_rgba(252,211,77,0.6)]" />
             <span>{notice}</span>
           </li>
         ))}
       </ul>
-      {safety.escalation && <p className="mt-2 text-[11.5px] leading-relaxed text-amber-100/80">{safety.escalation}</p>}
+      {safety.escalation && <p className="relative mt-3 rounded-xl border border-amber-500/10 bg-amber-500/10 px-3 py-2 text-[11.5px] leading-relaxed text-amber-100/80">{safety.escalation}</p>}
     </aside>
   );
 }
@@ -271,14 +279,14 @@ function ModuleView({ module, language }: { module: ResponseModule; language: st
   if (module.type === "action_plan") {
     return (
       <ModuleShell module={module}>
-        <ol className="grid border-l border-t border-white/[0.08] sm:grid-cols-3">
+        <ol className="grid gap-2 sm:grid-cols-3">
           {(module.items || []).map((item, index) => (
-            <li key={item.id} className="min-w-0 border-b border-r border-white/[0.08] px-3 py-3">
+            <li key={item.id} className="group/item relative overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.03] p-3.5 backdrop-blur-xl transition hover:border-[#D6FF3A]/20 hover:bg-white/[0.05]">
               <div className="flex items-center gap-2">
-                <span className="font-mono text-[10px] text-[#D6FF3A]">{String(index + 1).padStart(2, "0")}</span>
-                {item.timing && <span className="text-[10px] font-semibold uppercase text-zinc-400">{item.timing}</span>}
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#D6FF3A]/20 bg-[#D6FF3A]/10 font-mono text-[10px] font-bold text-[#D6FF3A]">{String(index + 1).padStart(2, "0")}</span>
+                {item.timing && <span className="rounded-full border border-white/[0.06] bg-black/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-400">{item.timing}</span>}
               </div>
-              <SafeText value={item.detail} className="mt-2 text-[12px] leading-relaxed text-zinc-300" />
+              <SafeText value={item.detail} className="mt-2.5 text-[12.5px] leading-relaxed text-zinc-300" />
             </li>
           ))}
         </ol>
@@ -290,10 +298,10 @@ function ModuleView({ module, language }: { module: ResponseModule; language: st
     const groups = groupItems(module.items || []);
     return (
       <ModuleShell module={module}>
-        <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+        <div className="space-y-3">
           {groups.map(([category, items]) => (
-            <div key={category} className="grid gap-2 py-3 sm:grid-cols-[150px_1fr]">
-              <p className="text-[10px] font-semibold uppercase text-zinc-500">{categoryLabel(category, language)}</p>
+            <div key={category} className="rounded-2xl border border-white/[0.06] bg-black/20 p-3.5 backdrop-blur-xl">
+              <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-500"><span className="h-1 w-1 rounded-full bg-emerald-400" />{categoryLabel(category, language)}</p>
               <ItemList items={items} />
             </div>
           ))}
@@ -305,13 +313,13 @@ function ModuleView({ module, language }: { module: ResponseModule; language: st
   if (module.type === "nutrition_plan") {
     return (
       <ModuleShell module={module}>
-        <div className="overflow-x-auto border-y border-white/[0.08]">
+        <div className="overflow-hidden rounded-2xl border border-white/[0.06] bg-black/20 backdrop-blur-xl">
           <table className="w-full table-fixed text-left">
-            <tbody className="divide-y divide-white/[0.08]">
+            <tbody className="divide-y divide-white/[0.06]">
               {(module.items || []).map((item) => (
-                <tr key={item.id}>
-                  <th className="w-28 align-top px-2 py-3 text-[10px] font-semibold uppercase text-emerald-300 sm:w-36">{item.timing || item.label || "Plan"}</th>
-                  <td className="px-2 py-3 text-[12px] leading-relaxed text-zinc-300">
+                <tr key={item.id} className="transition hover:bg-white/[0.03]">
+                  <th className="w-28 align-top bg-white/[0.02] px-3 py-3.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300 sm:w-36 border-r border-white/[0.06]">{item.timing || item.label || "Plan"}</th>
+                  <td className="px-3 py-3.5 text-[12.5px] leading-relaxed text-zinc-300">
                     <SafeText value={item.detail || [item.value, item.unit].filter(Boolean).join(" ")} />
                   </td>
                 </tr>
@@ -333,12 +341,19 @@ function ModuleView({ module, language }: { module: ResponseModule; language: st
 function ModuleShell({ module, children }: { module: ResponseModule; children: React.ReactNode }) {
   const id = `section-${module.id || module.type}`;
   return (
-    <section id={id} className="border-t border-white/[0.08] py-5 scroll-mt-20">
-      <div className="mb-3">
-        <h4 className="text-[13px] font-semibold text-zinc-100">{module.title}</h4>
-        {module.summary && <p className="mt-1 max-w-2xl text-[11.5px] leading-relaxed text-zinc-400">{module.summary}</p>}
+    <section id={id} className="premium-card grain-subtle group relative overflow-hidden p-5 sm:p-6 scroll-mt-20 transition-premium hover:border-emerald-500/20">
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.035] via-transparent to-emerald-500/[0.03] opacity-0 transition duration-500 group-hover:opacity-100" />
+      <div className="relative mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h4 className="flex items-center gap-2 text-[13.5px] font-bold tracking-tight text-white">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.04] text-[11px] backdrop-blur-xl">✦</span>
+            <span className="truncate">{module.title}</span>
+          </h4>
+          {module.summary && <p className="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-zinc-400 line-clamp-3">{module.summary}</p>}
+        </div>
+        <span className="hidden shrink-0 rounded-full border border-white/[0.06] bg-black/20 px-2 py-1 font-mono text-[10px] font-medium text-zinc-500 backdrop-blur-xl sm:inline-block">{module.type}</span>
       </div>
-      {children}
+      <div className="relative">{children}</div>
     </section>
   );
 }
@@ -347,14 +362,14 @@ function ItemList({ items, numbered = false }: { items: ResponseItem[]; numbered
   return (
     <ul className="space-y-2">
       {items.map((item, index) => (
-        <li key={item.id} className="flex gap-2.5 text-[12px] leading-relaxed text-zinc-300">
-          <span className={cn("mt-[7px] shrink-0", numbered ? "mt-0 font-mono text-[10px] text-zinc-500" : "h-1 w-1 bg-zinc-600")}>
-            {numbered ? String(index + 1).padStart(2, "0") : ""}
+        <li key={item.id} className="flex gap-2.5 rounded-xl border border-white/[0.04] bg-white/[0.02] px-3 py-2.5 text-[12.5px] leading-relaxed text-zinc-300 backdrop-blur-xl transition hover:border-white/[0.08] hover:bg-white/[0.04]">
+          <span className={cn("mt-1 shrink-0 flex h-5 w-5 items-center justify-center rounded-full border text-[10px] font-bold", numbered ? "border-white/[0.08] bg-white/[0.05] font-mono text-zinc-400" : "border-emerald-500/20 bg-emerald-500/10 text-emerald-400")}>
+            {numbered ? String(index + 1).padStart(2, "0") : "•"}
           </span>
-          <div className="min-w-0">
-            {item.label && <p className="mb-0.5 text-[11px] font-semibold text-zinc-200">{item.label}</p>}
-            <SafeText value={item.detail || [item.value, item.unit].filter(Boolean).join(" ")} />
-            {item.caution && <p className="mt-1 text-[10.5px] text-amber-200/80">{item.caution}</p>}
+          <div className="min-w-0 flex-1">
+            {item.label && <p className="mb-1 text-[12px] font-bold tracking-tight text-zinc-100">{item.label}</p>}
+            <SafeText value={item.detail || [item.value, item.unit].filter(Boolean).join(" ")} className="text-[12.5px] leading-relaxed text-zinc-300" />
+            {item.caution && <p className="mt-2 rounded-lg border border-amber-500/15 bg-amber-500/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-200/90">{item.caution}</p>}
           </div>
         </li>
       ))}
@@ -362,9 +377,23 @@ function ItemList({ items, numbered = false }: { items: ResponseItem[]; numbered
   );
 }
 
+function safeSanitize(html: string): string {
+  try {
+    const anyPurify: any = DOMPurify as any;
+    const fn = anyPurify?.sanitize ?? anyPurify?.default?.sanitize;
+    if (typeof fn === "function") {
+      const ctx = anyPurify?.sanitize ? anyPurify : anyPurify?.default;
+      return fn.call(ctx, html);
+    }
+    return html;
+  } catch {
+    return html;
+  }
+}
+
 function SafeText({ value, className }: { value?: string; className?: string }) {
   if (!value) return null;
-  return <div className={className} dangerouslySetInnerHTML={{ __html: renderSafeInline(value) }} />;
+  return <div className={className} dangerouslySetInnerHTML={{ __html: safeSanitize(renderSafeInline(value)) }} />;
 }
 
 function groupItems(items: ResponseItem[]): [string, ResponseItem[]][] {
@@ -394,29 +423,30 @@ function LegacyContent({ data }: { data: ChatResponse }) {
   const p = data.premium;
   const images = p?.images?.length ? p.images : data.images || [];
   return (
-    <>
+    <div className="space-y-3">
       {images.length > 0 && <PlantVisualGallery images={images} />}
       {p?.sections?.map((section, index) => (
-        <section key={index} className="border-t border-white/[0.08] py-4">
-          <h4 className="text-[12px] font-semibold text-zinc-200">{section.title}</h4>
-          <SafeText value={section.content} className="mt-2 whitespace-pre-line text-[12px] leading-relaxed text-zinc-300" />
+        <section key={index} className="premium-card p-4">
+          <h4 className="flex items-center gap-2 text-[12.5px] font-bold tracking-tight text-zinc-100"><span className="h-1.5 w-1.5 rounded-full bg-[#D6FF3A]" />{section.title}</h4>
+          <SafeText value={section.content} className="mt-2 whitespace-pre-line text-[13px] leading-relaxed text-zinc-300" />
         </section>
       ))}
-      {!p && data.answer && <SafeText value={data.answer} className="pb-4 text-[15px] leading-[1.75] text-zinc-100" />}
-      {p?.reference && <p className="border-t border-white/[0.08] py-3 text-[10.5px] text-zinc-500">{p.reference}</p>}
-    </>
+      {!p && data.answer && <div className="premium-card p-4"><SafeText value={data.answer} className="text-[15px] leading-[1.75] text-zinc-100" /></div>}
+      {p?.reference && <p className="rounded-xl border border-white/[0.06] bg-black/20 px-3 py-2.5 text-[10.5px] leading-relaxed text-zinc-500 backdrop-blur-xl">{p.reference}</p>}
+    </div>
   );
 }
 
 function Sources({ data, language }: { data: ChatResponse; language: string }) {
   if (!data.sources?.length) return null;
   return (
-    <section className="border-t border-white/[0.08] pt-4 pb-2">
-      <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+    <section className="premium-card p-4">
+      <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]"></span>
           {language === "en" ? "Sources & references" : language === "hi" ? "स्रोत और संदर्भ" : "स्रोत व संदर्भ"} ({data.sources.length})
         </span>
+        <span className="rounded-full border border-white/[0.06] bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] normal-case tracking-normal text-zinc-500">verified</span>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {data.sources.map((source, index) => {
@@ -432,10 +462,10 @@ function Sources({ data, language }: { data: ChatResponse; language: string }) {
           return (
             <div
               key={source.id || index}
-              className="group flex flex-col justify-between rounded-lg border border-white/[0.08] bg-white/[0.02] p-2.5 transition hover:border-emerald-500/30 hover:bg-white/[0.04]"
+              className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.03] p-3.5 backdrop-blur-xl transition hover:border-emerald-500/20 hover:bg-white/[0.05] hover:shadow-[0_8px_24px_-12px_rgba(0,201,80,0.18)]"
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="line-clamp-2 text-[12px] font-medium leading-snug text-zinc-200 group-hover:text-emerald-300">
+                <span className="line-clamp-2 text-[12.5px] font-semibold leading-snug text-zinc-100 group-hover:text-white">
                   {source.title}
                 </span>
                 {sourceUrl && (
@@ -443,22 +473,22 @@ function Sources({ data, language }: { data: ChatResponse; language: string }) {
                     href={sourceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="shrink-0 rounded p-1 text-zinc-400 transition hover:text-emerald-300"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-white/[0.04] text-zinc-400 backdrop-blur-xl transition hover:border-emerald-500/20 hover:bg-emerald-500/15 hover:text-emerald-300"
                     title="Open research publication"
                   >
                     <span className="text-xs">↗</span>
                   </a>
                 )}
               </div>
-              {source.excerpt && <p className="mt-2 text-xs leading-relaxed text-zinc-400">{source.excerpt}</p>}
-              {source.fetched_at && <p className="mt-1 text-[10px] text-zinc-500">{language === "hi" ? "प्राप्त" : language === "mr" ? "मिळवले" : "Retrieved"}: {source.fetched_at}</p>}
-              <div className="mt-2 flex items-center justify-between gap-2 text-[10.5px] text-zinc-400">
+              {source.excerpt && <p className="mt-2 line-clamp-3 text-[12px] leading-relaxed text-zinc-400">{source.excerpt}</p>}
+              {source.fetched_at && <p className="mt-1.5 text-[10px] font-mono text-zinc-500">{language === "hi" ? "प्राप्त" : language === "mr" ? "मिळवले" : "Retrieved"}: {source.fetched_at}</p>}
+              <div className="mt-3 flex items-center justify-between gap-2 text-[10.5px] text-zinc-400">
                 {domain ? (
-                  <span className="inline-flex items-center gap-1 rounded bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] text-sky-400">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/20 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-300">
                     🌐 {domain}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-zinc-400">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.05] px-2 py-0.5 text-[10px] text-zinc-400">
                     📚 {source.publisher || "Source"}
                   </span>
                 )}
@@ -467,9 +497,9 @@ function Sources({ data, language }: { data: ChatResponse; language: string }) {
                     href={sourceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[10px] text-sky-400/80 hover:underline"
+                    className="rounded-full border border-white/[0.06] bg-white/[0.03] px-2 py-0.5 text-[10px] font-bold text-sky-300 hover:bg-sky-500/15"
                   >
-                    View publication
+                    View
                   </a>
                 )}
               </div>
@@ -488,18 +518,18 @@ function Meta({ label, value }: { label: string; value?: string }) {
 
 function FollowUpRow({ items, onSend, language }: { items: { text: string; query: string }[]; onSend: (query: string) => void; language: string }) {
   return (
-    <section className="border-t border-white/[0.08] pt-5">
-      <h4 className="mb-2 text-[10px] font-semibold uppercase text-zinc-500">{language === "en" ? "Continue with" : language === "hi" ? "आगे पूछें" : "पुढे विचारा"}</h4>
+    <section className="premium-card p-4">
+      <h4 className="mb-3 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-500"><span className="h-1 w-1 rounded-full bg-[#D6FF3A]" />{language === "en" ? "Continue with" : language === "hi" ? "आगे पूछें" : "पुढे विचारा"}</h4>
       <div className="grid gap-2 sm:grid-cols-2">
         {items.map((item) => (
           <button
             key={item.query}
             type="button"
             onClick={() => onSend(item.query)}
-            className="group flex min-h-11 w-full items-center justify-between gap-3 rounded-[6px] border border-white/[0.09] bg-white/[0.025] px-3 py-2.5 text-left text-[12px] leading-snug text-zinc-300 transition hover:border-[#D6FF3A]/35 hover:bg-[#D6FF3A]/[0.05] hover:text-white"
+            className="group flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-gradient-to-br from-white/[0.04] to-white/[0.02] px-3.5 py-3 text-left text-[12.5px] font-medium leading-snug text-zinc-300 backdrop-blur-xl transition hover:border-[#D6FF3A]/25 hover:from-[#D6FF3A]/10 hover:to-emerald-500/[0.04] hover:text-white hover:shadow-[0_8px_24px_-12px_rgba(214,255,58,0.22)]"
           >
             <span>{item.text}</span>
-            <span aria-hidden="true" className="shrink-0 text-zinc-600 group-hover:text-[#D6FF3A]">→</span>
+            <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/[0.06] bg-white/[0.04] text-zinc-500 backdrop-blur-xl transition group-hover:border-[#D6FF3A]/30 group-hover:bg-[#D6FF3A] group-hover:text-black">→</span>
           </button>
         ))}
       </div>

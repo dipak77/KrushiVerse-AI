@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from typing import Optional, Literal
+from typing import Any, Optional, Literal
 
 from products.farmer import ui_dashboard
 from products.farmer.agents.planner import planner_agent
@@ -33,13 +33,10 @@ from products.farmer.vision.disease_classifier import vision_classifier
 from products.farmer.vision.ocr_processor import ocr_processor
 from products.farmer.workflows.automation import workflow_engine
 
-try:
-    from langfuse import observe
-except Exception:
-    def observe(*args, **kwargs):
-        def _dec(fn):
-            return fn
-        return _dec
+# NOTE: bare @observe decorators are intentionally NOT used on chat handlers:
+# they capture raw handler args as trace input. Curated spans with explicit
+# user-query-in/answer-out live inside each handler instead (see
+# core/observability/langfuse_tracer.py).
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -120,6 +117,7 @@ class QueryRequest(BaseModel):
     use_local_llm: Optional[bool] = None  # True to force local KrushiVerse-AI model (v2-12M-fixed)
     session_id: Optional[str] = Field(default=None, max_length=200)
     resume: Optional[str] = Field(default=None, max_length=8000)
+    gateway_request_id: Optional[str] = Field(default=None, max_length=64)
 
 class MiniChatRequest(BaseModel):
     query: str
@@ -143,6 +141,7 @@ class FeedbackRequest(BaseModel):
     farm_id: Optional[str] = None
     model_version: Optional[str] = "production"
     labels: Optional[list[str]] = None
+    trace_id: Optional[str] = None  # Langfuse trace to score (returned by chat endpoints)
 
 class AdvancedRAGRequest(BaseModel):
     query: str
@@ -225,20 +224,48 @@ def read_root():
     return api_health()
 
 @app.post("/api/query")
-@observe(name="farmer_api_query")
 def process_farmer_query(request: QueryRequest):
     """Canonical farmer chat path (Phase 7-D01): planner + RAG + local LLM + response contract."""
+    from core.observability import langfuse_tracer as _lf
+
     try:
-        response = planner_agent.plan_and_execute(
-            query=request.query,
-            farm_id=request.farm_id,
-            language=request.language,
-            enable_web=request.enable_web,
-            use_local_llm=request.use_local_llm,
-            use_langgraph=True,
+        with _lf.trace_span(
+            "farmer-api-query",
+            input=request.query,
+            metadata={
+                "farm_id": request.farm_id,
+                "language": request.language,
+                "session_id": request.session_id,
+                "has_resume": bool(request.resume),
+                "enable_web": request.enable_web,
+                "use_local_llm": request.use_local_llm,
+            },
+            user_id=request.farm_id,
             session_id=request.session_id,
-            resume=request.resume,
-        )
+            tags=["farmer-api", "chat", "langgraph"],
+        ) as _span:
+            response = planner_agent.plan_and_execute(
+                query=request.query,
+                farm_id=request.farm_id,
+                language=request.language,
+                enable_web=request.enable_web,
+                use_local_llm=request.use_local_llm,
+                use_langgraph=True,
+                session_id=request.session_id,
+                resume=request.resume,
+            )
+            _span.update(
+                output=str(response.get("answer") or response.get("synthesized_answer") or ""),
+                metadata=(
+                    {"gateway_request_id": request.gateway_request_id}
+                    if request.gateway_request_id
+                    else None
+                ),
+            )
+        _tid = _lf.current_trace_id()
+        if _tid:
+            response["trace_id"] = _tid
+            response["trace_url"] = _lf.trace_url(_tid)
         return response
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -290,20 +317,28 @@ def mini_chat(request: MiniChatRequest):
     try:
         from products.farmer.llm.mini_bridge import run_mini_chat
         from products.farmer.services.response_contract import Timer, build_chat_response
+        from core.observability import langfuse_tracer as _lf
 
         timer = Timer()
-        raw = run_mini_chat(
-            request.query,
-            language=request.language or "en",
-            crop=request.crop,
-            location=request.location or "Pune",
-            mode=request.mode or settings.MINI_DEFAULT_MODE,
-            enable_web=bool(request.enable_web) if request.enable_web is not None else False,
-            enable_agents=bool(request.enable_agents) if request.enable_agents is not None else True,
-            max_new_tokens=request.max_new_tokens,
-            seed=int(request.seed or 42),
-        )
-        answer = raw.get("answer") or raw.get("synthesized_answer") or ""
+        with _lf.trace_span(
+            "farmer-mini-chat",
+            input=request.query,
+            metadata={"language": request.language, "crop": request.crop, "mode": request.mode},
+            tags=["farmer-api", "chat", "mini-legacy"],
+        ) as _span:
+            raw = run_mini_chat(
+                request.query,
+                language=request.language or "en",
+                crop=request.crop,
+                location=request.location or "Pune",
+                mode=request.mode or settings.MINI_DEFAULT_MODE,
+                enable_web=bool(request.enable_web) if request.enable_web is not None else False,
+                enable_agents=bool(request.enable_agents) if request.enable_agents is not None else True,
+                max_new_tokens=request.max_new_tokens,
+                seed=int(request.seed or 42),
+            )
+            answer = raw.get("answer") or raw.get("synthesized_answer") or ""
+            _span.update(output=answer)
         contract = build_chat_response(
             query=request.query,
             answer=answer,
@@ -318,16 +353,38 @@ def mini_chat(request: MiniChatRequest):
             extra={"legacy_mini": raw, "synthesized_answer": answer},
         )
         contract["synthesized_answer"] = contract["answer"]
+        _tid = _lf.current_trace_id()
+        if _tid:
+            contract["trace_id"] = _tid
+            contract["trace_url"] = _lf.trace_url(_tid)
         return contract
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.get("/api/observability/langfuse")
+def langfuse_status():
+    """Langfuse AI-observability status: configured or not, SDK, last error.
+
+    No network calls — safe for health checks and the admin suite. When
+    unconfigured, all tracing helpers are silent no-ops by design.
+    """
+    from core.observability import langfuse_tracer as _lf
+
+    return {"ok": True, **_lf.status()}
+
+
 @app.post("/api/feedback")
 def submit_feedback(request: FeedbackRequest):
-    """Capture farmer/expert feedback for continuous SFT delta (MWF Phase 3)."""
+    """Capture farmer/expert feedback for continuous SFT delta (MWF Phase 3).
+
+    When the client returns the ``trace_id`` issued with the answer, the
+    rating/correction is also attached to that Langfuse trace as a score —
+    closing the loop between user feedback and trace observability.
+    """
     try:
         from factory.learning.feedback import append_feedback, feedback_stats
+        from core.observability import langfuse_tracer as _lf
 
         row = append_feedback(
             query=request.query,
@@ -340,7 +397,23 @@ def submit_feedback(request: FeedbackRequest):
             model_version=request.model_version or settings.MINI_MODEL_VERSION,
             source="api",
         )
-        return {"ok": True, "feedback": row, "stats": feedback_stats()}
+        scored: dict[str, Any] = {"rating": False, "correction": False}
+        if request.trace_id:
+            if request.rating is not None:
+                scored["rating"] = _lf.score_trace(
+                    request.trace_id,
+                    "user_rating",
+                    float(request.rating),
+                    metadata={"farm_id": request.farm_id, "language": request.language},
+                )
+            if request.correction:
+                scored["correction"] = _lf.score_trace(
+                    request.trace_id,
+                    "expert_correction",
+                    request.correction,
+                    metadata={"farm_id": request.farm_id},
+                )
+        return {"ok": True, "feedback": row, "stats": feedback_stats(), "langfuse_scored": scored}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
@@ -372,9 +445,17 @@ def api_chat_alias(request: V3ChatRequest):
     try:
         from core.inference.standalone_generator import get_shared_generator
         from core.inference.product_router import apply_product_route
+        from core.observability import langfuse_tracer as _lf
 
         gen = get_shared_generator()
-        res = apply_product_route(gen, request.query, max_tokens=200, language=request.language)
+        with _lf.trace_span(
+            "farmer-api-chat",
+            input=request.query,
+            metadata={"language": request.language},
+            tags=["farmer-api", "chat", "router"],
+        ) as _span:
+            res = apply_product_route(gen, request.query, max_tokens=200, language=request.language)
+            _span.update(output=str(res.get("answer") or ""))
         intent = res.get("intent")
         kind = (
             "greeting" if intent in ("greeting", "identity", "thanks")
@@ -382,7 +463,7 @@ def api_chat_alias(request: V3ChatRequest):
             else "general"
         )
         answer = res.get("answer", "")
-        return {
+        out = {
             "ok": True,
             "query": request.query,
             "answer": answer,
@@ -396,6 +477,11 @@ def api_chat_alias(request: V3ChatRequest):
             "neural_used": res.get("neural_used", False),
             "trace": {"neural": bool(res.get("neural_used")), "mode": res.get("mode"), "cached": False},
         }
+        _tid = _lf.current_trace_id()
+        if _tid:
+            out["trace_id"] = _tid
+            out["trace_url"] = _lf.trace_url(_tid)
+        return out
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -405,10 +491,18 @@ def v3_chat_endpoint(request: V3ChatRequest):
     try:
         from core.inference.standalone_generator import get_shared_generator
         from core.inference.product_router import apply_product_route
+        from core.observability import langfuse_tracer as _lf
 
         gen = get_shared_generator()
-        res = apply_product_route(gen, request.query, max_tokens=200, language=request.language)
-        return {
+        with _lf.trace_span(
+            "farmer-v3-chat",
+            input=request.query,
+            metadata={"language": request.language},
+            tags=["farmer-api", "chat", "router", "v3"],
+        ) as _span:
+            res = apply_product_route(gen, request.query, max_tokens=200, language=request.language)
+            _span.update(output=str(res.get("answer") or ""))
+        out = {
             "ok": True,
             "query": request.query,
             "answer": res.get("answer", ""),
@@ -424,6 +518,11 @@ def v3_chat_endpoint(request: V3ChatRequest):
             "product_route": res.get("product_route"),
             "formatted_response": res.get("formatted_response", "")
         }
+        _tid = _lf.current_trace_id()
+        if _tid:
+            out["trace_id"] = _tid
+            out["trace_url"] = _lf.trace_url(_tid)
+        return out
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -994,19 +1093,29 @@ def get_market(crop: Optional[str] = None, district: Optional[str] = None):
         return {
             "mode": "not_found",
             "source": None,
+            "acquisition_mode": "unavailable",
+            "disclaimer": "No market data — not live Agmarknet",
             "records": [],
             "note": (
                 f"No price rows matched crop={crop!r} district={district!r}. "
                 "Try a nearby mandi or check spelling (English or Marathi)."
             ),
         }
-    is_live = any(m.get("source") == "data.gov.in" for m in records)
+    is_live = any(
+        m.get("acquisition_mode") == "live_api"
+        or m.get("source_mode") == "live"
+        or m.get("source") == "data.gov.in"
+        or "live" in str(m.get("source", "")).lower()
+        for m in records
+    )
     if is_live:
-        return {"mode": "live", "source": "data.gov.in/Agmarknet", "records": records}
+        return {"mode": "live", "source": "data.gov.in/Agmarknet", "acquisition_mode": "live_api", "records": records}
     dates = sorted({str(m.get("date")) for m in records if m.get("date")})
     return {
         "mode": "local_kb_snapshot",
         "source": "local open-market snapshot (Agmarknet-style)",
+        "acquisition_mode": "local_kb_fallback",
+        "disclaimer": "Local curated KB snapshot — not live Agmarknet; set DATA_GOV_IN_API_KEY for live",
         "as_of_label": dates[-1] if dates else None,
         "records": records,
         "note": "Snapshot prices, not today's mandi rates. Verify with local APMC before selling.",

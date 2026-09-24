@@ -173,7 +173,25 @@ async def run_agri_graph(
     t_id = _get(principal,"tenant_id") or tenant_id or "default"
 
     thread_id = make_thread_id(t_id, f_id, s_id)
-    config = {"configurable":{"thread_id":thread_id}, "recursion_limit":25}
+    # Langfuse AI observability: CallbackHandler nests every graph node/tool
+    # under the caller's trace (or its own trace when invoked standalone).
+    # No-op when unconfigured — never blocks or raises (see langfuse_tracer).
+    from core.observability import langfuse_tracer as _lf
+
+    _lf_callbacks = _lf.langchain_callbacks()
+    _lf_tags = ["langgraph", "krushiverse", f"lang:{language or 'mr'}", f"tenant:{t_id}"]
+    config = {
+        "configurable": {"thread_id": thread_id},
+        "recursion_limit": 25,
+        "metadata": {
+            "langfuse_session_id": thread_id,
+            "langfuse_user_id": f_id,
+            "langfuse_trace_name": f"agri-turn:{language or 'mr'}",
+            "langfuse_tags": _lf_tags,
+        },
+    }
+    if _lf_callbacks:
+        config["callbacks"] = _lf_callbacks
 
     compiled_app = app or get_agri_graph_app(checkpointer=checkpointer)
 

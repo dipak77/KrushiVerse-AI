@@ -1,4 +1,19 @@
+import DOMPurify from "dompurify";
 import { useEffect, useRef, useState } from "react";
+
+function safeSanitize(html: string): string {
+  try {
+    const anyPurify: any = DOMPurify as any;
+    const fn = anyPurify?.sanitize ?? anyPurify?.default?.sanitize;
+    if (typeof fn === "function") {
+      const ctx = anyPurify?.sanitize ? anyPurify : anyPurify?.default;
+      return fn.call(ctx, html);
+    }
+    return html;
+  } catch {
+    return html;
+  }
+}
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { ChatMessage } from "../types";
 import { PremiumAnswer } from "./PremiumAnswer";
@@ -193,7 +208,7 @@ export function MessageList({
                   ) : (
                     <div
                       className="answer-body prose-kv whitespace-pre-wrap break-words text-[15px] leading-[1.75] text-zinc-100 sm:text-[15.5px]"
-                      dangerouslySetInnerHTML={{ __html: renderSafeInline(m.content || "") }}
+                      dangerouslySetInnerHTML={{ __html: safeSanitize(renderSafeInline(m.content || "")) }}
                     />
                   )}
                 </div>

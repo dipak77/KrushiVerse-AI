@@ -1,5 +1,13 @@
 """
-CropVisionClassifier V14 STRICT - Final Production
+CropVisionClassifier V14 STRICT - Final Production — HONESTY-LABELED HEURISTIC
+
+V14 STRICT heuristic — not a trained vision model; image bytes unused; wire KrushiVision MobileNet checkpoint for real inference.
+
+- This module is a keyword/heuristic matcher with image validation; it does NOT run a trained CNN on leaf pixels in V14 path.
+- Hybrid neural path (V2) delegates to core/vision/* when available; V14 heuristic path never claims neural inference.
+- Wiring point: if core/vision/compiled/*.pt exists, that checkpoint is the real MobileNet to wire for production inference.
+  Stub below logs availability but does not yet auto-wire (explicit wiring required).
+
 Fixes V13 gaps:
 1. LOAD_TRUNCATED_IMAGES=True allows truncated/corrupt images - should reject
 2. Disease KB match uses substring det_id.lower() in name_en.lower() - price->rice bug again for disease
@@ -11,6 +19,8 @@ Fixes V13 gaps:
 import re
 import io
 import logging
+import glob
+from pathlib import Path
 import cv2
 import numpy as np
 from typing import Optional, Dict, Any, List
@@ -22,6 +32,24 @@ cv2.setNumThreads(0)
 ImageFile.LOAD_TRUNCATED_IMAGES = False
 
 logger = logging.getLogger("crop_vision")
+
+# ---- Stub wiring point for KrushiVision MobileNet ----
+# If compiled checkpoint exists, log that real model is available but not yet wired.
+# V14 heuristic remains active until explicit wiring (do not auto-claim vision inference).
+try:
+    _compiled_pattern = str(Path(__file__).resolve().parents[3] / "core" / "vision" / "compiled" / "*.pt")
+    _ckpt_hits = glob.glob(_compiled_pattern)
+    if _ckpt_hits:
+        logger.info("Real KrushiVision MobileNet checkpoint found at %s but not yet wired — using V14 heuristic; wire core/vision/compiled/*.pt for real inference", _ckpt_hits[0])
+        # Expose for downstream checks / UI honesty badge
+        _REAL_MODEL_AVAILABLE_BUT_NOT_WIRED = True
+        _REAL_MODEL_CKPT = _ckpt_hits[0]
+    else:
+        _REAL_MODEL_AVAILABLE_BUT_NOT_WIRED = False
+        _REAL_MODEL_CKPT = None
+except Exception:
+    _REAL_MODEL_AVAILABLE_BUT_NOT_WIRED = False
+    _REAL_MODEL_CKPT = None
 
 def _compile(patterns: List[str]) -> List[re.Pattern]:
     return [re.compile(p, re.IGNORECASE | re.UNICODE) for p in patterns]
@@ -146,6 +174,7 @@ def calibrate_confidence_v14(raw_conf: float, severity_pct: float, spot_count: i
     return min(0.92, max(0.35, raw_conf))
 
 class CropVisionClassifierV14:
+    """V14 STRICT heuristic — not a trained vision model; image bytes unused in heuristic path; wire KrushiVision MobileNet checkpoint for real inference (see core/vision/compiled/*.pt stub)."""
     MODE_HYBRID = "hybrid_neural"
     MODE_HEURISTIC = "keyword_heuristic"
     MODE_NEEDS_PHOTO = "needs_photo"
@@ -526,7 +555,11 @@ class CropVisionClassifierV14:
 
 
 class CropVisionClassifierV2:
-    """Production-Grade Vision Classifier V2.
+    """Production-Grade Vision Classifier V2 — hybrid neural stack with heuristic fallback.
+
+    Honesty: when V2 pipeline is unavailable or image validation fails, falls back to
+    V14 STRICT heuristic (keyword matcher; image bytes unused; not a trained vision model).
+    Wire KrushiVision MobileNet checkpoint core/vision/compiled/*.pt for real inference.
 
     Orchestrates the 4-branch hybrid specialist stack with the intelligent Confidence Router
     and VLM reasoning escalation layer.

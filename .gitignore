@@ -55,13 +55,10 @@ core/models/**
 !core/models/**/*.txt
 !core/models/**/config.json
 !core/models/**/PARAM_COUNT.json
-!core/models/**/PRETRAIN_LATEST.json
-!core/models/**/SFT_LATEST.json
-!core/models/**/QUANT_LATEST.json
 !core/models/**/DEPLOY_LATEST.json
-!core/models/**/INFER_LATEST.json
 !core/models/**/VERSION_REGISTRY.json
 !core/models/**/vocab.json
+# Generated LATEST artifacts are ignored (see hygiene section below) — keep PARAM_COUNT tracked
 # Still ignore weight dirs / checkpoints under models
 core/models/checkpoints/
 core/models/**/pytorch_model.pt
@@ -73,17 +70,16 @@ core/eval/**
 !core/eval/.gitkeep
 !core/eval/__init__.py
 !core/eval/*.py
-!core/eval/EVAL_LATEST.json
-!core/eval/EVAL_LATEST.html
 !core/eval/eval_v0.4-agri-qa_2026-07-21T084012Z.json
 !core/eval/eval_v0.6-base_2026-07-19T132701Z.json
+# EVAL_LATEST.* ignored (see hygiene section below)
 
 core/inference/**
 !core/inference/
 !core/inference/.gitkeep
 !core/inference/__init__.py
 !core/inference/*.py
-!core/inference/INFER_LATEST.json
+# INFER_LATEST.json ignored (see hygiene section below)
 
 mini/datasets/**
 !mini/datasets/
@@ -185,3 +181,23 @@ apps/qa_eval_app/queries/_tmp_*
 # local env overrides (never commit)
 products/chat/web/.env.local
 products/chat/web/.env.*.local
+
+# --- Repo hygiene: generated LATEST artifacts (ignore churn; keep PARAM_COUNT tracked) ---
+core/eval/EVAL_LATEST.*
+core/eval/EVAL_LATEST.json
+core/eval/EVAL_LATEST.html
+core/models/PRETRAIN_LATEST.json
+core/models/**/PRETRAIN_LATEST.json
+core/models/SFT_LATEST.json
+core/models/**/SFT_LATEST.json
+core/models/QUANT_LATEST.json
+core/models/**/QUANT_LATEST.json
+core/inference/INFER_LATEST.json
+core/inference/**/INFER_LATEST.json
+factory/factory/
+data/lake/gold/phase_b/*.report.json
+# Tokenizer binary churn (keep vocab.json/manifest tracked; ignore *.model/*.vocab deltas)
+core/tokenizer/**/*.model
+core/tokenizer/**/*.vocab
+mini/tokenizer/**/*.model
+mini/tokenizer/**/*.vocab

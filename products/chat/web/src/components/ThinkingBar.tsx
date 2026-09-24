@@ -48,13 +48,16 @@ export function ThinkingBar({
   if (!active) return null;
 
   return (
-    <div className="relative z-20 overflow-hidden border-b border-[#D6FF3A]/20 bg-[rgba(5,14,7,0.92)] shadow-[0_8px_32px_rgba(0,0,0,0.5)] backdrop-blur-[28px] backdrop-saturate-[180%] transition-all duration-300">
-      <div className="pointer-events-none absolute inset-0">
-        <div className="thinker-shimmer absolute inset-0 opacity-25" />
+    <div className="relative z-20 mx-3 mt-3 overflow-hidden rounded-[24px] border border-[#D6FF3A]/20 bg-[rgba(5,14,7,0.86)] shadow-[0_12px_40px_-12px_rgba(0,0,0,0.6),0_0_32px_-8px_rgba(214,255,58,0.14),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-[28px] backdrop-saturate-[160%] transition-all duration-300 sm:mx-auto sm:max-w-[760px]">
+      {/* grain + mesh art placeholder */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px]">
+        <div className="thinker-shimmer absolute inset-0 opacity-20" />
         <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#D6FF3A]/[0.06] to-transparent" />
+        <div className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[radial-gradient(circle_at_center,rgba(214,255,58,0.16),transparent_70%)] blur-[12px]" />
+        <div className="absolute -left-8 -bottom-8 h-20 w-20 rounded-full bg-[radial-gradient(circle_at_center,rgba(0,201,80,0.14),transparent_70%)] blur-[10px]" />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-[760px] space-y-2.5 px-4 py-3 sm:px-6 sm:py-3.5">
+      <div className="relative z-10 space-y-2.5 px-4 py-3 sm:px-5 sm:py-3.5">
         {/* Top bar with telemetry */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">

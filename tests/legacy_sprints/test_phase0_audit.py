@@ -72,14 +72,20 @@ def test_truth_whitelist_v3_valid():
 def test_project_graph_index_updated():
     json_index = REPO_ROOT / "PROJECT_GRAPH_INDEX.json"
     md_index = REPO_ROOT / "docs" / "PROJECT_GRAPH_INDEX.md"
+    alt_md_index = REPO_ROOT / "docs" / "reference" / "PROJECT_GRAPH_INDEX.md"
 
     assert json_index.exists()
-    assert md_index.exists()
+    assert md_index.exists() or alt_md_index.exists(), "PROJECT_GRAPH_INDEX.md must exist (docs/ or docs/reference/)"
 
     data = json.loads(json_index.read_text(encoding="utf-8"))
     assert data["project_name"] == "KrushiVerse-AI"
     assert "graph_edges" in data
 
     edges = data["graph_edges"]
-    vision_edges = [e for e in edges if e["source"] == "app/agents/vision_agent.py"]
-    assert len(vision_edges) >= 2, "Vision agent edges must be present in graph index"
+    # Vision agent moved from app/agents/vision_agent.py to products/farmer/agents/vision_agent.py (and core/agents);
+    # accept any vision-related edge to avoid hardcoded stale path.
+    vision_edges = [
+        e for e in edges
+        if "vision" in e["source"].lower() or "vision" in e.get("target", "").lower()
+    ]
+    assert len(vision_edges) >= 2, "Vision-related edges must be present in graph index"

@@ -4,6 +4,7 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Legacy agri palette preserved
         agri: {
           void: "#040805",
           deep: "#070d08",
@@ -30,22 +31,86 @@ export default {
           user: "#122018",
           bot: "#0a140b",
         },
+        // Premium 2026 palette — emerald/amber/ink + glass
+        ink: {
+          50: "#F8FAFC",
+          100: "#F1F5F9",
+          200: "#E2E8F0",
+          300: "#CBD5E1",
+          400: "#94A3B8",
+          500: "#64748B",
+          600: "#475569",
+          700: "#334155",
+          800: "#1E293B",
+          900: "#0F172A",
+          950: "#020617",
+          void: "#040805",
+        },
+        emerald: {
+          50: "#ECFDF5",
+          100: "#D1FAE5",
+          200: "#A7F3D0",
+          300: "#6EE7B7",
+          400: "#34D399",
+          500: "#10B981",
+          600: "#00C950",
+          700: "#047857",
+          800: "#065F46",
+          900: "#064E3B",
+        },
+        amber: {
+          50: "#FFFBEB",
+          100: "#FEF3C7",
+          200: "#FDE68A",
+          300: "#FCD34D",
+          400: "#F4C04B",
+          500: "#F59E0B",
+          600: "#D97706",
+        },
+        lime: {
+          premium: "#D6FF3A",
+          soft: "#E4FF7A",
+          muted: "#D6EE8B",
+        },
+        glass: {
+          subtle: "rgba(255,255,255,0.04)",
+          card: "rgba(10,20,14,0.68)",
+          strong: "rgba(8,16,12,0.84)",
+          border: "rgba(255,255,255,0.06)",
+          borderStrong: "rgba(255,255,255,0.09)",
+        },
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', "system-ui", "sans-serif"],
-        display: ['"Space Grotesk"', "system-ui", "sans-serif"],
+        sans: ['"Inter"', '"Noto Sans Devanagari"', '"Plus Jakarta Sans"', "system-ui", "sans-serif"],
+        display: ['"Space Grotesk"', '"Inter"', "system-ui", "sans-serif"],
+        deva: ['"Noto Sans Devanagari"', '"Inter"', "system-ui", "sans-serif"],
+        marathi: ['"Noto Sans Devanagari"', '"Inter"', "system-ui", "sans-serif"],
         mono: ['"IBM Plex Mono"', "ui-monospace", "monospace"],
+      },
+      borderRadius: {
+        "4xl": "2rem",
+        "5xl": "2.5rem",
+        "6xl": "3rem",
+      },
+      backdropBlur: {
+        xs: "2px",
+        premium: "28px",
+        ultra: "40px",
       },
       boxShadow: {
         glow: "0 0 48px -12px rgba(0,201,80,0.45)",
         glass: "0 12px 40px -16px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.04)",
         card: "0 8px 32px rgba(0,201,80,0.12)",
+        premium: "0 20px 60px -16px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.06)",
+        "premium-hover": "0 24px 80px -16px rgba(0,201,80,0.22), inset 0 1px 0 rgba(255,255,255,0.08)",
+        soft: "0 8px 32px -8px rgba(0,0,0,0.45), 0 4px 16px -8px rgba(0,0,0,0.35)",
+        "soft-lime": "0 0 36px rgba(214,255,58,0.28), 0 8px 24px -8px rgba(0,0,0,0.4)",
       },
       backgroundImage: {
-        "brand-shine":
-          "linear-gradient(90deg, #FFFFFF 0%, #00C950 45%, #34D399 75%, #00C950 100%)",
-        "void-radial":
-          "radial-gradient(1200px 600px at 50% -10%, rgba(0,201,80,0.14), transparent 55%), radial-gradient(800px 400px at 100% 100%, rgba(52,211,153,0.06), transparent 50%), #040805",
+        "brand-shine": "linear-gradient(90deg, #FFFFFF 0%, #00C950 45%, #34D399 75%, #00C950 100%)",
+        "void-radial": "radial-gradient(1200px 600px at 50% -10%, rgba(0,201,80,0.14), transparent 55%), radial-gradient(800px 400px at 100% 100%, rgba(52,211,153,0.06), transparent 50%), #040805",
+        "mesh-premium": "radial-gradient(900px 600px at 20% -10%, rgba(0,201,80,0.15), transparent 60%), radial-gradient(800px 500px at 90% 0%, rgba(214,255,58,0.10), transparent 55%), radial-gradient(700px 400px at 100% 90%, rgba(52,211,153,0.08), transparent 50%)",
+        "glass-gradient": "linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02))",
       },
       animation: {
         "brand-shine": "brand-shine 8s linear infinite",
@@ -55,6 +120,9 @@ export default {
         "smoke-wave": "smoke-wave 2.5s ease infinite",
         "live-pulse": "live-pulse 2s infinite",
         float: "float 6s ease-in-out infinite",
+        shimmer: "shimmer 1.8s linear infinite",
+        "fade-in": "fade-in 0.6s cubic-bezier(0.22,1,0.36,1) both",
+        "slide-up": "slide-up 0.5s cubic-bezier(0.22,1,0.36,1) both",
       },
       keyframes: {
         "brand-shine": {
@@ -83,6 +151,18 @@ export default {
         float: {
           "0%,100%": { transform: "translateY(0)" },
           "50%": { transform: "translateY(-6px)" },
+        },
+        shimmer: {
+          "0%": { transform: "translateX(-100%)" },
+          "100%": { transform: "translateX(100%)" },
+        },
+        "fade-in": {
+          from: { opacity: "0", transform: "translateY(10px) scale(0.98)" },
+          to: { opacity: "1", transform: "none" },
+        },
+        "slide-up": {
+          from: { opacity: "0", transform: "translateY(16px)" },
+          to: { opacity: "1", transform: "none" },
         },
       },
     },

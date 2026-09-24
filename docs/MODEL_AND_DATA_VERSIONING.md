@@ -27,3 +27,8 @@ python -m factory.data_ops.cli dataset-retention --keep 2 --apply
 ```
 
 This makes destructive scope explicit and prevents a generic cleanup run from removing raw sources, canonical splits, or unversioned gold datasets.
+
+## Corpus honesty
+
+Every lake record carries `acquisition_mode` (`live_api`, `published_document`, `curated_static`, `synthetic`) and a `disclaimer`/`authority` field.
+Synthetic seeds are marked `synthetic_seed=True` and require `okf_registry/approved_synthetic.json` approval before training; they never masquerade as live. See `core/lake/providers/base.py` for mode definitions and `core/lake/autonomous_discovery.py` for labeling.

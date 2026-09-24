@@ -63,16 +63,46 @@ export function userFromFirebase(u: User): UserInfo {
 }
 
 export function initAppCheckIfConfigured() {
+  if (appCheck) return;
   const siteKey = getRecaptchaSiteKey();
   const enabled = isAppCheckEnabled();
-  if (!enabled || !siteKey || appCheck) return;
+  // Graceful fallback if key missing — do not throw, just skip App Check
+  if (!enabled || !siteKey) {
+    if (enabled && !siteKey) console.warn("App Check enabled but VITE_RECAPTCHA_SITE_KEY missing — skipping");
+    return;
+  }
+  if (typeof window === "undefined") return;
   try {
     const firebaseApp = getFirebaseApp();
     const enterprise = import.meta.env.VITE_RECAPTCHA_ENTERPRISE === "true";
-    const provider = enterprise ? new ReCaptchaEnterpriseProvider(siteKey) : new ReCaptchaV3Provider(siteKey);
+    let provider: ReCaptchaEnterpriseProvider | ReCaptchaV3Provider;
+    try {
+      provider = enterprise ? new ReCaptchaEnterpriseProvider(siteKey) : new ReCaptchaV3Provider(siteKey);
+    } catch (providerErr) {
+      console.warn("App Check provider init failed, falling back to V3:", providerErr);
+      provider = new ReCaptchaV3Provider(siteKey);
+    }
     appCheck = initializeAppCheck(firebaseApp, { provider, isTokenAutoRefreshEnabled: true });
     console.info("Firebase App Check enabled:", enterprise ? "Enterprise" : "v3");
   } catch(e){ console.warn("App Check init skipped:", e); }
+}
+
+/**
+ * Get a fresh App Check token, lazily initializing App Check if configured.
+ * Graceful fallback: returns null if App Check not configured or token unavailable.
+ */
+export async function getAppCheckToken(forceRefresh = false): Promise<string | null> {
+  if (!appCheck && isAppCheckEnabled() && getRecaptchaSiteKey()) {
+    initAppCheckIfConfigured();
+  }
+  if (!appCheck) return null;
+  try {
+    const t = await getToken(appCheck, forceRefresh);
+    return t?.token || null;
+  } catch (e) {
+    // Token fetch can fail if not yet initialized or network; graceful fallback
+    return null;
+  }
 }
 
 export async function getAuthHeaders(): Promise<Record<string, string>> {
@@ -87,12 +117,8 @@ export async function getAuthHeaders(): Promise<Record<string, string>> {
       if (token) headers.Authorization = `Bearer ${token}`;
     } catch(e){ console.warn("ID token failed", e); }
   }
-  if (appCheck) {
-    try {
-      const t = await getToken(appCheck, false);
-      if (t?.token) headers["X-Firebase-AppCheck"] = t.token;
-    } catch {}
-  }
+  const appCheckToken = await getAppCheckToken(false);
+  if (appCheckToken) headers["X-Firebase-AppCheck"] = appCheckToken;
   return headers;
 }
 

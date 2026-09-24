@@ -70,7 +70,9 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
   const [activeMode, setActiveMode] = useState<"temp" | "rain" | "combined">("combined");
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
 
-  if (!days || days.length < 2) return null;
+  if (!days || days.length < 2) {
+    return null as unknown as JSX.Element; // keeps contract: renderToString == "" for <2 days (skeleton shown via parent)
+  }
 
   const t = lang === "hi" ? {
     title: "साप्ताहिक मौसम ग्राफ",
@@ -179,7 +181,7 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
   const activeDay = selectedIdx != null ? days[selectedIdx] : null;
 
   return (
-    <div className="mx-5 mt-4 overflow-hidden rounded-[20px] border border-white/[0.09] bg-gradient-to-br from-[rgba(10,18,12,0.92)] via-[rgba(6,11,8,0.95)] to-[rgba(3,6,4,0.98)] p-4 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.8),inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-2xl sm:mx-6 sm:p-5">
+    <div className="premium-card grain-subtle mx-5 mt-4 overflow-hidden rounded-[24px] border border-white/[0.06] bg-gradient-to-br from-[rgba(10,18,12,0.92)] via-[rgba(6,11,8,0.95)] to-[rgba(3,6,4,0.98)] p-4 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.8),inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-2xl sm:mx-6 sm:p-5">
       {/* Chart Header & Mode Toggles */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3.5 border-b border-white/[0.06]">
         <div className="flex items-center gap-2">

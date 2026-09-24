@@ -55,9 +55,21 @@ const telemetryStats = {
   endpointCounts: {},
 };
 
+/**
+ * PII scrub for Langfuse trace inputs (mirrors Python scrub_pii):
+ * redacts e-mails, phone-like runs and long digit runs (Aadhaar etc.).
+ */
+function scrubTraceText(text) {
+  if (typeof text !== "string" || !text) return text;
+  return text
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[REDACTED_EMAIL]")
+    .replace(/(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)/g, "[REDACTED_PHONE]")
+    .replace(/(?<!\d)\d{4}[\s-]+\d{4}[\s-]+\d{4}(?!\d)/g, "[REDACTED_ID]")
+    .replace(/(?<!\d)\d{9,}(?!\d)/g, "[REDACTED_ID]");
+}
+
 function recordTelemetry(entry) {
-  telemetryLogs.unshift(entry);
-  if (telemetryLogs.length > MAX_TELEMETRY_LOGS) {
+  telemetryLogs.unshift(entry);  if (telemetryLogs.length > MAX_TELEMETRY_LOGS) {
     telemetryLogs.pop();
   }
   telemetryStats.totalRequests++;
@@ -81,15 +93,18 @@ function recordTelemetry(entry) {
     telemetryStats.endpointCounts[entry.endpoint] = (telemetryStats.endpointCounts[entry.endpoint] || 0) + 1;
   }
 
-  // Export to Langfuse cloud tracing for 30-day historical tracking
-  if (langfuseClient) {
+  // Export to Langfuse cloud tracing for 30-day historical tracking.
+  // Prod-grace rules (see shouldTraceToLangfuse): sampled successes,
+  // errors/429s always traced, honest session linkage only (never fabricated
+  // req_* sessions), PII-scrubbed input. Never blocks or throws.
+  if (langfuseClient && shouldTraceToLangfuse(status)) {
     try {
       langfuseClient.trace({
         id: entry.requestId,
         name: `${entry.method || "POST"} ${entry.endpoint || "/api/chat"}`,
         userId: entry.uid,
-        sessionId: entry.sessionId || (entry.requestId ? `req_${entry.requestId.slice(0, 8)}` : undefined),
-        input: entry.querySnippet || entry.fullQuery,
+        sessionId: entry.sessionId || undefined,
+        input: scrubTraceText(entry.querySnippet || entry.fullQuery),
         output: entry.finalAnswer,
         metadata: {
           statusCode: entry.statusCode,
@@ -115,6 +130,20 @@ function recordTelemetry(entry) {
       // Non-blocking telemetry
     }
   }
+}
+
+/**
+ * Langfuse export sampling decision (pure, exported for tests).
+ * Errors and rate-limits always trace; successes follow
+ * LANGFUSE_TRACE_SAMPLE_RATE (default 1.0 = trace everything).
+ */
+function shouldTraceToLangfuse(statusCode) {
+  const status = Number(statusCode) || 200;
+  if (status >= 400) return true;
+  const sampleRate = Number(process.env.LANGFUSE_TRACE_SAMPLE_RATE || "1");
+  if (!(sampleRate < 1)) return true;
+  if (sampleRate <= 0) return false;
+  return Math.random() < sampleRate;
 }
 
 function getTelemetrySnapshot() {
@@ -369,26 +398,48 @@ const inferBreaker = new CircuitBreaker({ failureThreshold: 5, resetTimeout: 600
 const app = express();
 app.set("trust proxy", 1);
 
-// ─── SECURITY HEADERS (helmet) ──────────────────────────────────────
+// ─── SECURITY HEADERS (helmet) — hardened ──────────────────────────
 app.use(
   helmet({
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "https://www.gstatic.com", "https://www.google.com"],
+        scriptSrc: ["'self'", "https://www.gstatic.com", "https://www.google.com", "https://www.googletagmanager.com"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "https:"],
-        connectSrc: ["'self'", "https://api.open-meteo.com", "https://firestore.googleapis.com"],
-        frameSrc: ["https://www.google.com", "https://www.gstatic.com"],
+        connectSrc: [
+          "'self'",
+          "https://api.open-meteo.com",
+          "https://geocoding-api.open-meteo.com",
+          "https://firestore.googleapis.com",
+          "https://identitytoolkit.googleapis.com",
+          "https://securetoken.googleapis.com",
+          "https://www.googleapis.com",
+          "https://firebaseinstallations.googleapis.com",
+          "https://content-firebaseappcheck.googleapis.com",
+          "https://firebase.googleapis.com",
+          "https://www.google.com",
+          "https://jp.cloud.langfuse.com",
+          "https://cloud.langfuse.com",
+        ],
+        frameSrc: ["https://www.google.com", "https://www.gstatic.com", "https://aikrushimitrav1.firebaseapp.com"],
         frameAncestors: ["'none'"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        scriptSrcAttr: ["'none'"],
+        upgradeInsecureRequests: [],
       },
     },
-    crossOriginEmbedderPolicy: false,
+    crossOriginEmbedderPolicy: false, // required for Firebase Auth popup + cross-origin images
+    crossOriginOpenerPolicy: { policy: "same-origin" },
+    crossOriginResourcePolicy: { policy: "cross-origin" },
     hsts: { maxAge: 31536000, includeSubDomains: true, preload: true },
     xFrameOptions: { action: "deny" },
     xContentTypeOptions: true,
     referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+    originAgentCluster: true,
   })
 );
 
@@ -778,7 +829,7 @@ async function proxyFarmerQuery({ query, history, requestId, language, uid, sess
         "X-Request-ID": requestId || "",
         "X-Internal-Key": INTERNAL_KEY,
       },
-      body: JSON.stringify(buildFarmerRequest({ query, history, language, uid, session_id, resume, enable_web, use_local_llm })),
+      body: JSON.stringify(buildFarmerRequest({ query, history, language, uid, session_id, resume, enable_web, use_local_llm, gateway_request_id: requestId })),
       signal: AbortSignal.timeout(55000),
     });
     if (!res.ok) {
@@ -1429,7 +1480,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
           uid_hash: hashUid(uid),
         });
         if (!needsGraph && !req.body?.session_id && farmerResult.outcome === "COMPLETED") queryCache.set(userScopedCacheKey, farmerResult);
-        structuredLog("info", "Farmer multi-agent proxy", { requestId, uid, hashed_ip: hashIp(req.ip), endpoint: "/api/chat", status_code: 200, intent, confidence, history_turns: history.length, latency_ms: Date.now() - req.startTime, proxy_ms: Date.now() - startProxy, model: farmerResult.premium?.meta?.model_variant || "farmer", path: "farmer_api_query" });
+        structuredLog("info", "Farmer multi-agent proxy", { requestId, uid, hashed_ip: hashIp(req.ip), endpoint: "/api/chat", status_code: 200, intent, confidence, history_turns: history.length, latency_ms: Date.now() - req.startTime, proxy_ms: Date.now() - startProxy, model: farmerResult.premium?.meta?.model_variant || "farmer", path: "farmer_api_query", langfuse_trace_id: farmerResult.trace_id || undefined });
         return respondOk(farmerResult, "Farmer multi-agent response", { path: "farmer_api_query" });
       } catch (farmerErr) {
         structuredLog("warn", "Farmer proxy failed — falling back to /infer", { requestId, uid, error: farmerErr.message, status: farmerErr.status });
@@ -1461,7 +1512,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
         const inferRes = await fetch(`${PYTHON_INFER_URL}/infer`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-Internal-Key": INTERNAL_KEY, "X-Request-ID": requestId },
-          body: JSON.stringify({ query: queryForInfer, history, max_tokens: maxTokens, force_neural: forceNeural, language: inferLang }),
+          body: JSON.stringify({ query: queryForInfer, history, max_tokens: maxTokens, force_neural: forceNeural, language: inferLang, gateway_request_id: requestId }),
           signal: AbortSignal.timeout(55000),
         });
 
@@ -1488,7 +1539,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       finalResult.gateway_version = GATEWAY_VERSION;
       queryCache.set(cacheKey, finalResult);
 
-      structuredLog("info", "Inference proxy", { requestId, uid, hashed_ip: hashIp(req.ip), endpoint: "/api/chat", status_code: 200, intent, confidence, history_turns: history.length, max_tokens: maxTokens, latency_ms: Date.now() - req.startTime, proxy_ms: Date.now() - startProxy, model: finalResult.premium?.meta?.model_name || finalResult.mode || "neural", tokens: finalResult.premium?.meta?.tokens || 0, gateway_version: GATEWAY_VERSION });
+      structuredLog("info", "Inference proxy", { requestId, uid, hashed_ip: hashIp(req.ip), endpoint: "/api/chat", status_code: 200, intent, confidence, history_turns: history.length, max_tokens: maxTokens, latency_ms: Date.now() - req.startTime, proxy_ms: Date.now() - startProxy, model: finalResult.premium?.meta?.model_name || finalResult.mode || "neural", tokens: finalResult.premium?.meta?.tokens || 0, gateway_version: GATEWAY_VERSION, langfuse_trace_id: finalResult.trace_id || undefined });
       return respondOk(finalResult, "Inference response refined", { path: "python_infer" });
 
     } catch (proxyErr) {
@@ -2294,6 +2345,8 @@ module.exports.p3_freetier = require("./lib/p3_freetier");
 module.exports.classifyIntent = classifyIntent;
 module.exports.reserveFreeTierSlot = reserveFreeTierSlot;
 module.exports.sanitizeSessionMessages = sanitizeSessionMessages;
+module.exports.scrubTraceText = scrubTraceText;
+module.exports.shouldTraceToLangfuse = shouldTraceToLangfuse;
 module.exports.fitSessionBytes = fitSessionBytes;
 module.exports.computeFeedbackStats = computeFeedbackStats;
 module.exports.lakeFileInventory = lakeFileInventory;

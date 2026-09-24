@@ -1,4 +1,5 @@
 
+import DOMPurify from "dompurify";
 import type { PremiumMeta } from "../types";
 
 export function formatSourceLabel(meta?: PremiumMeta | null): string {
@@ -71,7 +72,7 @@ export function renderSafeInline(text: string): string {
 
   const processed = formattedLines.join("");
 
-  return processed
+  const html = processed
     // inline code `code`
     .replace(/`([^`]+)`/g, "<code class='rounded bg-white/[0.08] px-1 py-0.5 font-mono text-[12px] text-[#D6FF3A] border border-white/[0.06]'>$1</code>")
     // bold **text**
@@ -80,6 +81,23 @@ export function renderSafeInline(text: string): string {
     .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, "$1<em class='italic text-zinc-300'>$2</em>")
     // simple links [text](http...) - only http/https allowed
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, "<a href='$2' target='_blank' rel='noopener noreferrer' class='text-[#D6FF3A] underline underline-offset-2 hover:text-[#e8ff7a] transition-colors'>$1</a>");
+
+  // DOMPurify final sanitization — defense-in-depth even though we escaped earlier
+  try {
+    const anyPurify: any = DOMPurify as any;
+    const fn = anyPurify?.sanitize ?? anyPurify?.default?.sanitize;
+    if (typeof fn === "function") {
+      const ctx = anyPurify?.sanitize ? anyPurify : anyPurify?.default;
+      return fn.call(ctx, html, {
+        ALLOWED_TAGS: ["div", "h2", "h3", "h4", "strong", "em", "code", "a", "hr", "span", "br"],
+        ALLOWED_ATTR: ["class", "href", "target", "rel"],
+        ALLOW_DATA_ATTR: false,
+      });
+    }
+    return html;
+  } catch {
+    return html;
+  }
 }
 
 export function formatRelativeTime(ts: number): string {

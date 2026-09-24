@@ -50,6 +50,48 @@ jobs:
             tests/app1_client/test_vision.py \
             tests/app1_client/test_embeddings_opendata.py \
             tests/app1_client/test_phase_a_perf.py
+      - name: Pytest (agents + gateway + vision + factory checkpoint-independent)
+        run: |
+          pytest -q \
+            tests/agents/test_agri_graph_contract.py \
+            tests/agents/test_search_grounding.py \
+            tests/agents/test_langgraph_orchestrator.py \
+            tests/agents/test_langgraph_production_readiness.py \
+            tests/gateway/test_trilingual_gateway.py \
+            tests/gateway/test_decg_engine.py \
+            tests/gateway/test_okf_dataset_quality.py \
+            tests/gateway/test_acquisition_truth.py \
+            tests/gateway/test_agmarknet_live.py \
+            tests/gateway/test_autonomous_learning.py \
+            tests/gateway/test_learning_v2.py \
+            tests/gateway/test_learning_v3.py \
+            tests/vision/test_hybrid_detector.py \
+            tests/vision/test_vision_v2.py \
+            tests/module1_factory/test_candidate_lineage.py \
+            tests/module1_factory/test_checkpoint_fail_loud.py \
+            tests/module1_factory/test_dag_lineage.py \
+            tests/module1_factory/test_eval_holdout.py \
+            tests/module1_factory/test_factory_v3.py \
+            tests/module1_factory/test_knowledge_graph_safety.py \
+            tests/module1_factory/test_lake_ingest_boundary.py \
+            tests/module1_factory/test_langfuse_tracer.py \
+            tests/module1_factory/test_language_contract.py \
+            tests/module1_factory/test_parquet_integrity.py \
+            tests/module1_factory/test_phase_b_gold_builder.py \
+            tests/module1_factory/test_product_router.py \
+            tests/module1_factory/test_server_hardened.py \
+            tests/module1_factory/test_sft_data_integrity.py \
+            tests/module1_factory/test_sft_loop_accounting.py \
+            tests/module1_factory/test_tokenizer_contract.py \
+            tests/module1_factory/test_phase1_health_risk.py \
+            tests/module1_factory/test_phase2_quality.py \
+            tests/module1_factory/test_phase3_crawl_synth.py \
+            tests/module1_factory/test_phase3_super_premium.py \
+            tests/module1_factory/test_phase4_tokenizer_corpus.py \
+            tests/module1_factory/test_phase5_kg_retriever.py \
+            tests/module1_factory/test_phase6_pretrain.py \
+            tests/module1_factory/test_phase7_sft_instruct.py \
+            tests/module1_factory/test_mini_v2_15m_foundation.py
 
   node-chat-gateway:
     runs-on: ubuntu-latest
@@ -59,7 +101,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: products/chat suite (116 tests)
+      - name: products/chat suite (144 tests)
         working-directory: products/chat
         run: |
           npm ci

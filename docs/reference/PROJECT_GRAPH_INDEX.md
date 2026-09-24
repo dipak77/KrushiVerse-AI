@@ -53,7 +53,7 @@ KrushiVerse-AI/
 │   │   ├── advanced_rag.py      # Multi-tier RAG orchestrator with cross-source RRF ranking
 │   │   ├── graph_rag.py         # Knowledge graph entity-relation triplet retriever
 │   │   ├── hybrid_search.py     # Lexical BM25 search + Cosine vector similarity fusion
-│   │   ├── embeddings.py        # Dense embedding generator (MiniLM, Hash fallback)
+│   │   ├── embeddings.py        # Embedding generator — feature_hash fallback (non-neural, not dense) or MiniLM/OpenAI dense when configured (acquisition_mode labeled; warning if fallback)
 │   │   ├── qdrant_store.py      # Qdrant Vector DB client wrapper
 │   │   ├── vector_store.py      # Local NumPy vector store fallback (disk-cached)
 │   │   ├── query_understanding.py # EN/MR Crop entity extraction & intent classification
@@ -63,13 +63,13 @@ KrushiVerse-AI/
 │   │   └── tools/
 │   │       └── registry.py      # External tool registry (Weather API, Mandi lookup, Scheme finder)
 │   │
-│   ├── live_feeds/              # REAL-TIME TELEMETRY & PUBLIC APIS
-│   │   ├── opendata_client.py   # Client for data.gov.in / Agmarknet Mandi commodity prices
-│   │   ├── weather_feed.py      # Open-Meteo REST API client (Temp, Humidity, Rainfall)
-│   │   ├── market_feed.py       # Mandi price aggregator with local offline fallback
-│   │   ├── iot_feed.py          # Farm IoT sensor telemetry receiver (soil moisture/temp)
-│   │   ├── satellite_feed.py    # Sentinel-2 satellite NDVI crop vegetation index simulator
-│   │   └── predictive_feed.py   # Aggregates live feeds into input for AI predictive models
+│   ├── live_feeds/              # TELEMETRY & PUBLIC APIS (honest acquisition_mode labeling)
+│   │   ├── opendata_client.py   # Client for data.gov.in / Agmarknet Mandi commodity prices (live_api with fallback)
+│   │   ├── weather_feed.py      # Open-Meteo REST API client (Temp, Humidity, Rainfall) — live_api or unavailable (no synthetic)
+│   │   ├── market_feed.py       # Mandi price aggregator — live_api or local_kb_fallback (labeled)
+│   │   ├── iot_feed.py          # Synthetic demo (replace with live feed) — demo soil moisture/temp telemetry (acquisition_mode: synthetic_demo)
+│   │   ├── satellite_feed.py    # Synthetic demo (replace with live feed) — demo NDVI/NDWI (acquisition_mode: synthetic_demo; not Copernicus Sentinel-2)
+│   │   └── predictive_feed.py   # Aggregates live_feeds into input for AI predictive models (propagates acquisition_mode)
 │   │
 │   ├── predictive/              # DOMAIN AI PREDICTIVE ENGINES
 │   │   ├── yield_model.py       # Crop yield prediction model (Quintals/Acre)
@@ -77,8 +77,8 @@ KrushiVerse-AI/
 │   │   ├── irrigation_model.py  # Evapotranspiration (ET0) & daily drip irrigation hour calculator
 │   │   └── fertilizer_planner.py# Precision target NPK fertilizer calculator (Urea, DAP, MOP per acre)
 │   │
-│   ├── vision/                  # COMPUTER VISION & OCR
-│   │   ├── disease_classifier.py# Plant leaf disease image diagnostic classifier
+│   ├── vision/                  # COMPUTER VISION & OCR (honesty-labeled)
+│   │   ├── disease_classifier.py# V14 STRICT heuristic — not a trained vision model; image bytes unused; wire KrushiVision MobileNet checkpoint core/vision/compiled/*.pt for real inference
 │   │   └── ocr_processor.py     # Soil Health Card OCR parser (pH, N, P, K, EC, Organic Carbon)
 │   │
 │   ├── llm/                     # LLM GENERATOR & MODEL BRIDGES

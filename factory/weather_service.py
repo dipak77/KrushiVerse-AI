@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import math
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -101,8 +102,9 @@ def _get_weather_text(code: Optional[int], lang: str = "mr") -> str:
     if lang == "en": return texts[1]
     return texts[0]
 
-# --- Caching ---
+# --- Caching (thread-safe) ---
 _WEATHER_CACHE: Dict[str, Tuple[float, dict]] = {}
+_WEATHER_CACHE_LOCK = threading.Lock()
 _CACHE_TTL_SEC = 45 * 60  # 45 min
 _MAX_CACHE_SIZE = 500
 
@@ -222,16 +224,20 @@ def resolve_location(
 def fetch_open_meteo(lat: float, lon: float) -> Dict[str, Any]:
     cache_key = f"{round(lat, 3)}_{round(lon, 3)}"
     now = time.time()
-    hit = _WEATHER_CACHE.get(cache_key)
-    if hit and hit[0] > now:
-        payload = dict(hit[1])
-        payload["cache_hit"] = True
-        return payload
-
-    # Evict oldest if cache is full (Prevents Memory Leaks)
-    if len(_WEATHER_CACHE) >= _MAX_CACHE_SIZE:
-        oldest_key = min(_WEATHER_CACHE, key=lambda k: _WEATHER_CACHE[k][0])
-        del _WEATHER_CACHE[oldest_key]
+    # --- Thread-safe cache read (lockless dict → locked) ---
+    with _WEATHER_CACHE_LOCK:
+        hit = _WEATHER_CACHE.get(cache_key)
+        if hit and hit[0] > now:
+            payload = dict(hit[1])
+            payload["cache_hit"] = True
+            return payload
+        # Evict oldest if cache is full (Prevents Memory Leaks) — under lock
+        if len(_WEATHER_CACHE) >= _MAX_CACHE_SIZE:
+            try:
+                oldest_key = min(_WEATHER_CACHE, key=lambda k: _WEATHER_CACHE[k][0])
+                del _WEATHER_CACHE[oldest_key]
+            except (ValueError, KeyError):
+                pass
 
     # Modern Open-Meteo API parameters (Replaces deprecated current_weather=true)
     url = (
@@ -272,7 +278,16 @@ def fetch_open_meteo(lat: float, lon: float) -> Dict[str, Any]:
         "cache_hit": False,
         "provider": "open-meteo",
     }
-    _WEATHER_CACHE[cache_key] = (now + _CACHE_TTL_SEC, {k: v for k, v in payload.items() if k != "cache_hit"})
+    # --- Thread-safe cache write ---
+    with _WEATHER_CACHE_LOCK:
+        # Re-check size under lock (another thread may have filled cache while we fetched)
+        if len(_WEATHER_CACHE) >= _MAX_CACHE_SIZE:
+            try:
+                oldest_key = min(_WEATHER_CACHE, key=lambda k: _WEATHER_CACHE[k][0])
+                del _WEATHER_CACHE[oldest_key]
+            except (ValueError, KeyError):
+                pass
+        _WEATHER_CACHE[cache_key] = (now + _CACHE_TTL_SEC, {k: v for k, v in payload.items() if k != "cache_hit"})
     return payload
 
 # --- Payload Generation ---

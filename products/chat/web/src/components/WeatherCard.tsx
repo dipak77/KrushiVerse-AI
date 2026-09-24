@@ -1,4 +1,19 @@
+import DOMPurify from "dompurify";
 import { useState } from "react";
+
+function safeSanitize(html: string): string {
+  try {
+    const anyPurify: any = DOMPurify as any;
+    const fn = anyPurify?.sanitize ?? anyPurify?.default?.sanitize;
+    if (typeof fn === "function") {
+      const ctx = anyPurify?.sanitize ? anyPurify : anyPurify?.default;
+      return fn.call(ctx, html);
+    }
+    return html;
+  } catch {
+    return html;
+  }
+}
 import type { ChatResponse } from "../types";
 import { cn } from "../lib/cn";
 import { renderSafeInline } from "../lib/format";
@@ -119,7 +134,15 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
   };
 
   if (data?.status === "needs_context" || data?.status === "unavailable" || data?.status === "error") {
-    return <p className="whitespace-pre-wrap text-sm">{data.summary?.answer || data.answer || t.city}</p>;
+    return (
+      <div className="premium-card grain-subtle relative overflow-hidden rounded-2xl p-5">
+        <div className="art-placeholder pointer-events-none absolute inset-0 opacity-[0.08]" />
+        <div className="relative flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-amber-500/20 bg-amber-500/10 text-lg backdrop-blur-xl">🌱</span>
+          <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-zinc-200">{data.summary?.answer || data.answer || t.city}</p>
+        </div>
+      </div>
+    );
   }
 
   const p = data?.premium;
@@ -211,7 +234,7 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
   const askCity = Boolean(meta.ask_city_hint);
 
   return (
-    <div className="weather-card group relative overflow-hidden rounded-[26px] border border-white/[0.12] bg-gradient-to-b from-[rgba(14,24,18,0.92)] via-[rgba(9,15,11,0.95)] to-[rgba(5,9,7,0.98)] backdrop-blur-[32px] shadow-[0_20px_60px_-16px_rgba(0,0,0,0.8),inset_0_1px_0_0_rgba(255,255,255,0.08)]">
+    <div className="weather-card premium-card grain-subtle group relative overflow-hidden rounded-[28px] border border-white/[0.10] bg-gradient-to-b from-[rgba(14,24,18,0.94)] via-[rgba(9,15,11,0.96)] to-[rgba(5,9,7,0.98)] backdrop-blur-[32px] shadow-[0_24px_72px_-16px_rgba(0,0,0,0.82),inset_0_1px_0_0_rgba(255,255,255,0.07)]">
       {/* 1. Realistic Animated Weather Atmosphere Engine (Synced with Real State) */}
       <RealisticWeatherAtmosphere
         code={activeCode}
@@ -496,7 +519,7 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
           <div className="relative z-10 mx-5 mt-3 rounded-[18px] border border-white/[0.08] bg-black/35 px-4 py-3 backdrop-blur-xl sm:mx-6 shadow-inner">
             <div
               className="text-[12.5px] leading-relaxed text-zinc-300 sm:text-[13px]"
-              dangerouslySetInnerHTML={{ __html: renderSafeInline(adv) }}
+              dangerouslySetInnerHTML={{ __html: safeSanitize(renderSafeInline(adv)) }}
             />
           </div>
         );

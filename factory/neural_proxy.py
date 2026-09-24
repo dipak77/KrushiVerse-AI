@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import threading
 import time
 import urllib.request
 import urllib.error
@@ -19,6 +20,34 @@ _fail_count = 0
 _last_fail_time = 0.0
 _COOLDOWN_SEC = 60.0  # If inference fails 3 times, stop trying for 60 seconds
 _MAX_FAILS = 3
+_breaker_lock = threading.Lock()
+
+
+def _breaker_can_execute() -> bool:
+    """Thread-safe circuit-breaker check. Returns True if execution is allowed."""
+    global _fail_count, _last_fail_time
+    with _breaker_lock:
+        if _fail_count >= _MAX_FAILS:
+            if time.perf_counter() - _last_fail_time < _COOLDOWN_SEC:
+                return False
+            # Cooldown expired — reset
+            _fail_count = 0
+        return True
+
+
+def _breaker_record_success() -> None:
+    """Thread-safe reset on successful inference."""
+    global _fail_count
+    with _breaker_lock:
+        _fail_count = 0
+
+
+def _breaker_record_failure() -> None:
+    """Thread-safe increment on failure / degenerate answer."""
+    global _fail_count, _last_fail_time
+    with _breaker_lock:
+        _fail_count += 1
+        _last_fail_time = time.perf_counter()
 
 # ─── 2. QUALITY GATE (Degenerate Answer Detection) ───────────────────
 _DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
@@ -55,8 +84,6 @@ def try_neural_inference(
     Routes to the 18M model. Returns formatted payload or None.
     Implements a Circuit Breaker to protect Firebase Edge from timeouts.
     """
-    global _fail_count, _last_fail_time
-    
     infer_url = getattr(config, "PYTHON_INFER_URL", "")
     internal_key = getattr(config, "INTERNAL_KEY", "")
     admin_secret = getattr(config, "ADMIN_SECRET", "")
@@ -75,13 +102,10 @@ def try_neural_inference(
     if intent not in ("agri", "scheme", "general") and not (force_infer and is_admin):
         return None
 
-    # --- Circuit Breaker Check ---
-    if _fail_count >= _MAX_FAILS:
-        if time.perf_counter() - _last_fail_time < _COOLDOWN_SEC:
-            logger.warning("[neural_proxy] Circuit open: Skipping inference due to recent failures.")
-            return None
-        else:
-            _fail_count = 0 
+    # --- Circuit Breaker Check (thread-safe) ---
+    if not _breaker_can_execute():
+        logger.warning("[neural_proxy] Circuit open: Skipping inference due to recent failures.")
+        return None
 
     # --- Build Request ---
     max_tokens = 200
@@ -111,12 +135,11 @@ def try_neural_inference(
             # Quality Gate
             if _is_degenerate(ans):
                 logger.warning(f"[neural_proxy] Degenerate answer rejected: {ans[:60]!r}...")
-                _fail_count += 1
-                _last_fail_time = time.perf_counter()
+                _breaker_record_failure()
                 return None
                 
             # Success! Reset circuit breaker
-            _fail_count = 0 
+            _breaker_record_success()
             
             # Inject metadata
             body.setdefault("neural_used", True)
@@ -130,6 +153,11 @@ def try_neural_inference(
 
     except Exception as e:
         logger.error(f"[neural_proxy] Inference failed/timeout: {e}")
-        _fail_count += 1
-        _last_fail_time = time.perf_counter()
+        _breaker_record_failure()
         return None
+
+
+# Backwards-compatible aliases for tests / external callers that expect these names
+can_execute = _breaker_can_execute
+record_success = _breaker_record_success
+record_failure = _breaker_record_failure

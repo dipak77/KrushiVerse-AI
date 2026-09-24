@@ -183,12 +183,13 @@ function requiresGrounding(query, options = {}) {
     /\b(search|research|sources?|citations?|browse|look up|latest|recent|current|today|news|images?|photos?|pictures?)\b|\b20\d{2}\b|संशोधन|स्रोत|शोध|खोज|वेब|तस्वीर|चित्र|फोटो|नवीन|ताजी|ताजे|ताज़ा|अद्ययावत/i.test(query));
 }
 
-function buildFarmerRequest({ query, history, language, uid, session_id, resume, enable_web, use_local_llm }) {
+function buildFarmerRequest({ query, history, language, uid, session_id, resume, enable_web, use_local_llm, gateway_request_id }) {
   const crypto = require("crypto");
   const scope = uid ? crypto.createHash("sha256").update(uid).digest("hex").slice(0, 10) : null;
   return { query, history, language, farm_id: scope ? `farm_${scope}` : undefined,
     session_id: typeof session_id === "string" ? session_id.slice(0, 200) : undefined,
     resume: typeof resume === "string" ? resume.slice(0, 8000) : undefined,
+    gateway_request_id: typeof gateway_request_id === "string" ? gateway_request_id.slice(0, 64) : undefined,
     enable_web: enable_web !== false, use_local_llm: use_local_llm !== false };
 }
 
@@ -260,6 +261,9 @@ function mapFarmerContractToChat(farmerJson, { query = "", latencyMs = 0 } = {})
     session_id: farmerJson?.session_id,
     interrupt: farmerJson?.interrupt,
     error_code: farmerJson?.error_code,
+    // Langfuse AI-observability link (present when the farmer API traced the turn).
+    langfuse_trace_id: farmerJson?.trace_id || null,
+    langfuse_trace_url: farmerJson?.trace_url || null,
     answer,
     answer_clean: answer,
     final_answer: farmerJson?.final_answer || farmerJson?.synthesized_answer || answer,

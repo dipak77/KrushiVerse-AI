@@ -1,6 +1,6 @@
 
 import type { ChatMessage, ChatResponse, Session } from "../types";
-import { getAuthHeaders } from "./firebase";
+import { getAuthHeaders, getAppCheckToken } from "./firebase";
 import { apiUrl, isLocalReviewMode, getApiBase } from "./config";
 import { loadSettings } from "./settings";
 import { resolveResponseLanguage } from "./responseLanguage";
@@ -37,8 +37,33 @@ async function request<T>(path: string, init?: RequestInit & { timeoutMs?: numbe
   const timeout = init?.timeoutMs ?? REQUEST_TIMEOUT_MS;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
+  // --- Ensure X-Firebase-AppCheck propagation ---
+  let appCheckHeaders: Record<string, string> = {};
   try {
-    const res = await fetch(url, { ...init, signal: init?.signal || controller.signal });
+    const token = await getAppCheckToken();
+    if (token) appCheckHeaders["X-Firebase-AppCheck"] = token;
+  } catch {}
+  // Normalize headers and inject AppCheck if not already present
+  let mergedHeaders: Record<string, string> = {};
+  if (init?.headers) {
+    if (init.headers instanceof Headers) {
+      init.headers.forEach((v, k) => { mergedHeaders[k] = v; });
+    } else if (Array.isArray(init.headers)) {
+      for (const [k, v] of init.headers as Array<[string, string]>) mergedHeaders[k] = v;
+    } else {
+      mergedHeaders = { ...(init.headers as Record<string, string>) };
+    }
+  }
+  if (appCheckHeaders["X-Firebase-AppCheck"] && !mergedHeaders["X-Firebase-AppCheck"] && !mergedHeaders["x-firebase-appcheck"]) {
+    mergedHeaders["X-Firebase-AppCheck"] = appCheckHeaders["X-Firebase-AppCheck"];
+  }
+  const fetchInit: RequestInit = {
+    ...init,
+    headers: Object.keys(mergedHeaders).length ? mergedHeaders : init?.headers,
+    signal: init?.signal || controller.signal,
+  };
+  try {
+    const res = await fetch(url, fetchInit);
     clearTimeout(timer);
     if (!res.ok) {
       const text = await res.text().catch(() => res.statusText);
@@ -372,7 +397,7 @@ export function exportChats(sessions: Record<string, Session>) {
   setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
 }
 
-export async function fetchAdminObservability(): Promise<any> {
+export async function fetchAdminObservability(opts?: { signal?: AbortSignal }): Promise<any> {
   const authHeaders = await getAuthHeaders();
   return request<any>("/api/admin/observability", {
     method: "GET",
@@ -381,5 +406,6 @@ export async function fetchAdminObservability(): Promise<any> {
       "Content-Type": "application/json",
     },
     timeoutMs: 15000,
+    ...(opts?.signal ? { signal: opts.signal } : {}),
   });
 }
