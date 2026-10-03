@@ -215,6 +215,7 @@ export function cancelAllQueuedSaves() {
   saveQueue.clear();
 }
 export async function saveSession(sessionId: string, messages: ChatMessage[], opts?: { title?: string; revision?: number }) {
+  if (!messages || messages.length === 0) return;
   const headers = await getAuthHeaders();
   if (!headers.Authorization) return;
   if (saveQueue.has(sessionId)) clearTimeout(saveQueue.get(sessionId)!);
@@ -351,7 +352,14 @@ export function loadLocalSessions(uid?: string | null): Record<string, Session> 
     const key = getStorageKey(uid);
     const raw = localStorage.getItem(key);
     if (!raw) return {};
-    return sanitizeSessions(JSON.parse(raw));
+    const clean = sanitizeSessions(JSON.parse(raw));
+    const valid: Record<string, Session> = {};
+    for (const [id, sess] of Object.entries(clean)) {
+      if (sess && Array.isArray(sess.messages) && sess.messages.length > 0) {
+        valid[id] = sess;
+      }
+    }
+    return valid;
   } catch { return {}; }
 }
 
@@ -359,12 +367,20 @@ export function saveLocalSessions(sessions: Record<string, Session>, uid?: strin
   try {
     const key = getStorageKey(uid);
     const clean = sanitizeSessions(sessions);
-    localStorage.setItem(key, JSON.stringify(clean));
+    const toSave: Record<string, Session> = {};
+    for (const [id, sess] of Object.entries(clean)) {
+      if (sess && Array.isArray(sess.messages) && sess.messages.length > 0) {
+        toSave[id] = sess;
+      }
+    }
+    localStorage.setItem(key, JSON.stringify(toSave));
   } catch (e: any) {
     // QuotaExceeded - prune oldest 30%
     if (e?.name === "QuotaExceededError" || e?.code === 22) {
       const key = getStorageKey(uid);
-      const sorted = Object.values(sanitizeSessions(sessions)).sort((a,b)=>(a.updatedAt||0)-(b.updatedAt||0));
+      const sorted = Object.values(sanitizeSessions(sessions))
+        .filter((s) => s && Array.isArray(s.messages) && s.messages.length > 0)
+        .sort((a,b)=>(a.updatedAt||0)-(b.updatedAt||0));
       const keep = Math.ceil(sorted.length * 0.7);
       const map: Record<string, Session> = {};
       sorted.slice(-keep).forEach(s => map[s.id]=s);

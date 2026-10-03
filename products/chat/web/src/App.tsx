@@ -131,11 +131,27 @@ export default function App() {
   useEffect(() => {
     const prev = sessionsRef.current;
     const clean = sanitizeSessions(prev);
-    let final = clean;
+    // Prune redundant empty sessions so only non-empty sessions (or at most 1 empty session) survive
+    const nonEmpty: Record<string, Session> = {};
+    for (const [id, sess] of Object.entries(clean)) {
+      if (sess && Array.isArray(sess.messages) && sess.messages.length > 0) {
+        nonEmpty[id] = sess;
+      }
+    }
+    let final = Object.keys(nonEmpty).length > 0 ? nonEmpty : clean;
     if (!Object.keys(final).length) {
       const s = createEmptySession();
       final = { [s.id]: s };
     } else {
+      const emptyIds = Object.keys(final).filter((id) => !final[id]?.messages || final[id]!.messages.length === 0);
+      if (emptyIds.length > 1) {
+        const keepId = (cur && emptyIds.includes(cur)) ? cur : emptyIds[0]!;
+        for (const eId of emptyIds) {
+          if (eId !== keepId) {
+            delete final[eId];
+          }
+        }
+      }
       const pk = Object.keys(prev).sort().join(",");
       const ck = Object.keys(final).sort().join(",");
       if (pk === ck) {
@@ -325,7 +341,7 @@ export default function App() {
     (next: Record<string, Session>, sessionId?: string) => {
       if (settings.saveHistory) saveLocalSessions(next, user?.uid);
       const id = sessionId || cur;
-      if (id && next[id] && user?.uid && !user?.isDemo) {
+      if (id && next[id] && next[id].messages?.length > 0 && user?.uid && !user?.isDemo) {
         void saveSession(id, next[id].messages, {
           title: next[id].title,
           revision: next[id].updatedAt || Date.now(),
@@ -350,22 +366,40 @@ export default function App() {
   );
 
   const selectSession = useCallback((id: string) => {
+    if (id === cur) {
+      setSidebarOpen(false);
+      return;
+    }
+    const prevMap = sessionsRef.current;
+    const currentSess = prevMap[cur];
+    let nextMap = prevMap;
+    // If navigating away from an empty session with no activity/messages, remove the empty session
+    if (currentSess && (!currentSess.messages || currentSess.messages.length === 0)) {
+      const { [cur]: _empty, ...rest } = prevMap;
+      nextMap = rest;
+      cancelQueuedSave(cur);
+    }
+    if (nextMap !== prevMap) {
+      commit(nextMap, id);
+    }
     setCur(id);
     setSidebarOpen(false);
     try {
       const uidKey = user?.uid || "guest";
       localStorage.setItem(`krushi_cur_${uidKey}`, id);
     } catch {}
-  }, [user]);
+  }, [cur, user, commit]);
 
   const current = sessions[cur];
   const messages = current?.messages || [];
   const showOverview = messages.length === 0 && !loading;
+  const isCurrentEmpty = Boolean(!current || !current.messages || current.messages.length === 0);
 
   const filtered = useMemo(() => {
-    const list = Object.values(sanitizeSessions(sessions)).sort(
-      (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
-    );
+    // Only sessions with at least one message/activity should be present in the sidebar list
+    const list = Object.values(sanitizeSessions(sessions))
+      .filter((s) => s.messages && s.messages.length > 0)
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     if (!search.trim()) return list;
     const q = search.toLowerCase();
     return list.filter((s) => displaySessionTitle(s).toLowerCase().includes(q));
@@ -375,8 +409,39 @@ export default function App() {
     setSettings((s) => ({ ...s, ...patch }));
 
   const handleNew = () => {
+    // Guard: A new session can only be created if current session is not empty
+    if (isCurrentEmpty) {
+      setSidebarOpen(false);
+      setError(null);
+      return;
+    }
+
+    const prevMap = sessionsRef.current;
+    // Check if an empty session already exists
+    const existingEmpty = Object.values(prevMap).find(
+      (s) => !s.messages || s.messages.length === 0
+    );
+    if (existingEmpty) {
+      setCur(existingEmpty.id);
+      try {
+        const uidKey = user?.uid || "guest";
+        localStorage.setItem(`krushi_cur_${uidKey}`, existingEmpty.id);
+      } catch {}
+      setSidebarOpen(false);
+      setError(null);
+      return;
+    }
+
+    // Prune any legacy empty sessions and add exactly ONE new session
+    const cleanPrev: Record<string, Session> = {};
+    for (const [id, sess] of Object.entries(prevMap)) {
+      if (sess && Array.isArray(sess.messages) && sess.messages.length > 0) {
+        cleanPrev[id] = sess;
+      }
+    }
+
     const s = createEmptySession();
-    commit({ [s.id]: s, ...sessionsRef.current }, s.id);
+    commit({ [s.id]: s, ...cleanPrev }, s.id);
     setCur(s.id);
     try {
       const uidKey = user?.uid || "guest";
@@ -408,19 +473,21 @@ export default function App() {
     const prevMap = sessionsRef.current;
     const next: Record<string, Session> = { ...prevMap };
     delete next[id];
-    if (!Object.keys(next).length) {
+    const remainingWithMsgs = Object.values(next).filter((s) => s.messages && s.messages.length > 0);
+    if (!remainingWithMsgs.length) {
       const s = createEmptySession();
       next[s.id] = s;
       setCur(s.id);
     } else if (cur === id) {
-      setCur(Object.keys(next)[0]!);
+      remainingWithMsgs.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      setCur(remainingWithMsgs[0]!.id);
     }
     commit(next);
   };
 
   const duplicateSession = (id: string) => {
     const s = sessions[id];
-    if (!s) return;
+    if (!s || !s.messages || s.messages.length === 0) return;
     const copy: Session = {
       id: newSessionId(),
       title: `${s.title || "Chat"} (copy)`,
@@ -678,6 +745,7 @@ export default function App() {
         currentId={cur}
         onSelect={selectSession}
         onNew={handleNew}
+        canNew={!isCurrentEmpty}
         search={search}
         onSearch={setSearch}
         user={user}

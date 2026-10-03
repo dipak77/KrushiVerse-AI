@@ -1,4 +1,4 @@
-﻿import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vitest";
 import { sanitizeSessions, mergeSessionMaps, titleFromMessages, loadLocalSessions, saveLocalSessions, sessionsFromCloud, cancelQueuedSave, cancelAllQueuedSaves } from "../src/lib/api";
 import { renderSafeInline as formatMessage } from "../src/lib/format";
 
@@ -126,3 +126,32 @@ describe("titleFromMessages regression guards", () => {
     expect(titleFromMessages([])).toBeTruthy();
   });
 });
+
+describe("Empty session handling guards", () => {
+  it("saveLocalSessions excludes empty sessions with no messages", () => {
+    saveLocalSessions(
+      {
+        empty1: { id: "empty1", title: "नवीन संवाद", messages: [] },
+        active1: { id: "active1", title: "कापूस कीड", messages: [{ role: "user", content: "कापूस फवारणी", id: "m1" }] },
+      },
+      "u_test_empty",
+    );
+    const loaded = loadLocalSessions("u_test_empty");
+    expect(loaded.empty1).toBeUndefined();
+    expect(loaded.active1).toBeDefined();
+    expect(loaded.active1.messages.length).toBe(1);
+  });
+
+  it("loadLocalSessions filters out empty sessions even if present in raw storage", () => {
+    const rawStorage = {
+      emptyLegacy: { id: "emptyLegacy", title: "नवीन संवाद", messages: [] },
+      hasMessages: { id: "hasMessages", title: "हवामान", messages: [{ role: "user", content: "पाऊस कधी?", id: "m2" }] },
+    };
+    (globalThis as any).localStorage.setItem("krushi_sessions_u_legacy_raw", JSON.stringify(rawStorage));
+    const loaded = loadLocalSessions("legacy_raw");
+    expect(loaded.emptyLegacy).toBeUndefined();
+    expect(loaded.hasMessages).toBeDefined();
+    expect(loaded.hasMessages.messages.length).toBe(1);
+  });
+});
+

@@ -14,6 +14,7 @@ export function Sidebar({
   currentId,
   onSelect,
   onNew,
+  canNew = true,
   search,
   onSearch,
   user,
@@ -37,6 +38,7 @@ export function Sidebar({
   currentId: string;
   onSelect: (id: string) => void;
   onNew: () => void;
+  canNew?: boolean;
   search: string;
   onSearch: (v: string) => void;
   user: UserInfo | null;
@@ -155,12 +157,24 @@ export function Sidebar({
           <button
             type="button"
             onClick={onNew}
+            disabled={!canNew}
+            aria-disabled={!canNew}
             className={cn(
               "btn-lime group relative flex w-full items-center gap-2.5 overflow-hidden rounded-[14px] py-3 text-[13.5px] font-bold tracking-tight transition-all duration-300",
               collapsed ? "justify-center px-0" : "px-4",
-              "shadow-[0_0_0_1px_rgba(214,255,58,0.2)_inset,0_1px_0_0_rgba(255,255,255,0.5)_inset,0_8px_24px_-8px_rgba(214,255,58,0.5)] hover:shadow-[0_0_0_1px_rgba(214,255,58,0.4)_inset,0_1px_0_0_rgba(255,255,255,0.7)_inset,0_12px_32px_-10px_rgba(214,255,58,0.6),0_0_40px_-10px_rgba(214,255,58,0.4)] hover:-translate-y-0.5 active:translate-y-0"
+              !canNew
+                ? "cursor-not-allowed opacity-50 shadow-none hover:translate-y-0 hover:shadow-none active:translate-y-0"
+                : "shadow-[0_0_0_1px_rgba(214,255,58,0.2)_inset,0_1px_0_0_rgba(255,255,255,0.5)_inset,0_8px_24px_-8px_rgba(214,255,58,0.5)] hover:shadow-[0_0_0_1px_rgba(214,255,58,0.4)_inset,0_1px_0_0_rgba(255,255,255,0.7)_inset,0_12px_32px_-10px_rgba(214,255,58,0.6),0_0_40px_-10px_rgba(214,255,58,0.4)] hover:-translate-y-0.5 active:translate-y-0"
             )}
-            title={t.newChat[langKey]}
+            title={
+              !canNew
+                ? langKey === "en"
+                  ? "Already on a new session (ask a question to start)"
+                  : langKey === "hi"
+                  ? "नया सत्र पहले से खुला है (शुरू करने के लिए प्रश्न पूछें)"
+                  : "नवीन संवाद आधीच सुरू आहे (सुरुवात करण्यासाठी आधी प्रश्न विचारा)"
+                : t.newChat[langKey]
+            }
           >
             <span className="relative z-10 flex h-5 w-5 items-center justify-center rounded-full bg-black/10 text-[16px] leading-none">＋</span>
             {!collapsed && <span className="relative z-10">{t.newChat[langKey]}</span>}
