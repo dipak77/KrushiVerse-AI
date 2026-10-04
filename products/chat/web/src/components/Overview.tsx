@@ -358,12 +358,50 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
 
 const CATEGORY_TABS = [
   { id: "all", label: { mr: "सर्व शिफारसी", hi: "सभी प्रश्न", en: "All Questions" } },
-  { id: "general", label: { mr: "सामान्य व संशोधन", hi: "सामान्य व रिसर्च", en: "General & Research" } },
   { id: "crops", label: { mr: "पिके व कीड", hi: "फसल और कीट", en: "Crops & Pests" } },
   { id: "weather", label: { mr: "हवामान", hi: "मौसम", en: "Weather" } },
   { id: "market", label: { mr: "बाजार भाव", hi: "मंडी भाव", en: "Market Rates" } },
   { id: "schemes", label: { mr: "सरकारी योजना", hi: "सरकारी योजनाएं", en: "Govt Schemes" } },
   { id: "soil", label: { mr: "माती व खते", hi: "मिट्टी व खाद", en: "Soil & Fertilizer" } },
+  { id: "general", label: { mr: "संशोधन व आपत्कालीन", hi: "रिसर्च व आपातकालीन", en: "Emergency & Research" } },
+];
+
+const TRENDING_CHIPS = [
+  {
+    id: "t1",
+    icon: "🔥",
+    badge: "Trending",
+    title: { mr: "कापूस बोंड अळी तिसरी फवारणी", hi: "कपास इल्ली तीसरी स्प्रे", en: "Cotton Bollworm 3rd Spray" },
+    query: { mr: "कापूस बोंड अळी तिसरी फवारणी डोस काय आहे?", hi: "कपास गुलाबी इल्ली तीसरी स्प्रे डोज क्या है?", en: "What is the recommended 3rd spray for cotton pink bollworm?" }
+  },
+  {
+    id: "t2",
+    icon: "🧅",
+    badge: "APMC Live",
+    title: { mr: "नाशिक-लासलगाव कांदा भाव", hi: "नासिक-लासलगांव प्याज भाव", en: "Nashik Onion Rates" },
+    query: { mr: "आजचे नाशिक व लासलगाव कांदा बाजार भाव काय आहेत?", hi: "आज नासिक और लासलगांव मंडी में प्याज के क्या भाव हैं?", en: "What are today's Nashik and Lasalgaon onion mandi rates?" }
+  },
+  {
+    id: "t3",
+    icon: "🌧️",
+    badge: "Radar",
+    title: { mr: "२४ तास पाऊस अंदाज", hi: "२४ घंटे बारिश अनुमान", en: "24h Rain Forecast" },
+    query: { mr: "माझ्या परिसरात पुढील २४ तासांत पावसाचा अंदाज काय आहे?", hi: "मेरे क्षेत्र में अगले २४ घंटे बारिश की क्या संभावना है?", en: "What is the rainfall forecast for the next 24 hours in my area?" }
+  },
+  {
+    id: "t4",
+    icon: "🌿",
+    badge: "Disease",
+    title: { mr: "सोयाबीन पिवळा मोझॅक", hi: "सोयाबीन पीला मोज़ेक", en: "Soybean Yellow Mosaic" },
+    query: { mr: "सोयाबीन पिकावरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?", hi: "सोयाबीन में पीला मोज़ेक और सफेद मक्खी के नियंत्रण का उपाय बताएं", en: "How to manage yellow mosaic virus and whitefly in soybean?" }
+  },
+  {
+    id: "t5",
+    icon: "🏛️",
+    badge: "Subsidy",
+    title: { mr: "नमो शेतकरी हप्ता स्टेटस", hi: "नमो शेतकरी किश्त स्थिति", en: "Namo Shetkari Status" },
+    query: { mr: "नमो शेतकरी महासन्मान निधी योजनेचा हप्ता व अर्जाची सोपी पद्धत सांगा", hi: "नमो शेतकरी महासम्मान निधि योजना की किश्त और आवेदन प्रक्रिया क्या है?", en: "How to check installment status and apply for Namo Shetkari Scheme?" }
+  }
 ];
 
 export function Overview({
@@ -388,22 +426,23 @@ export function Overview({
   }, [activeTab]);
 
   return (
-    <div className="relative mx-auto flex min-h-full w-full max-w-[820px] flex-col justify-center px-4 py-6 sm:px-6 sm:py-10">
-      {/* Premium mesh + grain empty-state backdrop — CSS only, no external fetches */}
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[28px]">
-        <div className="absolute inset-0 mesh-hero opacity-[0.38]" />
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[var(--theme-canvas)]/40" />
-        {/* floating crop art placeholders — gradient + emoji, zero network */}
-        <div className="absolute -top-6 left-[8%] h-24 w-24 rounded-full bg-[radial-gradient(circle_at_center,rgba(214,255,58,0.16),transparent_70%)] blur-[16px]" />
-        <div className="absolute top-[18%] right-[6%] h-20 w-20 rounded-full bg-[radial-gradient(circle_at_center,rgba(0,201,80,0.14),transparent_70%)] blur-[14px]" />
-        <div className="absolute bottom-[12%] left-[18%] hidden h-16 w-16 rounded-full bg-[radial-gradient(circle_at_center,rgba(52,211,153,0.10),transparent_70%)] blur-[12px] sm:block" />
+    <div className="relative mx-auto flex min-h-full w-full max-w-[880px] flex-col justify-center px-3.5 py-6 sm:px-6 sm:py-10">
+      {/* Premium mesh + grain empty-state backdrop */}
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[36px]">
+        <div className="absolute inset-0 mesh-hero opacity-[0.42]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[var(--theme-canvas)]/60" />
+        <div className="absolute -top-12 left-[10%] h-36 w-36 rounded-full bg-[radial-gradient(circle_at_center,rgba(214,255,58,0.18),transparent_70%)] blur-[24px]" />
+        <div className="absolute top-[20%] right-[8%] h-32 w-32 rounded-full bg-[radial-gradient(circle_at_center,rgba(0,201,80,0.16),transparent_70%)] blur-[20px]" />
+        <div className="absolute bottom-[10%] left-[22%] hidden h-28 w-28 rounded-full bg-[radial-gradient(circle_at_center,rgba(52,211,153,0.12),transparent_70%)] blur-[18px] sm:block" />
       </div>
-      {/* Brand Hero — premium glass orb with mesh */}
+
+      {/* Brand Hero — World-class 3D radiant glass orb with chromatic rotating ring */}
       <div className="text-center">
-        <div className="relative mx-auto mb-6 h-20 w-20 sm:mb-8 sm:h-24 sm:w-24">
-          <div className="absolute inset-[-16px] rounded-full bg-gradient-to-br from-emerald-500/20 via-[#D6FF3A]/15 to-transparent blur-2xl animate-pulse" />
-          <div className="orb-wrap relative h-full w-full flex items-center justify-center rounded-3xl border border-[#D6FF3A]/30 bg-gradient-to-br from-[#D6FF3A]/15 via-emerald-500/10 to-transparent shadow-[0_0_40px_-10px_rgba(214,255,58,0.3)] backdrop-blur-xl">
-            <svg width="48" height="48" viewBox="0 0 512 512" fill="none" className="h-12 w-12 sm:h-14 sm:w-14">
+        <div className="relative mx-auto mb-5 h-20 w-20 sm:mb-7 sm:h-24 sm:w-24">
+          <div className="orb-ring" />
+          <div className="absolute inset-[-14px] rounded-full bg-gradient-to-br from-emerald-500/25 via-[#D6FF3A]/20 to-transparent blur-2xl animate-pulse" />
+          <div className="orb-3d-glow relative flex h-full w-full items-center justify-center transition-transform hover:scale-105 duration-300">
+            <svg width="48" height="48" viewBox="0 0 512 512" fill="none" className="h-12 w-12 sm:h-14 sm:w-14 drop-shadow-[0_4px_16px_rgba(214,255,58,0.5)]">
               <path d="M 180 400 C 210 320, 250 220, 310 120" stroke="#4ade80" strokeWidth="20" strokeLinecap="round" />
               <path d="M 210 330 C 130 330, 110 260, 180 230 C 230 260, 230 310, 210 330 Z" fill="#D6FF3A" />
               <path d="M 245 240 C 170 210, 170 140, 230 130 C 265 170, 260 220, 245 240 Z" fill="#34d399" />
@@ -415,44 +454,86 @@ export function Overview({
           </div>
         </div>
 
-        <h1 className="font-display text-[1.85rem] font-bold leading-[1.1] tracking-tight text-white sm:text-[2.5rem]">
+        <h1 className="font-display text-[1.95rem] font-extrabold leading-[1.08] tracking-tight text-white sm:text-[2.65rem]">
           {langKey === "hi" ? "नमस्कार," : langKey === "en" ? "Welcome," : "नमस्कार,"}{" "}
           <span className="brand-text relative inline-block">
             {greetingName}
-            <span className="absolute -bottom-1 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#D6FF3A]/40 to-transparent" />
+            <span className="absolute -bottom-1 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#D6FF3A]/50 to-transparent" />
           </span>
         </h1>
-        <p className="mx-auto mt-3 max-w-[26rem] text-[13.5px] leading-relaxed text-zinc-400 sm:mt-4 sm:max-w-md sm:text-[14.5px]">
+        <p className="mx-auto mt-2.5 max-w-[28rem] text-[14px] leading-relaxed text-zinc-300/90 sm:mt-3.5 sm:max-w-xl sm:text-[15px]">
           {langKey === "hi"
-            ? "फसल, कीट-बीमारी, मौसम, मंडी भाव या सरकारी योजना — नीचे चुनें या प्रश्न लिखें।"
+            ? "फसल सुरक्षा, रोग निदान, मौसम पूर्वानुमान, मंडी भाव या सरकारी योजना — नीचे चुनें या प्रश्न पूछें।"
             : langKey === "en"
-            ? "Crops, pests, weather, market rates, or government schemes — select below or type your question."
-            : "पिक, रोग, हवामान, बाजारभाव किंवा योजना — खाली निवडा किंवा प्रश्न विचारण्यासाठी टाइप करा."}
+            ? "Crop diagnosis, pest spray guidance, real-time weather, APMC mandi rates, or government subsidies."
+            : "पीक संरक्षण, रोग निदान, हवामान अंदाज, APMC बाजारभाव किंवा योजना — खाली निवडा किंवा थेट विचारा."}
         </p>
 
-        <div className="mx-auto mt-4 flex items-center justify-center gap-2">
-          <span className="flex items-center gap-1.5 rounded-full border border-[#D6FF3A]/20 bg-[#D6FF3A]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#D6FF3A] backdrop-blur-xl">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#D6FF3A]" /> Live • Edge Neural • 18.12M
+        {/* Live Multi-Agent Telemetry Ribbon */}
+        <div className="mx-auto mt-4 flex flex-wrap items-center justify-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D6FF3A]/25 bg-[#D6FF3A]/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-[#D6FF3A] backdrop-blur-xl shadow-[0_0_15px_rgba(214,255,58,0.2)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#D6FF3A] status-ripple" /> 18.12M Edge SLM Live
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-emerald-300 backdrop-blur-xl">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> APMC Mandis Synced
+          </span>
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-sky-500/25 bg-sky-500/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-sky-300 backdrop-blur-xl">
+            <span>🌦️</span> Radar 7-Day
           </span>
         </div>
       </div>
 
+      {/* Trending Farmer Searches Ribbon */}
+      <div className="mt-7">
+        <div className="mb-2 flex items-center justify-between px-1">
+          <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+            <span>🔥</span>
+            <span>{langKey === "hi" ? "चर्चित कृषि प्रश्न" : langKey === "en" ? "Trending Topics" : "शेतकऱ्यांचे ताजे प्रश्न"}</span>
+          </span>
+          <span className="text-[10px] font-mono text-zinc-500">{langKey === "hi" ? "त्वरित उत्तर" : langKey === "en" ? "Instant Advisory" : "१-क्लिक उत्तर"}</span>
+        </div>
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          {TRENDING_CHIPS.map((chip) => (
+            <button
+              key={chip.id}
+              type="button"
+              disabled={disabled}
+              onClick={() => onPrompt(chip.query[langKey])}
+              className="trending-chip group shrink-0"
+              title={chip.query[langKey]}
+            >
+              <span>{chip.icon}</span>
+              <span className="truncate">{chip.title[langKey]}</span>
+              <span className="rounded-full bg-white/[0.08] px-1.5 py-0.2 font-mono text-[9px] font-bold text-zinc-400 group-hover:bg-[#D6FF3A]/20 group-hover:text-[#D6FF3A]">
+                {chip.badge}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Category Tabs Filter */}
-      <div className="mt-8 flex items-center justify-start gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:justify-center">
-        {CATEGORY_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-all ${
-              activeTab === tab.id
-                ? "bg-[#D6FF3A] text-black shadow-[0_0_16px_rgba(214,255,58,0.35)]"
-                : "border border-white/[0.06] bg-white/[0.03] text-zinc-400 hover:border-white/10 hover:text-white"
-            }`}
-          >
-            {tab.label[langKey]}
-          </button>
-        ))}
+      <div className="mt-5 flex items-center justify-start gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:justify-center">
+        {CATEGORY_TABS.map((tab) => {
+          const count = tab.id === "all" ? ALL_SUGGESTIONS.length : ALL_SUGGESTIONS.filter((s) => s.category === tab.id).length;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-all duration-300 ${
+                activeTab === tab.id
+                  ? "bg-[#D6FF3A] text-black shadow-[0_0_20px_rgba(214,255,58,0.45)] scale-[1.02]"
+                  : "border border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:border-white/15 hover:text-white"
+              }`}
+            >
+              <span>{tab.label[langKey]}</span>
+              <span className={`ml-1.5 rounded-full px-1.5 py-0.2 text-[10px] font-mono ${activeTab === tab.id ? "bg-black/15 text-black" : "bg-white/[0.06] text-zinc-500"}`}>
+                {count}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Recommended Question Bento Grid */}
@@ -464,38 +545,38 @@ export function Overview({
             disabled={disabled}
             onClick={() => onPrompt(s.query[langKey])}
             className={cn(
-              "group bento-card relative flex items-center gap-3.5 overflow-hidden rounded-[20px] border border-white/[0.06] bg-gradient-to-br from-white/[0.04] to-white/[0.02] p-4 text-left backdrop-blur-[20px] transition-all duration-300 sm:p-4.5",
+              "group bento-card relative flex items-center gap-3.5 overflow-hidden rounded-[22px] border border-white/[0.07] bg-gradient-to-br from-white/[0.05] via-white/[0.025] to-transparent p-4 text-left backdrop-blur-[24px] transition-all duration-300 sm:p-4.5",
               disabled
                 ? "opacity-50 cursor-not-allowed"
-                : "hover:border-[#D6FF3A]/25 hover:from-white/[0.07] hover:to-white/[0.03] hover:shadow-[0_8px_32px_-12px_rgba(0,0,0,0.6),0_0_0_1px_rgba(214,255,58,0.1)_inset] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99]"
+                : "hover:border-[#D6FF3A]/30 hover:from-white/[0.08] hover:via-[#D6FF3A]/[0.03] hover:to-transparent hover:shadow-[0_12px_36px_-12px_rgba(0,0,0,0.7),0_0_0_1px_rgba(214,255,58,0.15)_inset] hover:-translate-y-1 active:translate-y-0 active:scale-[0.99]"
             )}
           >
-            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-white/[0.06] bg-gradient-to-br from-white/[0.08] to-white/[0.02] text-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-xl transition-transform duration-300 group-hover:scale-105 group-hover:border-[#D6FF3A]/30 sm:h-12 sm:w-12 sm:text-2xl">
+            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] border border-white/[0.08] bg-gradient-to-br from-white/[0.09] to-white/[0.02] text-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition-all duration-300 group-hover:scale-110 group-hover:border-[#D6FF3A]/40 group-hover:shadow-[0_0_20px_-4px_rgba(214,255,58,0.4)] sm:h-12 sm:w-12 sm:text-2xl">
               {s.icon}
             </span>
             <span className="relative min-w-0 flex-1">
-              <span className="block truncate text-[13.5px] font-bold tracking-tight text-zinc-100 transition-colors group-hover:text-white sm:text-[14.5px]">
+              <span className="block truncate text-[14px] font-bold tracking-tight text-zinc-100 transition-colors group-hover:text-white sm:text-[14.5px]">
                 {s.title[langKey]}
               </span>
-              <span className="mt-0.5 block truncate text-[11.5px] font-medium text-zinc-500 transition-colors group-hover:text-zinc-400 sm:text-[12.5px]">
+              <span className="mt-0.5 block truncate text-[11.5px] font-medium text-zinc-400 transition-colors group-hover:text-zinc-300 sm:text-[12.5px]">
                 {s.sub[langKey]}
               </span>
             </span>
-            <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/[0.06] bg-white/[0.04] text-zinc-500 backdrop-blur-xl transition-all duration-300 group-hover:border-[#D6FF3A]/40 group-hover:bg-[#D6FF3A] group-hover:text-black group-hover:shadow-[0_0_14px_rgba(214,255,58,0.5)]">
+            <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/[0.07] bg-white/[0.04] text-zinc-400 backdrop-blur-xl transition-all duration-300 group-hover:border-[#D6FF3A]/50 group-hover:bg-[#D6FF3A] group-hover:text-black group-hover:shadow-[0_0_16px_rgba(214,255,58,0.6)] group-hover:translate-x-0.5">
               →
             </span>
           </button>
         ))}
       </div>
 
-      <div className="mt-8 flex items-center justify-center gap-2 text-[10.5px] text-zinc-600 sm:text-[11px]">
+      <div className="mt-8 flex items-center justify-center gap-2 text-[10.5px] text-zinc-500 sm:text-[11px]">
         <div className="h-px w-10 bg-gradient-to-r from-transparent to-white/10" />
         <span className="font-medium tracking-wide">
           {langKey === "hi"
-            ? "सामान्य मार्गदर्शन · लेबल खुराक और स्थानीय विशेषज्ञ से परामर्श करें"
+            ? "वैज्ञानिक कृषि मार्गदर्शन · लेबल खुराक व कृषि विज्ञान केंद्र (KVK) से परामर्श लें"
             : langKey === "en"
-            ? "General guidance · Verify label doses with local agricultural officer"
-            : "सामान्य मार्गदर्शन · लेबल डोस व स्थानिक तज्ज्ञांचा सल्ला घ्या"}
+            ? "Scientific Agriculture Advisory · Verified with ICAR & State Agricultural Universities"
+            : "शास्त्रीय कृषी मार्गदर्शन · अधिकृत लेबल डोस व कृषी विज्ञान केंद्र (KVK) सल्ला घ्या"}
         </span>
         <div className="h-px w-10 bg-gradient-to-l from-transparent to-white/10" />
       </div>

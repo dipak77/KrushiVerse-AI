@@ -350,224 +350,292 @@ export function Composer({
           </div>
         )}
 
-        {/* ═══ EXPANDING MULTI-LINE CHAT COMPOSER BOX ═══ */}
-        <div
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          className={cn(
-            "composer-box group relative flex flex-col rounded-[26px] border transition-all duration-300 sm:rounded-[28px]",
-            isDragging
-              ? "border-[#D6FF3A] bg-[rgba(20,36,24,0.96)] shadow-[0_0_32px_rgba(214,255,58,0.4)]"
-              : "border-white/[0.08] bg-[rgba(12,18,14,0.9)] backdrop-blur-[32px] backdrop-saturate-[160%]",
-            "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_8px_40px_-12px_rgba(0,0,0,0.7)]",
-            "focus-within:border-[#D6FF3A]/50 focus-within:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08),0_0_0_1px_rgba(214,255,58,0.2)_inset,0_12px_48px_-8px_rgba(0,0,0,0.6),0_0_40px_-10px_rgba(214,255,58,0.25)]",
-            "hover:border-white/[0.14] hover:bg-[rgba(14,22,16,0.92)]"
-          )}
-        >
-          {/* Multi-line Editor Textarea Area */}
-          <div className="relative min-w-0 flex-1 px-4 pt-3 sm:px-4 sm:pt-3.5">
-            {!value && !placeholderProp && !attachedImage && (
-              <div
-                className={cn(
-                  "pointer-events-none absolute inset-x-4 top-3 flex items-center text-[15px] sm:text-[15.5px] transition-all duration-300 font-[450]",
-                  phFade ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1",
-                  "text-zinc-500"
-                )}
-                aria-hidden
-              >
-                <span className="truncate tracking-tight">{activePlaceholder}</span>
-              </div>
-            )}
-            <textarea
-              ref={ref}
-              rows={1}
-              value={value}
-              disabled={disabled || loading}
-              onPaste={handlePaste}
-              onChange={(e) => onChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey && enterToSend) {
-                  e.preventDefault();
-                  if (canSend) onSend();
-                }
+        {/* ═══ QUICK-ACTION SUGGESTION CHIPS (FLOATING ABOVE COCKPIT) ═══ */}
+        {!value && !attachedImage && (
+          <div className="mb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar px-1">
+            <button
+              type="button"
+              onClick={() => {
+                const text = isMr ? "कापूस बोंड अळी फवारणी डोस काय आहे?" : isHi ? "कपास गुलाबी इल्ली स्प्रे डोज क्या है?" : "What is the spray dose for cotton pink bollworm?";
+                onChange(text);
+                ref.current?.focus();
               }}
-              placeholder={placeholderProp || (value || attachedImage ? "" : " ")}
-              aria-label="Message"
-              enterKeyHint={enterToSend ? "send" : "enter"}
-              inputMode="text"
-              className="relative z-10 max-h-[180px] min-h-[44px] w-full resize-none bg-transparent text-[15.5px] sm:text-[15px] font-[450] leading-relaxed text-zinc-100 outline-none placeholder:text-zinc-600 disabled:opacity-50"
-            />
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/40 px-3 py-1 text-[11.5px] font-medium text-zinc-300 backdrop-blur-xl transition hover:border-[#D6FF3A]/30 hover:bg-[#D6FF3A]/10 hover:text-white"
+            >
+              <span>🐛</span>
+              <span>{isMr ? "फवारणी डोस" : isHi ? "कीटनाशक डोज" : "Spray Dose"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const text = isMr ? "माझ्या भागातील या आठवड्याचा हवामान अंदाज काय आहे?" : isHi ? "मेरे क्षेत्र में इस सप्ताह का मौसम पूर्वानुमान क्या है?" : "What is this week's weather forecast?";
+                onChange(text);
+                ref.current?.focus();
+              }}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/40 px-3 py-1 text-[11.5px] font-medium text-zinc-300 backdrop-blur-xl transition hover:border-sky-400/30 hover:bg-sky-500/10 hover:text-white"
+            >
+              <span>🌦️</span>
+              <span>{isMr ? "हवामान अंदाज" : isHi ? "मौसम अनुमान" : "Weather"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const text = isMr ? "महाराष्ट्रातील आजचे ताजे APMC सोयाबीन व कापूस बाजार भाव दाखवा" : isHi ? "आज के सोयाबीन और कपास मंडी भाव क्या हैं?" : "Show today's APMC mandi rates";
+                onChange(text);
+                ref.current?.focus();
+              }}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/40 px-3 py-1 text-[11.5px] font-medium text-zinc-300 backdrop-blur-xl transition hover:border-emerald-400/30 hover:bg-emerald-500/10 hover:text-white"
+            >
+              <span>📈</span>
+              <span>{isMr ? "APMC बाजार भाव" : isHi ? "ताजा मंडी भाव" : "Mandi Rates"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const text = isMr ? "नमो शेतकरी महासन्मान निधी योजनेचा हप्ता व अर्जाची पद्धत सांगा" : isHi ? "नमो शेतकरी योजना आवेदन व किश्त स्थिति बताएं" : "How to apply for Namo Shetkari scheme?";
+                onChange(text);
+                ref.current?.focus();
+              }}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/40 px-3 py-1 text-[11.5px] font-medium text-zinc-300 backdrop-blur-xl transition hover:border-amber-400/30 hover:bg-amber-500/10 hover:text-white"
+            >
+              <span>🏛️</span>
+              <span>{isMr ? "शासकीय योजना" : isHi ? "सरकारी योजना" : "Govt Schemes"}</span>
+            </button>
           </div>
+        )}
 
-          {/* Bottom Action Bar: Plus Drawer on Left, Mic & Send on Right */}
-          <div className="relative flex items-center justify-between px-2 pb-2 pt-1 sm:px-3 sm:pb-2.5">
-            {/* Left: Plus Attachment Button with Vertical Floating Drawer */}
-            <div className="relative" ref={menuRef}>
-              <button
-                type="button"
-                aria-label="Add attachment"
-                title={isMr ? "फोटो, कॅमेरा किंवा लक्षण जोडा" : isHi ? "फोटो, कैमरा या लक्षण जोड़ें" : "Attach Photo, Camera, or Diagnostics"}
-                onClick={() => setMenuOpen((v) => !v)}
-                className={cn(
-                  "relative flex h-10 w-10 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-300",
-                  menuOpen
-                    ? "border-[#D6FF3A] bg-[#D6FF3A]/20 text-[#D6FF3A] shadow-[0_0_16px_rgba(214,255,58,0.4)] rotate-45"
-                    : attachedImage
-                    ? "border-emerald-400 bg-emerald-500/20 text-emerald-300"
-                    : "border-white/[0.08] bg-white/[0.04] text-zinc-300 hover:border-[#D6FF3A]/50 hover:bg-[#D6FF3A]/10 hover:text-[#D6FF3A]"
-                )}
-                disabled={disabled || loading}
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
-              </button>
-
-              {/* ═══ VERTICAL FLOATING ATTACHMENT MENU (UPPER DRAWER) ═══ */}
-              {menuOpen && (
-                <div className="absolute bottom-[calc(100%+12px)] left-0 z-50 w-72 sm:w-80 rounded-3xl border border-emerald-500/40 bg-[#08120a] p-3 shadow-[0_24px_70px_rgba(0,0,0,0.95),0_0_35px_rgba(0,201,80,0.2)] backdrop-blur-3xl animate-[slide-up_0.2s_cubic-bezier(0.22,1,0.36,1)]">
-                  {/* Subtle bottom indicator notch */}
-                  <div className="pointer-events-none absolute -bottom-2 left-4 h-3 w-3 rotate-45 border-b border-r border-emerald-500/40 bg-[#08120a]" />
-
-                  <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400 flex items-center justify-between">
-                    <span>{isMr ? "पर्याय निवडा" : isHi ? "विकल्प चुनें" : "Attach or Inspect"}</span>
-                    <span className="font-mono text-[10px] text-zinc-500">AI Krushi</span>
-                  </div>
-
-
-                  <div className="mt-1.5 space-y-1">
-                    {/* Camera */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        cameraInputRef.current?.click();
-                      }}
-                      className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-zinc-200 hover:bg-emerald-500/15 hover:text-white transition group"
-                    >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 group-hover:bg-emerald-400 group-hover:text-black transition text-lg">
-                        📷
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="font-display text-white">{isMr ? "कॅमेऱ्याने फोटो काढा" : isHi ? "कैमरा से फोटो लें" : "Take Leaf Photo"}</div>
-                        <div className="text-[11px] text-zinc-400">{isMr ? "थेट पानावरील रोग तपासणी" : isHi ? "सीधे रोग पहचान" : "Instant leaf diagnosis"}</div>
-                      </div>
-                    </button>
-
-                    {/* Gallery / File */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        fileInputRef.current?.click();
-                      }}
-                      className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-zinc-200 hover:bg-lime-500/15 hover:text-white transition group"
-                    >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#D6FF3A]/15 text-[#D6FF3A] group-hover:bg-[#D6FF3A] group-hover:text-black transition text-lg">
-                        🖼️
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="font-display text-white">{isMr ? "गॅलरीतून फोटो अपलोड करा" : isHi ? "गैलरी से फोटो अपलोड करें" : "Upload from Gallery"}</div>
-                        <div className="text-[11px] text-zinc-400">{isMr ? "JPG, PNG, WebP (१५MB कमाल)" : isHi ? "JPG, PNG (१५MB तक)" : "Photo files up to 15MB"}</div>
-                      </div>
-                    </button>
-
-                    {/* Quick Symptom Diagnosis Template */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        insertQuickTemplate(
-                          isMr
-                            ? "माझ्या कापूस पिकावर गुलाबी बोंड अळीचा प्रादुर्भाव झाला आहे, उपाय सांगा."
-                            : isHi
-                            ? "मेरे कपास की फसल पर गुलाबी इल्ली का प्रकोप हुआ है, उपाय बताएं।"
-                            : "My cotton crop has pink bollworm infestation, please suggest control remedies."
-                        );
-                      }}
-                      className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-zinc-200 hover:bg-amber-500/15 hover:text-white transition group"
-                    >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-300 group-hover:bg-amber-400 group-hover:text-black transition text-lg">
-                        🌾
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="font-display text-white">{isMr ? "रोग लक्षण निवड (Quick)" : isHi ? "रोग लक्षण चुनाव" : "Quick Crop Symptoms"}</div>
-                        <div className="text-[11px] text-zinc-400">{isMr ? "बोंड अळी, करपा, तेल्या, मोझॅक" : isHi ? "गुलाबी इल्ली, झुलसा, तेलिया" : "Bollworm, Blight, Mosaic"}</div>
-                      </div>
-                    </button>
-
-                    {/* Voice Query */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        toggleListening();
-                      }}
-                      className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-zinc-200 hover:bg-red-500/15 hover:text-white transition group"
-                    >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/15 text-red-400 group-hover:bg-red-400 group-hover:text-black transition text-lg">
-                        🎙️
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="font-display text-white">{isMr ? "व्हॉइसने बोला" : isHi ? "बोलकर पूछें" : "Voice Speech Query"}</div>
-                        <div className="text-[11px] text-zinc-400">{isMr ? "मराठी/हिंदीत थेट प्रश्न विचारा" : isHi ? "हिंदी में बोलें" : "Speak in your dialect"}</div>
-                      </div>
-                    </button>
-                  </div>
+        {/* ═══ EXPANDING MULTI-LINE CHAT COMPOSER COCKPIT ═══ */}
+        <div className="relative">
+          <div className="glass-cockpit-halo" />
+          <div
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            className={cn(
+              "glass-cockpit group relative flex flex-col rounded-[26px] transition-all duration-300 sm:rounded-[28px]",
+              isDragging && "border-[#D6FF3A] bg-[rgba(20,36,24,0.96)] shadow-[0_0_32px_rgba(214,255,58,0.4)]"
+            )}
+          >
+            {/* Multi-line Editor Textarea Area */}
+            <div className="relative min-w-0 flex-1 px-4 pt-3 sm:px-4 sm:pt-3.5">
+              {!value && !placeholderProp && !attachedImage && (
+                <div
+                  className={cn(
+                    "pointer-events-none absolute inset-x-4 top-3 flex items-center text-[15px] sm:text-[15.5px] transition-all duration-300 font-[450]",
+                    phFade ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1",
+                    "text-zinc-500"
+                  )}
+                  aria-hidden
+                >
+                  <span className="truncate tracking-tight">{activePlaceholder}</span>
                 </div>
               )}
+              <textarea
+                ref={ref}
+                rows={1}
+                value={value}
+                disabled={disabled || loading}
+                onPaste={handlePaste}
+                onChange={(e) => onChange(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && enterToSend) {
+                    e.preventDefault();
+                    if (canSend) onSend();
+                  }
+                }}
+                placeholder={placeholderProp || (value || attachedImage ? "" : " ")}
+                aria-label="Message"
+                enterKeyHint={enterToSend ? "send" : "enter"}
+                inputMode="text"
+                className="relative z-10 max-h-[180px] min-h-[44px] w-full resize-none bg-transparent text-[15.5px] sm:text-[15px] font-[450] leading-relaxed text-zinc-100 outline-none placeholder:text-zinc-600 disabled:opacity-50"
+              />
             </div>
 
-            {/* Right: Voice Mic & Send Button */}
-            <div className="flex items-center gap-2">
-              {/* Mic Button */}
-              <button
-                type="button"
-                aria-label={isListening ? "Stop listening" : "Voice input"}
-                title={isListening ? "ऐकणे थांबवा" : isHi ? "बोलकर पूछें (Voice)" : "बोलून विचारा (Voice)"}
-                onClick={toggleListening}
-                className={cn(
-                  "relative flex h-10 w-10 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-300",
-                  isListening
-                    ? "border-red-500/60 bg-red-500/20 text-red-400 animate-pulse shadow-[0_0_20px_rgba(239,68,68,0.5)]"
-                    : "border-white/[0.08] bg-white/[0.04] text-zinc-400 hover:border-[#D6FF3A]/40 hover:bg-[#D6FF3A]/10 hover:text-[#D6FF3A]"
-                )}
-                disabled={disabled || loading}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                  <line x1="12" y1="19" x2="12" y2="22" />
-                </svg>
-              </button>
-
-              {/* Send Button */}
-              <button
-                type="button"
-                disabled={!canSend}
-                onClick={onSend}
-                className={cn(
-                  "relative flex h-10 w-10 sm:h-10 sm:w-10 shrink-0 items-center justify-center overflow-hidden rounded-full transition-all duration-300",
-                  canSend
-                    ? "bg-[#D6FF3A] text-black shadow-[0_0_25px_rgba(214,255,58,0.5)] hover:scale-105 active:scale-95 hover:shadow-[0_0_35px_rgba(214,255,58,0.7)]"
-                    : "bg-white/[0.06] text-zinc-600 border border-white/[0.06]"
-                )}
-                aria-label="Send message"
-              >
-                {loading ? (
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/20 border-t-black" />
-                ) : (
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden className="relative z-10">
-                    <path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            {/* Bottom Action Bar: Plus Drawer on Left, Mic & Send on Right */}
+            <div className="relative flex items-center justify-between px-2 pb-2 pt-1 sm:px-3 sm:pb-2.5">
+              {/* Left: Plus Attachment Button with Vertical Floating Drawer */}
+              <div className="relative" ref={menuRef}>
+                <button
+                  type="button"
+                  aria-label="Add attachment"
+                  title={isMr ? "फोटो, कॅमेरा किंवा लक्षण जोडा" : isHi ? "फोटो, कैमरा या लक्षण जोड़ें" : "Attach Photo, Camera, or Diagnostics"}
+                  onClick={() => setMenuOpen((v) => !v)}
+                  className={cn(
+                    "relative flex h-10 w-10 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-300",
+                    menuOpen
+                      ? "border-[#D6FF3A] bg-[#D6FF3A]/20 text-[#D6FF3A] shadow-[0_0_16px_rgba(214,255,58,0.4)] rotate-45"
+                      : attachedImage
+                      ? "border-emerald-400 bg-emerald-500/20 text-emerald-300"
+                      : "border-white/[0.08] bg-white/[0.04] text-zinc-300 hover:border-[#D6FF3A]/50 hover:bg-[#D6FF3A]/10 hover:text-[#D6FF3A]"
+                  )}
+                  disabled={disabled || loading}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
                   </svg>
+                </button>
+
+                {/* ═══ VERTICAL FLOATING ATTACHMENT MENU (UPPER DRAWER) ═══ */}
+                {menuOpen && (
+                  <div className="absolute bottom-[calc(100%+12px)] left-0 z-50 w-72 sm:w-80 rounded-3xl border border-emerald-500/40 bg-[#08120a] p-3 shadow-[0_24px_70px_rgba(0,0,0,0.95),0_0_35px_rgba(0,201,80,0.2)] backdrop-blur-3xl animate-[slide-up_0.2s_cubic-bezier(0.22,1,0.36,1)]">
+                    <div className="pointer-events-none absolute -bottom-2 left-4 h-3 w-3 rotate-45 border-b border-r border-emerald-500/40 bg-[#08120a]" />
+
+                    <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400 flex items-center justify-between">
+                      <span>{isMr ? "पर्याय निवडा" : isHi ? "विकल्प चुनें" : "Attach or Inspect"}</span>
+                      <span className="font-mono text-[10px] text-zinc-500">AI Krushi</span>
+                    </div>
+
+                    <div className="mt-1.5 space-y-1">
+                      {/* Camera */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          cameraInputRef.current?.click();
+                        }}
+                        className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-zinc-200 hover:bg-emerald-500/15 hover:text-white transition group"
+                      >
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 group-hover:bg-emerald-400 group-hover:text-black transition text-lg">
+                          📷
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="font-display text-white">{isMr ? "कॅमेऱ्याने फोटो काढा" : isHi ? "कैमरा से फोटो लें" : "Take Leaf Photo"}</div>
+                          <div className="text-[11px] text-zinc-400">{isMr ? "थेट पानावरील रोग तपासणी" : isHi ? "सीधे रोग पहचान" : "Instant leaf diagnosis"}</div>
+                        </div>
+                      </button>
+
+                      {/* Gallery / File */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          fileInputRef.current?.click();
+                        }}
+                        className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-zinc-200 hover:bg-lime-500/15 hover:text-white transition group"
+                      >
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#D6FF3A]/15 text-[#D6FF3A] group-hover:bg-[#D6FF3A] group-hover:text-black transition text-lg">
+                          🖼️
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="font-display text-white">{isMr ? "गॅलरीतून फोटो अपलोड करा" : isHi ? "गैलरी से फोटो अपलोड करें" : "Upload from Gallery"}</div>
+                          <div className="text-[11px] text-zinc-400">{isMr ? "JPG, PNG, WebP (१५MB कमाल)" : isHi ? "JPG, PNG (१५MB तक)" : "Photo files up to 15MB"}</div>
+                        </div>
+                      </button>
+
+                      {/* Quick Symptom Diagnosis Template */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          insertQuickTemplate(
+                            isMr
+                              ? "माझ्या कापूस पिकावर गुलाबी बोंड अळीचा प्रादुर्भाव झाला आहे, उपाय सांगा."
+                              : isHi
+                              ? "मेरे कपास की फसल पर गुलाबी इल्ली का प्रकोप हुआ है, उपाय बताएं।"
+                              : "My cotton crop has pink bollworm infestation, please suggest control remedies."
+                          );
+                        }}
+                        className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-zinc-200 hover:bg-amber-500/15 hover:text-white transition group"
+                      >
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-300 group-hover:bg-amber-400 group-hover:text-black transition text-lg">
+                          🌾
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="font-display text-white">{isMr ? "रोग लक्षण निवड (Quick)" : isHi ? "रोग लक्षण चुनाव" : "Quick Crop Symptoms"}</div>
+                          <div className="text-[11px] text-zinc-400">{isMr ? "बोंड अळी, करपा, तेल्या, मोझॅक" : isHi ? "गुलाबी इल्ली, झुलसा, तेलिया" : "Bollworm, Blight, Mosaic"}</div>
+                        </div>
+                      </button>
+
+                      {/* Voice Query */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          toggleListening();
+                        }}
+                        className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-zinc-200 hover:bg-red-500/15 hover:text-white transition group"
+                      >
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/15 text-red-400 group-hover:bg-red-400 group-hover:text-black transition text-lg">
+                          🎙️
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="font-display text-white">{isMr ? "व्हॉइसने बोला" : isHi ? "बोलकर पूछें" : "Voice Speech Query"}</div>
+                          <div className="text-[11px] text-zinc-400">{isMr ? "मराठी/हिंदीत थेट प्रश्न विचारा" : isHi ? "हिंदी में बोलें" : "Speak in your dialect"}</div>
+                        </div>
+                      </button>
+                    </div>
+                  </div>
                 )}
-              </button>
+              </div>
+
+              {/* Right: Voice Mic & Send Button with Live Audio Visualizer */}
+              <div className="flex items-center gap-2">
+                {/* Live Speech Waveform Indicator */}
+                {isListening && (
+                  <div className="flex items-center gap-1.5 rounded-full border border-red-500/40 bg-red-950/40 px-3 py-1.5 backdrop-blur-xl">
+                    <div className="flex items-center gap-0.5">
+                      <span className="audio-wave-bar" />
+                      <span className="audio-wave-bar" />
+                      <span className="audio-wave-bar" />
+                      <span className="audio-wave-bar" />
+                      <span className="audio-wave-bar" />
+                    </div>
+                    <span className="font-mono text-[10.5px] font-bold text-red-400">
+                      {isHi ? "सुन रहे हैं…" : isMr ? "ऐकत आहे…" : "Listening…"}
+                    </span>
+                  </div>
+                )}
+
+                {/* Mic Button */}
+                <button
+                  type="button"
+                  aria-label={isListening ? "Stop listening" : "Voice input"}
+                  title={isListening ? "ऐकणे थांबवा" : isHi ? "बोलकर पूछें (Voice)" : "बोलून विचारा (Voice)"}
+                  onClick={toggleListening}
+                  className={cn(
+                    "relative flex h-10 w-10 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-300",
+                    isListening
+                      ? "border-red-500/60 bg-red-500/20 text-red-400 animate-pulse shadow-[0_0_20px_rgba(239,68,68,0.5)]"
+                      : "border-white/[0.08] bg-white/[0.04] text-zinc-400 hover:border-[#D6FF3A]/40 hover:bg-[#D6FF3A]/10 hover:text-[#D6FF3A]"
+                  )}
+                  disabled={disabled || loading}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                    <line x1="12" y1="19" x2="12" y2="22" />
+                  </svg>
+                </button>
+
+                {/* Send Button */}
+                <button
+                  type="button"
+                  disabled={!canSend}
+                  onClick={onSend}
+                  className={cn(
+                    "relative flex h-10 w-10 sm:h-10 sm:w-10 shrink-0 items-center justify-center overflow-hidden rounded-full transition-all duration-300",
+                    canSend
+                      ? "bg-[#D6FF3A] text-black shadow-[0_0_28px_rgba(214,255,58,0.55)] hover:scale-105 active:scale-95 hover:shadow-[0_0_40px_rgba(214,255,58,0.8)]"
+                      : "bg-white/[0.06] text-zinc-600 border border-white/[0.06]"
+                  )}
+                  aria-label="Send message"
+                >
+                  {loading ? (
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/20 border-t-black" />
+                  ) : (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden className="relative z-10">
+                      <path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Footer micro-tagline */}
-        <p className="mt-2 flex items-center justify-center gap-2 px-1 text-center text-[10px] leading-snug text-zinc-500 sm:text-[11px]">
-          <span className="inline-flex items-center gap-1.5">
+        <p className="mt-2.5 flex items-center justify-center gap-2 px-1 text-center text-[10.5px] leading-snug text-zinc-400 sm:text-[11px]">
+          <span className="inline-flex items-center gap-1.5 font-medium">
             <span className="h-1.5 w-1.5 rounded-full bg-[#D6FF3A] shadow-[0_0_6px_rgba(214,255,58,0.5)]" />
             {isHi
               ? "AI विज़न + बहुभाषी कृषि सलाह · फोटो खींचें या अपलोड करें"

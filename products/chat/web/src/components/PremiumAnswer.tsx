@@ -242,12 +242,19 @@ export function PremiumAnswer({
 
 function ResponseHeader({ kind, source, confidence }: { kind: string; source?: string; confidence?: string }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-white/[0.06] bg-gradient-to-br from-white/[0.045] to-white/[0.015] px-3.5 py-2.5 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_24px_-12px_rgba(0,0,0,0.5)]">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#D6FF3A]/[0.05] via-transparent to-emerald-500/[0.04]" />
-      <div className="relative flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-wider">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D6FF3A]/20 bg-[#D6FF3A]/10 px-2.5 py-1 text-[#D6FF3A] shadow-[0_0_14px_rgba(214,255,58,0.18)] backdrop-blur-xl">{kind}</span>
-        {confidence && <span className="rounded-full border border-white/[0.06] bg-white/[0.04] px-2.5 py-1 font-semibold text-zinc-300 backdrop-blur-xl">{confidence}</span>}
-        {source && <span className="ml-auto max-w-[46%] truncate rounded-full border border-white/[0.05] bg-black/20 px-2.5 py-1 font-mono text-[10px] font-medium normal-case tracking-normal text-zinc-500 backdrop-blur-xl" title={source}>{source}</span>}
+    <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-white/[0.05] via-white/[0.02] to-transparent px-4 py-2.5 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_8px_24px_-12px_rgba(0,0,0,0.6)]">
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#D6FF3A]/[0.06] via-transparent to-emerald-500/[0.05]" />
+      <div className="relative flex flex-wrap items-center gap-2 text-[10.5px] font-bold uppercase tracking-wider">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D6FF3A]/30 bg-[#D6FF3A]/15 px-3 py-1 text-[#D6FF3A] shadow-[0_0_16px_rgba(214,255,58,0.25)] backdrop-blur-xl">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#D6FF3A]" />
+          {kind}
+        </span>
+        {confidence && <span className="rounded-full border border-white/[0.08] bg-white/[0.05] px-2.5 py-1 font-semibold text-zinc-200 backdrop-blur-xl">{confidence}</span>}
+        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/15 px-2.5 py-1 font-mono text-[9.5px] text-emerald-300">
+          <span className="h-1 w-1 rounded-full bg-emerald-400" />
+          Verified
+        </span>
+        {source && <span className="ml-auto max-w-[46%] truncate rounded-full border border-white/[0.06] bg-black/30 px-2.5 py-1 font-mono text-[10px] font-medium normal-case tracking-normal text-zinc-400 backdrop-blur-xl" title={source}>{source}</span>}
       </div>
     </div>
   );

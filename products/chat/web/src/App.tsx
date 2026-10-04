@@ -770,22 +770,22 @@ export default function App() {
 
       <main className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden">
         {/* Premium sticky glass header — KrushiVerse wordmark + mesh gradient + command palette hint */}
-        <header className="sticky top-0 z-30 flex h-[56px] shrink-0 items-center justify-between border-b border-white/[0.06] bg-[rgba(5,11,7,0.78)] px-2.5 pt-[env(safe-area-inset-top)] backdrop-blur-[28px] backdrop-saturate-[160%] shadow-[0_8px_32px_-12px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.05)] sm:h-[64px] sm:px-4">
+        <header className="sticky top-0 z-30 flex h-[58px] shrink-0 items-center justify-between border-b border-white/[0.08] bg-[rgba(5,12,7,0.85)] px-3 pt-[env(safe-area-inset-top)] backdrop-blur-[32px] backdrop-saturate-[180%] shadow-[0_8px_32px_-12px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] sm:h-[66px] sm:px-5">
           {/* subtle mesh glow behind header */}
           <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-            <div className="absolute -top-10 left-[18%] h-28 w-[420px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,201,80,0.14),transparent_68%)] blur-[18px]" />
-            <div className="absolute -top-8 right-[12%] h-20 w-64 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(214,255,58,0.11),transparent_70%)] blur-[14px]" />
-            <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#D6FF3A]/20 to-transparent" />
+            <div className="absolute -top-10 left-[18%] h-28 w-[420px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,201,80,0.18),transparent_68%)] blur-[20px]" />
+            <div className="absolute -top-8 right-[12%] h-20 w-64 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(214,255,58,0.14),transparent_70%)] blur-[16px]" />
+            <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#D6FF3A]/30 to-transparent" />
           </div>
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3.5">
             <button
               type="button"
-              className="rounded-2xl p-2.5 text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-100 md:hidden"
+              className="rounded-2xl p-2.5 text-zinc-400 transition hover:bg-white/[0.08] hover:text-zinc-100 md:hidden"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open sidebar"
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-                <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
               </svg>
             </button>
             <button
@@ -800,24 +800,24 @@ export default function App() {
             </button>
             {/* KrushiVerse premium wordmark — logo + animated gradient */}
             <button type="button" onClick={handleNew} className="group flex min-w-0 items-center gap-2.5 text-left" title="नवीन संवाद — Premium Overview">
-              <span className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/20 via-emerald-500/15 to-emerald-900/20 shadow-[0_0_0_1px_rgba(214,255,58,0.08)_inset,0_8px_24px_-8px_rgba(214,255,58,0.32)] backdrop-blur-xl transition group-hover:scale-[1.02] sm:inline-flex">
+              <span className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-[#D6FF3A]/25 bg-gradient-to-br from-[#D6FF3A]/25 via-emerald-500/20 to-emerald-900/30 shadow-[0_0_0_1px_rgba(214,255,58,0.12)_inset,0_8px_24px_-8px_rgba(214,255,58,0.4)] backdrop-blur-xl transition group-hover:scale-[1.04] sm:inline-flex">
                 <span className="text-[18px]">🌿</span>
-                <span className="absolute inset-0 rounded-2xl bg-gradient-to-br from-white/[0.09] to-transparent" />
+                <span className="absolute inset-0 rounded-2xl bg-gradient-to-br from-white/[0.12] to-transparent" />
               </span>
               <span className="min-w-0 pl-0.5">
                 <span className="flex items-center gap-1.5">
-                  <span className="wordmark-premium truncate font-display text-[14.5px] font-extrabold tracking-tight sm:text-[15.5px]">{showOverview ? "KrushiVerse" : displaySessionTitle(current) || "Chat"}</span>
-                  {showOverview && <span className="hidden items-center rounded-full border border-[#D6FF3A]/15 bg-[#D6FF3A]/10 px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase tracking-widest text-[#D6FF3A] sm:inline-flex">Premium 2026</span>}
+                  <span className="wordmark-premium truncate font-display text-[15px] font-extrabold tracking-tight sm:text-[16.5px]">{showOverview ? "KrushiVerse" : displaySessionTitle(current) || "Chat"}</span>
+                  {showOverview && <span className="hidden items-center rounded-full border border-[#D6FF3A]/25 bg-[#D6FF3A]/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-[#D6FF3A] sm:inline-flex shadow-[0_0_10px_rgba(214,255,58,0.25)]">Neural 2026</span>}
                 </span>
                 {showOverview ? (
-                  <span className="hidden items-center gap-1.5 text-[10.5px] leading-none sm:flex">
-                    <span className="h-1 w-1 rounded-full bg-emerald-400 live-dot" />
-                    <span className="font-mono text-zinc-500">aikrushimitra.in</span>
+                  <span className="hidden items-center gap-1.5 text-[11px] leading-none sm:flex">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 status-ripple" />
+                    <span className="font-mono text-zinc-400">aikrushimitra.in</span>
                     <span className="text-zinc-600">·</span>
-                    <span className="text-zinc-500">18.12M Slm · Edge</span>
+                    <span className="text-zinc-400">18.12M Edge SLM</span>
                   </span>
                 ) : (
-                  <span className="hidden text-[10px] font-medium text-zinc-500 sm:block">AI Krushi Mitra — {displaySessionTitle(current) ? "Active session" : "New chat"}</span>
+                  <span className="hidden text-[10.5px] font-medium text-zinc-400 sm:block">AI Krushi Mitra — {displaySessionTitle(current) ? "Active session" : "New chat"}</span>
                 )}
               </span>
             </button>
