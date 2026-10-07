@@ -553,15 +553,18 @@ function FollowUpRow({
           >
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
               {item.image ? (
-                <img
-                  src={item.image}
-                  alt=""
-                  loading="lazy"
-                  className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 rounded-xl object-cover border border-[#D6FF3A]/30 shadow-sm"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                />
+                <span className="relative flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 overflow-hidden rounded-xl border border-[#D6FF3A]/30 shadow-sm">
+                  <img
+                    src={item.image}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                    style={{ width: "36px", height: "36px", maxWidth: "36px", maxHeight: "36px" }}
+                    onError={(e) => {
+                      e.currentTarget.parentElement?.classList.add("hidden");
+                    }}
+                  />
+                </span>
               ) : item.icon ? (
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--kv-chip-bg)] text-sm">
                   {item.icon}

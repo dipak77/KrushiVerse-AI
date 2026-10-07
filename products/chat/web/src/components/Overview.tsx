@@ -630,15 +630,18 @@ export function Overview({
               title={chip.query[langKey]}
             >
               {chip.image ? (
-                <img
-                  src={chip.image}
-                  alt=""
-                  loading="lazy"
-                  className="h-4.5 w-4.5 rounded-full object-cover border border-[#D6FF3A]/40 shrink-0 shadow-sm"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                />
+                <span className="relative flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#D6FF3A]/40 shadow-sm">
+                  <img
+                    src={chip.image}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                    style={{ width: "20px", height: "20px", maxWidth: "20px", maxHeight: "20px" }}
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                </span>
               ) : (
                 <span>{chip.icon}</span>
               )}

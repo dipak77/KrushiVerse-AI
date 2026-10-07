@@ -1321,6 +1321,17 @@ body {
   box-shadow: 0 8px 24px -6px rgba(214, 255, 58, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
+.trending-chip img {
+  width: 20px !important;
+  height: 20px !important;
+  max-width: 20px !important;
+  max-height: 20px !important;
+  border-radius: 9999px !important;
+  object-fit: cover !important;
+  flex-shrink: 0 !important;
+  display: block;
+}
+
 /* ==========================================================================
    KV TOKENIZED CHAT COMPONENTS — bubbles, chips, veil, micro-interactions
    ========================================================================== */
