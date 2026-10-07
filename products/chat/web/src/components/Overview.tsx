@@ -9,6 +9,8 @@ export interface SuggestionItem {
   title: { mr: string; hi: string; en: string };
   sub: { mr: string; hi: string; en: string };
   query: { mr: string; hi: string; en: string };
+  image?: string;
+  badge?: { mr: string; hi: string; en: string };
 }
 
 const ALL_SUGGESTIONS: SuggestionItem[] = [
@@ -17,6 +19,8 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
     category: "crops",
     icon: "🐛",
     color: "emerald",
+    image: "/assets/crops_stagewise-disease/cotton_bollworm.webp",
+    badge: { mr: "बोंड अळी दृश्य", hi: "गुलाबी इल्ली", en: "Bollworm View" },
     title: { mr: "कापूस बोंड अळी", hi: "कपास गुलाबी इल्ली", en: "Cotton Pink Bollworm" },
     sub: { mr: "फवारणी डोस व औषध", hi: "कीटनाशक स्प्रे डोज", en: "Spray Dose & Insecticide" },
     query: { mr: "कापूस बोंड अळी नियंत्रणासाठी सर्वोत्तम फवारणी डोस कोणता?", hi: "कपास में गुलाबी इल्ली नियंत्रण के लिए सबसे अच्छा स्प्रे कौन सा है?", en: "What is the best spray dose for cotton pink bollworm control?" },
@@ -53,6 +57,8 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
     category: "crops",
     icon: "🌿",
     color: "emerald",
+    image: "/assets/crops_stagewise-disease/soybean_mosaic.webp",
+    badge: { mr: "पिवळा मोझॅक", hi: "पीला मोज़ेक", en: "Mosaic View" },
     title: { mr: "सोयाबीन पिवळा मोझॅक", hi: "सोयाबीन पीला मोज़ेक", en: "Soybean Yellow Mosaic" },
     sub: { mr: "पांढरी माशी नियंत्रण", hi: "सफेद मक्खी रोकथाम", en: "Whitefly Management" },
     query: { mr: "सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?", hi: "सोयाबीन में पीला मोज़ेक और सफेद मक्खी के नियंत्रण का उपाय बताएं", en: "How to manage yellow mosaic virus and whitefly in soybean?" },
@@ -89,6 +95,8 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
     category: "crops",
     icon: "🍅",
     color: "emerald",
+    image: "/assets/crops_stagewise-disease/tomato_blight.webp",
+    badge: { mr: "करपा व फळकुज", hi: "झुलसा व फल सड़न", en: "Blight View" },
     title: { mr: "टोमॅटो करपा व फळकुज", hi: "टमाटर झुलसा व फल सड़न", en: "Tomato Blight & Fruit Rot" },
     sub: { mr: "बुरशीनाशक फवारणी डोस", hi: "फफूंदनाशक स्प्रे डोज", en: "Fungicide Spray Dosage" },
     query: { mr: "टोमॅटो पिकावरील करपा आणि फळकुज रोगावर प्रभावी फवारणी औषध कोणते?", hi: "टमाटर में झुलसा और फल सड़न रोग के लिए सबसे अच्छा फफूंदनाशक कौन सा है?", en: "What is the best fungicide spray for tomato early and late blight?" },
@@ -98,6 +106,8 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
     category: "crops",
     icon: "🌶️",
     color: "emerald",
+    image: "/assets/crops_stagewise-disease/chilli_curl.webp",
+    badge: { mr: "चुरडा-मुरडा दृश्य", hi: "मुरड़ा व थ्रिप्स", en: "Leaf Curl View" },
     title: { mr: "मिरची चुरडा-मुरडा (बोकड्या)", hi: "मिर्च पत्ता मरोड़ व थ्रिप्स", en: "Chilli Leaf Curl & Thrips" },
     sub: { mr: "थ्रिप्स व कोळी नियंत्रण", hi: "थ्रिप्स व माइट रोकथाम", en: "Thrips & Mites Control" },
     query: { mr: "मिरचीवरील चुरडा-मुरडा (बोकड्या) रोग आणि थ्रिप्स नियंत्रणासाठी काय फवारावे?", hi: "मिर्च में पत्ता मरोड़ (मुरड़ा) और थ्रिप्स कीट के लिए क्या स्प्रे करें?", en: "How to control leaf curl virus, thrips, and mites in chilli crops?" },
@@ -107,6 +117,8 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
     category: "crops",
     icon: "🍎",
     color: "emerald",
+    image: "/assets/crops_stagewise-disease/pomegranate_blight.webp",
+    badge: { mr: "तेल्या रोग दृश्य", hi: "तेलीया जीवाणु", en: "Telya Blight" },
     title: { mr: "डाळिंब तेल्या रोग", hi: "अनार तेलीया जीवाणु रोग", en: "Pomegranate Bacterial Blight" },
     sub: { mr: "जिवाणूनाशक फवारणी", hi: "जीवाणुनाशक स्प्रे", en: "Bactericide Treatment" },
     query: { mr: "डाळिंबावरील तेल्या रोगाचा प्रादुर्भाव रोखण्यासाठी कोणती औषधे फवारावीत?", hi: "अनार में तेलीया (बैक्टीरियल ब्लाइट) रोग नियंत्रण के लिए क्या उपाय करें?", en: "How to manage bacterial blight (Telya) disease in pomegranate orchards?" },
@@ -170,6 +182,8 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
     category: "crops",
     icon: "🌿",
     color: "emerald",
+    image: "/assets/crops_stagewise-disease/general_healthy.webp",
+    badge: { mr: "पातेगळ पोषण", hi: "कली झड़ना रोकें", en: "Square Drop" },
     title: { mr: "कापूस पातेगळ व पोषण", hi: "कपास फूल-कली झड़ना रोकें", en: "Cotton Square Drop Control" },
     sub: { mr: "प्लॅनोफिक्स व १३:००:४५", hi: "प्लानोफिक्स स्प्रे डोज", en: "Planofix & 13:00:45 Dose" },
     query: { mr: "कापसातील पातेगळ आणि फुलगळ रोखण्यासाठी कोणती फवारणी करावी व काय काळजी घ्यावी?", hi: "कपास में फूल और कलियां झड़ने से रोकने के लिए कौन सा स्प्रे करें?", en: "What spray and precautions are required to stop cotton square and flower drop?" },
@@ -179,8 +193,10 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
     category: "crops",
     icon: "🌾",
     color: "emerald",
+    image: "/assets/crops_stagewise-disease/sugarcane_borer.webp",
+    badge: { mr: "खोडकीड व फुटवे", hi: "कंसुआ कीट व कल्ले", en: "Shoot Borer" },
     title: { mr: "ऊस फुटवे व कांडी जाडी", hi: "गन्ना कल्ले व मोटाई खाद", en: "Sugarcane Tillers & Thickness" },
-    sub: { mr: "फर्टिगेशन व मोठी बांधणी", hi: "फर्टिगेशन व मिट्टी चढ़ाना", en: "Fertigation & Earthing Up" },
+    sub: { mr: "फर्टिगेशन व खोडकीड नियंत्रण", hi: "फर्टिगेशन व तना छेदक", en: "Fertigation & Borer Care" },
     query: { mr: "उसाला जोमदार फुटवे येण्यासाठी आणि कांडी जाडी वाढवण्यासाठी खत व्यवस्थापन कसे करावे?", hi: "गन्ने में अधिक कल्ले निकालने और गन्ने की मोटाई बढ़ाने के लिए क्या खाद दें?", en: "What fertilizer management boosts sugarcane tillering and cane thickness?" },
   },
   {
@@ -188,15 +204,19 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
     category: "crops",
     icon: "🧅",
     color: "emerald",
-    title: { mr: "कांदा कंद फुगवण व ००:००:५०", hi: "प्याज कंद फुलाव व वजन", en: "Onion Bulb Sizing & 00:00:50" },
-    sub: { mr: "००:००:५० + बोरॉन डोस", hi: "००:००:५० + बोरॉन डोज", en: "00:00:50 + Boron Dose" },
-    query: { mr: "कांदा कंद फुगवण्यासाठी आणि वजन वाढवण्यासाठी कोणती फवारणी करावी?", hi: "प्याज का आकार बड़ा करने और कंद का वजन बढ़ाने के लिए कौन सा स्प्रे करें?", en: "What spray should be used for onion bulb sizing and weight enhancement?" },
+    image: "/assets/crops_stagewise-disease/onion_purple.webp",
+    badge: { mr: "जांभळा करपा", hi: "पर्पल ब्लॉच", en: "Purple Blotch" },
+    title: { mr: "कांदा जांभळा करपा व कंद फुगवण", hi: "प्याज पर्पल ब्लॉच व फुलाव", en: "Onion Blotch & Sizing" },
+    sub: { mr: "बुरशीनाशक व ००:००:५० डोस", hi: "फफूंदनाशक व बोरॉन", en: "Fungicide & Potash Dose" },
+    query: { mr: "कांद्यावरील जांभळा करपा आणि करपा रोगावर कोणती प्रभावी फवारणी करावी?", hi: "प्याज में जामुनी धब्बा (पर्पल ब्लॉच) और झुलसा के लिए क्या स्प्रे करें?", en: "What is the recommended fungicide for onion purple blotch disease?" },
   },
   {
     id: "s21",
     category: "crops",
     icon: "🌾",
     color: "emerald",
+    image: "/assets/crops_stagewise-disease/wheat_rust.webp",
+    badge: { mr: "तांबेरा रोग दृश्य", hi: "रतुआ रोग दृश्य", en: "Wheat Rust" },
     title: { mr: "गहू तांबेरा व ओंबी भरणी", hi: "गेहूं रतुआ व बाली पोषण", en: "Wheat Rust & Grain Filling" },
     sub: { mr: "टिल्ट बुरशीनाशक डोस", hi: "टिल्ट फफूंदनाशक डोज", en: "Tilt Fungicide Treatment" },
     query: { mr: "गव्हावरील तांबेरा (Rust) आणि गंज रोगावर काय फवारावे?", hi: "गेहूं में पीला व भूरा रतुआ (Rust) रोग नियंत्रण के लिए क्या स्प्रे करें?", en: "What is the recommended fungicide for wheat rust and earhead filling?" },
@@ -206,6 +226,8 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
     category: "crops",
     icon: "🌽",
     color: "emerald",
+    image: "/assets/crops_stagewise-disease/maize_faw.webp",
+    badge: { mr: "लष्करी अळी दृश्य", hi: "फॉल आर्मीवर्म", en: "Armyworm View" },
     title: { mr: "मका लष्करी अळी नियंत्रण", hi: "मक्का फॉल आर्मीवर्म", en: "Maize Fall Armyworm" },
     sub: { mr: "पोंगा फवारणी डोस", hi: "पोंगा स्प्रे विधि", en: "Whorl Application Dose" },
     query: { mr: "मक्यावरील लष्करी अळी (Fall Armyworm) च्या नियंत्रणासाठी सर्वोत्तम पोंगा फवारणी कोणती?", hi: "मक्का में फॉल आर्मीवर्म (सैनिक कीट) के नियंत्रण के लिए सबसे असरदार दवा कौन सी है?", en: "What is the best whorl spray treatment for fall armyworm in maize crops?" },
@@ -215,6 +237,8 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
     category: "crops",
     icon: "🫘",
     color: "emerald",
+    image: "/assets/crops_stagewise-disease/gram_borer.webp",
+    badge: { mr: "घाटे अळी दृश्य", hi: "फली छेदक दृश्य", en: "Pod Borer" },
     title: { mr: "हरभरा घाटे अळी नियंत्रण", hi: "चना फली छेदक इल्ली", en: "Gram Pod Borer Control" },
     sub: { mr: "इमामेक्टिन व कोराजन डोस", hi: "इमामेक्टिन स्प्रे डोज", en: "Emamectin & Coragen Dose" },
     query: { mr: "हरभरा पिकावरील घाटे अळीच्या नियंत्रणासाठी आणि भरपूर फुलोऱ्यासाठी काय करावे?", hi: "चने में फली छेदक (घाटे अळी) और अधिक फूल-फली के लिए क्या स्प्रे करें?", en: "How to control pod borer and promote heavy flowering in gram/chickpea?" },
@@ -224,6 +248,8 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
     category: "crops",
     icon: "🥭",
     color: "emerald",
+    image: "/assets/crops_stagewise-disease/mango_anthracnose.webp",
+    badge: { mr: "मोहर करपा दृश्य", hi: "बौर झुलसा दृश्य", en: "Blossom Blight" },
     title: { mr: "आंबा मोहर संरक्षण", hi: "आम बौर व माहू नियंत्रण", en: "Mango Blossom Protection" },
     sub: { mr: "तुडतुडे व भुरी रोग नियंत्रण", hi: "हॉपर व पाउडरी मिल्ड्यू", en: "Hopper & Powdery Mildew" },
     query: { mr: "आंब्यावरील मोहर संरक्षण, तुडतुडे (Hopper) आणि भुरी रोगाच्या नियंत्रणासाठी फवारणी सांगा", hi: "आम में बौर की सुरक्षा, भुनगा (हॉपर) और चूर्णी फफूंद (भूरी) नियंत्रण के लिए क्या स्प्रे करें?", en: "How to protect mango blossoms from hoppers and powdery mildew fungal attack?" },
@@ -233,6 +259,8 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
     category: "crops",
     icon: "🍊",
     color: "emerald",
+    image: "/assets/plant-diseases/citrus_canker.webp",
+    badge: { mr: "खैऱ्या व डिंक्या", hi: "कैंकर व गोंदिया", en: "Citrus Canker" },
     title: { mr: "संत्रा-मोसंबी डिंक्या व कॅन्कर", hi: "संतरा-मौसमी गोंदिया व कैंकर", en: "Citrus Gummosis & Canker" },
     sub: { mr: "बोर्डो पेस्ट व आळवणी", hi: "बोर्डो लेप व रिडोमिल", en: "Bordeaux Paste & Drench" },
     query: { mr: "संत्रा व मोसंबी बागेतील डिंक्या (Gummosis) आणि कॅन्कर रोगावर काय उपाय करावा?", hi: "संतरा और मौसमी में डिंक्या (गोंदिया) और कैंकर रोग के नियंत्रण का अचूक उपाय क्या है?", en: "What is the treatment for gummosis and citrus canker in orange orchards?" },
@@ -242,15 +270,19 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
     category: "crops",
     icon: "🥜",
     color: "emerald",
+    image: "/assets/crops_stagewise-disease/groundnut_tikka.webp",
+    badge: { mr: "टिक्का रोग दृश्य", hi: "टिक्का रोग दृश्य", en: "Tikka Spot" },
     title: { mr: "भुईमूग टिक्का व जिप्सम", hi: "मूंगफली टिक्का व जिप्सम", en: "Groundnut Tikka & Gypsum" },
     sub: { mr: "आऱ्या सुटताना खत नियोजन", hi: "सुई बनते समय खाद", en: "Pegging Stage Nutrition" },
-    query: { mr: "भुईमुगावरील टिक्का रोगाचे नियंत्रण आणि आऱ्या सुटण्याच्या अवस्थेत जिप्सम खताचा वापर कसा करावा?", hi: "मूंगफली में टिक्का रोग की रोकथाम और पैगिंग के समय जिप्सम खाद का प्रयोग कैसे करें?", en: "How to manage tikka disease in groundnut and apply gypsum during pegging?" },
+    query: { mr: "भुईमुगावरील टिक्का (Tikka) रोगाचे नियंत्रण आणि बुरशीनाशक फवारणी कोणती?", hi: "मूंगफली में टिक्का रोग की रोकथाम के लिए कौन सा फफूंदनाशक डालें?", en: "What fungicide controls tikka leaf spot in groundnut?" },
   },
   {
     id: "s27",
     category: "crops",
     icon: "🍈",
     color: "emerald",
+    image: "/assets/crops_stagewise-disease/custard_mealybug.webp",
+    badge: { mr: "पिठ्या ढेकूण दृश्य", hi: "मिलीबग दृश्य", en: "Mealybug View" },
     title: { mr: "सीताफळ पिठ्या ढेकूण", hi: "सीताफल मिलीबग नियंत्रण", en: "Custard Apple Mealybug" },
     sub: { mr: "फळ काळे पडणे व उपाय", hi: "फल काला पड़ना रोकथाम", en: "Fruit Blackening & Spray" },
     query: { mr: "सीताफळावरील पिठ्या ढेकूण (Mealybug) आणि फळ काळे पडण्यावर काय फवारावे?", hi: "सीताफल (शरीफा) में मिलीबग कीट और फल काले पड़ने पर कौन सी दवा डालें?", en: "How to control mealybug pest and fruit blackening in custard apple?" },
@@ -260,6 +292,8 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
     category: "crops",
     icon: "🧄",
     color: "emerald",
+    image: "/assets/crops_stagewise-disease/garlic_blotch.webp",
+    badge: { mr: "जांभळा करपा", hi: "जामुनी धब्बा", en: "Garlic Blotch" },
     title: { mr: "लसूण जांभळा करपा व कंद फुगवण", hi: "लहसुन झुलसा व कंद फुलाव", en: "Garlic Blotch & Bulb Growth" },
     sub: { mr: "कस्टोडिया व ००:००:५०", hi: "फफूंदनाशक व पोटाश", en: "Fungicide & Potash Dose" },
     query: { mr: "लसूण पिकातील जांभळा करपा नियंत्रण आणि कंद मोठा होण्यासाठी काय फवारावे?", hi: "लहसुन में जामुनी धब्बा (झुलसा) नियंत्रण और कंद मोटा करने के लिए क्या डालें?", en: "What spray prevents purple blotch and increases bulb size in garlic?" },
@@ -269,9 +303,77 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
     category: "crops",
     icon: "🫘",
     color: "emerald",
+    image: "/assets/crops_stagewise-disease/tur_wilt.webp",
+    badge: { mr: "मर रोग दृश्य", hi: "उकठा रोग दृश्य", en: "Tur Wilt View" },
     title: { mr: "तूर मर रोग व शेंगमाशी", hi: "तुअर उकठा व फली मक्खी", en: "Tur Wilt & Pod Fly" },
     sub: { mr: "ट्रायकोडर्मा व कोराजन डोस", hi: "ट्राइकोडर्मा व कीटनाशक", en: "Trichoderma & Pod Spray" },
     query: { mr: "तुरीवरील मर रोग (Fusarium Wilt) आणि शेंगमाशीच्या नियंत्रणासाठी काय उपाय करावा?", hi: "अरहर (तुअर) में उकठा रोग और फली मक्खी से बचाव के लिए क्या उपाय करें?", en: "How to prevent Fusarium wilt and pod fly insect damage in tur/pigeonpea?" },
+  },
+  {
+    id: "s39",
+    category: "crops",
+    icon: "🍇",
+    color: "emerald",
+    image: "/assets/crops_stagewise-disease/grape_mildew.webp",
+    badge: { mr: "भुरी रोग दृश्य", hi: "पाउडरी मिल्ड्यू", en: "Powdery Mildew" },
+    title: { mr: "द्राक्ष भुरी व डाउनी मिल्ड्यू", hi: "अंगूर चूर्णी फफूंद (भूरी)", en: "Grape Powdery Mildew" },
+    sub: { mr: "मणी फुगवण व बुरशीनाशक", hi: "फल विकास व फफूंदनाशक", en: "Fungicide Spray Plan" },
+    query: { mr: "द्राक्षावरील भुरी (Powdery Mildew) आणि डाउनी मिल्ड्यू रोगावर काय फवारावे?", hi: "अंगूर में चूर्णी फफूंद (भूरी) और डाउनी मिल्ड्यू के लिए क्या स्प्रे करें?", en: "How to control powdery mildew and downy mildew in grape vineyards?" },
+  },
+  {
+    id: "s40",
+    category: "crops",
+    icon: "🍆",
+    color: "emerald",
+    image: "/assets/crops_stagewise-disease/brinjal_borer.webp",
+    badge: { mr: "शेंडा-फळ अळी", hi: "तना व फल छेदक", en: "Fruit Borer" },
+    title: { mr: "वांगी शेंडा व फळपोखरणारी अळी", hi: "बैंगन तना व फल छेदक कीट", en: "Brinjal Shoot & Fruit Borer" },
+    sub: { mr: "कोराजन व फेरोमोन सापळे", hi: "कोराजन व फेरोमोन ट्रैप", en: "Coragen & Traps" },
+    query: { mr: "वांगी पिकातील शेंडा व फळपोखरणारी अळी नियंत्रणासाठी सर्वोत्तम औषध कोणते?", hi: "बैंगन में तना व फल छेदक कीट के लिए सबसे अच्छी दवा कौन सी है?", en: "What is the best treatment for brinjal shoot and fruit borer?" },
+  },
+  {
+    id: "s41",
+    category: "crops",
+    icon: "🍌",
+    color: "emerald",
+    image: "/assets/crops_stagewise-disease/banana_sigatoka.webp",
+    badge: { mr: "सिगाटोका करपा", hi: "सिगाटोका झुलसा", en: "Sigatoka Blight" },
+    title: { mr: "केळी सिगाटोका करपा", hi: "केला सिगाटोका झुलसा रोग", en: "Banana Sigatoka Leaf Spot" },
+    sub: { mr: "बुरशीनाशक व तेल फवारणी", hi: "फफूंदनाशक व खनिज तेल", en: "Fungicide & Oil Spray" },
+    query: { mr: "केळीवरील सिगाटोका करपा (Sigatoka Leaf Spot) रोगावर प्रभावी बुरशीनाशक फवारणी कोणती?", hi: "केले में सिगाटोका झुलसा रोग नियंत्रण के लिए क्या स्प्रे करें?", en: "What fungicide controls sigatoka leaf spot disease in banana?" },
+  },
+  {
+    id: "s42",
+    category: "crops",
+    icon: "🫚",
+    color: "emerald",
+    image: "/assets/crops_stagewise-disease/ginger_rot.webp",
+    badge: { mr: "कंदकुज व मर", hi: "कंद सड़न रोग", en: "Rhizome Rot" },
+    title: { mr: "आले कंदकुज व खोडकुज", hi: "अदरक कंद सड़न (राइजोम रॉट)", en: "Ginger Rhizome Rot" },
+    sub: { mr: "ट्रायकोडर्मा व आळवणी डोस", hi: "ट्राइकोडर्मा व ड्रेन्चिंग विधि", en: "Trichoderma & Drenching" },
+    query: { mr: "आले (अद्रक) पिकातील कंदकुज आणि खोडकुज रोगावर प्रभावी आळवणी (Drenching) कोणती?", hi: "अदरक में कंद सड़न (राइजोम रॉट) के लिए क्या ड्रेन्चिंग करें?", en: "What is the best fungicide drenching for ginger rhizome rot?" },
+  },
+  {
+    id: "s43",
+    category: "crops",
+    icon: "🌱",
+    color: "emerald",
+    image: "/assets/crops_stagewise-disease/turmeric_spot.webp",
+    badge: { mr: "करपा व कंदकुज", hi: "पत्ती धब्बा व सड़न", en: "Leaf Spot" },
+    title: { mr: "हळद करपा व कंदकुज", hi: "हल्दी पत्ती धब्बा व सड़न", en: "Turmeric Leaf Spot & Rot" },
+    sub: { mr: "बुरशीनाशक फवारणी नियोजन", hi: "फफूंदनाशक स्प्रे योजना", en: "Fungicide Spray Plan" },
+    query: { mr: "हळद पिकावरील करपा आणि कंदकुज रोगाच्या नियंत्रणासाठी कोणती फवारणी करावी?", hi: "हल्दी में पत्ती धब्बा (झुलसा) और कंद सड़न के लिए क्या उपाय करें?", en: "How to control leaf spot and rhizome rot in turmeric crops?" },
+  },
+  {
+    id: "s44",
+    category: "crops",
+    icon: "🌾",
+    color: "emerald",
+    image: "/assets/crops_stagewise-disease/rice_blast.webp",
+    badge: { mr: "कडा करपा व ब्लास्ट", hi: "धान झुलसा व ब्लास्ट", en: "Rice Blast" },
+    title: { mr: "भात ब्लास्ट व करपा", hi: "धान ब्लास्ट व झुलसा रोग", en: "Rice Blast & Blight" },
+    sub: { mr: "ट्रायसायक्लॅझोल फवारणी", hi: "ट्राइसाइक्लाजोल स्प्रे डोज", en: "Tricyclazole Spray Dose" },
+    query: { mr: "भात पिकावरील ब्लास्ट (करपा) रोगाच्या नियंत्रणासाठी सर्वोत्तम फवारणी औषध कोणते?", hi: "धान (चावल) में झुलसा और ब्लास्ट रोग के लिए क्या स्प्रे करें?", en: "What is the recommended spray for blast and blight disease in rice?" },
   },
   {
     id: "s30",
@@ -358,7 +460,7 @@ const ALL_SUGGESTIONS: SuggestionItem[] = [
 
 const CATEGORY_TABS = [
   { id: "all", label: { mr: "सर्व शिफारसी", hi: "सभी प्रश्न", en: "All Questions" } },
-  { id: "crops", label: { mr: "पिके व कीड", hi: "फसल और कीट", en: "Crops & Pests" } },
+  { id: "crops", label: { mr: "पिके व कीड-रोग", hi: "फसल और रोग-कीट", en: "Crops & Diseases" } },
   { id: "weather", label: { mr: "हवामान", hi: "मौसम", en: "Weather" } },
   { id: "market", label: { mr: "बाजार भाव", hi: "मंडी भाव", en: "Market Rates" } },
   { id: "schemes", label: { mr: "सरकारी योजना", hi: "सरकारी योजनाएं", en: "Govt Schemes" } },
@@ -369,39 +471,57 @@ const CATEGORY_TABS = [
 const TRENDING_CHIPS = [
   {
     id: "t1",
-    icon: "🔥",
+    icon: "🐛",
+    image: "/assets/crops_stagewise-disease/cotton_bollworm.webp",
     badge: "Trending",
     title: { mr: "कापूस बोंड अळी तिसरी फवारणी", hi: "कपास इल्ली तीसरी स्प्रे", en: "Cotton Bollworm 3rd Spray" },
-    query: { mr: "कापूस बोंड अळी तिसरी फवारणी डोस काय आहे?", hi: "कपास गुलाबी इल्ली तीसरी स्प्रे डोज क्या है?", en: "What is the recommended 3rd spray for cotton pink bollworm?" }
+    query: { mr: "कापूस बोंड अळी तिसरी फवारणी डोस काय आहे?", hi: "कपास गुलाबी इल्ली तीसरी स्प्रे डोज क्या है?", en: "What is the recommended 3rd spray for cotton pink bollworm?" },
+  },
+  {
+    id: "t_tomato",
+    icon: "🍅",
+    image: "/assets/crops_stagewise-disease/tomato_blight.webp",
+    badge: "Disease",
+    title: { mr: "टोमॅटो करपा व फळकुज", hi: "टमाटर झुलसा व फल सड़न", en: "Tomato Blight & Rot" },
+    query: { mr: "टोमॅटो पिकावरील करपा आणि फळकुज रोगावर प्रभावी फवारणी औषध कोणते?", hi: "टमाटर में झुलसा और फल सड़न रोग के लिए सबसे अच्छा फफूंदनाशक कौन सा है?", en: "What is the best fungicide spray for tomato early and late blight?" },
+  },
+  {
+    id: "t4",
+    icon: "🌿",
+    image: "/assets/crops_stagewise-disease/soybean_mosaic.webp",
+    badge: "Disease",
+    title: { mr: "सोयाबीन पिवळा मोझॅक", hi: "सोयाबीन पीला मोज़ेक", en: "Soybean Yellow Mosaic" },
+    query: { mr: "सोयाबीन पिकावरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?", hi: "सोयाबीन में पीला मोज़ेक और सफेद मक्खी के नियंत्रण का उपाय बताएं", en: "How to manage yellow mosaic virus and whitefly in soybean?" },
+  },
+  {
+    id: "t_chilli",
+    icon: "🌶️",
+    image: "/assets/crops_stagewise-disease/chilli_curl.webp",
+    badge: "Disease",
+    title: { mr: "मिरची चुरडा-मुरडा (बोकड्या)", hi: "मिर्च पत्ता मरोड़ व थ्रिप्स", en: "Chilli Leaf Curl" },
+    query: { mr: "मिरचीवरील चुरडा-मुरडा (बोकड्या) रोग आणि थ्रिप्स नियंत्रणासाठी काय फवारावे?", hi: "मिर्च में पत्ता मरोड़ (मुरड़ा) और थ्रिप्स कीट के लिए क्या स्प्रे करें?", en: "How to control leaf curl virus, thrips, and mites in chilli crops?" },
   },
   {
     id: "t2",
     icon: "🧅",
     badge: "APMC Live",
     title: { mr: "नाशिक-लासलगाव कांदा भाव", hi: "नासिक-लासलगांव प्याज भाव", en: "Nashik Onion Rates" },
-    query: { mr: "आजचे नाशिक व लासलगाव कांदा बाजार भाव काय आहेत?", hi: "आज नासिक और लासलगांव मंडी में प्याज के क्या भाव हैं?", en: "What are today's Nashik and Lasalgaon onion mandi rates?" }
+    query: { mr: "आजचे नाशिक व लासलगाव कांदा बाजार भाव काय आहेत?", hi: "आज नासिक और लासलगांव मंडी में प्याज के क्या भाव हैं?", en: "What are today's Nashik and Lasalgaon onion mandi rates?" },
   },
   {
     id: "t3",
     icon: "🌧️",
     badge: "Radar",
     title: { mr: "२४ तास पाऊस अंदाज", hi: "२४ घंटे बारिश अनुमान", en: "24h Rain Forecast" },
-    query: { mr: "माझ्या परिसरात पुढील २४ तासांत पावसाचा अंदाज काय आहे?", hi: "मेरे क्षेत्र में अगले २४ घंटे बारिश की क्या संभावना है?", en: "What is the rainfall forecast for the next 24 hours in my area?" }
-  },
-  {
-    id: "t4",
-    icon: "🌿",
-    badge: "Disease",
-    title: { mr: "सोयाबीन पिवळा मोझॅक", hi: "सोयाबीन पीला मोज़ेक", en: "Soybean Yellow Mosaic" },
-    query: { mr: "सोयाबीन पिकावरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?", hi: "सोयाबीन में पीला मोज़ेक और सफेद मक्खी के नियंत्रण का उपाय बताएं", en: "How to manage yellow mosaic virus and whitefly in soybean?" }
+    query: { mr: "माझ्या परिसरात पुढील २४ तासांत पावसाचा अंदाज काय आहे?", hi: "मेरे क्षेत्र में अगले २४ घंटे बारिश की क्या संभावना है?", en: "What is the rainfall forecast for the next 24 hours in my area?" },
   },
   {
     id: "t5",
     icon: "🏛️",
     badge: "Subsidy",
     title: { mr: "नमो शेतकरी हप्ता स्टेटस", hi: "नमो शेतकरी किश्त स्थिति", en: "Namo Shetkari Status" },
-    query: { mr: "नमो शेतकरी महासन्मान निधी योजनेचा हप्ता व अर्जाची सोपी पद्धत सांगा", hi: "नमो शेतकरी महासम्मान निधि योजना की किश्त और आवेदन प्रक्रिया क्या है?", en: "How to check installment status and apply for Namo Shetkari Scheme?" }
-  }
+    query: { mr: "नमो शेतकरी महासन्मान निधी योजनेचा हप्ता व अर्जाची सोपी पद्धत सांगा", hi: "नमो शेतकरी महासम्मान निधि योजना की किश्त और आवेदन प्रक्रिया क्या है?", en: "How to check installment status and apply for Namo Shetkari Scheme?" },
+  },
 ];
 
 export function Overview({
@@ -416,6 +536,13 @@ export function Overview({
   disabled?: boolean;
 }) {
   const [activeTab, setActiveTab] = useState<string>("all");
+  const [previewImage, setPreviewImage] = useState<{
+    url: string;
+    title: string;
+    sub: string;
+    query: string;
+  } | null>(null);
+
   const langKey = (language === "hi" ? "hi" : language === "en" ? "en" : "mr") as "mr" | "hi" | "en";
 
   const greetingName = userName?.split(/\s+/)[0] || (langKey === "hi" ? "किसान मित्र" : langKey === "en" ? "Farmer Friend" : "शेतकरी मित्र");
@@ -463,10 +590,10 @@ export function Overview({
         </h1>
         <p className="mx-auto mt-2.5 max-w-[28rem] text-[14px] leading-relaxed text-[var(--kv-ink-soft)] sm:mt-3.5 sm:max-w-xl sm:text-[15px]">
           {langKey === "hi"
-            ? "फसल सुरक्षा, रोग निदान, मौसम पूर्वानुमान, मंडी भाव या सरकारी योजना — नीचे चुनें या प्रश्न पूछें।"
+            ? "फसल रोग वास्तविक फोटो पूर्वावलोकन, सटीक स्प्रे दवा, मौसम पूर्वानुमान, मंडी भाव या सरकारी योजना — नीचे चुनें।"
             : langKey === "en"
-            ? "Crop diagnosis, pest spray guidance, real-time weather, APMC mandi rates, or government subsidies."
-            : "पीक संरक्षण, रोग निदान, हवामान अंदाज, APMC बाजारभाव किंवा योजना — खाली निवडा किंवा थेट विचारा."}
+            ? "Crop disease visual previews, verified spray remedies, real-time weather, APMC mandi rates, or government subsidies."
+            : "पिकांवरील रोगांचे वास्तव दृश्य पूर्वावलोकन, अचूक फवारणी औषध, हवामान अंदाज, APMC बाजारभाव किंवा योजना — खाली निवडा."}
         </p>
 
         {/* Live Multi-Agent Telemetry Ribbon */}
@@ -477,8 +604,8 @@ export function Overview({
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-emerald-300 backdrop-blur-xl">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> APMC Mandis Synced
           </span>
-          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-sky-500/25 bg-sky-500/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-sky-300 backdrop-blur-xl">
-            <span>🌦️</span> Radar 7-Day
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/25 bg-sky-500/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-sky-300 backdrop-blur-xl">
+            <span>📸</span> 22+ Crop Disease Previews
           </span>
         </div>
       </div>
@@ -502,7 +629,19 @@ export function Overview({
               className="trending-chip kv-chip group shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0"
               title={chip.query[langKey]}
             >
-              <span>{chip.icon}</span>
+              {chip.image ? (
+                <img
+                  src={chip.image}
+                  alt=""
+                  loading="lazy"
+                  className="h-4.5 w-4.5 rounded-full object-cover border border-[#D6FF3A]/40 shrink-0 shadow-sm"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
+              ) : (
+                <span>{chip.icon}</span>
+              )}
               <span className="truncate">{chip.title[langKey]}</span>
               <span className="rounded-full bg-[var(--kv-panel-bg)] px-1.5 py-0.2 font-mono text-[9px] font-bold text-[var(--kv-ink-soft)] group-hover:bg-[#D6FF3A]/20 group-hover:text-[var(--theme-primary)]">
                 {chip.badge}
@@ -536,7 +675,7 @@ export function Overview({
         })}
       </div>
 
-      {/* Recommended Question Bento Grid */}
+      {/* Recommended Question Bento Grid with Real Image Previews */}
       <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
         {filtered.map((s) => (
           <button
@@ -545,23 +684,76 @@ export function Overview({
             disabled={disabled}
             onClick={() => onPrompt(s.query[langKey])}
             className={cn(
-              "group bento-card relative flex items-center gap-3.5 overflow-hidden rounded-[22px] border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] p-4 text-left backdrop-blur-[24px] transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0 sm:p-5",
+              "group bento-card relative flex items-center gap-3.5 overflow-hidden rounded-[22px] border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] p-3.5 text-left backdrop-blur-[24px] transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0 sm:p-4.5",
               disabled
                 ? "opacity-50 cursor-not-allowed"
                 : "hover:border-[#D6FF3A]/30 hover:shadow-[0_12px_36px_-12px_rgba(0,0,0,0.7),0_0_0_1px_rgba(214,255,58,0.15)_inset] hover:-translate-y-1 active:translate-y-0 active:scale-[0.99]"
             )}
           >
-            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition-all duration-300 group-hover:scale-110 group-hover:border-[#D6FF3A]/40 group-hover:shadow-[0_0_20px_-4px_rgba(214,255,58,0.4)] sm:h-12 sm:w-12 sm:text-2xl">
-              {s.icon}
-            </span>
-            <span className="relative min-w-0 flex-1">
-              <span className="block truncate text-[14px] font-bold tracking-tight text-[var(--kv-ink)] transition-colors group-hover:text-[var(--theme-primary)] sm:text-[14.5px]">
-                {s.title[langKey]}
+            {/* Real Disease Visual Preview Thumbnail */}
+            {s.image ? (
+              <div className="relative h-15 w-15 sm:h-16 sm:w-16 shrink-0 overflow-hidden rounded-[16px] border border-[var(--kv-chip-border)] bg-[#0a1017] shadow-[0_4px_16px_rgba(0,0,0,0.4)] transition-all duration-300 group-hover:scale-105 group-hover:border-[#D6FF3A]/60 group-hover:shadow-[0_0_20px_-2px_rgba(214,255,58,0.35)]">
+                <img
+                  src={s.image}
+                  alt={s.title[langKey]}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    target.style.display = "none";
+                    if (target.nextElementSibling) {
+                      (target.nextElementSibling as HTMLElement).style.display = "flex";
+                    }
+                  }}
+                />
+                <div className="hidden absolute inset-0 items-center justify-center text-xl bg-[var(--kv-chip-bg)]">
+                  {s.icon}
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none" />
+                <span className="absolute bottom-1 right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-black/80 text-[9px] backdrop-blur-sm border border-white/10 shadow">
+                  {s.icon}
+                </span>
+                {/* Enlarge Eye Button on Thumbnail */}
+                <span
+                  role="button"
+                  tabIndex={0}
+                  title={langKey === "hi" ? "बड़ा फोटो देखें" : langKey === "en" ? "Enlarge preview" : "मोठा फोटो पाहा"}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPreviewImage({
+                      url: s.image!,
+                      title: s.title[langKey],
+                      sub: s.sub[langKey],
+                      query: s.query[langKey],
+                    });
+                  }}
+                  className="absolute top-1 left-1 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-black/70 text-[9px] text-white/90 hover:bg-[#D6FF3A] hover:text-black transition-colors"
+                >
+                  🔍
+                </span>
+              </div>
+            ) : (
+              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition-all duration-300 group-hover:scale-110 group-hover:border-[#D6FF3A]/40 group-hover:shadow-[0_0_20px_-4px_rgba(214,255,58,0.4)] sm:h-12 sm:w-12 sm:text-2xl">
+                {s.icon}
               </span>
+            )}
+
+            <span className="relative min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="block truncate text-[14px] font-bold tracking-tight text-[var(--kv-ink)] transition-colors group-hover:text-[var(--theme-primary)] sm:text-[14.5px]">
+                  {s.title[langKey]}
+                </span>
+                {s.image && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.2 font-mono text-[9px] font-bold text-emerald-300 shrink-0">
+                    📸 {s.badge ? s.badge[langKey] : (langKey === "hi" ? "रोग दृश्य" : langKey === "en" ? "Preview" : "रोग दृश्य")}
+                  </span>
+                )}
+              </div>
               <span className="mt-0.5 block truncate text-[11.5px] font-medium text-[var(--kv-ink-soft)] transition-colors group-hover:text-[var(--kv-ink)] sm:text-[12.5px]">
                 {s.sub[langKey]}
               </span>
             </span>
+
             <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] backdrop-blur-xl transition-all duration-300 group-hover:border-[#D6FF3A]/50 group-hover:bg-[#D6FF3A] group-hover:text-black group-hover:shadow-[0_0_16px_rgba(214,255,58,0.6)] group-hover:translate-x-0.5">
               →
             </span>
@@ -580,6 +772,81 @@ export function Overview({
         </span>
         <div className="h-px w-10 bg-gradient-to-l from-transparent to-[var(--kv-veil-line)]" />
       </div>
+
+      {/* Enlarged Real Disease Image Inspection Modal */}
+      {previewImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+          onClick={() => setPreviewImage(null)}
+        >
+          <div
+            className="relative w-full max-w-lg overflow-hidden rounded-[28px] border border-white/15 bg-[#090e15] p-5 shadow-[0_24px_64px_rgba(0,0,0,0.8),0_0_0_1px_rgba(214,255,58,0.2)_inset]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                  📸 {langKey === "hi" ? "वास्तविक रोग दृश्य पूर्वावलोकन" : langKey === "en" ? "Real Disease Visual Preview" : "वास्तविक रोग दृश्य पूर्वावलोकन"}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewImage(null)}
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/70 hover:bg-white/15 hover:text-white transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* High-Resolution Preview Image */}
+            <div className="relative mt-3.5 overflow-hidden rounded-[20px] border border-white/10 bg-black aspect-video max-h-[300px]">
+              <img
+                src={previewImage.url}
+                alt={previewImage.title}
+                className="h-full w-full object-contain"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none" />
+              <div className="absolute bottom-2.5 left-3 right-3 text-white">
+                <div className="font-bold text-[15px] text-[#D6FF3A] drop-shadow-md">{previewImage.title}</div>
+                <div className="text-[12px] text-white/80">{previewImage.sub}</div>
+              </div>
+            </div>
+
+            {/* Advisory Action Button */}
+            <div className="mt-4 flex flex-col gap-2">
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => {
+                  const q = previewImage.query;
+                  setPreviewImage(null);
+                  onPrompt(q);
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#D6FF3A] px-4 py-3 font-bold text-black shadow-[0_0_24px_rgba(214,255,58,0.4)] hover:bg-[#e0ff60] active:scale-[0.99] transition-all"
+              >
+                <span>
+                  {langKey === "hi"
+                    ? "यह प्रश्न पूछें व संपूर्ण फवारणी सलाह पाएं"
+                    : langKey === "en"
+                    ? "Ask & Get Complete Spray Advisory"
+                    : "हा प्रश्न विचारून संपूर्ण फवारणी सल्ला मिळवा"}
+                </span>
+                <span>→</span>
+              </button>
+              <p className="text-center text-[10.5px] text-[var(--kv-ink-dim)]">
+                {langKey === "hi"
+                  ? "तुलना स्लाइडर, रासायनिक व जैविक फवारणी डोस उत्तर में उपलब्ध होंगे।"
+                  : langKey === "en"
+                  ? "Comparison slider, chemical & organic spray dosage provided in the answer."
+                  : "तुलना स्लायडर, रासायनिक व जैविक फवारणी डोस उत्तरात उपलब्ध होतील."}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

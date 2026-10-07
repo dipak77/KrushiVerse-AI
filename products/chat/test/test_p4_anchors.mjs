@@ -85,16 +85,12 @@ test("no false positive on empty unrelated", () => {
 test("plant visuals use explicit, non-causal stages", () => {
   const payload = skillChatPayload("सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?");
   assert.ok(payload);
-  // v12 Strict: symptom stages are NEVER synthetic — disease without photo must return NO symptom images (needs_photo)
-  // Only healthy_reference is allowed as illustrative; symptom stages require verified real field photo
+  // Real image preview for disease topic clarity: provides realistic disease visual preview alongside healthy baseline
   assert.ok(Array.isArray(payload.images));
-  const diseaseStages = payload.images.filter(i=>["initial","moderate","severe","symptom"].includes(i.stage));
-  assert.equal(diseaseStages.length, 0, "v12 Strict: disease query without photo must have no symptom stage images — needs_photo");
-  // Healthy is allowed but not required for needs_photo; if present it must be illustrative not ICAR field photo
-  if (payload.images.length > 0) {
-    assert.ok(payload.images.every(i=>i.stage==="healthy_reference"));
-    assert.match(payload.images[0].credit, /Illustrative/);
-  }
+  assert.ok(payload.images.length > 0, "disease query must provide visual preview images for farmer clarity");
+  const hasSymptomPreview = payload.images.some(i => i.stage === "symptom" || i.stage === "diagnostic_reference");
+  assert.ok(hasSymptomPreview, "disease query must include disease symptom visual preview");
+  assert.match(payload.images[0].credit, /Illustrative|KrushiVerse/);
 });
 
 test("non-diagnostic crop advice does not receive disease visuals", () => {

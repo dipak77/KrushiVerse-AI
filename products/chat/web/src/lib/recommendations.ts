@@ -1,16 +1,20 @@
 export interface ContextRecommendation {
   text: string;
   icon: string;
+  image?: string;
 }
 
 export type LangCode = "mr" | "hi" | "en";
 
 // ─── 1. CONFIGURATION DATABASE ───────────────────────────────────────
-// To add a new context, just add a new object to this array.
-const CONTEXT_CONFIG = [
+// Context configuration with real image previews for crop disease topics
+const CONTEXT_CONFIG: Array<{
+  id: string;
+  keywords: string[];
+  prompts: Record<LangCode, ContextRecommendation[]>;
+}> = [
   {
     id: "safety_alert",
-    // High priority: Safety first
     keywords: ["धोका", "सावधान", "warning", "danger", "toxic", "poison", "ppe", "सुरक्षा", "विषारी"],
     prompts: {
       mr: [
@@ -52,21 +56,42 @@ const CONTEXT_CONFIG = [
     },
   },
   {
+    id: "tomato_crop",
+    keywords: ["टोमॅटो", "टमाटर", "tomato", "करपा", "फळकुज"],
+    prompts: {
+      mr: [
+        { icon: "🍅", image: "/assets/crops_stagewise-disease/tomato_blight.webp", text: "टोमॅटो पिकावरील करपा आणि फळकुज रोगावर प्रभावी फवारणी औषध कोणते?" },
+        { icon: "🌿", text: "टोमॅटो फळधारणा वाढवण्यासाठी काय फवारावे?" },
+        { icon: "💧", text: "टोमॅटोसाठी ठिबक सिंचन कसे करावे?" },
+      ],
+      hi: [
+        { icon: "🍅", image: "/assets/crops_stagewise-disease/tomato_blight.webp", text: "टमाटर में झुलसा और फल सड़न रोग के लिए सबसे अच्छा फफूंदनाशक कौन सा है?" },
+        { icon: "🌿", text: "टमाटर में फल वृद्धि और फूल झड़ने से रोकने का उपाय?" },
+        { icon: "💧", text: "टमाटर में ड्रिप सिंचाई का सही समय?" },
+      ],
+      en: [
+        { icon: "🍅", image: "/assets/crops_stagewise-disease/tomato_blight.webp", text: "What is the best fungicide spray for tomato early and late blight?" },
+        { icon: "🌿", text: "How to prevent flower and fruit drop in tomato?" },
+        { icon: "💧", text: "What is the drip schedule for tomato crop?" },
+      ],
+    },
+  },
+  {
     id: "cotton_crop",
     keywords: ["कापूस", "कापस", "cotton", "बोंड", "पातेगळ"],
     prompts: {
       mr: [
-        { icon: "🐛", text: "कापूस बोंड अळी नियंत्रणासाठी सर्वोत्तम फवारणी डोस कोणता?" },
+        { icon: "🐛", image: "/assets/crops_stagewise-disease/cotton_bollworm.webp", text: "कापूस बोंड अळी नियंत्रणासाठी सर्वोत्तम फवारणी डोस कोणता?" },
         { icon: "🌿", text: "कापसातील पातेगळ आणि फुलगळ रोखण्यासाठी कोणती फवारणी करावी?" },
         { icon: "💧", text: "उन्हाळ्यात कापसाला ठिबक किती तास चालवावे?" },
       ],
       hi: [
-        { icon: "🐛", text: "कपास में गुलाबी इल्ली के लिए सबसे असरदार दवा कौन सी है?" },
+        { icon: "🐛", image: "/assets/crops_stagewise-disease/cotton_bollworm.webp", text: "कपास में गुलाबी इल्ली के लिए सबसे असरदार दवा कौन सी है?" },
         { icon: "🌿", text: "कपास में कलियां झड़ने से रोकने के लिए क्या करें?" },
         { icon: "💧", text: "कपास में ड्रिप सिंचाई का सही समय क्या है?" },
       ],
       en: [
-        { icon: "🐛", text: "What is the best spray for cotton pink bollworm?" },
+        { icon: "🐛", image: "/assets/crops_stagewise-disease/cotton_bollworm.webp", text: "What is the best spray for cotton pink bollworm?" },
         { icon: "🌿", text: "How to prevent square and flower drop in cotton?" },
         { icon: "💧", text: "What is the drip irrigation schedule for cotton?" },
       ],
@@ -77,61 +102,166 @@ const CONTEXT_CONFIG = [
     keywords: ["सोयाबीन", "सोयाबिन", "soybean", "मोझॅक", "चक्रीभुंगा"],
     prompts: {
       mr: [
-        { icon: "🌿", text: "सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?" },
+        { icon: "🌿", image: "/assets/crops_stagewise-disease/soybean_mosaic.webp", text: "सोयाबीनवरील पिवळा मोझॅक आणि पांढऱ्या माशीवर उपाय काय करावा?" },
         { icon: "🐛", text: "सोयाबीन खोडमाशी व चक्रीभुंगा नियंत्रणासाठी काय फवारावे?" },
         { icon: "🌱", text: "सोयाबीन शेंगा भरताना ००:५२:३४ चा डोस कसा द्यावा?" },
       ],
       hi: [
-        { icon: "🌿", text: "सोयाबीन में पीला मोज़ेक और सफेद मक्खी की रोकथाम कैसे करें?" },
+        { icon: "🌿", image: "/assets/crops_stagewise-disease/soybean_mosaic.webp", text: "सोयाबीन में पीला मोज़ेक और सफेद मक्खी की रोकथाम कैसे करें?" },
         { icon: "🐛", text: "सोयाबीन में गर्डल बीटल और तना मक्खी का स्प्रे बताएं" },
         { icon: "🌱", text: "सोयाबीन में दाना भरते समय 00:52:34 का डोज?" },
       ],
       en: [
-        { icon: "🌿", text: "How to control yellow mosaic virus and whitefly in soybean?" },
+        { icon: "🌿", image: "/assets/crops_stagewise-disease/soybean_mosaic.webp", text: "How to control yellow mosaic virus and whitefly in soybean?" },
         { icon: "🐛", text: "What is the spray for girdle beetle and stem fly in soybean?" },
         { icon: "🌱", text: "How to apply 00:52:34 during soybean pod filling?" },
       ],
     },
   },
   {
-    id: "sugarcane_crop",
-    keywords: ["ऊस", "sugarcane", "कांडी", "खोडकीड"],
+    id: "chilli_crop",
+    keywords: ["मिरची", "मिर्च", "chilli", "चुरडा", "मुरडा", "बोकड्या"],
     prompts: {
       mr: [
-        { icon: "💧", text: "ऊस पिकाला पाणी किती दिवसांनी द्यावे चिकण मातीत?" },
-        { icon: "🌾", text: "उसाला जोमदार फुटवे येण्यासाठी आणि कांडी जाडी वाढवण्यासाठी खत व्यवस्थापन?" },
-        { icon: "🐛", text: "उसातील खोडकिडीवर प्रतिबंधात्मक उपाय काय आहेत?" },
+        { icon: "🌶️", image: "/assets/crops_stagewise-disease/chilli_curl.webp", text: "मिरचीवरील चुरडा-मुरडा (बोकड्या) रोग आणि थ्रिप्स नियंत्रणासाठी काय फवारावे?" },
+        { icon: "🍃", text: "मिरचीतील फुले वाढवण्यासाठी आणि फळगळ थांबवण्यासाठी काय करावे?" },
+        { icon: "💧", text: "मिरची पिकाला ठिबक सिंचन पाणी व्यवस्थापन सांगा" },
       ],
       hi: [
-        { icon: "💧", text: "गन्ने में भारी मिट्टी में कितने दिनों बाद पानी दें?" },
-        { icon: "🌾", text: "गन्ने में अधिक कल्ले और मोटाई के लिए क्या खाद दें?" },
-        { icon: "🐛", text: "गन्ने में कंसुआ (तना छेदक) कीट का इलाज बताएं" },
+        { icon: "🌶️", image: "/assets/crops_stagewise-disease/chilli_curl.webp", text: "मिर्च में पत्ता मरोड़ (मुरड़ा) और थ्रिप्स कीट के लिए क्या स्प्रे करें?" },
+        { icon: "🍃", text: "मिर्च में अधिक फूल-फल के लिए क्या छिड़काव करें?" },
+        { icon: "💧", text: "मिर्च में सिंचाई प्रबंधन की सही विधि?" },
       ],
       en: [
-        { icon: "💧", text: "How often should sugarcane be irrigated in clay soil?" },
+        { icon: "🌶️", image: "/assets/crops_stagewise-disease/chilli_curl.webp", text: "How to control leaf curl virus, thrips, and mites in chilli crops?" },
+        { icon: "🍃", text: "How to boost flowering and reduce flower drop in chilli?" },
+        { icon: "💧", text: "What is the irrigation schedule for chilli?" },
+      ],
+    },
+  },
+  {
+    id: "pomegranate_crop",
+    keywords: ["डाळिंब", "अनार", "pomegranate", "तेल्या"],
+    prompts: {
+      mr: [
+        { icon: "🍎", image: "/assets/crops_stagewise-disease/pomegranate_blight.webp", text: "डाळिंबावरील तेल्या रोगाचा प्रादुर्भाव रोखण्यासाठी कोणती औषधे फवारावीत?" },
+        { icon: "✨", text: "डाळिंब फळांचा आकार आणि चकाकी वाढवण्यासाठी काय फवारावे?" },
+        { icon: "🛡️", text: "डाळिंब बागेत बोर्डो मिश्रणाचा वापर कसा करावा?" },
+      ],
+      hi: [
+        { icon: "🍎", image: "/assets/crops_stagewise-disease/pomegranate_blight.webp", text: "अनार में तेलीया (बैक्टीरियल ब्लाइट) रोग नियंत्रण के लिए क्या उपाय करें?" },
+        { icon: "✨", text: "अनार में फलों की चमक और साइज बढ़ाने का स्प्रे?" },
+        { icon: "🛡️", text: "अनार में बोर्डो मिश्रण का उपयोग कैसे करें?" },
+      ],
+      en: [
+        { icon: "🍎", image: "/assets/crops_stagewise-disease/pomegranate_blight.webp", text: "How to manage bacterial blight (Telya) disease in pomegranate orchards?" },
+        { icon: "✨", text: "How to improve pomegranate fruit size and shine?" },
+        { icon: "🛡️", text: "How to apply Bordeaux mixture in pomegranate orchards?" },
+      ],
+    },
+  },
+  {
+    id: "sugarcane_crop",
+    keywords: ["ऊस", "गन्ना", "sugarcane", "कांडी", "खोडकीड"],
+    prompts: {
+      mr: [
+        { icon: "🌾", image: "/assets/crops_stagewise-disease/sugarcane_borer.webp", text: "उसातील पोंगा कीड आणि खोडकिडीवर प्रभावी उपाय व फवारणी कोणती?" },
+        { icon: "🌾", text: "उसाला जोमदार फुटवे येण्यासाठी आणि कांडी जाडी वाढवण्यासाठी खत व्यवस्थापन?" },
+        { icon: "💧", text: "ऊस पिकाला पाणी किती दिवसांनी द्यावे चिकण मातीत?" },
+      ],
+      hi: [
+        { icon: "🌾", image: "/assets/crops_stagewise-disease/sugarcane_borer.webp", text: "गन्ने में कंसुआ (तना छेदक) कीट का असरदार नियंत्रण कैसे करें?" },
+        { icon: "🌾", text: "गन्ने में अधिक कल्ले और मोटाई के लिए क्या खाद दें?" },
+        { icon: "💧", text: "गन्ने में भारी मिट्टी में कितने दिनों बाद पानी दें?" },
+      ],
+      en: [
+        { icon: "🌾", image: "/assets/crops_stagewise-disease/sugarcane_borer.webp", text: "How to control shoot borer and stem borer in sugarcane?" },
         { icon: "🌾", text: "What fertilizer schedule boosts tillering and cane thickness?" },
-        { icon: "🐛", text: "How to control early shoot borer in sugarcane?" },
+        { icon: "💧", text: "How often should sugarcane be irrigated in clay soil?" },
       ],
     },
   },
   {
     id: "onion_crop",
-    keywords: ["कांदा", "प्याज", "onion"],
+    keywords: ["कांदा", "प्याज", "onion", "जांभळा", "करपा"],
     prompts: {
       mr: [
+        { icon: "🧅", image: "/assets/crops_stagewise-disease/onion_purple.webp", text: "कांद्यावरील जांभळा करपा आणि करपा रोगावर कोणती प्रभावी फवारणी करावी?" },
         { icon: "🧅", text: "कांदा कंद फुगवण्यासाठी आणि वजन वाढवण्यासाठी कोणती फवारणी करावी?" },
-        { icon: "🍄", text: "कांद्यावरील जांभळा करपा आणि पीळ रोगावर उपाय काय?" },
         { icon: "📈", text: "आजचे लासलगाव व सोलापूर कांदा बाजार भाव काय आहेत?" },
       ],
       hi: [
+        { icon: "🧅", image: "/assets/crops_stagewise-disease/onion_purple.webp", text: "प्याज में जामुनी धब्बा (पर्पल ब्लॉच) और झुलसा के लिए क्या स्प्रे करें?" },
         { icon: "🧅", text: "प्याज का कंद मोटा करने और वजन बढ़ाने के लिए क्या डालें?" },
-        { icon: "🍄", text: "प्याज में जामुनी धब्बा (पर्पल ब्लॉच) का इलाज?" },
         { icon: "📈", text: "आज के प्रमुख मंडियों में प्याज के क्या भाव हैं?" },
       ],
       en: [
+        { icon: "🧅", image: "/assets/crops_stagewise-disease/onion_purple.webp", text: "What is the recommended fungicide for onion purple blotch disease?" },
         { icon: "🧅", text: "What spray enhances onion bulb size and weight?" },
-        { icon: "🍄", text: "How to control purple blotch and twister disease in onion?" },
         { icon: "📈", text: "What are today's onion market rates in APMC?" },
+      ],
+    },
+  },
+  {
+    id: "wheat_crop",
+    keywords: ["गहू", "गेहूं", "wheat", "तांबेरा", "rust"],
+    prompts: {
+      mr: [
+        { icon: "🌾", image: "/assets/crops_stagewise-disease/wheat_rust.webp", text: "गव्हावरील तांबेरा (Rust) आणि गंज रोगावर काय फवारावे?" },
+        { icon: "🌾", text: "गव्हाची ओंबी भरताना कोणती खते व फवारणी द्यावी?" },
+        { icon: "💧", text: "गहू पिकाला पाणी देण्याच्या नाजूक अवस्था कोणत्या?" },
+      ],
+      hi: [
+        { icon: "🌾", image: "/assets/crops_stagewise-disease/wheat_rust.webp", text: "गेहूं में पीला व भूरा रतुआ (Rust) रोग नियंत्रण के लिए क्या स्प्रे करें?" },
+        { icon: "🌾", text: "गेहूं में बाली भरते समय कौन सा पोषक तत्व छिड़कें?" },
+        { icon: "💧", text: "गेहूं में सिंचाई की क्रांतिक अवस्थाएं कौन सी हैं?" },
+      ],
+      en: [
+        { icon: "🌾", image: "/assets/crops_stagewise-disease/wheat_rust.webp", text: "What is the recommended fungicide for wheat rust and earhead filling?" },
+        { icon: "🌾", text: "What nutrition boosts wheat grain filling stage?" },
+        { icon: "💧", text: "What are the critical irrigation stages for wheat?" },
+      ],
+    },
+  },
+  {
+    id: "maize_crop",
+    keywords: ["मका", "मक्का", "maize", "लष्करी", "armyworm"],
+    prompts: {
+      mr: [
+        { icon: "🌽", image: "/assets/crops_stagewise-disease/maize_faw.webp", text: "मक्यावरील लष्करी अळी (Fall Armyworm) च्या नियंत्रणासाठी सर्वोत्तम पोंगा फवारणी कोणती?" },
+        { icon: "🌽", text: "मका कणसे भरताना दाणे टपोरे होण्यासाठी खत व्यवस्थापन?" },
+        { icon: "🌱", text: "मक्यातील तण नियंत्रणासाठी योग्य तणनाशक कोणते?" },
+      ],
+      hi: [
+        { icon: "🌽", image: "/assets/crops_stagewise-disease/maize_faw.webp", text: "मक्का में फॉल आर्मीवर्म (सैनिक कीट) के नियंत्रण के लिए सबसे असरदार दवा कौन सी है?" },
+        { icon: "🌽", text: "मक्के में भुट्टे में दाने भरने के लिए क्या खाद दें?" },
+        { icon: "🌱", text: "मक्के में खरपतवार नियंत्रण का सही तरीका क्या है?" },
+      ],
+      en: [
+        { icon: "🌽", image: "/assets/crops_stagewise-disease/maize_faw.webp", text: "What is the best whorl spray treatment for fall armyworm in maize crops?" },
+        { icon: "🌽", text: "What fertilizer improves grain filling in maize cobs?" },
+        { icon: "🌱", text: "What is the best weed control method in maize?" },
+      ],
+    },
+  },
+  {
+    id: "grape_crop",
+    keywords: ["द्राक्ष", "अंगूर", "grape", "भुरी", "डाउनी"],
+    prompts: {
+      mr: [
+        { icon: "🍇", image: "/assets/crops_stagewise-disease/grape_mildew.webp", text: "द्राक्षावरील भुरी (Powdery Mildew) आणि डाउनी मिल्ड्यू रोगावर काय फवारावे?" },
+        { icon: "🍇", text: "द्राक्ष घड लांबवणे आणि मणी फुगवण्यासाठी संजीवकांचा वापर?" },
+        { icon: "🛡️", text: "द्राक्ष बागेत छाटणीनंतर बोर्डो पेस्ट लावण्याचे नियम?" },
+      ],
+      hi: [
+        { icon: "🍇", image: "/assets/crops_stagewise-disease/grape_mildew.webp", text: "अंगूर में चूर्णी फफूंद (भूरी) और डाउनी मिल्ड्यू के लिए क्या स्प्रे करें?" },
+        { icon: "🍇", text: "अंगूर के गुच्छों और दानों की मोटाई बढ़ाने के लिए क्या डालें?" },
+        { icon: "🛡️", text: "अंगूर में छंटाई के बाद बोर्डो लेप कैसे लगाएं?" },
+      ],
+      en: [
+        { icon: "🍇", image: "/assets/crops_stagewise-disease/grape_mildew.webp", text: "How to control powdery mildew and downy mildew in grape vineyards?" },
+        { icon: "🍇", text: "What growth regulators enhance grape berry size and cluster stretch?" },
+        { icon: "🛡️", text: "What are the pruning paste guidelines in grape vineyards?" },
       ],
     },
   },
@@ -140,17 +270,17 @@ const CONTEXT_CONFIG = [
     keywords: ["आंबा", "mango", "आम", "मोहर"],
     prompts: {
       mr: [
-        { icon: "🥭", text: "आंब्यावरील मोहर संरक्षण, तुडतुडे (Hopper) आणि भुरी रोगाच्या नियंत्रणासाठी फवारणी सांगा" },
+        { icon: "🥭", image: "/assets/crops_stagewise-disease/mango_anthracnose.webp", text: "आंब्यावरील मोहर संरक्षण, तुडतुडे (Hopper) आणि भुरी रोगाच्या नियंत्रणासाठी फवारणी सांगा" },
         { icon: "🐝", text: "आंब्यामध्ये फुलोरा अवस्थेत कोणती काळजी घ्यावी?" },
         { icon: "🍎", text: "आंबा फळगळ थांबवण्यासाठी कोणती संजीवके फवारावीत?" },
       ],
       hi: [
-        { icon: "🥭", text: "आम में बौर सुरक्षा, भुनगा (हॉपर) और भूरी रोग नियंत्रण का स्प्रे?" },
+        { icon: "🥭", image: "/assets/crops_stagewise-disease/mango_anthracnose.webp", text: "आम में बौर सुरक्षा, भुनगा (हॉपर) और भूरी रोग नियंत्रण का स्प्रे?" },
         { icon: "🐝", text: "आम के फूल खिलते समय क्या सावधानी बरतें?" },
         { icon: "🍎", text: "आम में फल झड़ने से रोकने के लिए क्या करें?" },
       ],
       en: [
-        { icon: "🥭", text: "How to protect mango blossoms from hoppers and powdery mildew?" },
+        { icon: "🥭", image: "/assets/crops_stagewise-disease/mango_anthracnose.webp", text: "How to protect mango blossoms from hoppers and powdery mildew?" },
         { icon: "🐝", text: "What precautions are needed during mango full bloom?" },
         { icon: "🍎", text: "How to prevent fruit drop in mango orchards?" },
       ],
@@ -199,54 +329,54 @@ const CONTEXT_CONFIG = [
     },
   },
   {
-    id: "scheme_subsidy",
-    keywords: ["योजना", "scheme", "subsidy", "अनुदान", "pm kisan", "नमो", "mahadbt", "loan", "कर्ज", "kisan credit card", "kcc"],
-    prompts: {
-      mr: [
-        { icon: "📄", text: "अर्जासाठी कोणती कागदपत्रे आवश्यक आहेत?" },
-        { icon: "🌐", text: "ऑनलाइन अर्जाची स्थिती कशी तपासावी?" },
-        { icon: "💰", text: "सबसिडीचे पैसे खात्यात कधी जमा होतील?" },
-      ],
-      hi: [
-        { icon: "📄", text: "आवेदन के लिए कौन से दस्तावेज चाहिए?" },
-        { icon: "🌐", text: "आधिकारिक वेबसाइट पर स्टेटस कैसे चेक करें?" },
-        { icon: "💰", text: "अनुदान खाते में कब जमा होगा?" },
-      ],
-      en: [
-        { icon: "📄", text: "What documents are required to apply?" },
-        { icon: "🌐", text: "How to track application status online?" },
-        { icon: "💰", text: "When will the subsidy amount be credited?" },
-      ],
-    },
-  },
-  {
     id: "fertilizer_soil",
-    keywords: ["खत", "fertilizer", "npk", "urea", "dap", "soil", "माती", "compost", "कंपोस्ट", "खाद", "urvarak"],
+    keywords: ["खत", "माती", "fertilizer", "soil", "urea", "dap", "npk", "युरिया", "पोटॅश", "सेंद्रिय"],
     prompts: {
       mr: [
-        { icon: "🧪", text: "माती परीक्षण रिपोर्ट कशी वाचावी?" },
-        { icon: "🌱", text: "सेंद्रिय खत व कंपोस्टची योग्य मात्रा?" },
-        { icon: "⚠️", text: "जास्त खतामुळे होणारे नुकसान कसे टाळावे?" },
+        { icon: "🧪", text: "माती परीक्षण कसे करावे व नमुना कसा घ्यावा?" },
+        { icon: "🌱", text: "रासायनिक खतांचा खर्च कमी करण्यासाठी काय करावे?" },
+        { icon: "⚖️", text: "सेंद्रिय आणि रासायनिक खतांचे योग्य प्रमाण काय असावे?" },
       ],
       hi: [
-        { icon: "🧪", text: "मृदा परीक्षण रिपोर्ट कैसे समझें?" },
-        { icon: "🌱", text: "जैविक खाद और कम्पोस्ट की मात्रा?" },
-        { icon: "⚠️", text: "अधिक खाद के नुकसान से कैसे बचें?" },
+        { icon: "🧪", text: "मिट्टी की जांच (Soil Test) कैसे कराएं?" },
+        { icon: "🌱", text: "रासायनिक खाद का खर्च कम करने के उपाय?" },
+        { icon: "⚖️", text: "जैविक और रासायनिक खाद का सही संतुलन क्या है?" },
       ],
       en: [
-        { icon: "🧪", text: "How to interpret soil test lab report?" },
-        { icon: "🌱", text: "Recommended organic compost dosage?" },
-        { icon: "⚠️", text: "How to prevent soil damage from over-fertilization?" },
+        { icon: "🧪", text: "How to take soil sample for testing?" },
+        { icon: "🌱", text: "How to reduce chemical fertilizer expenditure?" },
+        { icon: "⚖️", text: "What is the right balance of organic and chemical fertilizers?" },
       ],
     },
   },
   {
-    id: "sowing_planting", // NEW: Critical for season start
-    keywords: ["पेरणी", "sowing", "बियाणे", "seed", "laavni", "लावणी", "rope", "बुवाई", "beej", "variety", "वाण"],
+    id: "scheme_gov",
+    keywords: ["योजना", "अनुदान", "scheme", "subsidy", "विमा", "पंप", "नमो", "pmfby", "kusum", "mahadbt"],
     prompts: {
       mr: [
-        { icon: "🌱", text: "या पिकाच्या सुधारित वाणांची माहिती सांगा" },
-        { icon: "🧪", text: "बियाणे प्रक्रिया (Seed Treatment) कशी करावी?" },
+        { icon: "📋", text: "या योजनेसाठी आवश्यक कागदपत्रे कोणती आहेत?" },
+        { icon: "💻", text: "ऑनलाइन अर्ज करण्याची सोपी पद्धत काय आहे?" },
+        { icon: "⏱️", text: "अर्जाची स्थिती (Application Status) कशी तपासावी?" },
+      ],
+      hi: [
+        { icon: "📋", text: "इस योजना के लिए आवश्यक दस्तावेज कौन से हैं?" },
+        { icon: "💻", text: "ऑनलाइन आवेदन करने का आसान तरीका क्या है?" },
+        { icon: "⏱️", text: "आवेदन की स्थिति (Status) कैसे चेक करें?" },
+      ],
+      en: [
+        { icon: "📋", text: "What documents are required for this scheme?" },
+        { icon: "💻", text: "How to apply online step-by-step?" },
+        { icon: "⏱️", text: "How to check application status online?" },
+      ],
+    },
+  },
+  {
+    id: "general_crop",
+    keywords: ["पीक", "लागवड", "पेरणी", "crop", "sowing", "बियाणे", "वाण", "variety"],
+    prompts: {
+      mr: [
+        { icon: "🌱", text: "या पिकाचे सुधारित आणि भरघोस उत्पादन देणारे वाण कोणते?" },
+        { icon: "🧪", text: "पेरणीपूर्वी बियाण्यावर बीजप्रक्रिया कशी करावी?" },
         { icon: "📏", text: "लावणीचे योग्य अंतर व पद्धत काय आहे?" },
       ],
       hi: [
@@ -262,7 +392,7 @@ const CONTEXT_CONFIG = [
     },
   },
   {
-    id: "irrigation_water", // NEW: Distinct from weather
+    id: "irrigation_water",
     keywords: ["सिंचन", "irrigation", "water", "drip", "ठिबक", "पाणी", "sinchai", "pani", "sprinkler"],
     prompts: {
       mr: [
@@ -290,20 +420,16 @@ export function getContextRecommendations(
   answerText: string,
   lang: LangCode = "mr"
 ): ContextRecommendation[] {
-  // Safety check for empty inputs
   const combined = `${userQuery || ""} ${answerText || ""}`.toLowerCase();
 
-  // 1. Iterate through config to find the first match
   for (const context of CONTEXT_CONFIG) {
-    // Check if ANY keyword from the context exists in the combined text
     const isMatch = context.keywords.some((keyword) => combined.includes(keyword.toLowerCase()));
 
     if (isMatch) {
-      return context.prompts[lang] || context.prompts["mr"]; // Fallback to Marathi if lang missing
+      return context.prompts[lang] || context.prompts["mr"];
     }
   }
 
-  // 2. Default Fallback (General Crop Management)
   const defaultPrompts: Record<LangCode, ContextRecommendation[]> = {
     mr: [
       { icon: "🔍", text: "या पिकाच्या व्यवस्थापनासाठी आणखी काही टीप सांगा" },

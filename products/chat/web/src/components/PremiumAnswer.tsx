@@ -12,7 +12,7 @@ import { ClarificationCard } from "./ClarificationCard";
 export function getFollowUpsForResponse(
   data?: ChatResponse | null,
   lang: "mr" | "hi" | "en" = "mr",
-): { text: string; query: string }[] {
+): { text: string; query: string; icon?: string; image?: string }[] {
   if (data?.suggestions?.length) {
     return data.suggestions.slice(0, 4).map((suggestion) => ({
       text: suggestion.label,
@@ -28,7 +28,12 @@ export function getFollowUpsForResponse(
 
   const answerText = p?.direct_answer || data?.answer || "";
   const queryText = data?.user_query || p?.title || "";
-  return getContextRecommendations(queryText, answerText, lang).map((item) => ({ text: item.text, query: item.text }));
+  return getContextRecommendations(queryText, answerText, lang).map((item) => ({
+    text: item.text,
+    query: item.text,
+    icon: item.icon,
+    image: item.image,
+  }));
 }
 
 const kindLabels: Record<string, string> = {
@@ -523,20 +528,50 @@ function Meta({ label, value }: { label: string; value?: string }) {
   return <div><dt className="text-[var(--kv-ink-dim)]">{label}</dt><dd className="mt-0.5 break-words font-mono text-[var(--kv-ink-soft)]">{value}</dd></div>;
 }
 
-function FollowUpRow({ items, onSend, language }: { items: { text: string; query: string }[]; onSend: (query: string) => void; language: string }) {
+function FollowUpRow({
+  items,
+  onSend,
+  language,
+}: {
+  items: { text: string; query: string; icon?: string; image?: string }[];
+  onSend: (query: string) => void;
+  language: string;
+}) {
   return (
     <section className="premium-card p-4">
-      <h4 className="mb-3 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--kv-ink-dim)]"><span className="h-1 w-1 rounded-full bg-[#D6FF3A]" />{language === "en" ? "Continue with" : language === "hi" ? "आगे पूछें" : "पुढे विचारा"}</h4>
+      <h4 className="mb-3 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--kv-ink-dim)]">
+        <span className="h-1 w-1 rounded-full bg-[#D6FF3A]" />
+        {language === "en" ? "Continue with" : language === "hi" ? "आगे पूछें" : "पुढे विचारा"}
+      </h4>
       <div className="grid gap-2 sm:grid-cols-2">
         {items.map((item) => (
           <button
             key={item.query}
             type="button"
             onClick={() => onSend(item.query)}
-            className="group flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] px-3.5 py-3 text-left text-[12.5px] font-medium leading-snug text-[var(--kv-ink-soft)] backdrop-blur-xl transition hover:border-[var(--theme-primary)] hover:bg-[var(--kv-menu-bg)] hover:text-[var(--kv-ink)] hover:shadow-[0_8px_24px_-12px_rgba(214,255,58,0.22)]"
+            className="group flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] p-2.5 sm:px-3.5 sm:py-3 text-left text-[12.5px] font-medium leading-snug text-[var(--kv-ink-soft)] backdrop-blur-xl transition hover:border-[var(--theme-primary)] hover:bg-[var(--kv-menu-bg)] hover:text-[var(--kv-ink)] hover:shadow-[0_8px_24px_-12px_rgba(214,255,58,0.22)]"
           >
-            <span>{item.text}</span>
-            <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] text-[var(--kv-ink-dim)] backdrop-blur-xl transition group-hover:border-[#D6FF3A]/30 group-hover:bg-[#D6FF3A] group-hover:text-black">→</span>
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              {item.image ? (
+                <img
+                  src={item.image}
+                  alt=""
+                  loading="lazy"
+                  className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 rounded-xl object-cover border border-[#D6FF3A]/30 shadow-sm"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
+              ) : item.icon ? (
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--kv-chip-bg)] text-sm">
+                  {item.icon}
+                </span>
+              ) : null}
+              <span className="truncate">{item.text}</span>
+            </div>
+            <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] text-[var(--kv-ink-dim)] backdrop-blur-xl transition group-hover:border-[#D6FF3A]/30 group-hover:bg-[#D6FF3A] group-hover:text-black">
+              →
+            </span>
           </button>
         ))}
       </div>

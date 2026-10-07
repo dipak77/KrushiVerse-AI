@@ -1148,6 +1148,75 @@ function getSkillCard(query) {
     };
   }
 
+  // 33. Maize Fall Armyworm (मक्यावरील लष्करी अळी नियंत्रण)
+  if (mentions(q, ["मका", "मक्या", "maize", "corn"]) && mentions(q, ["लष्करी", "अळी", "fall armyworm", "armyworm", "कीड", "फवारणी"])) {
+    return {
+      title: "🌽 मका लष्करी अळी (Fall Armyworm - Spodoptera) पोंगा व्यवस्थापन",
+      direct_answer: "मक्यावरील लष्करी अळी (FAW) सुरुवातीला पोंग्यात लपून पाने कुरतडते आणि मोठ्या प्रमाणावर विष्ठा टाकते. नियंत्रण वेळेत न केल्यास संपूर्ण पीक नष्ट होऊ शकते. पोंगा फवारणी (Whorl application) हा सर्वात परिणामकारक मार्ग आहे.",
+      sections: [
+        {
+          title: "रासायनिक फवारणी डोस (प्रति १५ लिटर पंप)",
+          icon: "🧪",
+          color: "amber",
+          content: "• **इमामेक्टिन बेन्झोएट ५% एसजी:** ७ ते ८ ग्रॅम प्रति १५ लिटर पाणी (पोंगा पूर्ण भिजेल अशी फवारणी करावी).\n• **स्पिनेटोरम ११.७% एससी:** ७.५ मिली प्रति १५ लिटर पाणी.\n• **क्लोरँट्रानिलीप्रोल १८.५% एससी (कोराजन):** ६ मिली प्रति १५ लिटर पाणी.\n• *नोंद:* फवारणीचा नोझल थेट पोंग्यावर धरून पोंगा औषधाने भरेल अशा पद्धतीने फवारावे.",
+        },
+        {
+          title: "जैविक व एकात्मिक उपाय (IPM)",
+          icon: "🌿",
+          color: "green",
+          content: "• सुरुवातीच्या टप्प्यात **निमार्क (Azadirachtin 10000 ppm)** ३० मिली/पंप किंवा **मेटारायझियम / बिव्हेरिया** ५० ग्रॅम/पंप फवारावे.\n• एकरी ५ कामगंध सापळे (Pheromone Traps) लावावेत.\n• पोंग्यात वाळू व चुन्याचे मिश्रण किंवा बारीक माती टाकल्याने अळी नष्ट होते.",
+        },
+      ],
+      reference: "ICAR-भारतीय मका संशोधन संस्था (IIMR) लुधियाना / वसंतराव नाईक मराठवाडा कृषी विद्यापीठ शिफारस",
+    };
+  }
+
+  // 34. Sugarcane Shoot Borer (ऊस खोडकीड व पोंगा कीड नियंत्रण)
+  if (mentions(q, ["ऊस", "उसा", "sugarcane"]) && mentions(q, ["खोडकीड", "पोंगा", "कीड", "borer", "dead heart", "वाळणे"])) {
+    return {
+      title: "🌾 ऊस खोडकीड (Early Shoot Borer) व पोंगा कीड नियंत्रण",
+      direct_answer: "उसाच्या सुरुवातीच्या अवस्थेत (लागवडीपासून १ ते ३ महिने) खोडकीड खोडात शिरून आतील गाभा खाते, ज्यामुळे मधला कोंब वाळतो (Dead Heart) आणि तो सहज ओढला जातो. योग्य आळवणी किंवा दाणेदार कीटकनाशकांचा वापर करावा.",
+      sections: [
+        {
+          title: "रासायनिक नियंत्रण व आळवणी डोस (प्रति एकर)",
+          icon: "🧪",
+          color: "amber",
+          content: "• **क्लोरँट्रानिलीप्रोल १८.५% एससी (कोराजन):** १५० मिली प्रति २०० लिटर पाणी — उसाच्या मुळाशी/ओळीत आळवणी (Drenching) करावी.\n• **फिपरोनिल ०.३% जीआर (Regent):** १० किलो प्रति एकर खतात मिसळून उसाच्या बुंध्याशी टाकावे व लगेच पाणी द्यावे.\n• **फिपरोनिल ४०% + इमिडाक्लोप्रिड ४०% डब्ल्यूजी:** १०० ग्रॅम प्रति एकर आळवणी.",
+        },
+        {
+          title: "सांस्कृतिक व जैविक उपाय",
+          icon: "🛡️",
+          color: "green",
+          content: "• उसाला वेळेवर हलकी बांधणी करून खोडाचा भाग मातीने झाकावा.\n• ट्रायकोकार्ड (Trichogramma chilonis) प्रति एकर २ ते ३ कार्ड्स पिकात लावावेत.\n• वाळलेले मेलेले पोंगे (Dead hearts) मुळाशी कापून नष्ट करावेत.",
+        },
+      ],
+      reference: "ICAR-SBI कोईम्बतूर / मध्यवर्ती ऊस संशोधन केंद्र पाडेगाव शिफारस",
+    };
+  }
+
+  // 35. Rice Blast (भात करपा व ब्लास्ट रोग नियंत्रण)
+  if (mentions(q, ["भात", "धान", "rice", "paddy"]) && mentions(q, ["ब्लास्ट", "blast", "करपा", "blight", "रोग", "फवारणी"])) {
+    return {
+      title: "🌾 भात ब्लास्ट (Leaf & Neck Blast) व करपा रोग नियंत्रण",
+      direct_answer: "भात पिकावरील ब्लास्ट (मॅग्नापोर्थे बुरशी) रोगामुळे पानांवर दोन्ही टोकांना निमुळते, मध्यभागी करडे डोळ्यासारखे डाग पडतात. लोंबीच्या मानेवर प्रादुर्भाव झाल्यास मान तुटते (Neck Blast) व दाणे भरत नाहीत.",
+      sections: [
+        {
+          title: "बुरशीनाशक फवारणी डोस (प्रति १५ लिटर पंप)",
+          icon: "🧪",
+          color: "amber",
+          content: "• **ट्रायसायक्लॅझोल ७५% डब्ल्यूपी (बाम):** १० ते १२ ग्रॅम प्रति १५ लिटर पाणी.\n• **कासुगामायसिन ३% एसएल:** २५ ते ३० मिली प्रति १५ लिटर पाणी.\n• **अझॉक्सीस्ट्रॉबिन १८.२% + डायफेनोकोनॅझोल ११.४% एससी:** १५ ते २० मिली प्रति १५ लिटर पाणी.\n• **आयसोप्रोथिओलेन ४०% ईसी (फुजि-वन):** २० ते २५ मिली प्रति १५ लिटर पाणी.",
+        },
+        {
+          title: "प्रतिबंधात्मक उपाय",
+          icon: "🌿",
+          color: "green",
+          content: "• नत्रयुक्त खतांचा (युरिया) अतिरेकी वापर टाळावा; संतुलित पलाश (Potash) द्यावा.\n• शेतातील पाण्याचा योग्य निचरा ठेवावा.\n• बियाण्यावर ट्रायकोडर्मा ५ ग्रॅम/किलो किंवा थायरम २.५ ग्रॅम/किलो बीजप्रक्रिया करावी.",
+        },
+      ],
+      reference: "ICAR-राष्ट्रीय तांदूळ संशोधन संस्था (NRRI) कटक / डॉ. बाळासाहेब सावंत कोकण कृषी विद्यापीठ दापोली",
+    };
+  }
+
   // 2. Dynamic JSON Knowledge Base Fallback Check (1,000+ Scalable Records)
   if (Array.isArray(DB_SKILLS) && DB_SKILLS.length > 0) {
     for (const item of DB_SKILLS) {
@@ -1411,9 +1480,15 @@ function getImagesForQuery(query, card, opts = {}) {
   ]);
   if (isPureDripOrFertilizerHour) return [];
 
-  // Crop name alone without disease or agronomy — return healthy only, not disease
-  // Symptom galleries belong to the vision/photo path. Text advisory uses healthy_reference only.
-  const healthyOnly = !opts.hasPhoto;
+  // If the query asks about disease, pest, symptoms, or spraying remedies, return both symptom image and healthy baseline
+  // for visual comparison so the farmer gains full clarity! Pure agronomy queries continue to get healthy reference only.
+  const isDiseaseQuery = detectEducationIntent(q) === "diagnosis" || mentions(q, [
+    "रोग", "कीड", "अळी", "माशी", "ढेकूण", "पिठ्या", "तुडतुडे", "थ्रिप्स", "तांबेरा", "मर", "चुरडा",
+    "disease", "pest", "bollworm", "blight", "mosaic", "करपा", "कुज", "डाग", "ठिपका", "मुरडा",
+    "बोकड्या", "mealybug", "hopper", "thrips", "wilt", "rust", "mildew", "canker", "gummosis",
+    "औषध", "फवारणी", "कीटकनाशक", "बुरशीनाशक", "स्प्रे", "spray", "fungicide", "insecticide", "डोस"
+  ]);
+  const healthyOnly = !isDiseaseQuery && !opts.hasPhoto;
   const hasCropName = ["कापूस","cotton","सोयाबीन","soybean","ऊस","sugarcane","भात","धान","rice","गहू","wheat","मका","maize","वांगी","brinjal","डाळिंब","pomegranate","द्राक्ष","grape","केळी","banana","कांदा","onion","मिरची","chilli","हरभरा","gram","तूर","groundnut","आले","ginger","हळद","turmeric","लसूण","garlic","आंबा","mango","सीताफळ","custard","कडधान्य","pulses","संत्रा","मोसंबी","citrus","टोमॅटो","tomato"].some(tok => hasWordBoundary(rawQuery, tok));
   if (hasCropName) {
     // Use word-boundary crop detection for image selection
