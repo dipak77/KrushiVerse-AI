@@ -19,11 +19,59 @@ const MARKET_CROPS = [
   { key: "tomato", mr: "टोमॅटो", en: "Tomato" },
   { key: "grape", mr: "द्राक्ष", en: "Grape" },
   { key: "sugarcane", mr: "ऊस", en: "Sugarcane" },
+  { key: "tur", mr: "तूर", en: "Pigeon Pea" },
+  { key: "gram", mr: "हरभरा", en: "Gram" },
+  { key: "maize", mr: "मका", en: "Maize" },
+  { key: "rice", mr: "भात", en: "Paddy" },
+  { key: "chilli", mr: "मिरची", en: "Chilli" },
+  { key: "garlic", mr: "लसूण", en: "Garlic" },
+  { key: "ginger", mr: "आले", en: "Ginger" },
 ];
 
 function isMarketQuery(query) {
-  const q = String(query || "").toLowerCase();
-  return MARKET_KEYWORDS.some((k) => q.includes(k.toLowerCase()));
+  const q = String(query || "").trim().toLowerCase();
+  if (!q) return false;
+
+  // 1. Explicit multi-word phrases that unmistakably mean market rates / APMC / MSP
+  const EXPLICIT_MARKET_PHRASES = [
+    /बाजार\s*भाव|बाजारभाव|मंडी\s*भाव|मंडीभाव|मार्केट\s*भाव|मार्केट\s*रेट/i,
+    /चालू\s*बाजार\s*भाव|आजचे\s*बाजार\s*भाव|ताजे\s*बाजार\s*भाव/i,
+    /हमीभाव|msp\s*दर|msp\s*भाव|\bmsp\b/i,
+    /किमान\s*आधारभूत\s*किंमत|apmc|mandi\s*rate|mandi\s*price|market\s*rate|market\s*price/i,
+    /आजचे\s*भाव|चालू\s*भाव|ताजे\s*भाव|भाव\s*काय|भाव\s*किती/i,
+    /क्विंटलचे\s*दर|क्विंटलचा\s*दर|क्विंटलचा\s*भाव|क्विंटलचे\s*भाव/i,
+  ];
+
+  if (EXPLICIT_MARKET_PHRASES.some((re) => re.test(q))) {
+    return true;
+  }
+
+  // 2. If query mentions plant protection, pest/disease, spray/medicine, fertilizer, weather, or government schemes,
+  // DO NOT allow it to be hijacked by single-word market tokens unless it matched explicit market phrases above.
+  const AGRI_PROTECTION_PATTERN = /करपा|फळकुज|तांबेरा|मोझॅक|तेल्या|कॅन्कर|डिंक्या|मर\s*रोग|चुरडा|मुरडा|बोकड्या|भुरी|अळी|कीड|बुरशी|थ्रिप्स|मावा|तुडतुडे|पिठ्या|ढेकूण|मिलीबग|bollworm|caterpillar|फवारणी|औषध|औषधे|बुरशीनाशक|कीटकनाशक|डोस|दवा|दवाई|spray|fungicide|pesticide|insecticide|खत|खते|npk|युरिया|डीएपी|पोटाश|सेंद्रिय|जैविक|fertilizer|गांडूळ|जीवामृत|दशपर्णी|माती\s*परीक्षण|नमुना|सुपीकता|soil|सिंचन|ठिबक|irrigation|पाऊस|weather|rain|हवामान|योजना|सबसिडी|अनुदान|विमा|pmfby/i;
+
+  if (AGRI_PROTECTION_PATTERN.test(q)) {
+    return false;
+  }
+
+  // 3. Strip Devanagari/Hindi/Marathi words that contain "भाव" or "दर" as non-market morphemes
+  const FALSE_POSITIVE_MORPHEMES = [
+    /प्रभावी/g, /प्रभावित/g, /प्रादुर्भाव/g, /प्रभाव/g, /संभावना/g, /संभाव्य/g, /स्वभाव/g, /सद्भाव/g, /दुर्भाव/g,
+    /दर्जेदार/g, /दर्ज/g, /दररोज/g, /हृदय/g, /सुधारणा/g, /खरेदीदार/g, /अंदर/g, /बंदर/g, /दरवाजा/g,
+  ];
+  let cleaned = q;
+  for (const fp of FALSE_POSITIVE_MORPHEMES) {
+    cleaned = cleaned.replace(fp, " ");
+  }
+
+  // 4. Test remaining cleaned tokens
+  const CLEANED_MARKET_PATTERNS = [
+    /बाजार/i, /मंडी/i, /apmc/i, /क्विंटल/i, /\bmsp\b/i, /enam/i, /e-nam/i,
+    /(?:^|[^\p{L}\p{M}])(भाव|bhav)(?:[^\p{L}\p{M}]|$)/u,
+    /(?:^|[^\p{L}\p{M}])(दर|rates?|price|prices)(?:[^\p{L}\p{M}]|$)/u,
+  ];
+
+  return CLEANED_MARKET_PATTERNS.some((re) => re.test(cleaned));
 }
 
 function extractMarketCrop(query) {

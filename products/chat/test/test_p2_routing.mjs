@@ -30,6 +30,16 @@ describe("P2 market intent", () => {
     assert.equal(isMarketQuery("आजचे कापूस बाजार भाव"), true);
     assert.equal(isMarketQuery("cotton APMC price"), true);
     assert.equal(isMarketQuery("कापूस बोंड अळी डोस"), false);
+    assert.equal(isMarketQuery("टोमॅटो पिकावरील करपा आणि फळकुज रोगावर प्रभावी फवारणी औषध कोणते?"), false);
+    assert.equal(isMarketQuery("डाळिंबावरील तेल्या रोगाचा प्रादुर्भाव रोखण्यासाठी कोणती औषधे फवारावीत?"), false);
+    assert.equal(isMarketQuery("शेतातील पराली व काडीकचरा न जाळता त्यापासून दर्जेदार गांडूळ खत (Vermicompost) कसे तयार करावे?"), false);
+    assert.equal(isMarketQuery("प्रधानमंत्री फसल बीमा योजना (PMFBY) में ₹1 में आवेदन और 72 घंटे में क्लेम कैसे दर्ज करें?"), false);
+    assert.equal(isMarketQuery("मेरे क्षेत्र में अगले २४ घंटे बारिश की क्या संभावना है?"), false);
+  });
+
+  it("does not hijack plant protection queries to market_price", () => {
+    const r = classifyIntentP2("टोमॅटो पिकावरील करपा आणि फळकुज रोगावर प्रभावी फवारणी औषध कोणते?", base);
+    assert.equal(r.intent, "agri_advisory");
   });
 
   it("classifies market before agri", () => {
