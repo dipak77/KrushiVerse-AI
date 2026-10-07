@@ -66,7 +66,9 @@ export function Composer({
   const [isDragging, setIsDragging] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [sendPulse, setSendPulse] = useState(false);
   const recognitionRef = useRef<any>(null);
+  const sendPulseTimerRef = useRef<number | null>(null);
 
   const isMr = language === "mr" || language === "auto";
   const isHi = language === "hi";
@@ -131,6 +133,31 @@ export function Composer({
 
   const canSend = (Boolean(value.trim()) || Boolean(attachedImage)) && !loading && !disabled;
   const activePlaceholder = placeholderProp || rotating[phIndex % rotating.length] || "Message Krushi Mitra…";
+
+  // Premium send-button feedback: squash-and-return pop for ~340ms
+  useEffect(() => {
+    return () => {
+      if (sendPulseTimerRef.current) window.clearTimeout(sendPulseTimerRef.current);
+    };
+  }, []);
+
+  const triggerSendPulse = useCallback(() => {
+    if (sendPulseTimerRef.current) window.clearTimeout(sendPulseTimerRef.current);
+    setSendPulse(false);
+    sendPulseTimerRef.current = window.setTimeout(() => {
+      setSendPulse(true);
+      sendPulseTimerRef.current = window.setTimeout(() => {
+        setSendPulse(false);
+        sendPulseTimerRef.current = null;
+      }, 340);
+    }, 20);
+  }, []);
+
+  const handleSend = () => {
+    if (!canSend) return;
+    triggerSendPulse();
+    onSend();
+  };
 
   // Compress via canvas to ~300KB max 1280px
   const processImageFile = useCallback((file: File) => {
@@ -280,9 +307,9 @@ export function Composer({
   };
 
   return (
-    <div className="composer-shell sticky bottom-0 z-30 shrink-0 border-t border-white/[0.06] bg-[#040805]/95 backdrop-blur-[32px] backdrop-saturate-[160%]">
+    <div className="kv-veil sticky bottom-0 z-30 shrink-0 border-t border-[var(--kv-veil-line)] backdrop-blur-[32px] backdrop-saturate-[160%]">
       {/* Top aura & gradient fade */}
-      <div className="pointer-events-none absolute inset-x-0 -top-10 h-10 bg-gradient-to-t from-[#040805] to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 -top-10 h-10 bg-gradient-to-t from-[var(--kv-veil)] to-transparent" />
       <div className="pointer-events-none absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-[#D6FF3A]/30 to-transparent" />
 
       {/* Hidden file inputs */}
@@ -312,8 +339,8 @@ export function Composer({
       <div className="safe-bottom mx-auto w-full max-w-[820px] px-3 pb-3 pt-2 sm:px-5 sm:pb-4 sm:pt-3">
         {/* Attached image preview floating bar */}
         {attachedImage && (
-          <div className="mb-2.5 flex animate-fade-in items-center gap-3 rounded-2xl border border-[#D6FF3A]/40 bg-[rgba(14,26,18,0.95)] p-2.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.8),0_0_25px_-4px_rgba(214,255,58,0.25)] backdrop-blur-2xl">
-            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#D6FF3A]/40 bg-black/50 shadow-inner">
+          <div className="mb-2.5 flex animate-fade-in items-center gap-3 rounded-2xl border border-[#D6FF3A]/40 bg-[var(--kv-panel-bg)] p-2.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.8),0_0_25px_-4px_rgba(214,255,58,0.25)] backdrop-blur-2xl">
+            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#D6FF3A]/40 bg-[var(--kv-panel-bg)] shadow-inner">
               <img
                 src={attachedImage.preview}
                 alt="Attached crop"
@@ -323,11 +350,11 @@ export function Composer({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="flex h-2 w-2 rounded-full bg-[#D6FF3A] animate-pulse" />
-                <p className="truncate text-[13px] font-bold text-white">
+                <p className="truncate text-[13px] font-bold text-[var(--kv-ink)]">
                   {attachedImage.file.name || "Crop Leaf Photo"}
                 </p>
               </div>
-              <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[11px] text-[#D6FF3A]/90">
+              <p className="tabular mt-0.5 flex items-center gap-1.5 font-mono text-[11px] text-[var(--theme-primary)]">
                 <span>{(attachedImage.file.size / 1024).toFixed(0)} KB</span>
                 <span>•</span>
                 <span>AI Vision Disease Diagnosis Ready</span>
@@ -341,7 +368,7 @@ export function Composer({
                 }
                 onAttachImage?.(null);
               }}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-400 transition hover:border-red-500/40 hover:bg-red-500/20 hover:text-red-300 active:scale-95"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] transition hover:border-red-500/40 hover:bg-red-500/20 hover:text-red-300 active:scale-95"
               aria-label="Remove attached image"
               title="Remove image"
             >
@@ -360,7 +387,7 @@ export function Composer({
                 onChange(text);
                 ref.current?.focus();
               }}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/40 px-3 py-1 text-[11.5px] font-medium text-zinc-300 backdrop-blur-xl transition hover:border-[#D6FF3A]/30 hover:bg-[#D6FF3A]/10 hover:text-white"
+              className="kv-chip kv-chip--lime inline-flex shrink-0 items-center gap-1.5 transition hover:border-[#D6FF3A]/30 hover:bg-[#D6FF3A]/10 hover:text-[var(--theme-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0"
             >
               <span>🐛</span>
               <span>{isMr ? "फवारणी डोस" : isHi ? "कीटनाशक डोज" : "Spray Dose"}</span>
@@ -372,7 +399,7 @@ export function Composer({
                 onChange(text);
                 ref.current?.focus();
               }}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/40 px-3 py-1 text-[11.5px] font-medium text-zinc-300 backdrop-blur-xl transition hover:border-sky-400/30 hover:bg-sky-500/10 hover:text-white"
+              className="kv-chip kv-chip--sky inline-flex shrink-0 items-center gap-1.5 transition hover:border-sky-400/30 hover:bg-sky-500/10 hover:text-[var(--theme-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0"
             >
               <span>🌦️</span>
               <span>{isMr ? "हवामान अंदाज" : isHi ? "मौसम अनुमान" : "Weather"}</span>
@@ -384,7 +411,7 @@ export function Composer({
                 onChange(text);
                 ref.current?.focus();
               }}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/40 px-3 py-1 text-[11.5px] font-medium text-zinc-300 backdrop-blur-xl transition hover:border-emerald-400/30 hover:bg-emerald-500/10 hover:text-white"
+              className="kv-chip kv-chip--emerald inline-flex shrink-0 items-center gap-1.5 transition hover:border-emerald-400/30 hover:bg-emerald-500/10 hover:text-[var(--theme-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0"
             >
               <span>📈</span>
               <span>{isMr ? "APMC बाजार भाव" : isHi ? "ताजा मंडी भाव" : "Mandi Rates"}</span>
@@ -396,7 +423,7 @@ export function Composer({
                 onChange(text);
                 ref.current?.focus();
               }}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/40 px-3 py-1 text-[11.5px] font-medium text-zinc-300 backdrop-blur-xl transition hover:border-amber-400/30 hover:bg-amber-500/10 hover:text-white"
+              className="kv-chip kv-chip--amber inline-flex shrink-0 items-center gap-1.5 transition hover:border-amber-400/30 hover:bg-amber-500/10 hover:text-[var(--theme-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0"
             >
               <span>🏛️</span>
               <span>{isMr ? "शासकीय योजना" : isHi ? "सरकारी योजना" : "Govt Schemes"}</span>
@@ -412,8 +439,8 @@ export function Composer({
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
             className={cn(
-              "glass-cockpit group relative flex flex-col rounded-[26px] transition-all duration-300 sm:rounded-[28px]",
-              isDragging && "border-[#D6FF3A] bg-[rgba(20,36,24,0.96)] shadow-[0_0_32px_rgba(214,255,58,0.4)]"
+              "glass-cockpit group relative flex flex-col rounded-[26px] transition-all duration-300 focus-within:border-[var(--theme-primary)] sm:rounded-[28px]",
+              isDragging && "border-[#D6FF3A] bg-[var(--kv-menu-bg)] shadow-[0_0_32px_rgba(214,255,58,0.4)]"
             )}
           >
             {/* Multi-line Editor Textarea Area */}
@@ -423,7 +450,7 @@ export function Composer({
                   className={cn(
                     "pointer-events-none absolute inset-x-4 top-3 flex items-center text-[15px] sm:text-[15.5px] transition-all duration-300 font-[450]",
                     phFade ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1",
-                    "text-zinc-500"
+                    "text-[var(--kv-ink-dim)]"
                   )}
                   aria-hidden
                 >
@@ -440,14 +467,14 @@ export function Composer({
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey && enterToSend) {
                     e.preventDefault();
-                    if (canSend) onSend();
+                    handleSend();
                   }
                 }}
                 placeholder={placeholderProp || (value || attachedImage ? "" : " ")}
                 aria-label="Message"
                 enterKeyHint={enterToSend ? "send" : "enter"}
                 inputMode="text"
-                className="relative z-10 max-h-[180px] min-h-[44px] w-full resize-none bg-transparent text-[15.5px] sm:text-[15px] font-[450] leading-relaxed text-zinc-100 outline-none placeholder:text-zinc-600 disabled:opacity-50"
+                className="relative z-10 max-h-[180px] min-h-[44px] w-full resize-none bg-transparent text-[15.5px] sm:text-[15px] font-[450] leading-relaxed text-[var(--kv-ink)] outline-none placeholder:text-[var(--kv-ink-dim)] disabled:opacity-50"
               />
             </div>
 
@@ -463,10 +490,10 @@ export function Composer({
                   className={cn(
                     "relative flex h-10 w-10 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-300",
                     menuOpen
-                      ? "border-[#D6FF3A] bg-[#D6FF3A]/20 text-[#D6FF3A] shadow-[0_0_16px_rgba(214,255,58,0.4)] rotate-45"
+                      ? "border-[#D6FF3A] bg-[#D6FF3A]/20 text-[var(--theme-primary)] shadow-[0_0_16px_rgba(214,255,58,0.4)] rotate-45"
                       : attachedImage
                       ? "border-emerald-400 bg-emerald-500/20 text-emerald-300"
-                      : "border-white/[0.08] bg-white/[0.04] text-zinc-300 hover:border-[#D6FF3A]/50 hover:bg-[#D6FF3A]/10 hover:text-[#D6FF3A]"
+                      : "border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] hover:border-[#D6FF3A]/50 hover:bg-[#D6FF3A]/10 hover:text-[var(--theme-primary)]"
                   )}
                   disabled={disabled || loading}
                 >
@@ -478,12 +505,12 @@ export function Composer({
 
                 {/* ═══ VERTICAL FLOATING ATTACHMENT MENU (UPPER DRAWER) ═══ */}
                 {menuOpen && (
-                  <div className="absolute bottom-[calc(100%+12px)] left-0 z-50 w-72 sm:w-80 rounded-3xl border border-emerald-500/40 bg-[#08120a] p-3 shadow-[0_24px_70px_rgba(0,0,0,0.95),0_0_35px_rgba(0,201,80,0.2)] backdrop-blur-3xl animate-[slide-up_0.2s_cubic-bezier(0.22,1,0.36,1)]">
-                    <div className="pointer-events-none absolute -bottom-2 left-4 h-3 w-3 rotate-45 border-b border-r border-emerald-500/40 bg-[#08120a]" />
+                  <div className="absolute bottom-[calc(100%+12px)] left-0 z-50 w-72 sm:w-80 rounded-3xl border border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] p-3 shadow-[0_24px_70px_rgba(0,0,0,0.95),0_0_35px_rgba(0,201,80,0.2)] backdrop-blur-3xl transition-colors hover:border-emerald-500/40 focus-within:border-emerald-500/40 animate-[slide-up_0.2s_cubic-bezier(0.22,1,0.36,1)]">
+                    <div className="pointer-events-none absolute -bottom-2 left-4 h-3 w-3 rotate-45 border-b border-r border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)]" />
 
                     <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400 flex items-center justify-between">
                       <span>{isMr ? "पर्याय निवडा" : isHi ? "विकल्प चुनें" : "Attach or Inspect"}</span>
-                      <span className="font-mono text-[10px] text-zinc-500">AI Krushi</span>
+                      <span className="font-mono text-[10px] text-[var(--kv-ink-dim)]">AI Krushi</span>
                     </div>
 
                     <div className="mt-1.5 space-y-1">
@@ -494,14 +521,14 @@ export function Composer({
                           setMenuOpen(false);
                           cameraInputRef.current?.click();
                         }}
-                        className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-zinc-200 hover:bg-emerald-500/15 hover:text-white transition group"
+                        className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-[var(--kv-ink)] hover:bg-emerald-500/15 hover:text-[var(--kv-ink)] transition group"
                       >
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 group-hover:bg-emerald-400 group-hover:text-black transition text-lg">
                           📷
                         </span>
                         <div className="min-w-0 flex-1">
-                          <div className="font-display text-white">{isMr ? "कॅमेऱ्याने फोटो काढा" : isHi ? "कैमरा से फोटो लें" : "Take Leaf Photo"}</div>
-                          <div className="text-[11px] text-zinc-400">{isMr ? "थेट पानावरील रोग तपासणी" : isHi ? "सीधे रोग पहचान" : "Instant leaf diagnosis"}</div>
+                          <div className="font-display text-[var(--kv-ink)]">{isMr ? "कॅमेऱ्याने फोटो काढा" : isHi ? "कैमरा से फोटो लें" : "Take Leaf Photo"}</div>
+                          <div className="text-[11px] text-[var(--kv-ink-soft)]">{isMr ? "थेट पानावरील रोग तपासणी" : isHi ? "सीधे रोग पहचान" : "Instant leaf diagnosis"}</div>
                         </div>
                       </button>
 
@@ -512,14 +539,14 @@ export function Composer({
                           setMenuOpen(false);
                           fileInputRef.current?.click();
                         }}
-                        className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-zinc-200 hover:bg-lime-500/15 hover:text-white transition group"
+                        className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-[var(--kv-ink)] hover:bg-lime-500/15 hover:text-[var(--kv-ink)] transition group"
                       >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#D6FF3A]/15 text-[#D6FF3A] group-hover:bg-[#D6FF3A] group-hover:text-black transition text-lg">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#D6FF3A]/15 text-[var(--theme-primary)] group-hover:bg-[#D6FF3A] group-hover:text-black transition text-lg">
                           🖼️
                         </span>
                         <div className="min-w-0 flex-1">
-                          <div className="font-display text-white">{isMr ? "गॅलरीतून फोटो अपलोड करा" : isHi ? "गैलरी से फोटो अपलोड करें" : "Upload from Gallery"}</div>
-                          <div className="text-[11px] text-zinc-400">{isMr ? "JPG, PNG, WebP (१५MB कमाल)" : isHi ? "JPG, PNG (१५MB तक)" : "Photo files up to 15MB"}</div>
+                          <div className="font-display text-[var(--kv-ink)]">{isMr ? "गॅलरीतून फोटो अपलोड करा" : isHi ? "गैलरी से फोटो अपलोड करें" : "Upload from Gallery"}</div>
+                          <div className="text-[11px] text-[var(--kv-ink-soft)]">{isMr ? "JPG, PNG, WebP (१५MB कमाल)" : isHi ? "JPG, PNG (१५MB तक)" : "Photo files up to 15MB"}</div>
                         </div>
                       </button>
 
@@ -535,14 +562,14 @@ export function Composer({
                               : "My cotton crop has pink bollworm infestation, please suggest control remedies."
                           );
                         }}
-                        className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-zinc-200 hover:bg-amber-500/15 hover:text-white transition group"
+                        className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-[var(--kv-ink)] hover:bg-amber-500/15 hover:text-[var(--kv-ink)] transition group"
                       >
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-300 group-hover:bg-amber-400 group-hover:text-black transition text-lg">
                           🌾
                         </span>
                         <div className="min-w-0 flex-1">
-                          <div className="font-display text-white">{isMr ? "रोग लक्षण निवड (Quick)" : isHi ? "रोग लक्षण चुनाव" : "Quick Crop Symptoms"}</div>
-                          <div className="text-[11px] text-zinc-400">{isMr ? "बोंड अळी, करपा, तेल्या, मोझॅक" : isHi ? "गुलाबी इल्ली, झुलसा, तेलिया" : "Bollworm, Blight, Mosaic"}</div>
+                          <div className="font-display text-[var(--kv-ink)]">{isMr ? "रोग लक्षण निवड (Quick)" : isHi ? "रोग लक्षण चुनाव" : "Quick Crop Symptoms"}</div>
+                          <div className="text-[11px] text-[var(--kv-ink-soft)]">{isMr ? "बोंड अळी, करपा, तेल्या, मोझॅक" : isHi ? "गुलाबी इल्ली, झुलसा, तेलिया" : "Bollworm, Blight, Mosaic"}</div>
                         </div>
                       </button>
 
@@ -553,14 +580,14 @@ export function Composer({
                           setMenuOpen(false);
                           toggleListening();
                         }}
-                        className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-zinc-200 hover:bg-red-500/15 hover:text-white transition group"
+                        className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-[var(--kv-ink)] hover:bg-red-500/15 hover:text-[var(--kv-ink)] transition group"
                       >
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/15 text-red-400 group-hover:bg-red-400 group-hover:text-black transition text-lg">
                           🎙️
                         </span>
                         <div className="min-w-0 flex-1">
-                          <div className="font-display text-white">{isMr ? "व्हॉइसने बोला" : isHi ? "बोलकर पूछें" : "Voice Speech Query"}</div>
-                          <div className="text-[11px] text-zinc-400">{isMr ? "मराठी/हिंदीत थेट प्रश्न विचारा" : isHi ? "हिंदी में बोलें" : "Speak in your dialect"}</div>
+                          <div className="font-display text-[var(--kv-ink)]">{isMr ? "व्हॉइसने बोला" : isHi ? "बोलकर पूछें" : "Voice Speech Query"}</div>
+                          <div className="text-[11px] text-[var(--kv-ink-soft)]">{isMr ? "मराठी/हिंदीत थेट प्रश्न विचारा" : isHi ? "हिंदी में बोलें" : "Speak in your dialect"}</div>
                         </div>
                       </button>
                     </div>
@@ -596,7 +623,7 @@ export function Composer({
                     "relative flex h-10 w-10 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-300",
                     isListening
                       ? "border-red-500/60 bg-red-500/20 text-red-400 animate-pulse shadow-[0_0_20px_rgba(239,68,68,0.5)]"
-                      : "border-white/[0.08] bg-white/[0.04] text-zinc-400 hover:border-[#D6FF3A]/40 hover:bg-[#D6FF3A]/10 hover:text-[#D6FF3A]"
+                      : "border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] hover:border-[#D6FF3A]/40 hover:bg-[#D6FF3A]/10 hover:text-[var(--theme-primary)]"
                   )}
                   disabled={disabled || loading}
                 >
@@ -611,12 +638,13 @@ export function Composer({
                 <button
                   type="button"
                   disabled={!canSend}
-                  onClick={onSend}
+                  onClick={handleSend}
                   className={cn(
-                    "relative flex h-10 w-10 sm:h-10 sm:w-10 shrink-0 items-center justify-center overflow-hidden rounded-full transition-all duration-300",
+                    "relative flex h-10 w-10 sm:h-10 sm:w-10 shrink-0 items-center justify-center overflow-hidden rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0",
                     canSend
                       ? "bg-[#D6FF3A] text-black shadow-[0_0_28px_rgba(214,255,58,0.55)] hover:scale-105 active:scale-95 hover:shadow-[0_0_40px_rgba(214,255,58,0.8)]"
-                      : "bg-white/[0.06] text-zinc-600 border border-white/[0.06]"
+                      : "cursor-not-allowed border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-dim)] opacity-40",
+                    sendPulse && "send-pop"
                   )}
                   aria-label="Send message"
                 >
@@ -634,7 +662,7 @@ export function Composer({
         </div>
 
         {/* Footer micro-tagline */}
-        <p className="mt-2.5 flex items-center justify-center gap-2 px-1 text-center text-[10.5px] leading-snug text-zinc-400 sm:text-[11px]">
+        <p className="mt-2.5 flex items-center justify-center gap-2 px-1 text-center text-[10.5px] leading-snug text-[var(--kv-ink-soft)] sm:text-[11px]">
           <span className="inline-flex items-center gap-1.5 font-medium">
             <span className="h-1.5 w-1.5 rounded-full bg-[#D6FF3A] shadow-[0_0_6px_rgba(214,255,58,0.5)]" />
             {isHi

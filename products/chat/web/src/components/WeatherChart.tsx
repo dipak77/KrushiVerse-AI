@@ -201,7 +201,7 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
             className={cn(
               "rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all",
               activeMode === "combined"
-                ? "bg-[#D6FF3A]/20 text-[#D6FF3A] border border-[#D6FF3A]/30 shadow-sm"
+                ? "bg-[#D6FF3A]/20 text-[var(--theme-primary)] border border-[#D6FF3A]/30 shadow-sm"
                 : "text-zinc-400 hover:text-zinc-200"
             )}
           >
@@ -245,7 +245,7 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
             <span className="text-zinc-200">{activeDay.condition || "⛅"}</span>
           </div>
           <div className="flex items-center gap-3 font-medium text-zinc-300">
-            <span className="text-[#D6FF3A] font-bold">
+            <span className="text-[var(--theme-primary)] font-bold">
               {t.high}: {activeDay.max_temp != null ? `${Math.round(activeDay.max_temp)}°C` : "—"}
             </span>
             <span className="text-sky-300">

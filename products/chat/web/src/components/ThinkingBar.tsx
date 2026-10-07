@@ -68,7 +68,7 @@ export function ThinkingBar({
             <span className="brand-text truncate text-[13px] font-bold tracking-tight">
               AI Krushi Mitra • Working
             </span>
-            <span className="hidden font-mono text-[11px] font-semibold text-[#D6FF3A]/80 sm:inline-block">
+            <span className="hidden font-mono text-[11px] font-semibold text-[var(--theme-primary)] sm:inline-block">
               [{seconds}s]
             </span>
           </div>
@@ -112,7 +112,7 @@ export function ThinkingBar({
             </div>
           </div>
 
-          <span className="hidden shrink-0 font-mono text-[10.5px] font-semibold text-[#D6FF3A]/80 sm:inline-block">
+          <span className="hidden shrink-0 font-mono text-[10.5px] font-semibold text-[var(--theme-primary)] sm:inline-block">
             {langKey === "hi" ? "बीता समय" : langKey === "en" ? "Elapsed time" : "गेलेला वेळ"}
           </span>
         </div>

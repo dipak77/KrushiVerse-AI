@@ -123,7 +123,7 @@ export function PlantVisualGallery({
         <div>
           <div className="flex items-center gap-2">
             <span className="flex h-2 w-2 rounded-full bg-[#D6FF3A] animate-pulse" />
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#D6FF3A]">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--theme-primary)]">
               {isEnglish ? "REFERENCE IMAGES (संदर्भ चित्रे)" : "संदर्भ चित्रे (Reference Images)"}
             </span>
           </div>

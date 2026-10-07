@@ -454,14 +454,14 @@ export function Overview({
           </div>
         </div>
 
-        <h1 className="font-display text-[1.95rem] font-extrabold leading-[1.08] tracking-tight text-white sm:text-[2.65rem]">
+        <h1 className="font-display text-[1.95rem] font-extrabold leading-[1.08] tracking-tight text-[var(--kv-ink)] sm:text-[2.65rem]">
           {langKey === "hi" ? "नमस्कार," : langKey === "en" ? "Welcome," : "नमस्कार,"}{" "}
           <span className="brand-text relative inline-block">
             {greetingName}
             <span className="absolute -bottom-1 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#D6FF3A]/50 to-transparent" />
           </span>
         </h1>
-        <p className="mx-auto mt-2.5 max-w-[28rem] text-[14px] leading-relaxed text-zinc-300/90 sm:mt-3.5 sm:max-w-xl sm:text-[15px]">
+        <p className="mx-auto mt-2.5 max-w-[28rem] text-[14px] leading-relaxed text-[var(--kv-ink-soft)] sm:mt-3.5 sm:max-w-xl sm:text-[15px]">
           {langKey === "hi"
             ? "फसल सुरक्षा, रोग निदान, मौसम पूर्वानुमान, मंडी भाव या सरकारी योजना — नीचे चुनें या प्रश्न पूछें।"
             : langKey === "en"
@@ -471,7 +471,7 @@ export function Overview({
 
         {/* Live Multi-Agent Telemetry Ribbon */}
         <div className="mx-auto mt-4 flex flex-wrap items-center justify-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D6FF3A]/25 bg-[#D6FF3A]/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-[#D6FF3A] backdrop-blur-xl shadow-[0_0_15px_rgba(214,255,58,0.2)]">
+          <span className="tabular inline-flex items-center gap-1.5 rounded-full border border-[#D6FF3A]/25 bg-[#D6FF3A]/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-[var(--theme-primary)] backdrop-blur-xl shadow-[0_0_15px_rgba(214,255,58,0.2)]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#D6FF3A] status-ripple" /> 18.12M Edge SLM Live
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-emerald-300 backdrop-blur-xl">
@@ -486,11 +486,11 @@ export function Overview({
       {/* Trending Farmer Searches Ribbon */}
       <div className="mt-7">
         <div className="mb-2 flex items-center justify-between px-1">
-          <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+          <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--kv-ink-soft)]">
             <span>🔥</span>
             <span>{langKey === "hi" ? "चर्चित कृषि प्रश्न" : langKey === "en" ? "Trending Topics" : "शेतकऱ्यांचे ताजे प्रश्न"}</span>
           </span>
-          <span className="text-[10px] font-mono text-zinc-500">{langKey === "hi" ? "त्वरित उत्तर" : langKey === "en" ? "Instant Advisory" : "१-क्लिक उत्तर"}</span>
+          <span className="text-[10px] font-mono text-[var(--kv-ink-dim)]">{langKey === "hi" ? "त्वरित उत्तर" : langKey === "en" ? "Instant Advisory" : "१-क्लिक उत्तर"}</span>
         </div>
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           {TRENDING_CHIPS.map((chip) => (
@@ -499,12 +499,12 @@ export function Overview({
               type="button"
               disabled={disabled}
               onClick={() => onPrompt(chip.query[langKey])}
-              className="trending-chip group shrink-0"
+              className="trending-chip kv-chip group shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0"
               title={chip.query[langKey]}
             >
               <span>{chip.icon}</span>
               <span className="truncate">{chip.title[langKey]}</span>
-              <span className="rounded-full bg-white/[0.08] px-1.5 py-0.2 font-mono text-[9px] font-bold text-zinc-400 group-hover:bg-[#D6FF3A]/20 group-hover:text-[#D6FF3A]">
+              <span className="rounded-full bg-[var(--kv-panel-bg)] px-1.5 py-0.2 font-mono text-[9px] font-bold text-[var(--kv-ink-soft)] group-hover:bg-[#D6FF3A]/20 group-hover:text-[var(--theme-primary)]">
                 {chip.badge}
               </span>
             </button>
@@ -521,14 +521,14 @@ export function Overview({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-all duration-300 ${
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0 ${
                 activeTab === tab.id
                   ? "bg-[#D6FF3A] text-black shadow-[0_0_20px_rgba(214,255,58,0.45)] scale-[1.02]"
-                  : "border border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:border-white/15 hover:text-white"
+                  : "border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] hover:border-[var(--theme-primary)] hover:text-[var(--kv-ink)]"
               }`}
             >
               <span>{tab.label[langKey]}</span>
-              <span className={`ml-1.5 rounded-full px-1.5 py-0.2 text-[10px] font-mono ${activeTab === tab.id ? "bg-black/15 text-black" : "bg-white/[0.06] text-zinc-500"}`}>
+              <span className={`tabular ml-1.5 rounded-full px-1.5 py-0.2 text-[10px] font-mono ${activeTab === tab.id ? "bg-[var(--kv-veil)] text-[var(--kv-ink)]" : "bg-[var(--kv-panel-bg)] text-[var(--kv-ink-dim)]"}`}>
                 {count}
               </span>
             </button>
@@ -545,32 +545,32 @@ export function Overview({
             disabled={disabled}
             onClick={() => onPrompt(s.query[langKey])}
             className={cn(
-              "group bento-card relative flex items-center gap-3.5 overflow-hidden rounded-[22px] border border-white/[0.07] bg-gradient-to-br from-white/[0.05] via-white/[0.025] to-transparent p-4 text-left backdrop-blur-[24px] transition-all duration-300 sm:p-4.5",
+              "group bento-card relative flex items-center gap-3.5 overflow-hidden rounded-[22px] border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] p-4 text-left backdrop-blur-[24px] transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0 sm:p-5",
               disabled
                 ? "opacity-50 cursor-not-allowed"
-                : "hover:border-[#D6FF3A]/30 hover:from-white/[0.08] hover:via-[#D6FF3A]/[0.03] hover:to-transparent hover:shadow-[0_12px_36px_-12px_rgba(0,0,0,0.7),0_0_0_1px_rgba(214,255,58,0.15)_inset] hover:-translate-y-1 active:translate-y-0 active:scale-[0.99]"
+                : "hover:border-[#D6FF3A]/30 hover:shadow-[0_12px_36px_-12px_rgba(0,0,0,0.7),0_0_0_1px_rgba(214,255,58,0.15)_inset] hover:-translate-y-1 active:translate-y-0 active:scale-[0.99]"
             )}
           >
-            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] border border-white/[0.08] bg-gradient-to-br from-white/[0.09] to-white/[0.02] text-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition-all duration-300 group-hover:scale-110 group-hover:border-[#D6FF3A]/40 group-hover:shadow-[0_0_20px_-4px_rgba(214,255,58,0.4)] sm:h-12 sm:w-12 sm:text-2xl">
+            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition-all duration-300 group-hover:scale-110 group-hover:border-[#D6FF3A]/40 group-hover:shadow-[0_0_20px_-4px_rgba(214,255,58,0.4)] sm:h-12 sm:w-12 sm:text-2xl">
               {s.icon}
             </span>
             <span className="relative min-w-0 flex-1">
-              <span className="block truncate text-[14px] font-bold tracking-tight text-zinc-100 transition-colors group-hover:text-white sm:text-[14.5px]">
+              <span className="block truncate text-[14px] font-bold tracking-tight text-[var(--kv-ink)] transition-colors group-hover:text-[var(--theme-primary)] sm:text-[14.5px]">
                 {s.title[langKey]}
               </span>
-              <span className="mt-0.5 block truncate text-[11.5px] font-medium text-zinc-400 transition-colors group-hover:text-zinc-300 sm:text-[12.5px]">
+              <span className="mt-0.5 block truncate text-[11.5px] font-medium text-[var(--kv-ink-soft)] transition-colors group-hover:text-[var(--kv-ink)] sm:text-[12.5px]">
                 {s.sub[langKey]}
               </span>
             </span>
-            <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/[0.07] bg-white/[0.04] text-zinc-400 backdrop-blur-xl transition-all duration-300 group-hover:border-[#D6FF3A]/50 group-hover:bg-[#D6FF3A] group-hover:text-black group-hover:shadow-[0_0_16px_rgba(214,255,58,0.6)] group-hover:translate-x-0.5">
+            <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] backdrop-blur-xl transition-all duration-300 group-hover:border-[#D6FF3A]/50 group-hover:bg-[#D6FF3A] group-hover:text-black group-hover:shadow-[0_0_16px_rgba(214,255,58,0.6)] group-hover:translate-x-0.5">
               →
             </span>
           </button>
         ))}
       </div>
 
-      <div className="mt-8 flex items-center justify-center gap-2 text-[10.5px] text-zinc-500 sm:text-[11px]">
-        <div className="h-px w-10 bg-gradient-to-r from-transparent to-white/10" />
+      <div className="mt-8 flex items-center justify-center gap-2 text-[10.5px] text-[var(--kv-ink-dim)] sm:text-[11px]">
+        <div className="h-px w-10 bg-gradient-to-r from-transparent to-[var(--kv-veil-line)]" />
         <span className="font-medium tracking-wide">
           {langKey === "hi"
             ? "वैज्ञानिक कृषि मार्गदर्शन · लेबल खुराक व कृषि विज्ञान केंद्र (KVK) से परामर्श लें"
@@ -578,7 +578,7 @@ export function Overview({
             ? "Scientific Agriculture Advisory · Verified with ICAR & State Agricultural Universities"
             : "शास्त्रीय कृषी मार्गदर्शन · अधिकृत लेबल डोस व कृषी विज्ञान केंद्र (KVK) सल्ला घ्या"}
         </span>
-        <div className="h-px w-10 bg-gradient-to-l from-transparent to-white/10" />
+        <div className="h-px w-10 bg-gradient-to-l from-transparent to-[var(--kv-veil-line)]" />
       </div>
     </div>
   );

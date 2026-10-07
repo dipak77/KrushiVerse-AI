@@ -105,6 +105,7 @@ export default {
         "premium-hover": "0 24px 80px -16px rgba(0,201,80,0.22), inset 0 1px 0 rgba(255,255,255,0.08)",
         soft: "0 8px 32px -8px rgba(0,0,0,0.45), 0 4px 16px -8px rgba(0,0,0,0.35)",
         "soft-lime": "0 0 36px rgba(214,255,58,0.28), 0 8px 24px -8px rgba(0,0,0,0.4)",
+        "kv-pop": "0 10px 30px -10px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08)",
       },
       backgroundImage: {
         "brand-shine": "linear-gradient(90deg, #FFFFFF 0%, #00C950 45%, #34D399 75%, #00C950 100%)",
@@ -123,6 +124,8 @@ export default {
         shimmer: "shimmer 1.8s linear infinite",
         "fade-in": "fade-in 0.6s cubic-bezier(0.22,1,0.36,1) both",
         "slide-up": "slide-up 0.5s cubic-bezier(0.22,1,0.36,1) both",
+        "send-pop": "send-pop .32s cubic-bezier(.22,1,.36,1)",
+        "msg-in": "msg-in .45s cubic-bezier(.22,1,.36,1) both",
       },
       keyframes: {
         "brand-shine": {
@@ -163,6 +166,15 @@ export default {
         "slide-up": {
           from: { opacity: "0", transform: "translateY(16px)" },
           to: { opacity: "1", transform: "none" },
+        },
+        "send-pop": {
+          "0%": { transform: "scale(1)" },
+          "35%": { transform: "scale(.86)" },
+          "100%": { transform: "scale(1)" },
+        },
+        "msg-in": {
+          from: { opacity: "0", transform: "translateY(10px)", filter: "blur(4px)" },
+          to: { opacity: "1", transform: "none", filter: "blur(0)" },
         },
       },
     },

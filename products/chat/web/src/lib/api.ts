@@ -256,6 +256,26 @@ export async function deleteSession(sessionId: string) {
 
 const DEFAULT_SESSION_TITLE = "नवीन संवाद";
 
+export async function postFeedback(input: {
+  sessionId: string;
+  messageId: string;
+  verdict: "up" | "down";
+  language?: string;
+  traceId?: string;
+}): Promise<boolean> {
+  try {
+    await request<{ status?: string }>("/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+      timeoutMs: 8000,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function titleFromMessages(messages: ChatMessage[] | undefined | null, max = 36): string {
   const list = Array.isArray(messages) ? messages : [];
   const userMsg = list.find(m => m?.role === "user" && String(m?.content || "").trim());

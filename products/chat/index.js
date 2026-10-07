@@ -2156,6 +2156,45 @@ app.delete("/api/sessions/:sessionId", verifyAppCheck, verifyFirebaseAuth, hybri
   }
 });
 
+// verdict "up" => rating 5, "down" => rating 2 (low ratings enter the
+// learning loop's needs_review path instead of being silently dropped)
+function buildFeedbackRow(input, uid) {
+  const verdict = input?.verdict === "down" ? "down" : input?.verdict === "up" ? "up" : null;
+  if (!verdict) return { error: "invalid_verdict" };
+  const sessionId = String(input?.sessionId || "").trim();
+  const messageId = String(input?.messageId || "").trim();
+  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(sessionId) || !/^[a-zA-Z0-9_-]{1,64}$/.test(messageId)) return { error: "invalid_ids" };
+  const row = {
+    ts: new Date().toISOString(),
+    uid: uid || "anonymous",
+    session_id: sessionId,
+    message_id: messageId,
+    verdict,
+    rating: verdict === "up" ? 5 : 2,
+    language: ["mr", "hi", "en", "auto"].includes(input?.language) ? input.language : "mr",
+    trace_id: typeof input?.traceId === "string" ? input.traceId.slice(0, 64) : null,
+    correction: typeof input?.comment === "string" && input.comment.trim() ? input.comment.trim().slice(0, 500) : null,
+    source: "chat_web",
+    used_in_delta: false,
+  };
+  return { row };
+}
+
+app.post("/api/feedback", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, async (req, res) => {
+  const uid = extractUid(req);
+  const { row, error } = buildFeedbackRow(req.body || {}, uid);
+  if (error) return res.status(400).json({ error });
+  try {
+    const abs = lakeAbsPath("../../data/lake/feedback/feedback.jsonl");
+    if (!fs.existsSync(path.dirname(abs))) fs.mkdirSync(path.dirname(abs), { recursive: true });
+    await fs.appendFile(abs, JSON.stringify(row) + "\n", "utf8");
+    return res.json({ status: "ok" });
+  } catch (err) {
+    structuredLog("error", "Feedback append error", { uid, error: err.message });
+    return res.status(503).json({ error: "feedback_write_failed" });
+  }
+});
+
 // ─── ADMIN OBSERVABILITY & QA EVALUATION (haranedipak@gmail.com only) ──
 app.get("/api/admin/observability", verifyAppCheck, verifyFirebaseAuth, (req, res) => {
   if (!isAdminUser(req)) {
@@ -2349,6 +2388,7 @@ module.exports.scrubTraceText = scrubTraceText;
 module.exports.shouldTraceToLangfuse = shouldTraceToLangfuse;
 module.exports.fitSessionBytes = fitSessionBytes;
 module.exports.computeFeedbackStats = computeFeedbackStats;
+module.exports.buildFeedbackRow = buildFeedbackRow;
 module.exports.lakeFileInventory = lakeFileInventory;
 module.exports.writeSessionAtomically = writeSessionAtomically;
 module.exports.isAdminUser = isAdminUser;

@@ -62,7 +62,7 @@ export function LoginPage({
             </div>
           </div>
         </div>
-        <span className="hidden items-center gap-1.5 rounded-full border border-[#D6FF3A]/15 bg-[#D6FF3A]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#D6FF3A] backdrop-blur-xl sm:inline-flex">
+        <span className="hidden items-center gap-1.5 rounded-full border border-[#D6FF3A]/15 bg-[#D6FF3A]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--theme-primary)] backdrop-blur-xl sm:inline-flex">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#D6FF3A]" /> Live
         </span>
       </header>
@@ -77,7 +77,7 @@ export function LoginPage({
           </div>
         </div>
         <h1 className="brand-text max-w-lg text-center text-4xl font-black tracking-tighter sm:text-6xl">AI Krushi Mitra</h1>
-        <p className="mt-4 max-w-md text-center text-[15px] font-bold tracking-wide text-[#D6FF3A] sm:text-[17px]">
+        <p className="mt-4 max-w-md text-center text-[15px] font-bold tracking-wide text-[var(--theme-primary)] sm:text-[17px]">
           {copy.tagline[langKey]}
         </p>
         <p className="mt-3 max-w-md text-center text-[13px] leading-relaxed text-zinc-400 sm:text-[14px]">
@@ -129,7 +129,7 @@ export function LoginPage({
         </p>
         <a
           href={getSiteUrl()}
-          className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.03] px-4 py-2 text-[12px] font-medium text-zinc-500 backdrop-blur-xl transition-all hover:border-[#D6FF3A]/20 hover:bg-[#D6FF3A]/10 hover:text-[#D6FF3A]"
+          className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.03] px-4 py-2 text-[12px] font-medium text-zinc-500 backdrop-blur-xl transition-all hover:border-[#D6FF3A]/20 hover:bg-[#D6FF3A]/10 hover:text-[var(--theme-primary)]"
         >
           ← {langKey === "en" ? "Product, blog & releases" : langKey === "hi" ? "उत्पाद, ब्लॉग और रिलीज़" : "उत्पादन, ब्लॉग आणि प्रसिद्धी"}
         </a>

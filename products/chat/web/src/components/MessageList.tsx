@@ -19,6 +19,7 @@ import type { ChatMessage } from "../types";
 import { PremiumAnswer } from "./PremiumAnswer";
 import { renderSafeInline, formatMessageTime, formatDateDivider, isDifferentDay } from "../lib/format";
 import { cn } from "../lib/cn";
+import { postFeedback } from "../lib/api";
 
 const VIRTUALIZE_THRESHOLD = 30;
 
@@ -31,6 +32,7 @@ export function MessageList({
   compact = false,
   language = "mr",
   cropPestAnimation = true,
+  sessionId,
 }: {
   messages: ChatMessage[];
   loading: boolean;
@@ -40,6 +42,7 @@ export function MessageList({
   compact?: boolean;
   language?: "mr" | "hi" | "en" | "auto";
   cropPestAnimation?: boolean;
+  sessionId?: string;
 }) {
   const endRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -48,7 +51,17 @@ export function MessageList({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Record<string, "up" | "down">>({});
+  const [feedbackFailed, setFeedbackFailed] = useState<string | null>(null);
+  const [pendingFeedback, setPendingFeedback] = useState<Record<string, boolean>>({});
   const [sharedId, setSharedId] = useState<string | null>(null);
+  const [showJump, setShowJump] = useState(false);
+
+  // Stable local session id fallback when App has not resolved a real one yet.
+  const fallbackSidRef = useRef<string>(
+    typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `sid-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
+  );
 
   const isMr = language === "mr" || language === "auto";
   const isHi = language === "hi";
@@ -60,6 +73,19 @@ export function MessageList({
     const gap = listRef.current!.getBoundingClientRect().top - root.getBoundingClientRect().top;
     setScrollMargin(Math.max(0, gap + root.scrollTop));
   }, []);
+
+  // Floating "scroll to bottom" pill — only when far away from the latest message.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const root = listRef.current?.closest(".chat-scroll") as HTMLElement | null;
+    if (!root) return;
+    const evaluate = () => {
+      setShowJump(root.scrollHeight - root.scrollTop - root.clientHeight > 240);
+    };
+    evaluate();
+    root.addEventListener("scroll", evaluate, { passive: true });
+    return () => root.removeEventListener("scroll", evaluate);
+  }, [messages, loading]);
 
   // Only autoscroll when user is already near the bottom
   useEffect(() => {
@@ -112,8 +138,37 @@ export function MessageList({
     setTimeout(() => setSharedId(null), 2000);
   };
 
-  const handleFeedback = (id: string, type: "up" | "down") => {
+  const handleFeedback = (id: string, type: "up" | "down", m: ChatMessage) => {
+    const sid = sessionId || fallbackSidRef.current;
     setFeedback((prev) => ({ ...prev, [id]: type }));
+    setPendingFeedback((prev) => ({ ...prev, [id]: true }));
+    const rollback = () => {
+      setFeedback((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      setFeedbackFailed(id);
+      setTimeout(() => setFeedbackFailed(null), 2500);
+    };
+    void postFeedback({
+      sessionId: sid,
+      messageId: id,
+      verdict: type,
+      language,
+      traceId: (m as any)?.data?.request_id || (m as any)?.data?.response_id || undefined,
+    })
+      .then((ok) => {
+        if (!ok) rollback();
+      })
+      .catch(rollback)
+      .finally(() => {
+        setPendingFeedback((prev) => {
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
+      });
   };
 
   const handleSpeak = (text: string, id: string) => {
@@ -146,7 +201,7 @@ export function MessageList({
         {/* ═══ DATE DIVIDER ═══ */}
         {showDateDivider && dateText && (
           <div className="my-6 flex items-center justify-center">
-            <div className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-black/40 px-3.5 py-1 text-[11px] font-mono font-medium text-zinc-400 backdrop-blur-xl shadow-sm">
+            <div className="flex items-center gap-2 rounded-full border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] px-3.5 py-1 text-[11px] font-mono font-medium text-[var(--kv-ink-dim)] backdrop-blur-xl shadow-sm">
               <span>📅</span>
               <span>{dateText}</span>
             </div>
@@ -156,7 +211,7 @@ export function MessageList({
         <div className={cn("msg-enter flex w-full gap-2.5 sm:gap-4", m.role === "user" ? "justify-end" : "justify-start")}>
           {/* Assistant Avatar with Neural Ring */}
           {m.role === "assistant" && (
-            <div className="relative mt-1 hidden h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#D6FF3A]/30 bg-gradient-to-br from-[#D6FF3A]/20 via-emerald-500/15 to-[#040805] text-[18px] shadow-[0_0_20px_-4px_rgba(214,255,58,0.35)] sm:flex backdrop-blur-xl group">
+            <div className="relative mt-1 hidden h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[var(--kv-avatar-border)] bg-gradient-to-br from-[var(--kv-avatar-1)] via-emerald-500/20 to-[var(--kv-avatar-2)] text-[18px] sm:flex backdrop-blur-xl group">
               <span className="relative z-10 transition-transform group-hover:scale-110">🌿</span>
               <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-white/10 to-transparent" />
             </div>
@@ -166,13 +221,13 @@ export function MessageList({
             {/* ═══ USER MESSAGE ═══ */}
             {m.role === "user" ? (
               <div className="group flex flex-col items-end">
-                <div className="relative overflow-hidden rounded-[24px] rounded-br-[6px] border border-[#D6FF3A]/20 bg-gradient-to-br from-[#1a3323] via-[#122619] to-[#0c1a11] px-4.5 py-3.5 text-[15px] leading-relaxed text-zinc-50 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(255,255,255,0.12)] backdrop-blur-2xl transition-all hover:border-[#D6FF3A]/35 sm:px-5.5 sm:py-4">
+                <div className="bubble-user relative overflow-hidden rounded-[24px] rounded-br-[6px] px-4 py-3.5 text-[15px] leading-relaxed backdrop-blur-2xl transition-all sm:px-5 sm:py-4">
                   {m.imageUrl && (
-                    <div className="mb-3 overflow-hidden rounded-xl border border-white/20 bg-black/60 shadow-inner">
+                    <div className="mb-3 overflow-hidden rounded-xl border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] shadow-inner">
                       <img
                         src={m.imageUrl}
                         alt="Uploaded crop leaf"
-                        className="max-h-72 w-auto rounded-xl object-cover ring-1 ring-white/15 transition-transform hover:scale-102"
+                        className="max-h-72 w-auto rounded-xl object-cover ring-1 ring-white/15 transition-transform hover:scale-[1.02]"
                       />
                     </div>
                   )}
@@ -182,10 +237,10 @@ export function MessageList({
                 </div>
 
                 {/* User Message Meta: Time & Status */}
-                <div className="mt-1.5 flex items-center gap-1.5 px-2 font-mono text-[10.5px] text-zinc-500">
+                <div className="mt-1.5 flex items-center gap-1.5 px-2 font-mono text-[10.5px] text-[var(--kv-ink-dim)]">
                   {msgTime && <span>{msgTime}</span>}
                   <span>•</span>
-                  <span className="text-emerald-400 font-medium">✓ Sent</span>
+                  <span className="text-[var(--theme-primary)] font-medium">✓ Sent</span>
                 </div>
               </div>
             ) : m.role === "error" ? (
@@ -213,10 +268,10 @@ export function MessageList({
               <div className="flex flex-col">
                 <div
                   className={cn(
-                    "group relative overflow-hidden rounded-[24px] border backdrop-blur-[28px] transition-all duration-300",
+                    "group relative overflow-hidden rounded-[24px] backdrop-blur-[28px] transition-all duration-300",
                     isLatestAssistant
-                      ? "border-[#D6FF3A]/25 bg-gradient-to-b from-white/[0.06] via-[rgba(12,22,16,0.85)] to-[rgba(6,14,9,0.92)] px-4.5 py-4.5 shadow-[0_12px_44px_-12px_rgba(214,255,58,0.2),inset_0_1px_0_0_rgba(255,255,255,0.1)] sm:px-6.5 sm:py-6"
-                      : "border-white/[0.08] bg-[rgba(10,18,13,0.78)] px-4.5 py-4.5 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.55)] sm:px-6 sm:py-5 hover:border-white/[0.12]"
+                      ? "bubble-ai bubble-ai--latest px-4 py-4 sm:px-6 sm:py-6"
+                      : "bubble-ai px-4 py-4 sm:px-6 sm:py-5"
                   )}
                 >
                   {isLatestAssistant && (
@@ -234,16 +289,16 @@ export function MessageList({
                     />
                   ) : (
                     <div
-                      className="answer-body prose-kv whitespace-pre-wrap break-words text-[15px] leading-[1.78] text-zinc-100 sm:text-[15.5px]"
+                      className="answer-body prose-kv whitespace-pre-wrap break-words text-[15px] leading-[1.78] text-[var(--kv-ink)] sm:text-[15.5px]"
                       dangerouslySetInnerHTML={{ __html: safeSanitize(renderSafeInline(m.content || "")) }}
                     />
                   )}
                 </div>
 
                 {/* Assistant Message Footer Action Bar */}
-                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-2 text-[11px] font-mono text-zinc-500">
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-2 text-[11px] font-mono text-[var(--kv-ink-dim)]">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-md bg-white/[0.04] px-2.5 py-0.5 text-[10px] font-semibold text-zinc-300 border border-white/[0.06] shadow-sm">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[var(--kv-menu-bg)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--kv-ink-soft)] border border-[var(--kv-menu-border)] shadow-sm">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                       18.12M Neural Pro
                     </span>
@@ -253,12 +308,30 @@ export function MessageList({
                   {/* Actions: Copy, Share, Feedback, TTS Speak */}
                   <div className="flex items-center gap-1">
                     {/* Thumbs Up / Down RLHF Feedback */}
-                    <div className="mr-1 flex items-center gap-0.5 rounded-lg border border-white/[0.06] bg-black/20 p-0.5">
+                    <div
+                      className="mr-1 flex items-center gap-0.5 rounded-lg border border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] p-0.5"
+                      title={
+                        feedbackFailed === msgId
+                          ? isMr
+                            ? "प्रतिसाद जतन झाला नाही — पुन्हा प्रयत्न करा (Retry)"
+                            : isHi
+                            ? "फ़ीडबैक सेव नहीं हुआ — फिर से कोशिश करें (Retry)"
+                            : "Feedback not saved — tap again to retry"
+                          : undefined
+                      }
+                    >
+                      {feedbackFailed === msgId && (
+                        <span className="px-0.5 text-[11px] text-amber-400" aria-hidden="true">
+                          ⚠
+                        </span>
+                      )}
                       <button
                         type="button"
-                        onClick={() => handleFeedback(msgId, "up")}
+                        onClick={() => handleFeedback(msgId, "up", m)}
+                        disabled={pendingFeedback[msgId] === true}
+                        aria-pressed={feedback[msgId] === "up"}
                         className={cn(
-                          "feedback-btn",
+                          "feedback-btn focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:outline-none",
                           feedback[msgId] === "up" && "bg-emerald-500/20 text-emerald-300 border-emerald-400/40 font-bold"
                         )}
                         title={isMr ? "उपयुक्त उत्तर (Helpful)" : isHi ? "उपयोगी उत्तर (Helpful)" : "Helpful"}
@@ -269,9 +342,11 @@ export function MessageList({
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleFeedback(msgId, "down")}
+                        onClick={() => handleFeedback(msgId, "down", m)}
+                        disabled={pendingFeedback[msgId] === true}
+                        aria-pressed={feedback[msgId] === "down"}
                         className={cn(
-                          "feedback-btn",
+                          "feedback-btn focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:outline-none",
                           feedback[msgId] === "down" && "bg-amber-500/20 text-amber-300 border-amber-400/40 font-bold"
                         )}
                         title={isMr ? "सुधारणा आवश्यक (Not helpful)" : isHi ? "सुधार चाहिए (Not helpful)" : "Not helpful"}
@@ -287,10 +362,11 @@ export function MessageList({
                       type="button"
                       onClick={() => handleShare(m.data?.answer || m.content || "", msgId)}
                       className={cn(
-                        "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] transition",
-                        sharedId === msgId ? "bg-emerald-500/20 text-emerald-300 font-bold" : "text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200"
+                        "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] transition focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:outline-none",
+                        sharedId === msgId ? "bg-emerald-500/20 text-emerald-300 font-bold" : "text-[var(--kv-ink-dim)] hover:bg-[var(--kv-menu-bg)] hover:text-[var(--kv-ink)]"
                       )}
                       title="Share advisory"
+                      aria-label="Share advisory"
                     >
                       <span>{sharedId === msgId ? "✓" : "📲"}</span>
                       <span className="hidden sm:inline">{sharedId === msgId ? "Shared" : "Share"}</span>
@@ -300,8 +376,9 @@ export function MessageList({
                     <button
                       type="button"
                       onClick={() => handleCopy(m.data?.answer || m.content || "", msgId)}
-                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200 transition"
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-[var(--kv-ink-dim)] hover:bg-[var(--kv-menu-bg)] hover:text-[var(--kv-ink)] transition focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:outline-none"
                       title="Copy response"
+                      aria-label="Copy response"
                     >
                       <span>{copiedId === msgId ? "✓" : "📋"}</span>
                       <span className="hidden sm:inline">{copiedId === msgId ? "Copied" : "Copy"}</span>
@@ -312,12 +389,13 @@ export function MessageList({
                       type="button"
                       onClick={() => handleSpeak(m.data?.answer || m.content || "", msgId)}
                       className={cn(
-                        "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] transition",
+                        "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] transition focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:outline-none",
                         speakingId === msgId
                           ? "bg-emerald-500/20 text-emerald-300 font-bold"
-                          : "text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200"
+                          : "text-[var(--kv-ink-dim)] hover:bg-[var(--kv-menu-bg)] hover:text-[var(--kv-ink)]"
                       )}
                       title="Read aloud"
+                      aria-label={speakingId === msgId ? "Stop reading aloud" : "Read aloud"}
                     >
                       <span>{speakingId === msgId ? "⏹️" : "🔊"}</span>
                       <span className="hidden sm:inline">{speakingId === msgId ? "Stop" : "Listen"}</span>
@@ -330,7 +408,7 @@ export function MessageList({
 
           {/* User Avatar */}
           {m.role === "user" && (
-            <div className="mt-1 hidden h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-white/[0.09] bg-white/[0.05] text-[15px] backdrop-blur-xl shadow-sm sm:flex">
+            <div className="mt-1 hidden h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] text-[15px] backdrop-blur-xl shadow-sm sm:flex">
               👨‍🌾
             </div>
           )}
@@ -376,10 +454,10 @@ export function MessageList({
       {/* Loading Indicator */}
       {loading && (
         <div className="msg-enter flex items-start gap-3 sm:gap-4">
-          <div className="mt-1 hidden h-9 w-9 items-center justify-center rounded-2xl border border-[#D6FF3A]/30 bg-gradient-to-br from-[#D6FF3A]/20 via-emerald-500/15 to-[#040805] text-[16px] shadow-[0_0_20px_-4px_rgba(214,255,58,0.4)] backdrop-blur-xl sm:flex">
+          <div className="mt-1 hidden h-9 w-9 items-center justify-center rounded-2xl border border-[var(--kv-avatar-border)] bg-gradient-to-br from-[var(--kv-avatar-1)] via-emerald-500/20 to-[var(--kv-avatar-2)] text-[16px] backdrop-blur-xl sm:flex">
             {cropPestAnimation ? <span className="pest-caterpillar text-[18px]">🐛</span> : "🌿"}
           </div>
-          <div className="flex items-center gap-3.5 rounded-[22px] border border-[#D6FF3A]/25 bg-gradient-to-r from-[rgba(10,22,14,0.95)] to-[rgba(6,16,10,0.9)] px-5 py-3.5 shadow-[0_8px_32px_-8px_rgba(0,0,0,0.6),0_0_24px_-6px_rgba(214,255,58,0.2)] backdrop-blur-[24px]">
+          <div className="flex items-center gap-3.5 rounded-[22px] border border-[var(--kv-ai-border)] bg-gradient-to-r from-[var(--kv-ai-1)] to-[var(--kv-ai-3)] px-5 py-3.5 shadow-[0_8px_32px_-8px_rgba(0,0,0,0.6),0_0_24px_-6px_rgba(214,255,58,0.2)] backdrop-blur-[24px]">
             {cropPestAnimation ? (
               <div className="pest-avatar !h-7 !w-7">
                 <span className="pest-caterpillar !text-[15px]">🐛</span>
@@ -391,7 +469,7 @@ export function MessageList({
                 <span className="equalizer-bar" />
               </div>
             )}
-            <span className="font-display text-[13.5px] font-bold text-[#D6FF3A] tracking-tight">
+            <span className="font-display text-[13.5px] font-bold text-[var(--theme-primary)] tracking-tight">
               {isHi
                 ? "AI कृषि मित्र विश्लेषण कर रहा है…"
                 : isMr
@@ -403,6 +481,30 @@ export function MessageList({
       )}
 
       <div ref={endRef} />
+
+      {/* Floating "jump to latest" pill — sticky over the scroll container */}
+      <div className="sticky bottom-4 z-20 h-0">
+        <div
+          className={cn(
+            "absolute bottom-0 right-0 transition-all duration-200",
+            showJump ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
+          )}
+        >
+          <button
+            type="button"
+            aria-label="Scroll to latest"
+            title={isMr ? "नवीनतम वर जा" : isHi ? "नवीतम तक जाएँ" : "Scroll to latest"}
+            tabIndex={showJump ? 0 : -1}
+            onClick={() => {
+              const root = listRef.current?.closest(".chat-scroll") as HTMLElement | null;
+              root?.scrollTo({ top: root.scrollHeight, behavior: "smooth" });
+            }}
+            className="kv-chip shadow-kv-pop flex h-8 min-w-8 items-center justify-center !px-2.5 !text-[14px]"
+          >
+            <span aria-hidden="true">↓</span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -256,7 +256,7 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
             <button
               type="button"
               onClick={() => setSelectedDayIdx(0)}
-              className="rounded-full border border-[#D6FF3A]/30 bg-[#D6FF3A]/10 px-2.5 py-1 text-[10px] font-bold tracking-tight text-[#D6FF3A] hover:bg-[#D6FF3A]/20 transition-all backdrop-blur-xl"
+              className="rounded-full border border-[#D6FF3A]/30 bg-[#D6FF3A]/10 px-2.5 py-1 text-[10px] font-bold tracking-tight text-[var(--theme-primary)] hover:bg-[#D6FF3A]/20 transition-all backdrop-blur-xl"
             >
               ⟲ {t.backToToday}
             </button>
@@ -314,7 +314,7 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
           <div className="flex items-center gap-2">
             <div className="rounded-2xl border border-white/[0.08] bg-black/35 px-3 py-2 text-center backdrop-blur-xl">
               <span className="text-[10px] font-semibold uppercase text-zinc-500 block">{t.high}</span>
-              <span className="text-sm font-bold text-[#D6FF3A] font-mono">{n(activeHigh as number)}°</span>
+              <span className="text-sm font-bold text-[var(--theme-primary)] font-mono">{n(activeHigh as number)}°</span>
             </div>
             <div className="rounded-2xl border border-white/[0.08] bg-black/35 px-3 py-2 text-center backdrop-blur-xl">
               <span className="text-[10px] font-semibold uppercase text-zinc-500 block">{t.low}</span>
@@ -379,7 +379,7 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
                 >
                   <span className={cn(
                     "text-[10px] font-bold tracking-tight",
-                    idx === 0 ? "text-[#D6FF3A]" : "text-zinc-400"
+                    idx === 0 ? "text-[var(--theme-primary)]" : "text-zinc-400"
                   )}>
                     {timeLabel}
                   </span>
@@ -448,7 +448,7 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
                 <span
                   className={cn(
                     "text-[11px] font-bold uppercase tracking-wider transition-colors",
-                    isSelected ? "text-[#D6FF3A]" : "text-zinc-400 group-hover/day:text-zinc-200"
+                    isSelected ? "text-[var(--theme-primary)]" : "text-zinc-400 group-hover/day:text-zinc-200"
                   )}
                 >
                   {weekdayLabel(d.date, lang)}

@@ -611,7 +611,7 @@ export function SettingsModal({
                           <span>Mode:</span>
                           <span className="text-zinc-200">{rt.mode}</span>
                           <span>Version:</span>
-                          <span className="text-[#D6FF3A]">{rt.version}</span>
+                          <span className="text-[var(--theme-primary)]">{rt.version}</span>
                           <span>Active Theme:</span>
                           <span className="text-emerald-300 font-bold">{settings.theme}</span>
                           <span>Language:</span>

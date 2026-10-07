@@ -40,6 +40,18 @@ export default defineConfig(({ mode }) => {
       emptyOutDir: true,
       assetsDir: "assets",
       sourcemap: false,
+      rollupOptions: {
+        output: {
+          // Split the heaviest vendors out of the entry chunk (759kB warning)
+          manualChunks(id: string) {
+            if (!id.includes("node_modules")) return undefined;
+            if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return "react";
+            if (id.includes("dompurify")) return "sanitize";
+            if (/[\\/]node_modules[\\/]@tanstack[\\/]react-virtual[\\/]/.test(id)) return "virtual";
+            return undefined;
+          },
+        },
+      },
     },
   };
 });

@@ -84,6 +84,8 @@ if (-not $SkipTests) {
     if ($LASTEXITCODE -ne 0) { throw "test:p3 failed" }
     npm.cmd run test:p4
     if ($LASTEXITCODE -ne 0) { throw "test:p4 failed" }
+    npm.cmd run test:feedback
+    if ($LASTEXITCODE -ne 0) { throw "test:feedback failed" }
   } finally {
     Pop-Location
   }

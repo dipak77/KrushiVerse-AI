@@ -807,7 +807,7 @@ export default function App() {
               <span className="min-w-0 pl-0.5">
                 <span className="flex items-center gap-1.5">
                   <span className="wordmark-premium truncate font-display text-[15px] font-extrabold tracking-tight sm:text-[16.5px]">{showOverview ? "KrushiVerse" : displaySessionTitle(current) || "Chat"}</span>
-                  {showOverview && <span className="hidden items-center rounded-full border border-[#D6FF3A]/25 bg-[#D6FF3A]/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-[#D6FF3A] sm:inline-flex shadow-[0_0_10px_rgba(214,255,58,0.25)]">Neural 2026</span>}
+                  {showOverview && <span className="hidden items-center rounded-full border border-[#D6FF3A]/25 bg-[#D6FF3A]/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-[var(--theme-primary)] sm:inline-flex shadow-[0_0_10px_rgba(214,255,58,0.25)]">Neural 2026</span>}
                 </span>
                 {showOverview ? (
                   <span className="hidden items-center gap-1.5 text-[11px] leading-none sm:flex">
@@ -837,7 +837,7 @@ export default function App() {
               </button>
             )}
             {/* Desktop Language Segment Switcher */}
-            <div className="hidden sm:flex items-center rounded-full border border-white/[0.08] bg-black/40 p-0.5 backdrop-blur-xl">
+            <div className="hidden sm:flex items-center rounded-full border border-[var(--kv-panel-border)] bg-[var(--kv-menu-bg)] p-0.5 backdrop-blur-xl">
               {(["mr", "hi", "en"] as const).map((lang) => (
                 <button
                   key={lang}
@@ -847,7 +847,7 @@ export default function App() {
                     "rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-all",
                     settings.language === lang
                       ? "bg-[#D6FF3A] text-black shadow-[0_0_12px_rgba(214,255,58,0.4)]"
-                      : "text-zinc-400 hover:text-white"
+                      : "text-[var(--kv-ink-soft)] hover:text-[var(--kv-ink)]"
                   )}
                 >
                   {lang === "mr" ? "मराठी" : lang === "hi" ? "हिंदी" : "EN"}
@@ -863,8 +863,8 @@ export default function App() {
                 className={cn(
                   "flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[12px] font-bold backdrop-blur-xl transition-all shadow-sm",
                   mobileLangOpen
-                    ? "border-[#D6FF3A] bg-[#D6FF3A]/20 text-[#D6FF3A]"
-                    : "border-white/[0.10] bg-black/50 text-zinc-200 hover:border-emerald-500/40"
+                    ? "border-[#D6FF3A] bg-[#D6FF3A]/20 text-[var(--theme-primary)]"
+                    : "border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] text-[var(--kv-ink-soft)] hover:border-emerald-500/40"
                 )}
                 aria-label="Change language"
               >
@@ -874,7 +874,7 @@ export default function App() {
               </button>
 
               {mobileLangOpen && (
-                <div className="absolute right-0 top-11 z-50 w-44 rounded-2xl border border-emerald-500/30 bg-[#061008] p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.9),0_0_24px_rgba(0,201,80,0.15)] backdrop-blur-3xl animate-[fade-in_0.15s_ease]">
+                <div className="absolute right-0 top-11 z-50 w-44 rounded-2xl border border-emerald-500/30 bg-[var(--kv-menu-bg)] p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.9),0_0_24px_rgba(0,201,80,0.15)] backdrop-blur-3xl animate-[fade-in_0.15s_ease]">
                   {[
                     { id: "mr" as const, label: "मराठी", sub: "Marathi" },
                     { id: "hi" as const, label: "हिंदी", sub: "Hindi" },
@@ -891,12 +891,12 @@ export default function App() {
                         "w-full flex items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] font-bold transition",
                         settings.language === item.id
                           ? "bg-[#D6FF3A] text-black shadow-sm"
-                          : "text-zinc-300 hover:bg-white/[0.06] hover:text-white"
+                          : "text-[var(--kv-ink-soft)] hover:bg-[var(--kv-chip-bg)] hover:text-[var(--kv-ink)]"
                       )}
                     >
                       <div>
                         <div>{item.label}</div>
-                        <div className={cn("text-[10px] font-normal", settings.language === item.id ? "text-black/70" : "text-zinc-500")}>
+                        <div className={cn("text-[10px] font-normal", settings.language === item.id ? "text-black/70" : "text-[var(--kv-ink-dim)]")}>
                           {item.sub}
                         </div>
                       </div>
@@ -1002,6 +1002,7 @@ export default function App() {
               compact={settings.density === "compact"}
               language={settings.language}
               cropPestAnimation={settings.cropPestAnimation ?? true}
+              sessionId={cur}
             />
           )}
         </div>
