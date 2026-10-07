@@ -280,5 +280,46 @@ test("tur wilt and pod fly recommended query anchor", () => {
   assert.equal(p.needs_more_evidence, false);
 });
 
+test("cotton disease query provides comprehensive details and realistic visual previews", () => {
+  const p = skillChatPayload("कापसावरील रोग आणि उपाय काय आहेत?");
+  assert.ok(p, "cotton disease query must hit anchored knowledge");
+  assert.equal(p.status, "complete");
+  assert.match(p.answer, /बोंडअळी|करपा|लाल्या/);
+  assert.match(p.answer, /इमामेक्टिन|कोराजन/);
+  assert.match(p.answer, /मॅग्नेशियम सल्फेट/);
+  assert.ok(Array.isArray(p.images) && p.images.length >= 2, "cotton disease query must attach symptom and healthy reference images");
+  const hasSymptom = p.images.some(img => img.stage === "symptom");
+  const hasHealthy = p.images.some(img => img.stage === "healthy_reference");
+  assert.ok(hasSymptom, "must include symptom preview");
+  assert.ok(hasHealthy, "must include healthy reference baseline");
+});
+
+test("soybean disease query provides comprehensive details and realistic visual previews", () => {
+  const p = skillChatPayload("सोयाबीन पिकावरील मुख्य रोग आणि उपाय");
+  assert.ok(p, "soybean disease query must hit anchored knowledge");
+  assert.equal(p.status, "complete");
+  assert.match(p.answer, /पिवळा मोझॅक|पांढरी माशी|तांबेरा/);
+  assert.match(p.answer, /थायमेथॉक्झम|टेबुकोनॅझोल/);
+  assert.ok(Array.isArray(p.images) && p.images.length >= 2);
+});
+
+test("all major crops disease queries attach realistic visual images for farmer clarity", () => {
+  const queries = [
+    "कांद्यावरील करपा आणि रोग उपाय",
+    "गव्हावरील तांबेरा रोग औषध",
+    "उसावरील रोग आणि खोडकीड नियंत्रण",
+    "मक्यावरील रोग आणि लष्करी अळी",
+    "मिरचीवरील चुरडा मुरडा रोग उपाय",
+    "डाळिंबावरील तेल्या रोग फवारणी",
+    "टोमॅटोवरील करपा आणि फळकुज रोग औषध"
+  ];
+  for (const q of queries) {
+    const res = skillChatPayload(q);
+    assert.ok(res, `query ${q} must return grounded response`);
+    assert.ok(Array.isArray(res.images) && res.images.length >= 2, `query ${q} must provide image comparison`);
+    assert.ok(res.images.some(i => i.stage === "symptom"), `query ${q} must include symptom preview`);
+  }
+});
+
 
 

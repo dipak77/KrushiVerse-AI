@@ -141,7 +141,7 @@ function getSkillCard(query) {
   }
 
   // 4. Soybean Stem Fly, Girdle Beetle & Semilooper
-  if (mentions(q, ["सोयाबीन", "soybean"]) && mentions(q, ["खोडमाशी", "चक्रीभुंगा", "अळी", "लष्करी", "semilooper", "stem fly", "girdle", "spodoptera", "कीड"])) {
+  if (mentions(q, ["सोयाबीन", "soybean"]) && mentions(q, ["खोडमाशी", "चक्रीभुंगा", "अळी", "लष्करी", "semilooper", "stem fly", "girdle", "spodoptera"]) && !mentions(q, ["रोग", "disease", "करपा", "तांबेरा"])) {
     return {
       title: "🐛 सोयाबीन खोडमाशी, चक्रीभुंगा व पाने खाणारी अळी नियंत्रण",
       direct_answer: "सोयाबीन पिकातील खोडमाशी (Stem Fly), चक्रीभुंगा (Girdle Beetle) आणि पाने खाणाऱ्या अळ्यांच्या नियंत्रणासाठी प्रादुर्भाव दिसताच शिफारशीत आंतरप्रवाही कीटकनाशकाची फवारणी करावी.",
@@ -160,6 +160,35 @@ function getSkillCard(query) {
         },
       ],
       reference: "ICAR-IISR इंदूर / MPKV राहुरी सोयाबीन कीड शिफारस · Soybean stem & leaf pest IPM",
+    };
+  }
+
+  // 4B. Soybean Comprehensive Disease & Pest Management (सोयाबीन मुख्य रोग, करपा व उपाय)
+  if (mentions(q, ["सोयाबीन", "soybean"]) && (mentions(q, ["रोग", "disease", "करपा", "तांबेरा", "rust", "blight", "कुज"]) || mentions(q, ["कीड", "pest"])) && !mentions(q, ["खत", "fertilizer", "npk"])) {
+    return {
+      title: "🌱 सोयाबीन मुख्य रोग व कीड नियंत्रण मार्गदर्शक (Soybean Pest & Disease Management)",
+      direct_answer: "सोयाबीन पिकावर प्रामुख्याने पिवळा मोझॅक (पांढरी माशी), तांबेरा/करपा (बुरशीजन्य) आणि खोडमाशी/चक्रीभुंगा या किडींचा प्रादुर्भाव होतो. आर्थिक नुकसानीपासून बचावासाठी शिफारशीत बुरशीनाशके व कीटकनाशकांची वेळेवर फवारणी करावी.",
+      sections: [
+        {
+          title: "१. पिवळा मोझॅक व पांढरी माशी (Whitefly) नियंत्रण",
+          icon: "🦠",
+          color: "amber",
+          content: "• **थायमेथॉक्झम २५% WG:** ४ ते ५ ग्रॅम प्रति १५ लिटर पाणी (किंवा ५० ग्रॅम प्रति एकर).\n• **डायफेन्थियुरॉन ५०% WP (पोलो):** २० ग्रॅम प्रति १५ लिटर पाणी.\n• **पिवळे चिकट सापळे:** शेतात एकरी १५ ते २० पिवळे चिकट सापळे लावावेत व रोगट झाडे तात्काळ उपटून नष्ट करावीत.",
+        },
+        {
+          title: "२. तांबेरा (Rust) व करपा बुरशी रोग फवारणी",
+          icon: "🍂",
+          color: "blue",
+          content: "• **टेबुकोनॅझोल १०% + सल्फर ६५% WG:** ३५ ते ४० ग्रॅम प्रति १५ लिटर पाणी (तांबेरा व करप्यावर अत्यंत प्रभावी).\n• **अझॉक्सीस्ट्रॉबिन १८.२% + डायफेनोकोनॅझोल ११.४% SC (कस्टोडिया / अमिस्टार टॉप):** १५ मिली प्रति १५ लिटर पाणी.\n• **प्रोपिकोनॅझोल २५% EC (टिल्ट):** १५ मिली प्रति १५ लिटर पाणी.",
+        },
+        {
+          title: "३. खोडमाशी, चक्रीभुंगा व पाने खाणाऱ्या अळ्या",
+          icon: "🐛",
+          color: "green",
+          content: "• **क्लोरँट्रानिलीप्रोल १८.५% SC (कोराजन):** ३ ते ४ मिली प्रति १५ लिटर पाणी (३०-४० मिली प्रति एकर).\n• **इमामेक्टिन बेंझोएट ५% SG:** ८ ते १० ग्रॅम प्रति १५ लिटर पाणी.\n• **५% निंबोळी अर्क (Neem Oil):** ५० मिली प्रति पंप नियमित प्रतिबंधात्मक फवारावे.",
+        },
+      ],
+      reference: "ICAR-भारतीय सोयाबीन संशोधन संस्था (IISR) इंदूर / VNMKV परभणी शिफारस · Comprehensive Soybean IPM",
     };
   }
 
@@ -186,32 +215,72 @@ function getSkillCard(query) {
     };
   }
 
-  // 6. Cotton bollworm IPM
-  if (mentions(q, ["कापूस", "कापस", "कपास", "cotton"]) && mentions(q, ["बोंड", "bollworm", "pink", "अळी", "इल्ली", "ipm", "IPM", "गुलाबी"])) {
+  // 6. Comprehensive Cotton Disease & Pest Management (कापूस मुख्य रोग, कीड व उपाय)
+  if (
+    mentions(q, ["कापूस", "कापस", "कपास", "cotton"]) &&
+    (mentions(q, ["रोग", "disease", "लाल्या", "दहिया", "करपा", "blight"]) ||
+     mentions(q, ["बोंड", "bollworm", "pink", "अळी", "इल्ली", "guलाबी", "गुलाबी", "कीड", "pest"])) &&
+    !mentions(q, ["ठिबक", "drip", "पातेगळ", "पाते गळ", "square drop", "पाणी", "irrigation"])
+  ) {
+    const isOnlyBollworm = mentions(q, ["बोंड", "bollworm", "गुलाबी"]) && !mentions(q, ["रोग", "disease", "लाल्या", "दहिया", "करपा", "blight"]);
+    if (isOnlyBollworm) {
+      return {
+        title: "🐛 कापूस गुलाबी बोंड अळी (Pink Bollworm) एकात्मिक कीड नियंत्रण",
+        direct_answer: "कापूस पिकातील गुलाबी बोंड अळीच्या प्रभावी नियंत्रणासाठी आर्थिक नुकसान पातळी (ETL) तपासून जैविक उपाय, कामगंध सापळे आणि शिफारशीत कीटकनाशकांची वेळेवर फवारणी करावी.",
+        sections: [
+          {
+            title: "शिफारस केलेले रासायनिक फवारणी डोस (प्रति 15 लिटर पंप)",
+            icon: "🧪",
+            color: "amber",
+            content: "• **इमामेक्टिन बेंझोएट 5% SG:** 8 ते 10 ग्रॅम प्रति 15 लिटर पंप (किंवा 80-100 ग्रॅम प्रति एकर).\n• **क्लोरँट्रानिलीप्रोल 18.5% SC (कोराजन):** 6 मिली प्रति 15 लिटर पाणी (60 मिली प्रति एकर).\n• **प्रोफेनोफॉस 50% EC:** 30 ते 35 मिली प्रति 15 लिटर पाणी (अंडी व अळ्या दोन्हींवर प्रभावी).\n• **स्पिनेटोरम 11.7% SC:** 18 ते 20 मिली प्रति 15 लिटर पाणी.",
+          },
+          {
+            title: "जैविक व एकात्मिक व्यवस्थापन (IPM पद्धती)",
+            icon: "🌱",
+            color: "green",
+            content: "• **कामगंध सापळे:** शेतात प्रति एकर 5 ते 8 कामगंध सापळे (Pheromone Traps) लावावेत. सलग 3 दिवस प्रति सापळा 8-10 पतंग आढळल्यास तात्काळ फवारणी करावी.\n• **5% निंबोळी अर्क (Neem Oil):** 50 मिली प्रति 15 लिटर पंप (अंडी व लहान अळ्यांच्या नाशासाठी).\n• **ट्रायकोकार्ड:** ट्रायकोग्रामा परोपजीवी कीटकांची 1.5 लाख अंडी प्रति हेक्टरी 2-3 वेळा शेतात लावावीत.",
+          },
+          {
+            title: "महत्त्वाची काळजी व सुरक्षा",
+            icon: "🛡️",
+            color: "blue",
+            content: "• किडींमध्ये प्रतिकारशक्ती निर्माण होऊ नये म्हणून एकाच गटाची औषधे सलग न फवारता कीटकनाशकांचे रासायनिक गट बदलून फवारावेत.\n• फवारणी सकाळी लवकर किंवा संध्याकाळी करावी आणि फवारणीवेळी मास्क व हातमोजे (PPE Kit) अनिवार्य वापरावेत.",
+          },
+        ],
+        reference: "ICAR-CICR नागपूर / VNMKV परभणी कृषी विद्यापीठ शिफारस · Cotton bollworm IPM",
+      };
+    }
+
     return {
-      title: "🐛 कापूस गुलाबी बोंड अळी (Pink Bollworm) एकात्मिक कीड नियंत्रण",
-      direct_answer: "कापूस पिकातील गुलाबी बोंड अळीच्या प्रभावी नियंत्रणासाठी आर्थिक नुकसान पातळी (ETL) तपासून जैविक उपाय, कामगंध सापळे आणि शिफारशीत कीटकनाशकांची वेळेवर फवारणी करावी.",
+      title: "🌱 कापूस मुख्य रोग व कीड नियंत्रण मार्गदर्शक (Cotton Pest & Disease Management)",
+      direct_answer: "कापूस पिकावर प्रामुख्याने बोंडअळी (गुलाबी व अमेरिकन), करपा (Blight), दहिया बुरशी, लाल्या रोग (मॅग्नेशियम कमतरता) आणि रसशोषक किडींचा प्रादुर्भाव होतो. आर्थिक नुकसान टाळण्यासाठी शिफारशीत बुरशीनाशके, कीटकनाशके व सूक्ष्म अन्नद्रव्यांची वेळेवर फवारणी करावी.",
       sections: [
         {
-          "title": "शिफारस केलेले रासायनिक फवारणी डोस (प्रति 15 लिटर पंप)",
-          "icon": "🧪",
-          "color": "amber",
-          "content": "• **इमामेक्टिन बेंझोएट 5% SG:** 8 ते 10 ग्रॅम प्रति 15 लिटर पंप (किंवा 80-100 ग्रॅम प्रति एकर).\n• **क्लोरँट्रानिलीप्रोल 18.5% SC (कोराजन):** 6 मिली प्रति 15 लिटर पाणी (60 मिली प्रति एकर).\n• **प्रोफेनोफॉस 50% EC:** 30 ते 35 मिली प्रति 15 लिटर पाणी (अंडी व अळ्या दोन्हींवर प्रभावी).\n• **स्पिनेटोरम 11.7% SC:** 18 ते 20 मिली प्रति 15 लिटर पाणी.",
+          title: "१. बोंडअळी व पाने खाणाऱ्या अळ्यांचे नियंत्रण (प्रति १५ लिटर पंप)",
+          icon: "🐛",
+          color: "amber",
+          content: "• **इमामेक्टिन बेंझोएट ५% SG:** ८ ते १० ग्रॅम प्रति १५ लिटर पंप (अळ्यांवर तात्काळ परिणाम).\n• **क्लोरँट्रानिलीप्रोल १८.५% SC (कोराजन):** ६ मिली प्रति १५ लिटर पाणी (लांब मुदतीचे संरक्षण).\n• **प्रोफेनोफॉस ५०% EC:** ३० ते ३५ मिली प्रति १५ लिटर पाणी (अंडी व लहान अळ्या दोन्हींवर प्रभावी).\n• **कामगंध सापळे:** शेतात एकरी ५ फेरोमोन ट्रॅप लावावेत.",
         },
         {
-          "title": "जैविक व एकात्मिक व्यवस्थापन (IPM पद्धती)",
-          "icon": "🌱",
-          "color": "green",
-          "content": "• **कामगंध सापळे:** शेतात प्रति एकर 5 ते 8 कामगंध सापळे (Pheromone Traps) लावावेत. सलग 3 दिवस प्रति सापळा 8-10 पतंग आढळल्यास तात्काळ फवारणी करावी.\n• **5% निंबोळी अर्क (Neem Oil):** 50 मिली प्रति 15 लिटर पंप (अंडी व लहान अळ्यांच्या नाशासाठी).\n• **ट्रायकोकार्ड:** ट्रायकोग्रामा परोपजीवी कीटकांची 1.5 लाख अंडी प्रति हेक्टरी 2-3 वेळा शेतात लावावीत.",
+          title: "२. करपा (Blight) व दहिया बुरशी रोग फवारणी",
+          icon: "🍂",
+          color: "blue",
+          content: "• **कॉपर ऑक्सिक्लोराईड ५०% WP (COC):** ३० ग्रॅम + **स्ट्रेप्टोसायक्लिन:** १.५ ग्रॅम प्रति १५ लिटर पाणी (जिवाणू व बुरशीजन्य करप्यावर सर्वोत्तम).\n• **प्रोपिकोनॅझोल २५% EC (टिल्ट):** १५ मिली प्रति १५ लिटर पाणी (दहिया व करपा रोगावर गुणकारी).\n• **कस्टोडिया (Azoxystrobin + Tebuconazole):** १५ ते २० मिली प्रति १५ लिटर पाणी.",
         },
         {
-          "title": "महत्त्वाची काळजी व सुरक्षा",
-          "icon": "🛡️",
-          "color": "blue",
-          "content": "• किडींमध्ये प्रतिकारशक्ती निर्माण होऊ नये म्हणून एकाच गटाची औषधे सलग न फवारता कीटकनाशकांचे रासायनिक गट बदलून फवारावेत.\n• फवारणी सकाळी लवकर किंवा संध्याकाळी करावी आणि फवारणीवेळी मास्क व हातमोजे (PPE Kit) अनिवार्य वापरावेत.",
+          title: "३. कापूस लाल्या रोग (Reddening / अन्नद्रव्य कमतरता)",
+          icon: "🔴",
+          color: "green",
+          content: "• **१९:१९:१९ विद्राव्य खत:** १०० ग्रॅम + **मॅग्नेशियम सल्फेट (Magnesium Sulphate):** १०० ग्रॅम प्रति १५ लिटर पाणी.\n• **चिलेटेड बोरॉन २०%:** १५ ते २० ग्रॅम प्रति १५ लिटर पाणी.\n• यामुळे पाने लाल पडणे थांबून झाड पुन्हा टवटवीत व हिरवेगार बनते.",
+        },
+        {
+          title: "४. रसशोषक किडी (मावा, तुडतुडे, पांढरी माशी) व IPM उपाय",
+          icon: "🌿",
+          color: "green",
+          content: "• **फ्लोनिकामाइड ५०% WG (उलाला):** ६ ते ८ ग्रॅम प्रति १५ लिटर पाणी (मावा व तुडतुड्यांवर अत्यंत गुणकारी).\n• **डायफेन्थियुरॉन ५०% WP (पोलो):** २० ग्रॅम प्रति १५ लिटर पाणी (पांढरी माशी व थ्रिप्स नियंत्रणासाठी).\n• **पिवळे व निळे चिकट सापळे:** शेतात एकरी १५ पिवळे व १५ निळे चिकट सापळे लावावेत.\n• **५% निंबोळी अर्क (Neem Oil 1500 ppm):** ५० मिली प्रति पंप प्रतिबंधात्मक फवारावे.",
         },
       ],
-      reference: "ICAR-CICR नागपूर / VNMKV परभणी कृषी विद्यापीठ शिफारस · Cotton bollworm IPM",
+      reference: "ICAR-केंद्रीय कापूस संशोधन संस्था (CICR) नागपूर / VNMKV परभणी कृषी विद्यापीठ शिफारस · Comprehensive Cotton IPM",
     };
   }
 
@@ -778,15 +847,30 @@ function getSkillCard(query) {
   // Named crop+disease pairs (soybean mosaic, cotton bollworm, …) are handled by cards above.
   if (mentions(q, ["पांढरी माशी", "पांढऱ्या माशी", "मोझॅक", "whitefly", "mosaic", "सफेद मक्खी", "इल्ली", "कीट", "रोग", "फवारणी", "औषध", "अळी", "दवा", "छिड़काव"]) && (mentions(q, ["उपाय", "डोस", "नियंत्रण", "spray", "इलाज", "रोकथाम", "उपचार"]))) {
     const namedCovered =
-      (mentions(q, ["सोयाबीन", "soybean"]) && mentions(q, ["मोझॅक", "mosaic", "पांढरी माशी", "पांढऱ्या माशी", "whitefly"])) ||
-      (mentions(q, ["कापूस", "कापस", "cotton"]) && mentions(q, ["बोंड", "अळी", "bollworm"]));
+      mentions(q, ["सोयाबीन", "soybean"]) ||
+      mentions(q, ["कापूस", "कापस", "कपास", "cotton"]) ||
+      mentions(q, ["टोमॅटो", "टमाटर", "tomato"]) ||
+      mentions(q, ["मिरची", "मिर्च", "chilli", "chili"]) ||
+      mentions(q, ["कांदा", "कांद्या", "प्याज", "onion"]) ||
+      mentions(q, ["ऊस", "उसा", "गन्ना", "sugarcane"]) ||
+      mentions(q, ["गहू", "गव्हा", "गेहूं", "wheat"]) ||
+      mentions(q, ["मका", "मक्या", "मक्का", "maize", "corn"]) ||
+      mentions(q, ["हरभरा", "हरभऱ्या", "चना", "gram", "chickpea"]) ||
+      mentions(q, ["तूर", "तुरी", "अरहर", "tur"]) ||
+      mentions(q, ["डाळिंब", "डाळिंबा", "अनार", "pomegranate"]) ||
+      mentions(q, ["द्राक्ष", "द्राक्षा", "अंगूर", "grape"]) ||
+      mentions(q, ["केळी", "केळ्या", "केला", "banana"]) ||
+      mentions(q, ["संत्रा", "संत्र्या", "मोसंबी", "citrus", "orange"]) ||
+      mentions(q, ["भुईमूग", "भुईमुगा", "groundnut", "peanut"]) ||
+      mentions(q, ["आले", "आल्या", "हळद", "हळदी", "ginger", "turmeric"]) ||
+      mentions(q, ["लसूण", "लसणा", "garlic"]) ||
+      mentions(q, ["वांगी", "वांग्या", "brinjal"]) ||
+      mentions(q, ["सीताफळ", "सीताफळा", "custard"]) ||
+      mentions(q, ["भात", "भाता", "धान", "rice", "paddy"]);
     if (!namedCovered) {
-    const detectedCrop = extractCropFromUserMessage(q)
-      || (mentions(q, ["सोयाबीन", "soybean"]) ? "soybean" : null)
-      || (mentions(q, ["कापूस", "कापस", "cotton"]) ? "cotton" : null)
-      || (mentions(q, ["टोमॅटो", "tomato"]) ? "tomato" : null);
+    const detectedCrop = extractCropFromUserMessage(q);
     if (detectedCrop) {
-      const cropNameDisplay = detectedCrop === "cotton" ? "कापूस (Cotton)" : detectedCrop === "soybean" ? "सोयाबीन (Soybean)" : detectedCrop === "tomato" ? "टोमॅटो (Tomato)" : detectedCrop;
+      const cropNameDisplay = detectedCrop;
       return {
         title: `🛡️ ${cropNameDisplay} कीड व रोग नियंत्रण — एकात्मिक व्यवस्थापन (IPM)`,
         direct_answer: `${cropNameDisplay} पिकावरील सुरक्षित व परिणामकारक कीड-रोग नियंत्रणासाठी किडीचा अचूक प्रकार (उदा. रसशोषक कीड, पाने खाणारी अळी किंवा करपा) सांगावा. प्राथमिक स्तरावर पिकाचे नुकसान टाळण्यासाठी सुरक्षित सेंद्रिय, जैविक व एकात्मिक (IPM) उपाययोजना कराव्यात.`,
@@ -1456,15 +1540,15 @@ function getImagesForQuery(query, card, opts = {}) {
   if (intent === "education") {
     let healthyOnly = null;
     // Use word-boundary aware crop detection to avoid substring false positives
-    if (hasWordBoundary(rawQuery, "ऊस") || hasWordBoundary(rawQuery, "sugarcane")) healthyOnly = getHealthyIllustration("sugarcane");
-    else if (hasWordBoundary(rawQuery, "कापूस") || hasWordBoundary(rawQuery, "cotton")) healthyOnly = getHealthyIllustration("cotton");
-    else if (hasWordBoundary(rawQuery, "सोयाबीन") || hasWordBoundary(rawQuery, "soybean")) healthyOnly = getHealthyIllustration("soybean");
-    else if (hasWordBoundary(rawQuery, "कांदा") || hasWordBoundary(rawQuery, "onion")) healthyOnly = getHealthyIllustration("onion");
-    else if (hasWordBoundary(rawQuery, "गहू") || hasWordBoundary(rawQuery, "wheat")) healthyOnly = getHealthyIllustration("wheat");
-    else if (hasWordBoundary(rawQuery, "भात") || hasWordBoundary(rawQuery, "धान") || hasWordBoundary(rawQuery, "rice")) healthyOnly = getHealthyIllustration("rice");
-    else if (hasWordBoundary(rawQuery, "मका") || hasWordBoundary(rawQuery, "maize")) healthyOnly = getHealthyIllustration("maize");
-    else if (hasWordBoundary(rawQuery, "टोमॅटो") || hasWordBoundary(rawQuery, "tomato")) healthyOnly = getHealthyIllustration("tomato");
-    else if (hasWordBoundary(rawQuery, "द्राक्ष") || hasWordBoundary(rawQuery, "grape")) healthyOnly = getHealthyIllustration("grape");
+    if (["ऊस", "उसा", "गन्ना", "sugarcane"].some(tok => hasWordBoundary(rawQuery, tok))) healthyOnly = getHealthyIllustration("sugarcane");
+    else if (["कापूस", "कापस", "कपास", "cotton"].some(tok => hasWordBoundary(rawQuery, tok))) healthyOnly = getHealthyIllustration("cotton");
+    else if (["सोयाबीन", "soybean"].some(tok => hasWordBoundary(rawQuery, tok))) healthyOnly = getHealthyIllustration("soybean");
+    else if (["कांदा", "कांद्या", "प्याज", "onion"].some(tok => hasWordBoundary(rawQuery, tok))) healthyOnly = getHealthyIllustration("onion");
+    else if (["गहू", "गव्हा", "गेहूं", "wheat"].some(tok => hasWordBoundary(rawQuery, tok))) healthyOnly = getHealthyIllustration("wheat");
+    else if (["भात", "भाता", "धान", "चावल", "rice", "paddy"].some(tok => hasWordBoundary(rawQuery, tok))) healthyOnly = getHealthyIllustration("rice");
+    else if (["मका", "मक्या", "मक्का", "maize", "corn"].some(tok => hasWordBoundary(rawQuery, tok))) healthyOnly = getHealthyIllustration("maize");
+    else if (["टोमॅटो", "टमाटर", "tomato"].some(tok => hasWordBoundary(rawQuery, tok))) healthyOnly = getHealthyIllustration("tomato");
+    else if (["द्राक्ष", "द्राक्षा", "अंगूर", "grape"].some(tok => hasWordBoundary(rawQuery, tok))) healthyOnly = getHealthyIllustration("grape");
     else {
       // Fallback: try last crop context if available
       const lastCrop = opts.lastCropId;
@@ -1489,34 +1573,47 @@ function getImagesForQuery(query, card, opts = {}) {
     "औषध", "फवारणी", "कीटकनाशक", "बुरशीनाशक", "स्प्रे", "spray", "fungicide", "insecticide", "डोस"
   ]);
   const healthyOnly = !isDiseaseQuery && !opts.hasPhoto;
-  const hasCropName = ["कापूस","cotton","सोयाबीन","soybean","ऊस","sugarcane","भात","धान","rice","गहू","wheat","मका","maize","वांगी","brinjal","डाळिंब","pomegranate","द्राक्ष","grape","केळी","banana","कांदा","onion","मिरची","chilli","हरभरा","gram","तूर","groundnut","आले","ginger","हळद","turmeric","लसूण","garlic","आंबा","mango","सीताफळ","custard","कडधान्य","pulses","संत्रा","मोसंबी","citrus","टोमॅटो","tomato"].some(tok => hasWordBoundary(rawQuery, tok));
+  const cropCheckList = [
+    "कापूस", "कापस", "कपास", "cotton", "सोयाबीन", "soybean", "ऊस", "उसा", "गन्ना", "sugarcane",
+    "भात", "भाता", "धान", "चावल", "rice", "paddy", "गहू", "गव्हा", "गेहूं", "wheat",
+    "मका", "मक्या", "मक्का", "maize", "corn", "वांगी", "वांग्या", "बैंगन", "brinjal", "eggplant",
+    "डाळिंब", "डाळिंबा", "अनार", "pomegranate", "द्राक्ष", "द्राक्षा", "अंगूर", "grape",
+    "केळी", "केळ्या", "केला", "banana", "कांदा", "कांद्या", "प्याज", "onion",
+    "मिरची", "मिरच्या", "मिर्च", "chilli", "chili", "हरभरा", "हरभऱ्या", "चना", "gram", "chickpea",
+    "तूर", "तुरी", "अरहर", "tur", "भुईमूग", "भुईमुगा", "मूंगफली", "groundnut", "peanut",
+    "आले", "आल्या", "अदरक", "ginger", "हळद", "हळदी", "हल्दी", "turmeric",
+    "लसूण", "लसणा", "लहसुन", "garlic", "आंबा", "आंब्या", "आम", "mango",
+    "सीताफळ", "सीताफळा", "शरीफा", "custard", "कडधान्य", "दलहन", "pulses",
+    "संत्रा", "संत्र्या", "मोसंबी", "संतरा", "citrus", "orange", "टोमॅटो", "टमाटर", "tomato",
+    "भाजी", "सब्जी", "vegetable"
+  ];
+  const hasCropName = cropCheckList.some(tok => hasWordBoundary(rawQuery, tok));
   if (hasCropName) {
     // Use word-boundary crop detection for image selection
-    if (hasWordBoundary(rawQuery, "कापूस") || hasWordBoundary(rawQuery, "cotton") || hasWordBoundary(rawQuery, "बोंड") || hasWordBoundary(rawQuery, "bollworm")) return liveImages(CROP_DISEASE_IMAGES.cotton, healthyOnly);
-    if (hasWordBoundary(rawQuery, "सोयाबीन") || hasWordBoundary(rawQuery, "soybean") || hasWordBoundary(rawQuery, "मोझॅक") || hasWordBoundary(rawQuery, "mosaic")) return liveImages(CROP_DISEASE_IMAGES.soybean, healthyOnly);
-    if (hasWordBoundary(rawQuery, "ऊस") || hasWordBoundary(rawQuery, "sugarcane")) return liveImages(CROP_DISEASE_IMAGES.sugarcane, healthyOnly);
-    if (hasWordBoundary(rawQuery, "भात") || hasWordBoundary(rawQuery, "धान") || hasWordBoundary(rawQuery, "rice") || hasWordBoundary(rawQuery, "paddy")) return liveImages(CROP_DISEASE_IMAGES.rice, healthyOnly);
-    if (hasWordBoundary(rawQuery, "गहू") || hasWordBoundary(rawQuery, "wheat") || hasWordBoundary(rawQuery, "तांबेरा") || hasWordBoundary(rawQuery, "rust")) return liveImages(CROP_DISEASE_IMAGES.wheat, healthyOnly);
-    if (hasWordBoundary(rawQuery, "मका") || hasWordBoundary(rawQuery, "maize") || hasWordBoundary(rawQuery, "corn") || hasWordBoundary(rawQuery, "लष्करी") || hasWordBoundary(rawQuery, "armyworm")) return liveImages(CROP_DISEASE_IMAGES.maize, healthyOnly);
-    if (hasWordBoundary(rawQuery, "वांगी") || hasWordBoundary(rawQuery, "brinjal")) return liveImages(CROP_DISEASE_IMAGES.brinjal, healthyOnly);
-    if (hasWordBoundary(rawQuery, "डाळिंब") || hasWordBoundary(rawQuery, "pomegranate") || hasWordBoundary(rawQuery, "तेल्या")) return liveImages(CROP_DISEASE_IMAGES.pomegranate, healthyOnly);
-    if (hasWordBoundary(rawQuery, "द्राक्ष") || hasWordBoundary(rawQuery, "grape") || hasWordBoundary(rawQuery, "भुरी") || hasWordBoundary(rawQuery, "mildew")) return liveImages(CROP_DISEASE_IMAGES.grape, healthyOnly);
-    if (hasWordBoundary(rawQuery, "केळी") || hasWordBoundary(rawQuery, "banana") || hasWordBoundary(rawQuery, "सिगाटोका")) return liveImages(CROP_DISEASE_IMAGES.banana, healthyOnly);
-    if (hasWordBoundary(rawQuery, "कांदा") || hasWordBoundary(rawQuery, "onion")) return liveImages(CROP_DISEASE_IMAGES.onion, healthyOnly);
-    if (hasWordBoundary(rawQuery, "मिरची") || hasWordBoundary(rawQuery, "chilli")) return liveImages(CROP_DISEASE_IMAGES.chilli, healthyOnly);
-    // Strict word boundary for tur/gram/rice to avoid future/price/program false positives
-    if (hasWordBoundary(rawQuery, "हरभरा") || hasWordBoundary(rawQuery, "चना") || hasWordBoundary(rawQuery, "gram") || hasWordBoundary(rawQuery, "chickpea")) return liveImages(CROP_DISEASE_IMAGES.gram, healthyOnly);
-    if (hasWordBoundary(rawQuery, "तूर") || hasWordBoundary(rawQuery, "अरहर") || (hasWordBoundary(rawQuery, "tur") && !/\b(future|culture|picture|feature|nature|mature)\b/i.test(rawQuery)) ) return liveImages(CROP_DISEASE_IMAGES.tur, healthyOnly);
-    if (hasWordBoundary(rawQuery, "भुईमूग") || hasWordBoundary(rawQuery, "groundnut")) return liveImages(CROP_DISEASE_IMAGES.groundnut, healthyOnly);
-    if (hasWordBoundary(rawQuery, "आले") || hasWordBoundary(rawQuery, "ginger")) return liveImages(CROP_DISEASE_IMAGES.ginger, healthyOnly);
-    if (hasWordBoundary(rawQuery, "हळद") || hasWordBoundary(rawQuery, "turmeric")) return liveImages(CROP_DISEASE_IMAGES.turmeric, healthyOnly);
-    if (hasWordBoundary(rawQuery, "लसूण") || hasWordBoundary(rawQuery, "garlic")) return liveImages(CROP_DISEASE_IMAGES.garlic, healthyOnly);
-    if (hasWordBoundary(rawQuery, "आंबा") || hasWordBoundary(rawQuery, "mango")) return liveImages(CROP_DISEASE_IMAGES.mango, healthyOnly);
-    if (hasWordBoundary(rawQuery, "सीताफळ") || hasWordBoundary(rawQuery, "custard")) return liveImages(CROP_DISEASE_IMAGES.custard_apple, healthyOnly);
-    if (hasWordBoundary(rawQuery, "कडधान्य") || hasWordBoundary(rawQuery, "pulses")) return liveImages(CROP_DISEASE_IMAGES.pulses, healthyOnly);
-    if (hasWordBoundary(rawQuery, "संत्रा") || hasWordBoundary(rawQuery, "मोसंबी") || hasWordBoundary(rawQuery, "citrus")) return liveImages(CROP_DISEASE_IMAGES.citrus, healthyOnly);
-    if (hasWordBoundary(rawQuery, "टोमॅटो") || hasWordBoundary(rawQuery, "tomato")) return liveImages(CROP_DISEASE_IMAGES.tomato, healthyOnly);
-    if (hasWordBoundary(rawQuery, "भाजी") || hasWordBoundary(rawQuery, "vegetable")) return liveImages(CROP_DISEASE_IMAGES.vegetable, healthyOnly);
+    if (["कापूस", "कापस", "कपास", "cotton", "बोंड", "bollworm"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.cotton, healthyOnly);
+    if (["सोयाबीन", "soybean", "मोझॅक", "mosaic"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.soybean, healthyOnly);
+    if (["ऊस", "उसा", "गन्ना", "sugarcane"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.sugarcane, healthyOnly);
+    if (["भात", "भाता", "धान", "चावल", "rice", "paddy"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.rice, healthyOnly);
+    if (["गहू", "गव्हा", "गेहूं", "wheat", "तांबेरा", "rust"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.wheat, healthyOnly);
+    if (["मका", "मक्या", "मक्का", "maize", "corn", "लष्करी", "armyworm"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.maize, healthyOnly);
+    if (["वांगी", "वांग्या", "बैंगन", "brinjal", "eggplant"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.brinjal, healthyOnly);
+    if (["डाळिंब", "डाळिंबा", "अनार", "pomegranate", "तेल्या"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.pomegranate, healthyOnly);
+    if (["द्राक्ष", "द्राक्षा", "अंगूर", "grape", "भुरी", "mildew"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.grape, healthyOnly);
+    if (["केळी", "केळ्या", "केला", "banana", "सिगाटोका", "sigatoka"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.banana, healthyOnly);
+    if (["कांदा", "कांद्या", "प्याज", "onion"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.onion, healthyOnly);
+    if (["मिरची", "मिरच्या", "मिर्च", "chilli", "chili"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.chilli, healthyOnly);
+    if (["हरभरा", "हरभऱ्या", "चना", "gram", "chickpea"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.gram, healthyOnly);
+    if (["तूर", "तुरी", "अरहर"].some(tok => hasWordBoundary(rawQuery, tok)) || (hasWordBoundary(rawQuery, "tur") && !/\b(future|culture|picture|feature|nature|mature)\b/i.test(rawQuery))) return liveImages(CROP_DISEASE_IMAGES.tur, healthyOnly);
+    if (["भुईमूग", "भुईमुगा", "मूंगफली", "groundnut", "peanut"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.groundnut, healthyOnly);
+    if (["आले", "आल्या", "अदरक", "ginger"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.ginger, healthyOnly);
+    if (["हळद", "हळदी", "हल्दी", "turmeric"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.turmeric, healthyOnly);
+    if (["लसूण", "लसणा", "लहसुन", "garlic"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.garlic, healthyOnly);
+    if (["आंबा", "आंब्या", "आम", "mango"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.mango, healthyOnly);
+    if (["सीताफळ", "सीताफळा", "शरीफा", "custard"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.custard_apple, healthyOnly);
+    if (["कडधान्य", "दलहन", "pulses"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.pulses, healthyOnly);
+    if (["संत्रा", "संत्र्या", "मोसंबी", "संतरा", "citrus", "orange"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.citrus, healthyOnly);
+    if (["टोमॅटो", "टमाटर", "tomato"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.tomato, healthyOnly);
+    if (["भाजी", "सब्जी", "vegetable"].some(tok => hasWordBoundary(rawQuery, tok))) return liveImages(CROP_DISEASE_IMAGES.vegetable, healthyOnly);
     // Fallback general only for broad topics without specific crop, but still healthy only per strict
     return liveImages(CROP_DISEASE_IMAGES.general, true);
   }

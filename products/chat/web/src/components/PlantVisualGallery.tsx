@@ -153,7 +153,7 @@ export function PlantVisualGallery({
             </span>
           </div>
 
-          <div className="relative aspect-[16/9] sm:aspect-[21/9] max-h-[320px] w-full overflow-hidden rounded-lg border border-white/15 bg-black select-none">
+          <div className="relative h-[180px] sm:h-[210px] w-full overflow-hidden rounded-lg border border-white/15 bg-black select-none">
             {/* Left Image: Healthy */}
             <div className="absolute inset-0 h-full w-full">
               <img
@@ -163,9 +163,9 @@ export function PlantVisualGallery({
                 loading="lazy"
                 referrerPolicy="no-referrer"
               />
-              <div className="absolute top-3 left-3 z-10">
-                <span className="flex items-center gap-1.5 rounded-full bg-emerald-600/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-lg backdrop-blur-sm">
-                  <span className="h-2 w-2 rounded-full bg-emerald-300 animate-pulse" />
+              <div className="absolute top-2.5 left-2.5 z-10">
+                <span className="flex items-center gap-1.5 rounded-full bg-emerald-600/90 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-lg backdrop-blur-sm">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse" />
                   {isEnglish ? "HEALTHY" : "निरोगी पीक"}
                 </span>
               </div>
@@ -183,9 +183,9 @@ export function PlantVisualGallery({
                 loading="lazy"
                 referrerPolicy="no-referrer"
               />
-              <div className="absolute top-3 right-3 z-10">
-                <span className="flex items-center gap-1.5 rounded-full bg-amber-600/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-lg backdrop-blur-sm">
-                  <span className="h-2 w-2 rounded-full bg-amber-300" />
+              <div className="absolute top-2.5 right-2.5 z-10">
+                <span className="flex items-center gap-1.5 rounded-full bg-amber-600/90 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-lg backdrop-blur-sm">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
                   {isEnglish ? "DISEASED / PEST" : "बाधित / कीड"}
                 </span>
               </div>
@@ -193,10 +193,10 @@ export function PlantVisualGallery({
 
             {/* Slider Divider Line with Handle */}
             <div
-              className="absolute inset-y-0 z-20 w-1 bg-white shadow-[0_0_12px_rgba(255,255,255,0.8)]"
+              className="absolute inset-y-0 z-20 w-0.5 bg-white shadow-[0_0_12px_rgba(255,255,255,0.8)]"
               style={{ left: `${sliderPos}%` }}
             >
-              <div className="absolute top-1/2 -left-4 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-zinc-900 text-[12px] font-bold text-white shadow-xl cursor-ew-resize">
+              <div className="absolute top-1/2 -left-3.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-zinc-900 text-[11px] font-bold text-white shadow-xl cursor-ew-resize">
                 ⟷
               </div>
             </div>
@@ -222,7 +222,7 @@ export function PlantVisualGallery({
       )}
 
       {/* 3. Visual Diagnosis Cards Grid */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
         {allImages.slice(0, 4).map((img, index) => {
           const isHealthy = img.stage === "healthy_reference" || img.title?.includes("निरोगी");
           const signs = parseSigns(img);
@@ -230,11 +230,11 @@ export function PlantVisualGallery({
           return (
             <article
               key={img.id || index}
-              className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#0d1219]/90 p-4 transition hover:border-[#D6FF3A]/30 hover:bg-[#121822]"
+              className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#0d1219]/90 p-3 sm:p-3.5 transition hover:border-[#D6FF3A]/30 hover:bg-[#121822]"
             >
               <div>
                 {/* Card Top: Image Container with Badge */}
-                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg border border-white/10 bg-black">
+                <div className="relative h-32 sm:h-36 w-full overflow-hidden rounded-lg border border-white/10 bg-black">
                   <img
                     src={img.url}
                     alt={img.title}
@@ -242,23 +242,23 @@ export function PlantVisualGallery({
                     loading="lazy"
                     referrerPolicy="no-referrer"
                   />
-                  <div className="absolute top-2.5 right-2.5">
+                  <div className="absolute top-2 right-2">
                     <span
                       className={cn(
-                        "flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-md backdrop-blur-sm",
+                        "flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-white shadow-md backdrop-blur-sm",
                         isHealthy ? "bg-emerald-600/90" : "bg-amber-600/90"
                       )}
                     >
                       <span className={cn("h-1.5 w-1.5 rounded-full", isHealthy ? "bg-emerald-300" : "bg-amber-300")} />
-                      {isHealthy ? (isEnglish ? "Healthy Reference" : "निरोगी संदर्भ") : (isEnglish ? "Symptom / Pest" : "लक्षण / कीड")}
+                      {isHealthy ? (isEnglish ? "Healthy" : "निरोगी संदर्भ") : (isEnglish ? "Symptom" : "लक्षण दृश्य")}
                     </span>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => setSelectedImage(img)}
-                    title="Zoom image"
-                    className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-black/80 text-sm text-white transition hover:bg-white hover:text-black"
+                    title={isEnglish ? "Enlarge preview" : "मोठा फोटो पाहा"}
+                    className="absolute bottom-2 right-2 flex h-6.5 w-6.5 items-center justify-center rounded-full border border-white/20 bg-black/80 text-xs text-white transition hover:bg-white hover:text-black"
                   >
                     🔍
                   </button>

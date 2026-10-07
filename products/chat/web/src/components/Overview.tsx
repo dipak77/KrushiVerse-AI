@@ -692,7 +692,21 @@ export function Overview({
           >
             {/* Real Disease Visual Preview Thumbnail */}
             {s.image ? (
-              <div className="relative h-15 w-15 sm:h-16 sm:w-16 shrink-0 overflow-hidden rounded-[16px] border border-[var(--kv-chip-border)] bg-[#0a1017] shadow-[0_4px_16px_rgba(0,0,0,0.4)] transition-all duration-300 group-hover:scale-105 group-hover:border-[#D6FF3A]/60 group-hover:shadow-[0_0_20px_-2px_rgba(214,255,58,0.35)]">
+              <div
+                role="button"
+                tabIndex={0}
+                title={langKey === "hi" ? "बड़ा फोटो देखें" : langKey === "en" ? "Enlarge preview" : "मोठा फोटो पाहा"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPreviewImage({
+                    url: s.image!,
+                    title: s.title[langKey],
+                    sub: s.sub[langKey],
+                    query: s.query[langKey],
+                  });
+                }}
+                className="relative h-11 w-11 sm:h-12 sm:w-12 shrink-0 cursor-pointer overflow-hidden rounded-[14px] border border-[var(--kv-chip-border)] bg-[#0a1017] shadow-[0_2px_10px_rgba(0,0,0,0.35)] transition-all duration-300 group-hover:scale-105 group-hover:border-[#D6FF3A]/60 group-hover:shadow-[0_0_16px_-2px_rgba(214,255,58,0.35)]"
+              >
                 <img
                   src={s.image}
                   alt={s.title[langKey]}
@@ -709,26 +723,11 @@ export function Overview({
                 <div className="hidden absolute inset-0 items-center justify-center text-xl bg-[var(--kv-chip-bg)]">
                   {s.icon}
                 </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none" />
-                <span className="absolute bottom-1 right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-black/80 text-[9px] backdrop-blur-sm border border-white/10 shadow">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
+                <span className="absolute bottom-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-black/80 text-[8px] backdrop-blur-sm border border-white/10 shadow">
                   {s.icon}
                 </span>
-                {/* Enlarge Eye Button on Thumbnail */}
-                <span
-                  role="button"
-                  tabIndex={0}
-                  title={langKey === "hi" ? "बड़ा फोटो देखें" : langKey === "en" ? "Enlarge preview" : "मोठा फोटो पाहा"}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setPreviewImage({
-                      url: s.image!,
-                      title: s.title[langKey],
-                      sub: s.sub[langKey],
-                      query: s.query[langKey],
-                    });
-                  }}
-                  className="absolute top-1 left-1 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-black/70 text-[9px] text-white/90 hover:bg-[#D6FF3A] hover:text-black transition-colors"
-                >
+                <span className="absolute top-0.5 left-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-black/70 text-[7px] text-white/90">
                   🔍
                 </span>
               </div>
