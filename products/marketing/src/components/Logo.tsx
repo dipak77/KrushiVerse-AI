@@ -126,7 +126,7 @@ export function BrandLogo({
             <span className={`font-luxury font-black tracking-tight ${textTitle} text-transparent bg-clip-text bg-gradient-to-r from-white via-[#e8ffb3] to-[#D6FF3A] group-hover:from-white group-hover:via-[#D6FF3A] group-hover:to-[#00E55B] transition-all truncate`}>
               AI KRUSHI MITRA
             </span>
-            <span className="hidden sm:inline-flex rounded-full bg-[#D6FF3A] px-1.5 py-0.2 text-[9px] font-black text-black tracking-wider uppercase">
+            <span className="hidden sm:inline-flex rounded-full bg-[#D6FF3A] px-1.5 py-0.5 text-[9px] font-black text-black tracking-wider uppercase">
               V2.0
             </span>
           </div>

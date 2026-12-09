@@ -258,7 +258,7 @@ export function PlantVisualGallery({
                     type="button"
                     onClick={() => setSelectedImage(img)}
                     title={isEnglish ? "Enlarge preview" : "मोठा फोटो पाहा"}
-                    className="absolute bottom-2 right-2 flex h-6.5 w-6.5 items-center justify-center rounded-full border border-white/20 bg-black/80 text-xs text-white transition hover:bg-white hover:text-black"
+                    className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-black/80 text-xs text-white transition hover:bg-white hover:text-black"
                   >
                     🔍
                   </button>

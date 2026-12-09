@@ -189,8 +189,18 @@ export function Sidebar({
                 value={search}
                 onChange={(e) => onSearch(e.target.value)}
                 placeholder={t.search[langKey]}
-                className="h-10 w-full rounded-xl border border-white/[0.06] bg-black/30 py-2 pl-9 pr-3 text-[13px] text-zinc-200 outline-none backdrop-blur-xl transition-all placeholder:text-zinc-600 focus:border-[#D6FF3A]/20 focus:bg-black/40 focus:shadow-[0_0_0_1px_rgba(214,255,58,0.1)_inset]"
+                className="h-10 w-full rounded-xl border border-white/[0.06] bg-black/30 py-2 pl-9 pr-8 text-[13px] text-zinc-200 outline-none backdrop-blur-xl transition-all placeholder:text-zinc-600 focus:border-[#D6FF3A]/20 focus:bg-black/40 focus:shadow-[0_0_0_1px_rgba(214,255,58,0.1)_inset]"
               />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => onSearch("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full bg-white/10 text-[10px] text-zinc-300 hover:bg-white/20 hover:text-white transition"
+                >
+                  ✕
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -278,7 +288,7 @@ export function Sidebar({
                 <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500/20 text-[10px]">🛡️</span>
                 {!collapsed && <span>Admin Suite</span>}
               </div>
-              {!collapsed && <span className="rounded bg-emerald-500/20 px-1.5 py-0.2 font-mono text-[9px] text-emerald-300">LIVE</span>}
+              {!collapsed && <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[9px] text-emerald-300">LIVE</span>}
             </button>
           )}
           <button

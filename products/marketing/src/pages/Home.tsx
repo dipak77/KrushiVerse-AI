@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { COMPANY, CHAT_URL } from "../lib/config";
 import type { PageId } from "../data/content";
 import { useI18n } from "../i18n/context";
@@ -6,6 +6,8 @@ import { NeoAnimatedQR } from "../components/NeoAnimatedQR";
 
 interface CropDemoItem {
   id: string;
+  image: string;
+  bbox: { top: string; left: string; width: string; height: string };
   name: { mr: string; hi: string; en: string };
   icon: string;
   organ: { mr: string; hi: string; en: string };
@@ -29,6 +31,8 @@ interface CropDemoItem {
 const VISION_DEMO_CROPS: CropDemoItem[] = [
   {
     id: "cotton",
+    image: "/assets/crops/cotton_bollworm.webp",
+    bbox: { top: "24%", left: "34%", width: "36%", height: "46%" },
     name: { mr: "कापूस (Bt Cotton)", hi: "कपास (Bt Cotton)", en: "Cotton (Bt Cotton)" },
     icon: "🌰",
     organ: { mr: "बोंड (Boll)", hi: "डोंडा (Boll)", en: "Boll" },
@@ -62,6 +66,8 @@ const VISION_DEMO_CROPS: CropDemoItem[] = [
   },
   {
     id: "tomato",
+    image: "/assets/crops/tomato_blight.webp",
+    bbox: { top: "20%", left: "28%", width: "42%", height: "48%" },
     name: { mr: "टोमॅटो (Tomato)", hi: "टमाटर (Tomato)", en: "Tomato (Tomato)" },
     icon: "🍅",
     organ: { mr: "पान (Leaf)", hi: "पत्ती (Leaf)", en: "Leaf" },
@@ -95,6 +101,8 @@ const VISION_DEMO_CROPS: CropDemoItem[] = [
   },
   {
     id: "pomegranate",
+    image: "/assets/crops/pomegranate_telya.webp",
+    bbox: { top: "26%", left: "30%", width: "40%", height: "44%" },
     name: { mr: "डाळिंब (Pomegranate)", hi: "अनार (Pomegranate)", en: "Pomegranate" },
     icon: "🍎",
     organ: { mr: "फळ व पान", hi: "फल व पत्ती", en: "Fruit & Leaf" },
@@ -128,6 +136,8 @@ const VISION_DEMO_CROPS: CropDemoItem[] = [
   },
   {
     id: "soybean",
+    image: "/assets/crops/soybean_mosaic.webp",
+    bbox: { top: "18%", left: "26%", width: "46%", height: "50%" },
     name: { mr: "सोयाबीन (Soybean)", hi: "सोयाबीन (Soybean)", en: "Soybean" },
     icon: "🫘",
     organ: { mr: "पान (Leaf)", hi: "पत्ती (Leaf)", en: "Leaf" },
@@ -220,97 +230,119 @@ const SAMPLE_VOICE_QUERIES = [
   },
 ];
 
-const TICKER_ITEMS = [
-  { crop: { mr: "सोयाबीन", hi: "सोयाबीन", en: "Soybean" }, location: { mr: "लातूर", hi: "लातूर", en: "Latur" }, price: "₹4,850", change: "+2.3%", trend: "up" },
-  { crop: { mr: "कापूस", hi: "कपास", en: "Cotton" }, location: { mr: "जळगाव", hi: "जलगांव", en: "Jalgaon" }, price: "₹7,120", change: "+1.1%", trend: "up" },
-  { crop: { mr: "कांदा", hi: "प्याज", en: "Onion" }, location: { mr: "लासलगाव", hi: "लासलगांव", en: "Lasalgaon" }, price: "₹2,450", change: "-0.8%", trend: "down" },
-  { crop: { mr: "ऊस", hi: "गन्ना", en: "Sugarcane" }, location: { mr: "कोल्हापूर", hi: "कोल्हापुर", en: "Kolhapur" }, price: "₹3,150", change: "+0.5%", trend: "up" },
-  { crop: { mr: "डाळिंब", hi: "अनार", en: "Pomegranate" }, location: { mr: "सोलापूर", hi: "सोलापुर", en: "Solapur" }, price: "₹8,400", change: "+3.2%", trend: "up" },
-  { crop: { mr: "द्राक्ष", hi: "अंगूर", en: "Grapes" }, location: { mr: "नाशिक", hi: "नासिक", en: "Nashik" }, price: "₹6,800", change: "+1.8%", trend: "up" },
-];
-
 export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) => void }) {
   const { t, lang } = useI18n();
   const h: any = t.home;
   const lKey = (lang === "hi" ? "hi" : lang === "en" ? "en" : "mr") as "mr" | "hi" | "en";
 
   const [selectedCropIndex, setSelectedCropIndex] = useState(0);
-  const [showHeatmap, setShowHeatmap] = useState(false);
+  const [showHeatmap, setShowHeatmap] = useState(true);
   const [isScanning, setIsScanning] = useState(false);
   const [activeVoiceIndex, setActiveVoiceIndex] = useState(0);
   const [isPlayingVoice, setIsPlayingVoice] = useState(false);
   const [voiceProgress, setVoiceProgress] = useState(0);
   const [acreage, setAcreage] = useState(5);
   const [selectedDemoDistrict, setSelectedDemoDistrict] = useState<string>("सोलापूर");
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const selectedCrop = VISION_DEMO_CROPS[selectedCropIndex] || VISION_DEMO_CROPS[0];
   const selectedVoice = SAMPLE_VOICE_QUERIES[activeVoiceIndex] || SAMPLE_VOICE_QUERIES[0];
   const savings = acreage * 4200;
 
-  // Parallax mouse tracking for hero
+  // Zero-rerender parallax tracking via CSS custom properties
   useEffect(() => {
+    let raf = 0;
     const handleMouseMove = (e: MouseEvent) => {
-      setMousePosition({
-        x: (e.clientX / window.innerWidth - 0.5) * 20,
-        y: (e.clientY / window.innerHeight - 0.5) * 20,
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        const el = rootRef.current;
+        if (!el) return;
+        const px = (e.clientX / window.innerWidth - 0.5) * 24;
+        const py = (e.clientY / window.innerHeight - 0.5) * 24;
+        el.style.setProperty("--px", `${px.toFixed(1)}px`);
+        el.style.setProperty("--py", `${py.toFixed(1)}px`);
       });
     };
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, []);
 
-  // Voice playback progress
+  // Voice playback progress + optional Web Speech preview
   useEffect(() => {
-    if (isPlayingVoice) {
-      setVoiceProgress(0);
-      const interval = setInterval(() => {
-        setVoiceProgress((prev) => {
-          if (prev >= 100) {
-            setIsPlayingVoice(false);
-            clearInterval(interval);
-            return 0;
-          }
-          return prev + 100 / (selectedVoice.duration * 10);
-        });
-      }, 100);
-      return () => clearInterval(interval);
+    if (!isPlayingVoice) {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+      return;
     }
-  }, [isPlayingVoice, selectedVoice.duration]);
+    setVoiceProgress(0);
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(selectedVoice.ans[lKey]);
+        u.lang = lKey === "hi" ? "hi-IN" : lKey === "en" ? "en-IN" : "mr-IN";
+        u.rate = 0.98;
+        window.speechSynthesis.speak(u);
+      } catch {}
+    }
+    const interval = setInterval(() => {
+      setVoiceProgress((prev) => {
+        if (prev >= 100) {
+          setIsPlayingVoice(false);
+          clearInterval(interval);
+          return 0;
+        }
+        return prev + 100 / (selectedVoice.duration * 10);
+      });
+    }, 100);
+    return () => {
+      clearInterval(interval);
+    };
+  }, [isPlayingVoice, activeVoiceIndex, selectedVoice.duration, lKey]);
 
   const handleCropSelect = (idx: number) => {
     setSelectedCropIndex(idx);
     setIsScanning(true);
-    setTimeout(() => setIsScanning(false), 1800);
+    setTimeout(() => setIsScanning(false), 1600);
   };
 
   const handleVoicePlay = (idx: number) => {
+    if (idx === activeVoiceIndex && isPlayingVoice) {
+      setIsPlayingVoice(false);
+      setVoiceProgress(0);
+      return;
+    }
     setActiveVoiceIndex(idx);
     setIsPlayingVoice(true);
   };
 
   return (
-    <div className="relative overflow-hidden bg-[#030706] min-h-screen font-sans antialiased w-full max-w-[100vw]">
-      {/* ═══ PREMIUM AMBIENT LIGHTING SYSTEM (POINTER-EVENTS-NONE) ═══ */}
+    <div ref={rootRef} className="relative overflow-hidden bg-[#030706] min-h-screen font-sans antialiased w-full max-w-[100vw]">
+      {/* ═══ PREMIUM AMBIENT LIGHTING & ARCHITECTURAL GRID ═══ */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden z-0 max-w-full">
+        <div className="hero-grid-bg absolute inset-0 opacity-75" />
         <div
-          className="hidden sm:block absolute top-[-20%] left-[-10%] h-[600px] lg:h-[800px] w-[600px] lg:w-[800px] rounded-full opacity-[0.08]"
+          className="hidden sm:block absolute top-[-18%] left-[-8%] h-[620px] lg:h-[820px] w-[620px] lg:w-[820px] rounded-full opacity-[0.11]"
           style={{
             background: "radial-gradient(circle, #10b981 0%, transparent 70%)",
-            transform: `translate(${mousePosition.x * 0.5}px, ${mousePosition.y * 0.5}px)`,
-            transition: "transform 0.3s ease-out",
+            transform: "translate(calc(var(--px, 0px) * 0.5), calc(var(--py, 0px) * 0.5))",
+            transition: "transform 0.35s ease-out",
           }}
         />
         <div
-          className="hidden sm:block absolute top-[30%] right-[-10%] h-[500px] lg:h-[700px] w-[500px] lg:w-[700px] rounded-full opacity-[0.06]"
+          className="hidden sm:block absolute top-[26%] right-[-10%] h-[520px] lg:h-[700px] w-[520px] lg:w-[700px] rounded-full opacity-[0.08]"
           style={{
-            background: "radial-gradient(circle, #84cc16 0%, transparent 70%)",
-            transform: `translate(${mousePosition.x * -0.3}px, ${mousePosition.y * -0.3}px)`,
-            transition: "transform 0.3s ease-out",
+            background: "radial-gradient(circle, #D6FF3A 0%, transparent 70%)",
+            transform: "translate(calc(var(--px, 0px) * -0.35), calc(var(--py, 0px) * -0.35))",
+            transition: "transform 0.35s ease-out",
           }}
         />
         <div
-          className="absolute bottom-[-10%] left-[10%] sm:left-[30%] h-[400px] sm:h-[600px] w-[400px] sm:w-[600px] rounded-full opacity-[0.04]"
+          className="absolute bottom-[-10%] left-[10%] sm:left-[30%] h-[400px] sm:h-[600px] w-[400px] sm:w-[600px] rounded-full opacity-[0.05]"
           style={{
             background: "radial-gradient(circle, #06b6d4 0%, transparent 70%)",
           }}
@@ -498,7 +530,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                             <span className="text-[12px] sm:text-[13px] font-bold text-white truncate">
                               Vision Intelligence
                             </span>
-                            <span className="rounded-full bg-[#D6FF3A] px-1.5 py-0.2 text-[8px] font-black uppercase tracking-wider text-black shrink-0">
+                            <span className="rounded-full bg-[#D6FF3A] px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-black shrink-0">
                               Live
                             </span>
                           </div>
@@ -549,53 +581,83 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                   </div>
 
                   {/* Scan viewport */}
-                  <div className="relative mt-3.5 sm:mt-4 overflow-hidden rounded-2xl border border-white/[0.08] bg-black/50">
+                  <div className="relative mt-3.5 sm:mt-4 overflow-hidden rounded-2xl border border-white/[0.08] bg-black/60">
                     {isScanning && (
                       <>
-                        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent animate-scan-line" />
-                        <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-b from-emerald-500/10 via-transparent to-transparent animate-pulse" />
+                        <div className="pointer-events-none absolute inset-x-0 top-0 z-30 h-0.5 bg-gradient-to-r from-transparent via-[#D6FF3A] to-transparent shadow-[0_0_16px_#D6FF3A] animate-scan-line" />
+                        <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-b from-emerald-500/15 via-transparent to-transparent animate-pulse" />
                       </>
                     )}
 
-                    <div
-                      className="relative flex min-h-[200px] sm:min-h-[220px] flex-col justify-between p-4 sm:p-5 transition-all duration-500"
-                      style={{
-                        background: `linear-gradient(135deg, ${selectedCrop.accent}18, transparent 60%), linear-gradient(to bottom, #0a120c, #060907)`,
-                      }}
-                    >
+                    <div className="relative flex min-h-[240px] sm:min-h-[268px] flex-col justify-between p-4 sm:p-5 transition-all duration-500 overflow-hidden bg-[#060907]">
+                      {/* Real Crop Specimen Photo Backdrop */}
+                      <img
+                        key={selectedCrop.id}
+                        src={selectedCrop.image}
+                        alt={selectedCrop.disease[lKey]}
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55 transition-all duration-700 scale-[1.03]"
+                      />
+                      {/* Cinematic Dark Gradient Scrim for Razor-Sharp Text Legibility */}
+                      <div
+                        className="pointer-events-none absolute inset-0 transition-all duration-500"
+                        style={{
+                          background: `linear-gradient(180deg, rgba(4,8,5,0.72) 0%, rgba(4,8,5,0.28) 42%, rgba(4,8,5,0.92) 86%, rgba(4,8,5,0.98) 100%), radial-gradient(circle at 60% 40%, ${selectedCrop.accent}24, transparent 70%)`,
+                        }}
+                      />
+
+                      {/* HUD Lesion Bounding Box + Corner Reticle */}
+                      <div
+                        className="pointer-events-none absolute z-10 rounded-xl border border-dashed border-[#D6FF3A]/65 bg-[#D6FF3A]/[0.04] transition-all duration-500"
+                        style={{
+                          top: selectedCrop.bbox.top,
+                          left: selectedCrop.bbox.left,
+                          width: selectedCrop.bbox.width,
+                          height: selectedCrop.bbox.height,
+                        }}
+                      >
+                        <span className="absolute -top-0.5 -left-0.5 h-2.5 w-2.5 border-t-2 border-l-2 border-[#D6FF3A] rounded-tl" />
+                        <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 border-t-2 border-r-2 border-[#D6FF3A] rounded-tr" />
+                        <span className="absolute -bottom-0.5 -left-0.5 h-2.5 w-2.5 border-b-2 border-l-2 border-[#D6FF3A] rounded-bl" />
+                        <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 border-b-2 border-r-2 border-[#D6FF3A] rounded-br" />
+                        <span className="absolute -top-5 left-0 rounded bg-black/80 px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase tracking-wider text-[#D6FF3A] border border-[#D6FF3A]/30 backdrop-blur-sm whitespace-nowrap">
+                          {selectedCrop.organ[lKey]} · {selectedCrop.organConf}%
+                        </span>
+                      </div>
+
+                      {/* Multi-layer Grad-CAM++ Thermal Activation Overlay */}
                       {showHeatmap && (
-                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
                           <div
-                            className="h-28 w-28 sm:h-32 sm:w-32 rounded-full animate-pulse"
+                            className="h-36 w-36 sm:h-44 sm:w-44 rounded-full blur-md opacity-80 animate-pulse"
                             style={{
-                              background: `radial-gradient(circle, ${selectedCrop.accent}80, ${selectedCrop.accent}40 40%, transparent 70%)`,
+                              background: `radial-gradient(circle, rgba(239,68,68,0.68) 0%, rgba(245,158,11,0.52) 32%, ${selectedCrop.accent}35 58%, transparent 74%)`,
                             }}
                           />
-                          <div className="absolute font-mono text-[9px] sm:text-[10px] text-white/80">
-                            HEATMAP ACTIVE · GRAD-CAM++
+                          <div className="absolute bottom-3 right-3 rounded-md border border-rose-500/40 bg-black/75 px-2 py-0.5 font-mono text-[8.5px] font-bold uppercase tracking-wider text-rose-300 backdrop-blur-md">
+                            GRAD-CAM++ ACTIVE
                           </div>
                         </div>
                       )}
 
                       {/* Top badges */}
-                      <div className="relative z-10 flex items-start justify-between gap-2">
+                      <div className="relative z-20 flex items-start justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                          <span className="rounded-lg border border-white/10 bg-black/60 px-2 py-0.5 sm:px-2.5 sm:py-1 font-mono text-[9.5px] sm:text-[10px] text-emerald-300 backdrop-blur-md">
+                          <span className="rounded-lg border border-white/15 bg-black/75 px-2 py-0.5 sm:px-2.5 sm:py-1 font-mono text-[9.5px] sm:text-[10px] text-emerald-300 backdrop-blur-md">
                             {selectedCrop.organ[lKey]} · {selectedCrop.organConf}%
                           </span>
                           <span
                             className={`rounded-lg border px-2 py-0.5 sm:px-2.5 sm:py-1 font-mono text-[9.5px] sm:text-[10px] backdrop-blur-md ${
                               selectedCrop.severityLevel === "early"
-                                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                                ? "border-emerald-500/40 bg-emerald-950/75 text-emerald-300"
                                 : selectedCrop.severityLevel === "moderate"
-                                ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
-                                : "border-rose-500/30 bg-rose-500/10 text-rose-300"
+                                ? "border-amber-500/40 bg-amber-950/75 text-amber-300"
+                                : "border-rose-500/40 bg-rose-950/75 text-rose-300"
                             }`}
                           >
                             {selectedCrop.severity}% · {selectedCrop.severityLabel[lKey]}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 sm:px-2.5 sm:py-1 backdrop-blur-md shrink-0">
+                        <div className="flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/80 px-2 py-0.5 sm:px-2.5 sm:py-1 backdrop-blur-md shrink-0 shadow-lg">
                           <svg className="h-3 w-3 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
                             <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                           </svg>
@@ -606,18 +668,18 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                       </div>
 
                       {/* Diagnosis result */}
-                      <div className="relative z-10 mt-auto pt-4">
-                        <div className="flex items-center gap-2 font-mono text-[9.5px] sm:text-[10px] text-zinc-500 truncate">
-                          <span className="inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400 shrink-0" />
+                      <div className="relative z-20 mt-auto pt-12">
+                        <div className="flex items-center gap-2 font-mono text-[9.5px] sm:text-[10px] text-zinc-400 truncate">
+                          <span className="inline-flex h-1.5 w-1.5 rounded-full bg-[#D6FF3A] shrink-0" />
                           <span>{selectedCrop.route}</span>
-                          <span className="text-zinc-700">·</span>
-                          <span className="truncate">{selectedCrop.routeDetails}</span>
+                          <span className="text-zinc-600">·</span>
+                          <span className="truncate text-emerald-300/90">{selectedCrop.routeDetails}</span>
                         </div>
                         <div className="mt-1 flex items-center gap-2">
-                          <h3 className="text-base sm:text-lg font-bold text-white">{selectedCrop.disease[lKey]}</h3>
+                          <h3 className="text-base sm:text-lg font-bold text-white drop-shadow">{selectedCrop.disease[lKey]}</h3>
                         </div>
-                        <div className="text-[11px] sm:text-[12px] text-zinc-400 font-mono">{selectedCrop.diseaseEn}</div>
-                        <p className="mt-1.5 text-[11.5px] sm:text-[12px] leading-relaxed text-zinc-400 line-clamp-2">
+                        <div className="text-[11px] sm:text-[12px] text-zinc-300 font-mono">{selectedCrop.diseaseEn}</div>
+                        <p className="mt-1.5 text-[11.5px] sm:text-[12px] leading-relaxed text-zinc-300 line-clamp-2">
                           {selectedCrop.symptoms[lKey]}
                         </p>
                       </div>
@@ -897,10 +959,16 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 {Array.from({ length: 32 }).map((_, i) => (
                   <div
                     key={i}
-                    className="flex-1 rounded-full bg-gradient-to-t from-emerald-500/40 to-emerald-400"
+                    className={`flex-1 rounded-full transition-colors duration-300 ${
+                      isPlayingVoice
+                        ? "bg-gradient-to-t from-emerald-500/60 to-[#D6FF3A]"
+                        : "bg-gradient-to-t from-emerald-500/25 to-emerald-400/50"
+                    }`}
                     style={{
-                      height: `${20 + Math.sin(i * 0.5) * 30 + (i % 3) * 10}%`,
-                      animation: `waveform 1.5s ease-in-out ${i * 0.05}s infinite alternate`,
+                      height: `${isPlayingVoice ? 26 + Math.sin(i * 0.5) * 34 + (i % 3) * 10 : 18 + Math.sin(i * 0.5) * 12}%`,
+                      animation: isPlayingVoice
+                        ? `waveform 0.75s ease-in-out ${i * 0.04}s infinite alternate`
+                        : `waveform 2.6s ease-in-out ${i * 0.06}s infinite alternate`,
                     }}
                   />
                 ))}
@@ -1078,11 +1146,29 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 <label className="block text-[14px] font-medium text-zinc-300">
                   {lKey === "hi" ? "आपका खेत क्षेत्र (एकड़)" : lKey === "en" ? "Your Farm Size (Acres)" : "तुमचे शेत क्षेत्र (एकर)"}
                 </label>
-                <div className="mt-4 flex items-baseline gap-3">
-                  <span className="font-mono text-5xl font-bold text-white tabular-nums">
-                    {acreage}
-                  </span>
-                  <span className="text-[16px] text-zinc-500">{lKey === "hi" ? "एकड़" : lKey === "en" ? "Acres" : "एकर"}</span>
+                <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3">
+                  <div className="flex items-baseline gap-3">
+                    <span className="font-mono text-5xl font-bold text-white tabular-nums">
+                      {acreage}
+                    </span>
+                    <span className="text-[16px] text-zinc-500">{lKey === "hi" ? "एकड़" : lKey === "en" ? "Acres" : "एकर"}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {[2, 5, 10, 25].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setAcreage(preset)}
+                        className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold transition ${
+                          acreage === preset
+                            ? "bg-[#D6FF3A] text-black shadow-[0_0_16px_rgba(214,255,58,0.35)]"
+                            : "border border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:border-white/20 hover:text-white"
+                        }`}
+                      >
+                        {preset} ac
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Premium slider */}
@@ -1601,7 +1687,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               href={CHAT_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 px-10 py-4.5 text-[16px] font-bold text-black shadow-[0_0_50px_rgba(132,204,22,0.3)] transition-all hover:shadow-[0_0_70px_rgba(132,204,22,0.5)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+              className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 px-10 py-4 text-[16px] font-bold text-black shadow-[0_0_50px_rgba(132,204,22,0.3)] transition-all hover:shadow-[0_0_70px_rgba(132,204,22,0.5)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
             >
               <span className="relative z-10">
                 {h.ctaChat || (lKey === "hi" ? "AI Krushi Mitra Chat शुरू करें" : lKey === "en" ? "Start AI Krushi Mitra Chat" : "AI Krushi Mitra Chat सुरू करा")}

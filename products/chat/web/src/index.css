@@ -656,6 +656,56 @@ body {
 [data-theme="light"] .glass-strong .text-zinc-400 {
   color: #47584E !important;
 }
+[data-theme="light"] .glass-strong .text-zinc-300,
+[data-theme="light"] .glass-strong .text-zinc-200 {
+  color: #1F3025 !important;
+}
+[data-theme="light"] .glass-strong .text-zinc-500 {
+  color: #5C6F63 !important;
+}
+[data-theme="light"] .glass-strong nav {
+  background: #EDF2E6 !important;
+  border-color: #D7DEC9 !important;
+}
+[data-theme="light"] .overview-badge-emerald {
+  color: #065F46 !important;
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(16, 185, 129, 0.32) !important;
+}
+[data-theme="light"] .overview-badge-sky {
+  color: #075985 !important;
+  background: rgba(14, 165, 233, 0.12) !important;
+  border-color: rgba(14, 165, 233, 0.30) !important;
+}
+[data-theme="light"] .kv-chip--lime {
+  color: #1B5E20 !important;
+  border-color: rgba(46, 125, 50, 0.38) !important;
+  background: rgba(46, 125, 50, 0.08) !important;
+}
+[data-theme="light"] .kv-chip--sky {
+  color: #0369A1 !important;
+  border-color: rgba(2, 132, 199, 0.35) !important;
+}
+[data-theme="light"] .kv-chip--emerald {
+  color: #047857 !important;
+  border-color: rgba(4, 120, 87, 0.35) !important;
+}
+[data-theme="light"] .kv-chip--amber {
+  color: #B45309 !important;
+  border-color: rgba(180, 83, 9, 0.35) !important;
+}
+[data-theme="light"] .wordmark-premium {
+  background: linear-gradient(100deg, #14271C 0%, #2E7D32 45%, #1B5E20 75%, #14271C 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[data-theme="light"] .kbd-premium {
+  color: #37493E;
+  background: rgba(20, 39, 28, 0.06);
+  border-color: rgba(20, 39, 28, 0.14);
+}
 .laser-track {
   height: 3px;
   background: rgba(255, 255, 255, 0.05);
@@ -808,6 +858,9 @@ body {
   .msg-in,
   .msg-stagger > *,
   .orb-ring,
+  .orb-ring-out,
+  .orb-ring-in,
+  .orb-glow,
   .glass-cockpit-halo {
     animation: none !important;
     transition: none !important;
@@ -1566,6 +1619,47 @@ body {
 
 .feedback-btn:active {
   transform: scale(0.96);
+}
+
+/* ==========================================================================
+   LOGIN ORB & BOTANICAL SHIELD EMBLEM
+   ========================================================================== */
+.orb-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.16), rgba(214,255,58,0.12) 32%, rgba(0,201,80,0.08) 65%, rgba(4,10,6,0.95) 100%);
+  border: 1px solid rgba(214,255,58,0.34);
+  box-shadow:
+    0 0 60px -10px rgba(0,201,80,0.45),
+    0 0 36px -8px rgba(214,255,58,0.3),
+    inset 0 1px 2px rgba(255,255,255,0.35);
+  backdrop-filter: blur(24px);
+}
+.orb-glow {
+  position: absolute;
+  inset: -12px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(214,255,58,0.22) 0%, rgba(0,201,80,0.12) 50%, transparent 72%);
+  filter: blur(14px);
+  pointer-events: none;
+}
+.orb-ring-out {
+  position: absolute;
+  inset: -10px;
+  border-radius: 9999px;
+  border: 1.5px dashed rgba(214,255,58,0.35);
+  animation: orb-rotate 22s linear infinite;
+  pointer-events: none;
+}
+.orb-ring-in {
+  position: absolute;
+  inset: 6px;
+  border-radius: 9999px;
+  border: 1px solid rgba(16,185,129,0.28);
+  animation: orb-rotate 14s linear infinite reverse;
+  pointer-events: none;
 }
 
 

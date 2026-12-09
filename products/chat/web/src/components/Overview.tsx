@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { cn } from "../lib/cn";
 
 export interface SuggestionItem {
@@ -536,6 +536,7 @@ export function Overview({
   disabled?: boolean;
 }) {
   const [activeTab, setActiveTab] = useState<string>("all");
+  const [showAllTopics, setShowAllTopics] = useState<boolean>(false);
   const [previewImage, setPreviewImage] = useState<{
     url: string;
     title: string;
@@ -543,14 +544,28 @@ export function Overview({
     query: string;
   } | null>(null);
 
+  useEffect(() => {
+    if (!previewImage) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPreviewImage(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [previewImage]);
+
   const langKey = (language === "hi" ? "hi" : language === "en" ? "en" : "mr") as "mr" | "hi" | "en";
 
   const greetingName = userName?.split(/\s+/)[0] || (langKey === "hi" ? "किसान मित्र" : langKey === "en" ? "Farmer Friend" : "शेतकरी मित्र");
 
+  const FEATURED_IDS = useMemo(() => new Set(["s1", "s2", "s3", "s4", "s9", "s6"]), []);
+
   const filtered = useMemo(() => {
-    if (activeTab === "all") return ALL_SUGGESTIONS;
+    if (activeTab === "all") {
+      if (showAllTopics) return ALL_SUGGESTIONS;
+      return ALL_SUGGESTIONS.filter((s) => FEATURED_IDS.has(s.id));
+    }
     return ALL_SUGGESTIONS.filter((s) => s.category === activeTab);
-  }, [activeTab]);
+  }, [activeTab, showAllTopics, FEATURED_IDS]);
 
   return (
     <div className="relative mx-auto flex min-h-full w-full max-w-[880px] flex-col justify-center px-3.5 py-6 sm:px-6 sm:py-10">
@@ -598,13 +613,13 @@ export function Overview({
 
         {/* Live Multi-Agent Telemetry Ribbon */}
         <div className="mx-auto mt-4 flex flex-wrap items-center justify-center gap-2">
-          <span className="tabular inline-flex items-center gap-1.5 rounded-full border border-[#D6FF3A]/25 bg-[#D6FF3A]/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-[var(--theme-primary)] backdrop-blur-xl shadow-[0_0_15px_rgba(214,255,58,0.2)]">
+          <span className="tabular inline-flex items-center gap-1.5 rounded-full border border-[#D6FF3A]/30 bg-[#D6FF3A]/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-[var(--theme-primary)] backdrop-blur-xl shadow-[0_0_15px_rgba(214,255,58,0.16)]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#D6FF3A] status-ripple" /> 18.12M Edge SLM Live
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-emerald-300 backdrop-blur-xl">
+          <span className="overview-badge-emerald inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-emerald-300 backdrop-blur-xl">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> APMC Mandis Synced
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/25 bg-sky-500/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-sky-300 backdrop-blur-xl">
+          <span className="overview-badge-sky inline-flex items-center gap-1.5 rounded-full border border-sky-500/25 bg-sky-500/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-sky-300 backdrop-blur-xl">
             <span>📸</span> 22+ Crop Disease Previews
           </span>
         </div>
@@ -646,7 +661,7 @@ export function Overview({
                 <span>{chip.icon}</span>
               )}
               <span className="truncate">{chip.title[langKey]}</span>
-              <span className="rounded-full bg-[var(--kv-panel-bg)] px-1.5 py-0.2 font-mono text-[9px] font-bold text-[var(--kv-ink-soft)] group-hover:bg-[#D6FF3A]/20 group-hover:text-[var(--theme-primary)]">
+              <span className="rounded-full bg-[var(--kv-panel-bg)] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[var(--kv-ink-soft)] group-hover:bg-[#D6FF3A]/20 group-hover:text-[var(--theme-primary)]">
                 {chip.badge}
               </span>
             </button>
@@ -670,7 +685,7 @@ export function Overview({
               }`}
             >
               <span>{tab.label[langKey]}</span>
-              <span className={`tabular ml-1.5 rounded-full px-1.5 py-0.2 text-[10px] font-mono ${activeTab === tab.id ? "bg-[var(--kv-veil)] text-[var(--kv-ink)]" : "bg-[var(--kv-panel-bg)] text-[var(--kv-ink-dim)]"}`}>
+              <span className={`tabular ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-mono ${activeTab === tab.id ? "bg-[var(--kv-veil)] text-[var(--kv-ink)]" : "bg-[var(--kv-panel-bg)] text-[var(--kv-ink-dim)]"}`}>
                 {count}
               </span>
             </button>
@@ -687,7 +702,7 @@ export function Overview({
             disabled={disabled}
             onClick={() => onPrompt(s.query[langKey])}
             className={cn(
-              "group bento-card relative flex items-center gap-3.5 overflow-hidden rounded-[22px] border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] p-3.5 text-left backdrop-blur-[24px] transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0 sm:p-4.5",
+              "group bento-card relative flex items-center gap-3.5 overflow-hidden rounded-[22px] border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] p-3.5 text-left backdrop-blur-[24px] transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0 sm:p-[18px]",
               disabled
                 ? "opacity-50 cursor-not-allowed"
                 : "hover:border-[#D6FF3A]/30 hover:shadow-[0_12px_36px_-12px_rgba(0,0,0,0.7),0_0_0_1px_rgba(214,255,58,0.15)_inset] hover:-translate-y-1 active:translate-y-0 active:scale-[0.99]"
@@ -746,7 +761,7 @@ export function Overview({
                   {s.title[langKey]}
                 </span>
                 {s.image && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.2 font-mono text-[9px] font-bold text-emerald-300 shrink-0">
+                  <span className="overview-badge-emerald inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-300 shrink-0">
                     📸 {s.badge ? s.badge[langKey] : (langKey === "hi" ? "रोग दृश्य" : langKey === "en" ? "Preview" : "रोग दृश्य")}
                   </span>
                 )}
@@ -762,6 +777,32 @@ export function Overview({
           </button>
         ))}
       </div>
+
+      {/* Expand / Collapse All Topics Toggle on Recommended Tab */}
+      {activeTab === "all" && (
+        <div className="mt-4 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setShowAllTopics((v) => !v)}
+            className="kv-chip inline-flex items-center gap-2 !px-4 !py-1.5 text-[12px]"
+          >
+            <span>
+              {showAllTopics
+                ? langKey === "hi"
+                  ? "केवल मुख्य विषय दिखाएं"
+                  : langKey === "en"
+                  ? "Show featured topics"
+                  : "केवळ मुख्य विषय दाखवा"
+                : langKey === "hi"
+                ? `सभी ${ALL_SUGGESTIONS.length} विषय देखें`
+                : langKey === "en"
+                ? `Explore all ${ALL_SUGGESTIONS.length} farm topics`
+                : `सर्व ${ALL_SUGGESTIONS.length} विषय पहा`}
+            </span>
+            <span className="font-mono text-[11px]">{showAllTopics ? "↑" : "↓"}</span>
+          </button>
+        </div>
+      )}
 
       <div className="mt-8 flex items-center justify-center gap-2 text-[10.5px] text-[var(--kv-ink-dim)] sm:text-[11px]">
         <div className="h-px w-10 bg-gradient-to-r from-transparent to-[var(--kv-veil-line)]" />
@@ -796,6 +837,8 @@ export function Overview({
               </div>
               <button
                 type="button"
+                autoFocus
+                aria-label="Close preview"
                 onClick={() => setPreviewImage(null)}
                 className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/70 hover:bg-white/15 hover:text-white transition-colors"
               >

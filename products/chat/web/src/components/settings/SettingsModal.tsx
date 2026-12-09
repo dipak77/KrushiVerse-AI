@@ -258,7 +258,7 @@ export function SettingsModal({
                   <span>🛡️</span>
                   <span>Admin QA Suite</span>
                 </div>
-                <span className="rounded bg-emerald-500/20 px-1.5 py-0.2 font-mono text-[9px] text-emerald-300">OPEN</span>
+                <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[9px] text-emerald-300">OPEN</span>
               </button>
             </div>
           )}

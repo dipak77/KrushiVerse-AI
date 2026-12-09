@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { COMPANY, CHAT_URL } from "../lib/config";
 import type { PageId } from "../data/content";
 import { MANDI_TICKER_ITEMS } from "../data/content";
@@ -20,8 +20,10 @@ const NAV_ICONS: Record<PageId, string> = {
 export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageId) => void }) {
   const [open, setOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
+  const [qrCopied, setQrCopied] = useState(false);
   const [mobileQrOpen, setMobileQrOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const qrRef = useRef<HTMLDivElement>(null);
   const { t, lang } = useI18n();
   const isMr = lang === "mr";
   const isHi = lang === "hi";
@@ -42,7 +44,7 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Close menu on escape key
+  // Close menu on escape key or outside click for QR popover
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -50,9 +52,18 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
         setQrOpen(false);
       }
     };
+    const onDocDown = (e: MouseEvent) => {
+      if (qrOpen && qrRef.current && !qrRef.current.contains(e.target as Node)) {
+        setQrOpen(false);
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+    document.addEventListener("mousedown", onDocDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDocDown);
+    };
+  }, [qrOpen]);
 
   return (
     <div className="fixed top-0 inset-x-0 z-50 w-full max-w-[100vw]">
@@ -139,7 +150,7 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
           {/* Actions */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {/* Desktop Header QR Code Access Button */}
-            <div className="relative">
+            <div className="relative" ref={qrRef}>
               <button
                 type="button"
                 onClick={() => setQrOpen((v) => !v)}
@@ -186,13 +197,23 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
                       : "Scan with your phone camera to start instant chat."}
                   </p>
 
-                  <div className="mt-3 pt-3 border-t border-white/[0.08] flex items-center justify-between text-[11px] font-mono text-zinc-400">
-                    <span>chat.aikrushimitra.in</span>
+                  <div className="mt-3 pt-3 border-t border-white/[0.08] flex items-center justify-between gap-2 text-[11px] font-mono text-zinc-400">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(CHAT_URL);
+                        setQrCopied(true);
+                        setTimeout(() => setQrCopied(false), 1800);
+                      }}
+                      className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10.5px] text-zinc-300 hover:border-emerald-400/40 hover:text-white transition"
+                    >
+                      {qrCopied ? "✓ Copied" : "Copy URL"}
+                    </button>
                     <a
                       href={CHAT_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-emerald-400 hover:underline flex items-center gap-1"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#D6FF3A] px-3 py-1 font-sans text-[11px] font-bold text-black hover:bg-[#e5ff70] transition"
                     >
                       Open ↗
                     </a>

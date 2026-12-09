@@ -1,17 +1,20 @@
 import { getSiteUrl } from "../lib/config";
+import type { LanguagePref } from "../lib/settings";
 
 export function LoginPage({
   onGoogle,
   onContinueLocal,
+  onLanguageChange,
   loading = false,
   error,
   language = "mr",
 }: {
   onGoogle: () => void;
   onContinueLocal?: () => void;
+  onLanguageChange?: (lang: LanguagePref) => void;
   loading?: boolean;
   error?: string | null;
-  language?: "mr" | "hi" | "en" | "auto";
+  language?: LanguagePref;
 }) {
   const langKey = language === "hi" ? "hi" : language === "en" ? "en" : "mr";
 
@@ -50,34 +53,68 @@ export function LoginPage({
 
   return (
     <div className="site-bg flex h-full min-h-screen flex-col text-zinc-100">
-      <header className="flex items-center justify-between px-6 py-6 backdrop-blur-xl">
+      <header className="relative z-10 flex items-center justify-between px-4 py-5 backdrop-blur-xl sm:px-6 sm:py-6">
         <div className="flex items-center gap-3">
-          <div className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 text-xl shadow-[0_0_20px_-4px_rgba(214,255,58,0.4)] backdrop-blur-xl">
-            🌿<div className="absolute inset-0 rounded-xl bg-gradient-to-br from-white/10 to-transparent" />
+          <div className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-[#D6FF3A]/25 bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 text-xl shadow-[0_0_20px_-4px_rgba(214,255,58,0.4)] backdrop-blur-xl">
+            <svg width="24" height="24" viewBox="0 0 512 512" fill="none" aria-hidden>
+              <path d="M 180 400 C 210 320, 250 220, 310 120" stroke="#4ade80" strokeWidth="24" strokeLinecap="round" />
+              <path d="M 210 330 C 130 330, 110 260, 180 230 C 230 260, 230 310, 210 330 Z" fill="#D6FF3A" />
+              <path d="M 245 240 C 170 210, 170 140, 230 130 C 265 170, 260 220, 245 240 Z" fill="#34d399" />
+              <path d="M 305 130 C 360 80, 405 110, 375 160 C 335 165, 315 145, 305 130 Z" fill="#4ade80" />
+            </svg>
+            <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-white/10 to-transparent" />
           </div>
           <div>
-            <div className="brand-text text-[14px] font-bold tracking-tight">AI Krushi Mitra</div>
-            <div className="flex items-center gap-1.5 font-mono text-[10px] text-zinc-500">
-              <div className="live-dot h-1 w-1 rounded-full bg-[#D6FF3A]" /> DipTech AI Pune • 18.12M Edge
+            <div className="brand-text text-[15px] font-bold tracking-tight">AI Krushi Mitra</div>
+            <div className="flex items-center gap-1.5 font-mono text-[10px] text-zinc-400">
+              <div className="live-dot h-1.5 w-1.5 rounded-full bg-[#D6FF3A]" /> DipTech AI Pune • 18.12M Edge
             </div>
           </div>
         </div>
-        <span className="hidden items-center gap-1.5 rounded-full border border-[#D6FF3A]/15 bg-[#D6FF3A]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--theme-primary)] backdrop-blur-xl sm:inline-flex">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#D6FF3A]" /> Live
-        </span>
+        <div className="flex items-center gap-2">
+          {onLanguageChange && (
+            <div className="flex items-center rounded-full border border-white/10 bg-black/40 p-0.5 backdrop-blur-xl">
+              {(["mr", "hi", "en"] as const).map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  onClick={() => onLanguageChange(lang)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                    langKey === lang
+                      ? "bg-[#D6FF3A] text-black shadow-[0_0_12px_rgba(214,255,58,0.4)]"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  {lang === "mr" ? "मराठी" : lang === "hi" ? "हिंदी" : "EN"}
+                </button>
+              ))}
+            </div>
+          )}
+          <span className="hidden items-center gap-1.5 rounded-full border border-[#D6FF3A]/20 bg-[#D6FF3A]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#D6FF3A] backdrop-blur-xl sm:inline-flex">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#D6FF3A]" /> Live
+          </span>
+        </div>
       </header>
-      <main className="flex flex-1 flex-col items-center justify-center px-4 pb-20">
+      <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 pb-16 pt-4">
         <div className="relative mb-8 h-32 w-32 sm:h-36 sm:w-36">
           <div className="absolute inset-[-24px] rounded-full bg-gradient-to-br from-emerald-500/20 via-[#D6FF3A]/15 to-transparent blur-[24px] animate-pulse" />
           <div className="orb-wrap relative h-full w-full animate-float">
             <div className="orb-glow" />
             <div className="orb-ring-out" />
             <div className="orb-ring-in" />
-            <span className="relative z-10 text-5xl sm:text-6xl">🌿</span>
+            <svg width="64" height="64" viewBox="0 0 512 512" fill="none" className="relative z-10 h-16 w-16 sm:h-[72px] sm:w-[72px] drop-shadow-[0_6px_22px_rgba(214,255,58,0.5)]">
+              <path d="M 180 400 C 210 320, 250 220, 310 120" stroke="#4ade80" strokeWidth="20" strokeLinecap="round" />
+              <path d="M 210 330 C 130 330, 110 260, 180 230 C 230 260, 230 310, 210 330 Z" fill="#D6FF3A" />
+              <path d="M 245 240 C 170 210, 170 140, 230 130 C 265 170, 260 220, 245 240 Z" fill="#34d399" />
+              <path d="M 285 160 C 240 110, 260 60, 305 75 C 320 110, 305 145, 285 160 Z" fill="#D6FF3A" />
+              <path d="M 305 130 C 360 80, 405 110, 375 160 C 335 165, 315 145, 305 130 Z" fill="#4ade80" />
+              <path d="M 270 220 C 350 200, 400 240, 360 280 C 310 280, 280 245, 270 220 Z" fill="#D6FF3A" />
+              <path d="M 230 300 C 320 310, 350 370, 280 370 C 240 355, 230 330, 230 300 Z" fill="#34d399" />
+            </svg>
           </div>
         </div>
         <h1 className="brand-text max-w-lg text-center text-4xl font-black tracking-tighter sm:text-6xl">AI Krushi Mitra</h1>
-        <p className="mt-4 max-w-md text-center text-[15px] font-bold tracking-wide text-[var(--theme-primary)] sm:text-[17px]">
+        <p className="mt-4 max-w-md text-center text-[15px] font-bold tracking-wide text-[#D6FF3A] sm:text-[17px]">
           {copy.tagline[langKey]}
         </p>
         <p className="mt-3 max-w-md text-center text-[13px] leading-relaxed text-zinc-400 sm:text-[14px]">

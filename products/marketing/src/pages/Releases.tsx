@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { RELEASES } from "../data/content";
 import { PrimaryCTA } from "../components/CTA";
 import { useI18n } from "../i18n/context";
@@ -7,6 +8,7 @@ export function Releases() {
   const r = t.releasesPage;
   const isMr = lang === "mr";
   const isHi = lang === "hi";
+  const [copiedCurl, setCopiedCurl] = useState(false);
 
   return (
     <div className="relative min-h-screen bg-[#030706] font-sans antialiased overflow-hidden py-12 sm:py-16">
@@ -35,7 +37,7 @@ export function Releases() {
           <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-4 py-1.5 text-[12px] font-bold backdrop-blur-md">
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-emerald-300">
-              5 Production Releases · Current: v{RELEASES[0]?.version} · 18.12M Model
+              {RELEASES.length} Production Releases · Current: v{RELEASES[0]?.version} · 18.12M Model
             </span>
           </div>
         </div>
@@ -103,11 +105,24 @@ export function Releases() {
                     {/* Code Snippet Widget for Latest */}
                     {isLatest && (
                       <div className="mt-6 card-luxury-inner font-mono text-[12px]">
-                        <div className="text-zinc-500">// KrushiVerseAI Production Deployment Target</div>
-                        <div className="mt-1 text-emerald-400">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-zinc-500">// KrushiVerseAI Production Deployment Target</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard?.writeText("curl -X GET https://chat.aikrushimitra.in/health");
+                              setCopiedCurl(true);
+                              setTimeout(() => setCopiedCurl(false), 1800);
+                            }}
+                            className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10.5px] text-zinc-300 hover:border-emerald-400/40 hover:text-white transition"
+                          >
+                            {copiedCurl ? "✓ Copied" : "Copy"}
+                          </button>
+                        </div>
+                        <div className="mt-1.5 text-emerald-400 break-all">
                           curl -X GET https://chat.aikrushimitra.in/health
                         </div>
-                        <div className="mt-1 text-lime-300">
+                        <div className="mt-1 text-lime-300 break-all">
                           {`{"ok":true,"service":"krushi-api-node","version":"${rel.version}","gateway":"node"}`}
                         </div>
                       </div>

@@ -1,5 +1,5 @@
 import { COMPANY, CHAT_URL, DASHBOARD_URL, SITE_URL } from "../lib/config";
-import type { PageId } from "../data/content";
+import { BLOG_POSTS, RELEASES, type PageId } from "../data/content";
 import { useI18n } from "../i18n/context";
 import { BrandLogo } from "./Logo";
 
@@ -70,8 +70,8 @@ export function Footer({ onNavigate }: { onNavigate: (id: PageId) => void }) {
             <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{t.footer.product}</div>
             <ul className="mt-4 space-y-2.5 text-[13px]">
               <li><button onClick={() => onNavigate("product")} className="text-zinc-400 hover:text-white transition flex items-center gap-2"><span>→</span> {t.footer.overview}</button></li>
-              <li><button onClick={() => onNavigate("releases")} className="text-zinc-400 hover:text-white transition flex items-center gap-2"><span>→</span> {t.footer.releases} <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[9px] text-emerald-300">5</span></button></li>
-              <li><button onClick={() => onNavigate("blog")} className="text-zinc-400 hover:text-white transition flex items-center gap-2"><span>→</span> {t.footer.blog} <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[9px]">6 posts</span></button></li>
+              <li><button onClick={() => onNavigate("releases")} className="text-zinc-400 hover:text-white transition flex items-center gap-2"><span>→</span> {t.footer.releases} <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[9px] text-emerald-300">{RELEASES.length}</span></button></li>
+              <li><button onClick={() => onNavigate("blog")} className="text-zinc-400 hover:text-white transition flex items-center gap-2"><span>→</span> {t.footer.blog} <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[9px]">{BLOG_POSTS.length} posts</span></button></li>
               <li><button onClick={() => onNavigate("about")} className="text-zinc-400 hover:text-white transition">About DipTech AI</button></li>
             </ul>
           </div>

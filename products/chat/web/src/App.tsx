@@ -41,6 +41,7 @@ import { SettingsModal } from "./components/settings/SettingsModal";
 import { AdminObservabilityModal } from "./components/admin/AdminObservabilityModal";
 import { LoginPage } from "./components/LoginPage";
 import { ThinkingBar } from "./components/ThinkingBar";
+import { CommandPalette } from "./components/CommandPalette";
 import { cn } from "./lib/cn";
 
 function newSessionId() {
@@ -108,6 +109,7 @@ export default function App() {
   const [freeTier, setFreeTier] = useState<FreeTierInfo | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
+  const [cmdOpen, setCmdOpen] = useState(false);
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [showLoginGate, setShowLoginGate] = useState(false);
   const [localGuest, setLocalGuest] = useState(false);
@@ -184,10 +186,37 @@ export default function App() {
 
   useEffect(() => {
     saveSettings(settings);
-    document.documentElement.dataset.theme = settings.theme;
+    const applyTheme = () => {
+      const resolved =
+        settings.theme === "system"
+          ? window.matchMedia?.("(prefers-color-scheme: light)")?.matches
+            ? "light"
+            : "dark"
+          : settings.theme;
+      document.documentElement.dataset.theme = resolved;
+    };
+    applyTheme();
     document.documentElement.dataset.density = settings.density;
     document.documentElement.lang = settings.language === "auto" ? "mr" : settings.language;
+
+    if (settings.theme === "system" && window.matchMedia) {
+      const mq = window.matchMedia("(prefers-color-scheme: light)");
+      mq.addEventListener?.("change", applyTheme);
+      return () => mq.removeEventListener?.("change", applyTheme);
+    }
   }, [settings]);
+
+  // Global ⌘K / Ctrl+K shortcut for Command Palette
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     let unsub: (() => void) | null = null;
@@ -705,6 +734,7 @@ export default function App() {
     return (
       <LoginPage
         onGoogle={() => void handleLogin()}
+        onLanguageChange={(lang) => patchSettings({ language: lang })}
         onContinueLocal={
           isLocalReviewMode()
             ? () => {
@@ -833,7 +863,7 @@ export default function App() {
                 <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500/20 text-[11px]">🛡️</span>
                 <span className="hidden sm:inline">Admin Observability & QA</span>
                 <span className="sm:hidden">Admin QA</span>
-                <span className="rounded bg-emerald-500/20 px-1.5 py-0.2 font-mono text-[9px] text-emerald-300">LIVE</span>
+                <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[9px] text-emerald-300">LIVE</span>
               </button>
             )}
             {/* Desktop Language Segment Switcher */}
@@ -908,13 +938,18 @@ export default function App() {
             </div>
 
 
-            {/* Command palette hint — premium */}
-            <span className="hidden items-center gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.04] px-2.5 py-1.5 backdrop-blur-xl sm:inline-flex" title="Press ⌘K for quick actions">
+            {/* Command palette trigger — interactive ⌘K */}
+            <button
+              type="button"
+              onClick={() => setCmdOpen(true)}
+              className="hidden items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.04] px-2.5 py-1.5 backdrop-blur-xl transition hover:border-[#D6FF3A]/35 hover:bg-white/[0.08] sm:inline-flex"
+              title="Press ⌘K / Ctrl+K for quick actions"
+            >
               <span className="kbd-premium hidden lg:inline-flex">⌘ K</span>
               <span className="hidden text-[11px] font-medium text-zinc-400 lg:inline">Quick</span>
               <span className="h-3 w-px bg-white/10 lg:block hidden" />
-              <span className="text-[10px] font-bold tracking-wide text-zinc-500">Premium</span>
-            </span>
+              <span className="text-[10px] font-bold tracking-wide text-zinc-400">Premium</span>
+            </button>
             {freeTier && !freeTier.unlimited && (
               <span className="hidden items-center gap-1 rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 font-mono text-[10px] font-bold text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.18)] backdrop-blur-xl sm:inline-flex">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
@@ -1064,6 +1099,24 @@ export default function App() {
         open={adminObservabilityOpen}
         onClose={() => setAdminObservabilityOpen(false)}
         user={user}
+      />
+
+      <CommandPalette
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        language={settings.language}
+        theme={settings.theme}
+        canNew={!isCurrentEmpty}
+        onNewChat={handleNew}
+        onOpenSettings={() => {
+          setSettingsTab("general");
+          setSettingsOpen(true);
+        }}
+        onToggleSidebar={() => setSidebarCollapsed((c) => !c)}
+        onExportChats={exportChats}
+        onChangeLanguage={(lang) => patchSettings({ language: lang })}
+        onChangeTheme={(theme) => patchSettings({ theme })}
+        onPrompt={(q) => void send(q)}
       />
 
       {/* D1: screen-reader live region - loading/answer/error are now announced */}

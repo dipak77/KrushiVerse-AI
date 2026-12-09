@@ -60,6 +60,11 @@ function formatInline(text: string) {
   });
 }
 
+function estimateReadMins(body: string): number {
+  const words = body.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(2, Math.ceil(words / 160));
+}
+
 export function Blog({ slug, onNavigate }: { slug?: string | null; onNavigate: (id: PageId, slug?: string) => void }) {
   const post = slug ? BLOG_POSTS.find((p) => p.slug === slug) : null;
   const { t, lang } = useI18n();
@@ -68,6 +73,7 @@ export function Blog({ slug, onNavigate }: { slug?: string | null; onNavigate: (
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTag, setSelectedTag] = useState("All");
+  const [copiedSlug, setCopiedSlug] = useState(false);
 
   const tags = ["All", "Product", "Engineering", "Roadmap"];
 
@@ -89,20 +95,33 @@ export function Blog({ slug, onNavigate }: { slug?: string | null; onNavigate: (
         </div>
 
         <article className="relative z-10 mx-auto max-w-3xl px-4 sm:px-6">
-          <button
-            type="button"
-            onClick={() => onNavigate("blog")}
-            className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-[13px] font-bold text-zinc-300 backdrop-blur hover:bg-white/[0.08] hover:text-white transition"
-          >
-            ← {t.blogPage.allPosts}
-          </button>
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => onNavigate("blog")}
+              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-[13px] font-bold text-zinc-300 backdrop-blur hover:bg-white/[0.08] hover:text-white transition"
+            >
+              ← {t.blogPage.allPosts}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(window.location.href);
+                setCopiedSlug(true);
+                setTimeout(() => setCopiedSlug(false), 2000);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 font-mono text-[11.5px] text-zinc-300 backdrop-blur hover:border-emerald-500/40 hover:text-white transition"
+            >
+              <span>{copiedSlug ? "✓ Link Copied" : "🔗 Share"}</span>
+            </button>
+          </div>
 
           <div className="mt-8 card-luxury p-6 sm:p-10 border-white/[0.08]">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="badge-pill-emerald text-[11px] font-bold">{post.tag}</span>
               <span className="font-mono text-[12px] text-zinc-500">{post.date}</span>
               <span className="text-zinc-600">·</span>
-              <span className="font-mono text-[12px] text-zinc-400">5 min read</span>
+              <span className="font-mono text-[12px] text-zinc-400">{estimateReadMins(post.body)} min read</span>
             </div>
 
             <h1 className="mt-4 font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
@@ -204,9 +223,36 @@ export function Blog({ slug, onNavigate }: { slug?: string | null; onNavigate: (
           </div>
         </div>
 
+        {/* ═══ FEATURED LEAD POST (WHEN UNFILTERED) ═══ */}
+        {selectedTag === "All" && !searchQuery.trim() && filteredPosts[0] && (
+          <button
+            type="button"
+            onClick={() => onNavigate("blog", filteredPosts[0]!.slug)}
+            className="mt-10 w-full card-luxury p-6 sm:p-9 text-left border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.08] via-[#070f0a] to-lime-500/[0.04] group block"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="badge-pill-lime text-[10px] uppercase tracking-wider">Featured</span>
+                <span className="badge-pill-emerald text-[11px] font-bold">{filteredPosts[0]!.tag}</span>
+              </div>
+              <span className="font-mono text-[11.5px] text-zinc-400">{filteredPosts[0]!.date} · {estimateReadMins(filteredPosts[0]!.body)} min read</span>
+            </div>
+            <h2 className="mt-4 font-display text-2xl sm:text-3xl font-extrabold text-white group-hover:text-emerald-300 transition leading-tight">
+              {filteredPosts[0]!.title}
+            </h2>
+            <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-zinc-300">
+              {filteredPosts[0]!.excerpt}
+            </p>
+            <div className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-bold text-[#D6FF3A]">
+              <span>{t.blogPage.read}</span>
+              <span className="transition-transform group-hover:translate-x-1">→</span>
+            </div>
+          </button>
+        )}
+
         {/* ═══ POSTS GRID ═══ */}
-        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredPosts.map((p) => (
+        <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {(selectedTag === "All" && !searchQuery.trim() ? filteredPosts.slice(1) : filteredPosts).map((p) => (
             <button
               key={p.slug}
               type="button"
@@ -233,7 +279,7 @@ export function Blog({ slug, onNavigate }: { slug?: string | null; onNavigate: (
                   {t.blogPage.read}
                   <span className="transition-transform group-hover:translate-x-1">→</span>
                 </span>
-                <span className="font-mono text-[11px] text-zinc-500">5 min read</span>
+                <span className="font-mono text-[11px] text-zinc-500">{estimateReadMins(p.body)} min read</span>
               </div>
             </button>
           ))}
