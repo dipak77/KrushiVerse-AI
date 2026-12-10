@@ -3,7 +3,7 @@ firebase-functions==0.4.2
 firebase-admin==6.5.0
 fastapi==0.110.2
 uvicorn[standard]==0.29.0
-pydantic==2.7.1
+pydantic>=2.7.4,<3.0.0
 numpy==1.26.4
 torch==2.2.0+cpu
 sentencepiece==0.2.0
