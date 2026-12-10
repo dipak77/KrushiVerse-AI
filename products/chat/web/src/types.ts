@@ -232,6 +232,32 @@ export interface FreeTierInfo {
   backend?: string;
 }
 
+export interface VisionFeaturesTelemetry {
+  width?: number | null;
+  height?: number | null;
+  vegetation_ratio?: number | null;
+  lesion_coverage_pct?: number | null;
+  necrosis_pct?: number | null;
+  chlorosis_pct?: number | null;
+  powdery_white_pct?: number | null;
+  rust_orange_pct?: number | null;
+  lesion_spot_count?: number | null;
+  spatial_pattern?: string | null;
+  visual_syndrome?: string | null;
+  organ_type?: string | null;
+  organ_confidence?: number | null;
+  organ_bbox?: number[] | null;
+  blur_score?: number | null;
+  blur_flag?: boolean;
+  brightness?: number | null;
+  exposure_flag?: "ok" | "dark" | "bright" | string | null;
+  is_plant?: boolean;
+  model?: string;
+  route_taken?: string;
+  verified_by_vlm?: boolean;
+  quality_flags?: string[];
+}
+
 export interface SearchImage { source_id?: string; title?: string; url: string; image_url: string; }
 
 export interface ChatResponse {
@@ -247,7 +273,7 @@ export interface ChatResponse {
   response_id?: string;
   request_id?: string;
   user_query?: string;
-  status?: "complete" | "needs_context" | "unavailable" | "error";
+  status?: "complete" | "needs_context" | "needs_more_photos" | "unavailable" | "error";
   kind?: ChatResponseKind;
   language?: string;
   context?: { crop?: string | null; location?: string | null };
@@ -271,6 +297,26 @@ export interface ChatResponse {
   latency_ms?: number;
   free_tier?: FreeTierInfo;
   model_variant?: string;
+  is_vision_diagnosis?: boolean;
+  is_neural_cv?: boolean;
+  is_heuristic?: boolean;
+  needs_more_photos?: boolean;
+  is_healthy?: boolean;
+  confidence_score?: number | null;
+  severity_percentage?: number | null;
+  severity_measured?: boolean;
+  lesion_spots?: number | null;
+  organ_detected?: string | null;
+  organ_bbox?: number[] | null;
+  visual_syndrome?: string | null;
+  visual_reasoning?: string | null;
+  route_taken?: string | null;
+  crop_id?: string | null;
+  disease_id?: string | null;
+  photo_quality?: "ok" | "poor" | string;
+  quality_flags?: string[];
+  vision_features?: VisionFeaturesTelemetry | null;
+  offline_fallback?: boolean;
 }
 
 export type ViewMode = "overview" | "chat";

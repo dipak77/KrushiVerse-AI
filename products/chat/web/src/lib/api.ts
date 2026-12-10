@@ -1,11 +1,11 @@
 
-import type { ChatMessage, ChatResponse, Session } from "../types";
+import type { ChatMessage, ChatResponse, Session, VisionFeaturesTelemetry } from "../types";
 import { getAuthHeaders, getAppCheckToken } from "./firebase";
 import { apiUrl, isLocalReviewMode, getApiBase } from "./config";
 import { loadSettings } from "./settings";
 import { resolveResponseLanguage } from "./responseLanguage";
 import { ensureUserLocation, getProfileCity } from "./location";
-import { performClientVisionAnalysis } from "./client_vision";
+import { performClientVisionAnalysisAsync } from "./client_vision";
 
 // === Hyper Premium Constants ===
 const MAX_CONTENT_LEN = 4000;
@@ -107,7 +107,7 @@ export async function postChat(
   query: string,
   history: ChatMessage[],
   imageBase64?: string | null,
-  conversation?: { sessionId: string; resume?: string }
+  conversation?: { sessionId: string; resume?: string; cropId?: string; clientScan?: VisionFeaturesTelemetry }
 ): Promise<ChatResponse> {
   const settings = loadSettings();
   let q = safeText(query, 2000);
@@ -153,8 +153,8 @@ export async function postChat(
         use_local_llm: settings.localLlmDefault,
         force_neural: settings.localLlmDefault,
         has_photo: Boolean(imageBase64),
-        has_photo_verified: Boolean(imageBase64),
         image_base64: imageBase64 || undefined,
+        ...(conversation?.cropId ? { crop_id: conversation.cropId } : {}),
         ...(loc ? { lat: loc.lat, lon: loc.lon, accuracy: loc.accuracy } : {}),
         ...(profileCity ? { city: profileCity, profile_city: profileCity } : {}),
       }),
@@ -171,7 +171,7 @@ export async function postChat(
           res.answer.includes("कृपया प्रश्न स्पष्ट लिहा")
         ));
       if (isGenericGreeting) {
-        return performClientVisionAnalysis(imageBase64, q, language);
+        return await performClientVisionAnalysisAsync(imageBase64, q, language, conversation?.clientScan);
       }
     }
 
@@ -183,7 +183,7 @@ export async function postChat(
     // result is explicitly marked so it can never display as server analysis.
     if (err?.status === 400 || err?.status === 401 || err?.status === 403 || err?.status === 429) throw err;
     if (imageBase64) {
-      const fb = await performClientVisionAnalysis(imageBase64, q, language);
+      const fb = await performClientVisionAnalysisAsync(imageBase64, q, language, conversation?.clientScan);
       return { ...fb, offline_fallback: true } as ChatResponse;
     }
     throw err;

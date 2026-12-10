@@ -8,6 +8,7 @@ import { safeWebUrl } from "../lib/responseLanguage";
 import { PlantVisualGallery } from "./PlantVisualGallery";
 import { getContextRecommendations } from "../lib/recommendations";
 import { ClarificationCard } from "./ClarificationCard";
+import { VisionScanCard } from "./VisionScanCard";
 
 export function getFollowUpsForResponse(
   data?: ChatResponse | null,
@@ -181,7 +182,22 @@ export function PremiumAnswer({
 
   return (
     <div className="space-y-3">
-      <ResponseHeader kind={kindLabel} source={sourceLabel} confidence={confidenceText(data, responseLanguage)} />
+      <ResponseHeader
+        kind={kindLabel}
+        source={sourceLabel}
+        confidence={confidenceText(data, responseLanguage)}
+        trustStatus={
+          data.photo_quality === "poor"
+            ? (responseLanguage === "hi" ? "फ़ोटो पुनः लें" : responseLanguage === "en" ? "Retake photo" : "फोटो पुन्हा काढा")
+            : data.offline_fallback
+            ? (responseLanguage === "hi" ? "ऑफलाइन स्कैन" : responseLanguage === "en" ? "Offline scan" : "ऑफलाइन स्कॅन")
+            : data.is_vision_diagnosis && !data.is_neural_cv
+            ? (responseLanguage === "hi" ? "प्राथमिक स्कैन" : responseLanguage === "en" ? "Spectral scan" : "प्राथमिक स्कॅन")
+            : "Verified"
+        }
+      />
+
+      <VisionScanCard data={data} language={responseLanguage} />
 
       <header className="premium-card grain-subtle relative overflow-hidden p-5 sm:p-6">
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#D6FF3A]/[0.03] via-transparent to-emerald-500/[0.02]" />
@@ -245,7 +261,18 @@ export function PremiumAnswer({
   );
 }
 
-function ResponseHeader({ kind, source, confidence }: { kind: string; source?: string; confidence?: string }) {
+function ResponseHeader({
+  kind,
+  source,
+  confidence,
+  trustStatus = "Verified",
+}: {
+  kind: string;
+  source?: string;
+  confidence?: string;
+  trustStatus?: string;
+}) {
+  const isVerified = trustStatus === "Verified";
   return (
     <div className="relative overflow-hidden rounded-2xl border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] px-4 py-2.5 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_8px_24px_-12px_rgba(0,0,0,0.6)]">
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#D6FF3A]/[0.06] via-transparent to-emerald-500/[0.05]" />
@@ -255,9 +282,16 @@ function ResponseHeader({ kind, source, confidence }: { kind: string; source?: s
           {kind}
         </span>
         {confidence && <span className="rounded-full border border-[var(--kv-panel-border)] bg-[var(--kv-menu-bg)] px-2.5 py-1 font-semibold text-[var(--kv-ink-soft)] backdrop-blur-xl">{confidence}</span>}
-        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/15 px-2.5 py-1 font-mono text-[9.5px] text-emerald-300">
-          <span className="h-1 w-1 rounded-full bg-emerald-400" />
-          Verified
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[9.5px]",
+            isVerified
+              ? "border-emerald-500/25 bg-emerald-500/15 text-emerald-300"
+              : "border-amber-500/30 bg-amber-500/15 text-amber-200"
+          )}
+        >
+          <span className={cn("h-1 w-1 rounded-full", isVerified ? "bg-emerald-400" : "bg-amber-400")} />
+          {trustStatus}
         </span>
         {source && <span className="ml-auto max-w-[46%] truncate rounded-full border border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] px-2.5 py-1 font-mono text-[10px] font-medium normal-case tracking-normal text-[var(--kv-ink-soft)] backdrop-blur-xl" title={source}>{source}</span>}
       </div>

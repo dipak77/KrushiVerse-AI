@@ -1,11 +1,28 @@
 import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { cn } from "../lib/cn";
+import type { VisionFeaturesTelemetry } from "../types";
+import { scanRgbaImageData } from "../lib/image_scanner";
 
 export interface AttachedImageData {
   file: File;
   preview: string;
   base64: string;
+  scan?: VisionFeaturesTelemetry | null;
+  cropHint?: string | null;
 }
+
+const QUICK_CROP_HINTS = [
+  { id: "", mr: "स्वयंचलित", hi: "ऑटो स्कैन", en: "Auto Scan" },
+  { id: "cotton", mr: "कापूस", hi: "कपास", en: "Cotton" },
+  { id: "soybean", mr: "सोयाबीन", hi: "सोयाबीन", en: "Soybean" },
+  { id: "tomato", mr: "टोमॅटो", hi: "टमाटर", en: "Tomato" },
+  { id: "chilli", mr: "मिरची", hi: "मिर्च", en: "Chilli" },
+  { id: "pomegranate", mr: "डाळिंब", hi: "अनार", en: "Pomegranate" },
+  { id: "grape", mr: "द्राक्षे", hi: "अंगूर", en: "Grape" },
+  { id: "wheat", mr: "गहू", hi: "गेहूं", en: "Wheat" },
+  { id: "rice", mr: "भात", hi: "धान", en: "Rice" },
+  { id: "onion", mr: "कांदा", hi: "प्याज", en: "Onion" },
+];
 
 const PLACEHOLDERS_MR = [
   "कापूस बोंड अळी फवारणी डोस विचारा… (किंवा फोटो जोडा)",
@@ -193,10 +210,17 @@ export function Composer({
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);
+        let clientScan: VisionFeaturesTelemetry | null = null;
+        try {
+          const imgData = ctx.getImageData(0, 0, width, height);
+          clientScan = scanRgbaImageData(width, height, imgData.data);
+        } catch {
+          clientScan = null;
+        }
         canvas.toBlob((blob) => {
           if (!blob) {
             const preview = URL.createObjectURL(file);
-            onAttachImage?.({ file, preview, base64: origBase64 });
+            onAttachImage?.({ file, preview, base64: origBase64, scan: clientScan, cropHint: null });
             return;
           }
           const compressedFile = new File([blob], file.name.replace(/\.[^.]+$/, ".webp") || "crop.webp", { type: "image/webp" });
@@ -204,7 +228,7 @@ export function Composer({
           fr2.onload = (ev2) => {
             const base64 = ev2.target?.result as string;
             const preview = URL.createObjectURL(compressedFile);
-            onAttachImage?.({ file: compressedFile, preview, base64 });
+            onAttachImage?.({ file: compressedFile, preview, base64, scan: clientScan, cropHint: null });
           };
           fr2.readAsDataURL(blob);
         }, "image/webp", 0.82);
@@ -337,43 +361,113 @@ export function Composer({
       />
 
       <div className="safe-bottom mx-auto w-full max-w-[820px] px-3 pb-3 pt-2 sm:px-5 sm:pb-4 sm:pt-3">
-        {/* Attached image preview floating bar */}
+        {/* Attached image preview floating bar with live Canvas Pre-Scan & Crop Chip */}
         {attachedImage && (
-          <div className="mb-2.5 flex animate-fade-in items-center gap-3 rounded-2xl border border-[#D6FF3A]/40 bg-[var(--kv-panel-bg)] p-2.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.8),0_0_25px_-4px_rgba(214,255,58,0.25)] backdrop-blur-2xl">
-            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#D6FF3A]/40 bg-[var(--kv-panel-bg)] shadow-inner">
-              <img
-                src={attachedImage.preview}
-                alt="Attached crop"
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <span className="flex h-2 w-2 rounded-full bg-[#D6FF3A] animate-pulse" />
-                <p className="truncate text-[13px] font-bold text-[var(--kv-ink)]">
-                  {attachedImage.file.name || "Crop Leaf Photo"}
+          <div className="mb-2.5 animate-fade-in rounded-2xl border border-[#D6FF3A]/40 bg-[var(--kv-panel-bg)] p-2.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.8),0_0_25px_-4px_rgba(214,255,58,0.25)] backdrop-blur-2xl">
+            <div className="flex items-center gap-3">
+              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#D6FF3A]/40 bg-[var(--kv-panel-bg)] shadow-inner">
+                <img
+                  src={attachedImage.preview}
+                  alt="Attached crop"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={cn(
+                      "flex h-2 w-2 rounded-full",
+                      attachedImage.scan && (attachedImage.scan.quality_flags?.length || !attachedImage.scan.is_plant)
+                        ? "bg-amber-400 animate-pulse"
+                        : "bg-[#D6FF3A] animate-pulse"
+                    )}
+                  />
+                  <p className="truncate text-[13px] font-bold text-[var(--kv-ink)]">
+                    {attachedImage.file.name || "Crop Leaf Photo"}
+                  </p>
+                  {attachedImage.scan && (
+                    <span
+                      className={cn(
+                        "rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold",
+                        attachedImage.scan.quality_flags?.length || !attachedImage.scan.is_plant
+                          ? "border-amber-400/40 bg-amber-500/15 text-amber-200"
+                          : "border-emerald-400/35 bg-emerald-500/15 text-emerald-300"
+                      )}
+                    >
+                      {attachedImage.scan.quality_flags?.includes("no_plant_detected")
+                        ? (isHi ? "⚠️ पत्ती स्पष्ट नहीं" : isMr ? "⚠️ पान स्पष्ट नाही" : "⚠️ Low Foliage")
+                        : attachedImage.scan.quality_flags?.includes("blurry")
+                        ? (isHi ? "⚠️ धुंधला फोटो" : isMr ? "⚠️ अंधुक फोटो" : "⚠️ Blurry")
+                        : attachedImage.scan.quality_flags?.includes("too_dark")
+                        ? (isHi ? "⚠️ अंधेरा फोटो" : isMr ? "⚠️ अंधार फोटो" : "⚠️ Too Dark")
+                        : (isHi
+                            ? `✓ हरी पत्ती ${Math.round((attachedImage.scan.vegetation_ratio || 0) * 100)}% • स्पष्ट`
+                            : isMr
+                            ? `✓ हिरवे पान ${Math.round((attachedImage.scan.vegetation_ratio || 0) * 100)}% • स्पष्ट`
+                            : `✓ Foliage ${Math.round((attachedImage.scan.vegetation_ratio || 0) * 100)}% • Sharp`)}
+                    </span>
+                  )}
+                </div>
+                <p className="tabular mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[var(--theme-primary)]">
+                  <span>{(attachedImage.file.size / 1024).toFixed(0)} KB</span>
+                  {attachedImage.scan?.width && attachedImage.scan?.height && (
+                    <>
+                      <span>•</span>
+                      <span>{attachedImage.scan.width}×{attachedImage.scan.height}</span>
+                    </>
+                  )}
+                  <span>•</span>
+                  <span>
+                    {attachedImage.scan?.lesion_coverage_pct != null && attachedImage.scan.is_plant
+                      ? (isHi
+                          ? `पिक्सेल स्कैन ~${attachedImage.scan.lesion_coverage_pct}% क्षेत्र`
+                          : isMr
+                          ? `प्राथमिक स्कॅन ~${attachedImage.scan.lesion_coverage_pct}% बाधित`
+                          : `Pre-scan ~${attachedImage.scan.lesion_coverage_pct}% affected`)
+                      : "AI Vision Spectral Scan Ready"}
+                  </span>
                 </p>
               </div>
-              <p className="tabular mt-0.5 flex items-center gap-1.5 font-mono text-[11px] text-[var(--theme-primary)]">
-                <span>{(attachedImage.file.size / 1024).toFixed(0)} KB</span>
-                <span>•</span>
-                <span>AI Vision Disease Diagnosis Ready</span>
-              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (attachedImage?.preview) {
+                    try { URL.revokeObjectURL(attachedImage.preview); } catch {}
+                  }
+                  onAttachImage?.(null);
+                }}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] transition hover:border-red-500/40 hover:bg-red-500/20 hover:text-red-300 active:scale-95"
+                aria-label="Remove attached image"
+                title="Remove image"
+              >
+                ✕
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                if (attachedImage?.preview) {
-                  try { URL.revokeObjectURL(attachedImage.preview); } catch {}
-                }
-                onAttachImage?.(null);
-              }}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] transition hover:border-red-500/40 hover:bg-red-500/20 hover:text-red-300 active:scale-95"
-              aria-label="Remove attached image"
-              title="Remove image"
-            >
-              ✕
-            </button>
+            {/* Quick crop context selector pill strip */}
+            <div className="mt-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 border-t border-[var(--kv-panel-border)]">
+              <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-[var(--kv-ink-dim)]">
+                {isHi ? "फसल:" : isMr ? "पीक:" : "Crop:"}
+              </span>
+              {QUICK_CROP_HINTS.map((c) => {
+                const active = (attachedImage.cropHint || "") === c.id;
+                const label = isHi ? c.hi : isMr ? c.mr : c.en;
+                return (
+                  <button
+                    key={c.id || "auto"}
+                    type="button"
+                    onClick={() => onAttachImage?.({ ...attachedImage, cropHint: c.id || null })}
+                    className={cn(
+                      "shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition",
+                      active
+                        ? "border-[#D6FF3A] bg-[#D6FF3A]/20 text-[#D6FF3A] font-bold"
+                        : "border-[var(--kv-menu-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] hover:border-[#D6FF3A]/40 hover:text-[var(--kv-ink)]"
+                    )}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 

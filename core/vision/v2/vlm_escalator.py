@@ -29,10 +29,19 @@ class VLMEscalator:
 
     def build_escalation_prompt(self, specialist_context: Dict[str, Any], language: str = "mr") -> str:
         """Construct an expert prompt embedding specialist candidate hypotheses and pathology priors."""
-        crop = specialist_context.get("crop", "General Crop")
+        crop = specialist_context.get("crop") or specialist_context.get("crop_hint") or "Unknown / Auto-Detect from Image"
         organ = specialist_context.get("organ_type", "leaf")
         sev_pct = specialist_context.get("severity_percentage", 0.0)
         uncertainty = specialist_context.get("epistemic_uncertainty", 0.0)
+        syndrome = specialist_context.get("visual_syndrome", "unknown")
+        spot_count = specialist_context.get("lesion_spot_count", 0)
+        spectral_detail = (
+            f"necrosis={specialist_context.get('necrosis_pct', 0)}%, "
+            f"chlorosis={specialist_context.get('chlorosis_pct', 0)}%, "
+            f"powdery_white={specialist_context.get('powdery_white_pct', 0)}%, "
+            f"rust_orange={specialist_context.get('rust_orange_pct', 0)}%, "
+            f"spots={spot_count}, pattern={specialist_context.get('spatial_pattern', 'unknown')}"
+        )
         user_query = specialist_context.get("user_query", "")
 
         candidates = specialist_context.get("top_candidates", [])
@@ -41,38 +50,48 @@ class VLMEscalator:
             cand_str += f"  {i}. {c.get('name_en', 'Unknown')} ({c.get('name_mr', '')}) — Probability: {round(c.get('probability', 0.0) * 100, 1)}%\n"
 
         prompt = f"""You are a Senior Agricultural Plant Pathologist at ICAR / KVK Maharashtra (Krushi Vigyan Kendra).
-Analyze the attached crop photo and provide a precise, high-accuracy diagnosis for an Indian farmer in {language.upper()} language.
+Analyze the attached crop photo carefully and provide an accurate visual diagnosis for an Indian farmer in {language.upper()} language.
 
---- SPECIALIST VISION TELEMETRY (Pre-computed by on-device hybrid models) ---
-• Crop Target: {crop}
+--- MEASURED COMPUTER VISION TELEMETRY (Real pixel scan) ---
+• Crop Hint (from text/UI if any): {crop}
 • Detected Plant Organ: {organ.upper()}
-• Measured Lesion Severity: {sev_pct}% affected area
+• Measured Lesion Severity: {sev_pct}% affected plant tissue ({spectral_detail})
+• Visual Spectral Syndrome: {syndrome}
 • Model Epistemic Uncertainty: {uncertainty}
-• Top Candidate Diagnoses:
-{cand_str}
-• Farmer Query / Symptoms: {user_query or 'पानावरील/बोंडावरील रोग व कीड तपासा व उपाय सांगा.'}
+• Candidate Hypotheses:
+{cand_str or '  None provided — identify crop & disease directly from the visual leaf/plant anatomy and symptoms.'}
+• Farmer Query / Symptoms: {user_query or 'Identify the crop, examine leaf/stem/fruit/boll lesions, and provide ICAR-grounded IPM & management guidance.'}
 
 --- INSTRUCTIONS ---
-1. Perform visual differential diagnosis on the photo. Confirm if one of the specialist candidate hypotheses is correct, or identify if there is a different underlying pathology (or multiple co-occurring pests/diseases).
-2. If the photo is non-plant, severely blurred, or unidentifiable, set disease_id to 'needs_photo' with instructions on how to retake a clear photo.
-3. You MUST respond with ONLY a valid, parseable JSON object matching this exact schema:
+1. First identify the actual crop visible in the photo (use standardized lowercase id like cotton, soybean, tomato, pomegranate, grape, sugarcane, wheat, rice, chilli, onion, brinjal, banana, groundnut, or 'unknown').
+2. Inspect the visible lesions (fungal concentric rings, powdery mycelium, orange rust pustules, bacterial water-soaked halo, viral leaf curl/mosaic, chewing caterpillar bore holes, sap-sucking stippling) or confirm if foliage looks healthy (`is_healthy: true`, `disease_id: "healthy"`).
+3. If the photo is NOT a plant/crop, severely out of focus, dark, or ambiguous, set `disease_id` to `"needs_photo"` with clear instructions to retake in daylight.
+4. Respond ONLY with a valid JSON object matching this exact schema:
 
 ```json
 {{
-  "disease_id": "standardized_disease_id_lowercase_snake_case",
+  "crop_id": "lowercase_crop_id_or_unknown",
+  "crop_name_mr": "पिकाचे मराठी नाव",
+  "crop_name_en": "Crop English Name",
+  "disease_id": "standardized_disease_id_lowercase_snake_case_or_healthy_or_needs_photo",
   "disease_name_mr": "रोगाचे मराठी नाव",
   "disease_name_en": "Disease English Name",
   "disease_name_hi": "रोग का हिंदी नाम",
-  "confidence_score": 0.85,
+  "is_healthy": false,
+  "confidence_score": 0.88,
   "organ_affected": "{organ}",
-  "visual_reasoning_mr": "फोटोमध्ये दिसणारी विशिष्ट लक्षणे (उदा. डागांचा रंग, आकार, बोंडावरील छिद्र, पानावरील जाळे) यांचे 1-2 ओळीत स्पष्टीकरण.",
-  "severity_stage": "early | moderate | severe",
-  "action_recommendation_mr": "ICAR/CIBRC प्रमाणित तत्काळ उपाय व फवारणी शिफारस (सेंद्रिय/रासायनिक प्रमाण प्रति एकर/15 लिटर पंप).",
+  "syndrome": "fungal_blight | powdery_mildew | rust | bacterial_spot | viral_mosaic_curl | insect_damage | nutrient_deficiency | healthy | needs_photo",
+  "visual_reasoning_mr": "फोटोमध्ये प्रत्यक्ष दिसणारे लक्षण (डागांचा रंग, पिवळी किनार, बुरशीचा थर, किडीची छिद्रे इ.) 1-2 वाक्यात.",
+  "visual_reasoning_en": "1-2 sentences describing exact observed visual symptoms on foliage/fruit/stem.",
+  "differential_candidates": ["secondary_possible_disease_1", "secondary_possible_disease_2"],
+  "severity_stage": "healthy | early | moderate | severe",
+  "action_recommendation_mr": "ICAR/KVK प्रमाणित IPM व सेंद्रिय/रासायनिक नियंत्रण उपाय (मराठीत).",
+  "action_recommendation_en": "ICAR/KVK grounded IPM and management steps in English.",
   "phi_days": 14,
   "rei_hours": 24
 }}
 ```
-Do NOT include markdown wrapping outside the JSON code block. Ensure the JSON is 100% syntactically valid.
+Do NOT include markdown outside the JSON object. Ensure strict JSON validity.
 """
         return prompt
 

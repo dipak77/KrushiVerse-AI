@@ -1238,7 +1238,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       crop_stage: req.body?.crop_stage || req.body?.cropStage,
       target_pest: req.body?.target_pest || req.body?.targetPest,
     });
-    const cached = !needsGraph && !req.body?.session_id ? queryCache.get(cacheKey) : null;
+    const cached = !needsGraph && (!req.body?.session_id || hasPhotoVerified) ? queryCache.get(cacheKey) : null;
     if (cached) {
       req._isCached = true;
       req._detectedIntent = cached.premium?.meta?.intent || cached.mode;
@@ -1332,25 +1332,32 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
 
     // ─── AI VISION: validated image only. Text pest/disease queries stay on the regular skill/agri route.
     if (shouldUseVisionRoute({ image_valid: validatedImage.valid, validatedImage })) {
-      const visionResult = await analyzeCropVisionAuto(req.body?.image_base64, query, {
+      // Strip EXIF/GPS metadata before scanning or forwarding to vision providers
+      const sanitizedBuf = stripExifMetadata(validatedImage.buffer, validatedImage.mime);
+      const sanitizedDataUri = `data:${validatedImage.mime};base64,${sanitizedBuf.toString("base64")}`;
+      const sanitizedHash = crypto.createHash("sha256").update(sanitizedBuf).digest("hex").slice(0, 32);
+      const visionResult = await analyzeCropVisionAuto(sanitizedDataUri, query, {
         language: req.body?.language || detectLanguage(query),
         cropId: req.body?.crop_id || req.body?.cropId || null,
         history,
-        hash: imageHash,
+        hash: sanitizedHash,
+        requestId,
       });
       if (visionResult) {
+        req._neuralUsed = Boolean(visionResult.is_neural_cv);
         // Vision results are per-image; cache key already includes imageHash+uid so safe
         queryCache.set(cacheKey, visionResult);
         return respondOk(visionResult, "AI Vision Crop Disease Diagnosis", {
           latency_ms: Date.now() - req.startTime,
-          model: "KrushiVision-Heuristic-v1",
+          model: visionResult.premium?.meta?.model_name || "KrushiVision-SpectralCV-v2",
           diagnosed_crop: visionResult.crop_id,
           diagnosed_disease: visionResult.disease_id,
           confidence: visionResult.confidence_score,
           severity_pct: visionResult.severity_percentage,
           photo_quality: visionResult.photo_quality,
+          route_taken: visionResult.route_taken,
           tokens: 220,
-          image_hash: imageHash,
+          image_hash: sanitizedHash,
         });
       }
     }

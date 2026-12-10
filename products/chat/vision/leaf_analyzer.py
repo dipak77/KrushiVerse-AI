@@ -199,7 +199,7 @@ def analyze_leaf_image(raw: bytes) -> dict:
     # ── Focus / blur ────────────────────────────────────────────────────────
     gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
     lap_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
-    blur_flag = lap_var < BLUR_THRESHOLD
+    blur_flag = lap_var < BLUR_THRESHOLD or min(w, h) < 16
 
     # ── Exposure ───────────────────────────────────────────────────────────
     brightness = float(gray.mean())
@@ -210,25 +210,128 @@ def analyze_leaf_image(raw: bytes) -> dict:
     else:
         exposure_flag = "ok"
 
-    # ── Vegetation (ExG) ────────────────────────────────────────────────────
-    # ExG suppresses soil/sky/plastic and highlights chlorophyll-green leaf.
+    # ── Vegetation (ExG) + Spectral Pathology Masks ─────────────────────────
     r = img[:, :, 0].astype(np.float32)
     g = img[:, :, 1].astype(np.float32)
     b = img[:, :, 2].astype(np.float32)
     exg = 2.0 * g - r - b
     veg_mask = exg > EXG_VEG_THRESHOLD
     vegetation_ratio = float(veg_mask.mean())
-    is_plant = vegetation_ratio >= VEGETATION_RATIO_MIN
 
-    # ── Necrosis / lesion coverage (inside leaf mask only) ──────────────────
-    # Brown/necrotic leaf tissue: warmer than green and low ExG (brown vs green)
+    hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)
+    hue = hsv[:, :, 0].astype(np.float32)       # 0..179 in OpenCV
+    sat = hsv[:, :, 1].astype(np.float32)       # 0..255
+    val = hsv[:, :, 2].astype(np.float32)       # 0..255
+
+    # YCrCb skin filter to avoid counting human skin as brown lesions / crops
+    ycrcb = cv2.cvtColor(img, cv2.COLOR_RGB2YCrCb)
+    skin_mask = (
+        (ycrcb[:, :, 1] >= 133) & (ycrcb[:, :, 1] <= 173) &
+        (ycrcb[:, :, 2] >= 77) & (ycrcb[:, :, 2] <= 127)
+    )
+    skin_ratio = float(skin_mask.mean())
+
+    # Leaf / crop tissue candidates (avoid blocking brown lesions inside foliage; use skin ratio at scene level)
     brown = (r > g + LESION_BROWN_RB) & (r > b) & (exg < LESION_EXG_CEIL)
-    # Leaf area = green vegetation OR brown necrotic tissue (both are leaf)
-    leaf_mask = veg_mask | brown
-    if leaf_mask.any():
-        lesion_coverage_pct = float(100.0 * brown[leaf_mask].mean())
+    yellow_chlorosis = (hue >= 19) & (hue <= 36) & (sat >= 42) & (val >= 65) & (exg <= 25)
+    rust_orange = (hue >= 6) & (hue <= 18) & (sat >= 90) & (val >= 70) & (val <= 225)
+
+    # Powdery / grey mildew: bright low-saturation patches SURROUNDED inside leaf interior (excludes sky/paper border)
+    kernel_dil = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
+    leaf_core = (veg_mask | yellow_chlorosis | brown).astype(np.uint8)
+    leaf_neighborhood = cv2.dilate(leaf_core, kernel_dil, iterations=2) > 0
+    leaf_interior = cv2.boxFilter(leaf_core.astype(np.float32), -1, (31, 31)) >= 0.60
+    powdery_white = (sat <= 45) & (val >= 165) & leaf_interior & (~veg_mask)
+
+    # Combined foreground plant mask
+    plant_mask = veg_mask | ((brown | yellow_chlorosis | rust_orange) & leaf_neighborhood) | powdery_white
+    plant_ratio_total = float(plant_mask.mean())
+    is_plant = (vegetation_ratio >= VEGETATION_RATIO_MIN or (plant_ratio_total >= 0.16 and vegetation_ratio >= 0.04)) and not (
+        skin_ratio > 0.32 and vegetation_ratio < 0.06
+    )
+
+    # Organ bounding box localization from plant mask
+    organ_bbox = [0.0, 0.0, 1.0, 1.0]
+    organ_type = "non_plant" if not is_plant else "leaf"
+    organ_confidence = 0.0 if not is_plant else round(min(0.96, 0.55 + plant_ratio_total * 0.45), 3)
+    if is_plant and plant_mask.any():
+        pm_u8 = (plant_mask.astype(np.uint8)) * 255
+        contours, _ = cv2.findContours(pm_u8, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        if contours:
+            largest = max(contours, key=cv2.contourArea)
+            c_area = float(cv2.contourArea(largest))
+            bx, by, bw, bh = cv2.boundingRect(largest)
+            if c_area > 0.02 * (w * h):
+                organ_bbox = [
+                    round(bx / max(1, w), 3),
+                    round(by / max(1, h), 3),
+                    round(bw / max(1, w), 3),
+                    round(bh / max(1, h), 3),
+                ]
+                perim = max(1.0, cv2.arcLength(largest, True))
+                circularity = (4.0 * np.pi * c_area) / (perim * perim)
+                aspect = bw / max(1.0, float(bh))
+                if circularity > 0.62 and 0.65 <= aspect <= 1.55 and vegetation_ratio < 0.35:
+                    organ_type = "fruit_or_boll"
+                elif aspect < 0.28 or aspect > 3.8:
+                    organ_type = "stem"
+                else:
+                    organ_type = "leaf"
+
+    # Spectral pathology breakdown inside leaf/plant mask
+    if is_plant and plant_mask.any():
+        necrosis_pct = float(100.0 * brown[plant_mask].mean())
+        chlorosis_pct = float(100.0 * yellow_chlorosis[plant_mask].mean())
+        powdery_white_pct = float(100.0 * powdery_white[plant_mask].mean())
+        rust_orange_pct = float(100.0 * rust_orange[plant_mask].mean())
+        # Distinct symptomatic union mask
+        active_lesion_mask = (brown | rust_orange | powdery_white | (yellow_chlorosis & (sat >= 65))) & plant_mask
+        lesion_coverage_pct = float(min(100.0, 100.0 * active_lesion_mask[plant_mask].mean()))
+
+        # Connected-component spot count (filter tiny single-pixel sensor noise)
+        k_open = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+        clean_lesions = cv2.morphologyEx(active_lesion_mask.astype(np.uint8) * 255, cv2.MORPH_OPEN, k_open)
+        num_labels, _, stats, _ = cv2.connectedComponentsWithStats(clean_lesions)
+        spot_areas = [int(stats[i, cv2.CC_STAT_AREA]) for i in range(1, num_labels) if stats[i, cv2.CC_STAT_AREA] >= 6]
+        lesion_spot_count = len(spot_areas)
+        avg_spot_area = float(np.mean(spot_areas)) if spot_areas else 0.0
     else:
+        necrosis_pct = 0.0
+        chlorosis_pct = 0.0
+        powdery_white_pct = 0.0
+        rust_orange_pct = 0.0
         lesion_coverage_pct = 0.0
+        lesion_spot_count = 0
+        avg_spot_area = 0.0
+
+    # Spatial distribution & honest spectral visual syndrome classification
+    if not is_plant:
+        spatial_pattern = "none"
+        visual_syndrome = "non_plant"
+    elif blur_flag or exposure_flag != "ok":
+        spatial_pattern = "unclear"
+        visual_syndrome = "low_quality_retake"
+    elif lesion_coverage_pct < 1.2 and chlorosis_pct < 4.5 and powdery_white_pct < 1.8:
+        spatial_pattern = "clean_foliage"
+        visual_syndrome = "healthy_tissue"
+    elif powdery_white_pct >= max(necrosis_pct, rust_orange_pct) and powdery_white_pct >= 2.2:
+        spatial_pattern = "superficial_coating"
+        visual_syndrome = "powdery_mildew_like"
+    elif rust_orange_pct >= max(necrosis_pct * 0.75, powdery_white_pct) and rust_orange_pct >= 1.8:
+        spatial_pattern = "pustule_clusters"
+        visual_syndrome = "rust_pustule_like"
+    elif chlorosis_pct >= max(necrosis_pct * 1.4, 8.0):
+        spatial_pattern = "diffuse_yellowing"
+        visual_syndrome = "chlorosis_mosaic_stress"
+    elif lesion_spot_count >= 10 and avg_spot_area < 220:
+        spatial_pattern = "scattered_spots"
+        visual_syndrome = "necrotic_blight_spots"
+    elif necrosis_pct >= 2.5 or lesion_coverage_pct >= 3.0:
+        spatial_pattern = "focal_blight" if avg_spot_area >= 220 else "scattered_spots"
+        visual_syndrome = "mixed_lesion_complex" if (chlorosis_pct >= 6.0 and necrosis_pct >= 3.0) else "necrotic_blight_spots"
+    else:
+        spatial_pattern = "mild_stress"
+        visual_syndrome = "early_mild_stress"
 
     # ── Quality flags & advisory ────────────────────────────────────────────
     quality_flags: list[str] = []
@@ -241,13 +344,12 @@ def analyze_leaf_image(raw: bytes) -> dict:
     if not is_plant:
         quality_flags.append("no_plant_detected")
     elif lesion_coverage_pct < 1.0:
-        # Plant present but essentially no necrosis detected
         quality_flags.append("no_visible_lesion")
 
     advisory_level = "good" if (is_plant and not blur_flag and exposure_flag == "ok") else "retake"
 
     # Stable hash of the feature vector (for caching / dedup)
-    feat_vec = f"{w}x{h}|{lap_var:.1f}|{brightness:.1f}|{vegetation_ratio:.4f}|{lesion_coverage_pct:.2f}"
+    feat_vec = f"{w}x{h}|{lap_var:.1f}|{brightness:.1f}|{vegetation_ratio:.4f}|{lesion_coverage_pct:.2f}|{lesion_spot_count}"
     features_hash = hashlib.sha256(feat_vec.encode("utf-8")).hexdigest()[:16]
 
     return {
@@ -259,12 +361,23 @@ def analyze_leaf_image(raw: bytes) -> dict:
         "brightness": round(brightness, 2),
         "exposure_flag": exposure_flag,
         "vegetation_ratio": round(vegetation_ratio, 4),
+        "plant_ratio_total": round(plant_ratio_total, 4),
         "is_plant": bool(is_plant),
+        "organ_type": organ_type,
+        "organ_confidence": organ_confidence,
+        "organ_bbox": organ_bbox,
         "lesion_coverage_pct": round(lesion_coverage_pct, 2),
+        "necrosis_pct": round(necrosis_pct, 2),
+        "chlorosis_pct": round(chlorosis_pct, 2),
+        "powdery_white_pct": round(powdery_white_pct, 2),
+        "rust_orange_pct": round(rust_orange_pct, 2),
+        "lesion_spot_count": int(lesion_spot_count),
+        "spatial_pattern": spatial_pattern,
+        "visual_syndrome": visual_syndrome,
         "quality_flags": quality_flags,
         "advisory_level": advisory_level,
         "features_hash": features_hash,
-        "model": "KrushiVision-FeatureExtractor-v1",
+        "model": "KrushiVision-SpectralCV-v2",
     }
 
 

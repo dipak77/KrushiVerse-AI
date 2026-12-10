@@ -1,4 +1,5 @@
-import type { ChatResponse } from "../types";
+import type { ChatResponse, VisionFeaturesTelemetry } from "../types";
+import { scanImageBase64InBrowser } from "./image_scanner";
 
 export interface ClientVisionResult extends ChatResponse {
   is_vision_diagnosis: boolean;
@@ -233,7 +234,8 @@ const DISEASE_METADATA: Record<string, {
 export function performClientVisionAnalysis(
   _imageBase64: string,
   query: string,
-  lang: "mr" | "hi" | "en" = "mr"
+  lang: "mr" | "hi" | "en" = "mr",
+  clientScan?: VisionFeaturesTelemetry | null
 ): ChatResponse {
   const startedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
   const qLow = String(query || "").toLowerCase();
@@ -270,11 +272,16 @@ export function performClientVisionAnalysis(
   const kb = (DISEASE_METADATA as any)[cropId] || DISEASE_METADATA.general;
   const refImages = (VISION_REFERENCE_IMAGES as any)[cropId] || VISION_REFERENCE_IMAGES.general;
 
-  // This fallback never inspects image pixels.  It must report uncertainty,
-  // not an invented fixed confidence percentage.
+  const hasScan = Boolean(clientScan && typeof clientScan.vegetation_ratio === "number");
+  const qualityFlags = hasScan && Array.isArray(clientScan?.quality_flags) ? clientScan!.quality_flags : [];
+  const measuredSev = hasScan && clientScan?.is_plant && clientScan?.lesion_coverage_pct != null
+    ? Number(Number(clientScan.lesion_coverage_pct).toFixed(1))
+    : null;
   const unknownWord = lang === "hi" ? "अज्ञात" : lang === "en" ? "unknown" : "अज्ञात";
-  const scoreBasis =
-    lang === "hi" ? "फोटो मापा नहीं गया" : lang === "en" ? "photo was not measured" : "फोटो मोजलेला नाही";
+  const severityDisplay = measuredSev != null ? `~${measuredSev}%` : unknownWord;
+  const scoreBasis = hasScan
+    ? (lang === "hi" ? "क्लाइंट कैनवास पिक्सेल स्कैन (सर्वर पुष्टि बाकी)" : lang === "en" ? "client canvas pixel scan (server verification needed)" : "क्लायंट कॅनव्हास पिक्सेल स्कॅन (सर्व्हर पडताळणी बाकी)")
+    : (lang === "hi" ? "फोटो मापा नहीं गया" : lang === "en" ? "photo was not measured" : "फोटो मोजलेला नाही");
 
   const cropName = lang === "hi" ? kb.name_hi : lang === "en" ? kb.name_en : kb.name_mr;
   const diseaseName = lang === "hi" ? kb.disease_hi : lang === "en" ? kb.disease_en : kb.disease_mr;
@@ -285,14 +292,25 @@ export function performClientVisionAnalysis(
   const chemical = lang === "hi" ? kb.chemical_hi : lang === "en" ? kb.chemical_en : kb.chemical_mr;
   const safety = lang === "hi" ? kb.safety_hi : lang === "en" ? kb.safety_en : kb.safety_mr;
 
-  // NOTE: the uploaded photo bytes are NOT analyzed in this offline path
-  // (server unreachable). Disease/crop come from query keywords only — the copy
-  // below attributes them to the query, never claims photo observation.
-  const directAnswer = lang === "hi"
-    ? `🔬 **ऑफलाइन फोटो विश्लेषण (सर्वर से सत्यापन नहीं — फोटो का विश्लेषण नहीं हुआ):** आपके प्रश्न में **${cropName}** का उल्लेख है, इसलिए **${diseaseName}** की सामान्य जानकारी नीचे दी गई है। (विश्वास स्तर और तीव्रता: ${unknownWord}; ${scoreBasis} — कृपया बेहतर निदान हेतु सर्वर पर मूल फोटो पुनः भेजें)। नीचे IPM सामान्य सुझाव देखें।`
-    : lang === "en"
-    ? `🔬 **Offline photo scan (not server-verified — photo NOT analyzed):** Your query mentions **${cropName}**, so general info on **${diseaseName}** is shown below. (confidence and severity ${unknownWord}; ${scoreBasis} — please retry upload for server-verified diagnosis). See IPM guidance below.`
-    : `🔬 **ऑफलाइन फोटो स्कॅन (सर्व्हर-सत्यापित नाही — फोटोचे विश्लेषण झालेले नाही):** तुमच्या प्रश्नात **${cropName}** चा उल्लेख आहे, म्हणून **${diseaseName}** ची सामान्य माहिती खाली दिली आहे. (विश्वास पातळी व तीव्रता ${unknownWord}; ${scoreBasis} — अचूक निदानासाठी फोटो पुन्हा अपलोड करा). खालील IPM सूचना पहा.`;
+  const scanMetricLine = hasScan
+    ? (lang === "hi"
+        ? ` (वनस्पति ${Math.round((clientScan!.vegetation_ratio || 0) * 100)}%, प्रभावित भाग ${severityDisplay})`
+        : lang === "en"
+        ? ` (foliage ${Math.round((clientScan!.vegetation_ratio || 0) * 100)}%, affected area ${severityDisplay})`
+        : ` (हिरवा भाग ${Math.round((clientScan!.vegetation_ratio || 0) * 100)}%, बाधित क्षेत्र ${severityDisplay})`)
+    : "";
+
+  const directAnswer = hasScan
+    ? (lang === "hi"
+        ? `🔬 **ऑफलाइन कैनवास फोटो स्कैन${scanMetricLine}:** सर्वर अनुपलब्ध है — कैनवास पिक्सेल जांच के साथ **${cropName}** पर संभावित **${diseaseName}** जानकारी दिखाई गई है (${scoreBasis})। सटीक सत्यापित निदान के लिए नेटवर्क आने पर पुनः भेजें।`
+        : lang === "en"
+        ? `🔬 **Offline canvas pixel scan${scanMetricLine}:** Server unavailable — client canvas metrics paired with **${cropName}** reference advisory (${diseaseName}). Retry when online for full VLM/KVK verification.`
+        : `🔬 **ऑफलाइन कॅनव्हास फोटो स्कॅन${scanMetricLine}:** सर्व्हर उपलब्ध नसल्याने स्थानिक पिक्सेल तपासणीसह **${cropName}** साठी संभाव्य **${diseaseName}** मार्गदर्शन दिले आहे (${scoreBasis}). अचूक पडताळणीसाठी नेटवर्क आल्यावर पुन्हा प्रयत्न करा.`)
+    : (lang === "hi"
+        ? `🔬 **ऑफलाइन फोटो विश्लेषण (सर्वर से सत्यापन नहीं — फोटो का विश्लेषण नहीं हुआ):** आपके प्रश्न में **${cropName}** का उल्लेख है, इसलिए **${diseaseName}** की सामान्य जानकारी नीचे दी गई है। (विश्वास स्तर और तीव्रता: ${unknownWord}; ${scoreBasis} — कृपया बेहतर निदान हेतु सर्वर पर मूल फोटो पुनः भेजें)। नीचे IPM सामान्य सुझाव देखें।`
+        : lang === "en"
+        ? `🔬 **Offline photo scan (not server-verified — photo NOT analyzed):** Your query mentions **${cropName}**, so general info on **${diseaseName}** is shown below. (confidence and severity ${unknownWord}; ${scoreBasis} — please retry upload for server-verified diagnosis). See IPM guidance below.`
+        : `🔬 **ऑफलाइन फोटो स्कॅन (सर्व्हर-सत्यापित नाही — फोटोचे विश्लेषण झालेले नाही):** तुमच्या प्रश्नात **${cropName}** चा उल्लेख आहे, म्हणून **${diseaseName}** ची सामान्य माहिती खाली दिली आहे. (विश्वास पातळी व तीव्रता ${unknownWord}; ${scoreBasis} — अचूक निदानासाठी फोटो पुन्हा अपलोड करा). खालील IPM सूचना पहा.`);
 
   const needsMorePhotosContent = lang === "hi"
     ? `• **3 फ़ोटो भेजें:** पूरा पौधा, प्रभावित पत्ती क्लोज़-अप, पत्ती की निचली सतह\n• साफ़ एक पत्ती, अच्छी रोशनी, फोकस — धुंधली/अंधेरी फ़ोटो से बचें\n• **रासायनिक डोस अभी नहीं** — मॉडल पुष्टि + फसल अवस्था के बाद ही लेबल-सत्यापित डोस\n• जिला KVK से संपर्क करें`
@@ -306,10 +324,10 @@ export function performClientVisionAnalysis(
       icon: "🔬",
       color: "amber",
       content: lang === "hi"
-        ? `• **संभावित रोग:** ${diseaseName}\n• **लक्षित फसल:** ${cropName}\n• **विश्वास स्तर:** **${unknownWord}** (${scoreBasis})\n• **अनुमानित तीव्रता:** **${unknownWord}**\n• **जोखिम:** **${risk}**\n• **कार्यवाही:** **${urgency}** — पहले 3 फ़ोटो से पुष्टि लें`
+        ? `• **संभावित रोग:** ${diseaseName}\n• **लक्षित फसल:** ${cropName}\n• **विश्वास स्तर:** **${unknownWord}** (${scoreBasis})\n• **अनुमानित तीव्रता:** **${severityDisplay}**\n• **जोखिम:** **${risk}**\n• **कार्यवाही:** **${urgency}** — पहले 3 फ़ोटो से पुष्टि लें`
         : lang === "en"
-        ? `• **Possible condition:** ${diseaseName}\n• **Target crop:** ${cropName}\n• **Confidence:** **${unknownWord}** (${scoreBasis})\n• **Est. severity:** **${unknownWord}**\n• **Risk:** **${risk}**\n• **Action:** **${urgency}** — verify with 3 photos`
-        : `• **संभाव्य रोग:** ${diseaseName}\n• **लक्षित पीक:** ${cropName}\n• **विश्वास पातळी:** **${unknownWord}** (${scoreBasis})\n• **अंदाजित तीव्रता:** **${unknownWord}**\n• **धोका:** **${risk}**\n• **कृती:** **${urgency}** — आधी 3 फोटोंनी पडताळा`
+        ? `• **Possible condition:** ${diseaseName}\n• **Target crop:** ${cropName}\n• **Confidence:** **${unknownWord}** (${scoreBasis})\n• **Est. severity:** **${severityDisplay}**\n• **Risk:** **${risk}**\n• **Action:** **${urgency}** — verify with 3 photos`
+        : `• **संभाव्य रोग:** ${diseaseName}\n• **लक्षित पीक:** ${cropName}\n• **विश्वास पातळी:** **${unknownWord}** (${scoreBasis})\n• **अंदाजित तीव्रता:** **${severityDisplay}**\n• **धोका:** **${risk}**\n• **कृती:** **${urgency}** — आधी 3 फोटोंनी पडताळा`
     },
     {
       title: lang === "hi" ? "🌿 संभावित लक्षण (हीउरिस्टिक)" : lang === "en" ? "🌿 Possible Symptoms (heuristic)" : "🌿 संभाव्य लक्षणे (हीउरिस्टिक)",
@@ -353,6 +371,23 @@ export function performClientVisionAnalysis(
     answer: `${directAnswer}\n\n${fullMarkdownAnswer}`,
     answer_clean: directAnswer,
     images: refImages as any,
+    is_vision_diagnosis: true,
+    is_neural_cv: false,
+    is_heuristic: true,
+    needs_more_photos: true,
+    crop_id: cropId,
+    disease_id: kb.disease_id,
+    severity_percentage: measuredSev,
+    severity_measured: hasScan,
+    lesion_spots: hasScan ? (clientScan?.lesion_spot_count ?? null) : null,
+    organ_detected: hasScan ? (clientScan?.organ_type ?? null) : null,
+    organ_bbox: hasScan ? (clientScan?.organ_bbox ?? null) : null,
+    visual_syndrome: hasScan ? (clientScan?.visual_syndrome ?? null) : null,
+    route_taken: hasScan ? "client_canvas_offline_fallback" : "offline_heuristic",
+    photo_quality: hasScan ? (qualityFlags.length ? "poor" : "ok") : undefined,
+    quality_flags: qualityFlags,
+    vision_features: hasScan ? clientScan! : null,
+    offline_fallback: true,
     premium: {
       title: lang === "hi" ? `🔬 हीउरिस्टिक स्कैन — ${cropName} (पुष्टि शेष)` : lang === "en" ? `🔬 Heuristic Scan — ${cropName} (needs verification)` : `🔬 हीउरिस्टिक स्कॅन — ${cropName} (पडताळणी बाकी)`,
       direct_answer: directAnswer,
@@ -364,20 +399,20 @@ export function performClientVisionAnalysis(
       meta: {
         intent: "vision_heuristic",
         confidence: null,
-        evidence_mode: "offline_heuristic_illustration",
+        evidence_mode: hasScan ? "client_canvas_offline" : "offline_heuristic_illustration",
         latency_ms: Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - startedAt),
         latency_class: "local",
         cache_hit: false,
-        device: "client-offline-fallback",
+        device: hasScan ? "client-canvas-scanner" : "client-offline-fallback",
         mode: "vision_heuristic_needs_photos",
         neural: false,
-        model_name: "KrushiVision-Offline-Heuristic",
+        model_name: hasScan ? "KrushiVision-ClientCanvas-v1" : "KrushiVision-Offline-Heuristic",
         gateway_version: "2.0.0",
         diagnosed_crop: cropId,
         diagnosed_disease: kb.disease_id,
-        severity_pct: null,
-        severity_measured: false,
-        lesion_spots: null,
+        severity_pct: measuredSev,
+        severity_measured: hasScan,
+        lesion_spots: hasScan ? (clientScan?.lesion_spot_count ?? null) : null,
         needs_more_photos: true,
       } as any,
     },
@@ -387,7 +422,7 @@ export function performClientVisionAnalysis(
       confidence: {
         level: "low",
         score: null,
-        basis: "photo_not_analyzed"
+        basis: hasScan ? "client_canvas_prescan" : "photo_not_analyzed"
       },
       urgency: "inspect_promptly"
     },
@@ -396,4 +431,14 @@ export function performClientVisionAnalysis(
     neural_used: false,
     gateway_version: "2.0.0",
   } as unknown as ChatResponse;
+}
+
+export async function performClientVisionAnalysisAsync(
+  imageBase64: string,
+  query: string,
+  lang: "mr" | "hi" | "en" = "mr",
+  precomputedScan?: VisionFeaturesTelemetry | null
+): Promise<ChatResponse> {
+  const scan = precomputedScan ?? (await scanImageBase64InBrowser(imageBase64).catch(() => null));
+  return performClientVisionAnalysis(imageBase64, query, lang, scan);
 }

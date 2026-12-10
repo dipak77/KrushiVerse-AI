@@ -365,3 +365,143 @@ def query_agent(request: FarmerQueryRequest) -> JSONResponse:
         return JSONResponse(response)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Agent execution failed: {exc}") from exc
+
+
+class VisionAnalyzeRequest(BaseModel):
+    image_base64: str = Field(..., min_length=16, max_length=22_000_000)
+    query: str | None = Field(default="", max_length=2000)
+    crop_id: str | None = Field(default=None, max_length=64)
+    language: Literal["mr", "hi", "en", "auto"] | None = "mr"
+    enable_vlm: bool = True
+    gateway_request_id: str | None = Field(default=None, max_length=64)
+
+
+_vision_cache = TTLCache(maxsize=256, ttl=1800)
+
+
+@app.post("/vision/analyze", dependencies=[Depends(verify_internal_key)])
+def analyze_vision(request: VisionAnalyzeRequest) -> JSONResponse:
+    """Real end-to-end vision scanner: OpenCV spectral + organ + lesion scan + Gemini VLM escalation."""
+    started = time.perf_counter()
+    from core.vision.spectral_scanner import analyze_crop_image_bytes, decode_base64_image
+    from core.vision.v2.vlm_escalator import VLMEscalator
+    from core.observability import langfuse_tracer as _lf
+
+    raw = decode_base64_image(request.image_base64)
+    if not raw:
+        raise HTTPException(status_code=400, detail="Invalid base64 image payload")
+
+    img_hash = hashlib.sha256(raw).hexdigest()
+    lang = "mr" if request.language in (None, "auto") else request.language
+    cache_key = f"{img_hash}|{request.crop_id or ''}|{lang}|{int(bool(request.enable_vlm))}|{(request.query or '').strip()[:80]}"
+    cached = _vision_cache.get(cache_key)
+    if cached is not None:
+        return JSONResponse(
+            {
+                **cached,
+                "cache_hit": True,
+                "latency_ms": int((time.perf_counter() - started) * 1000),
+            }
+        )
+
+    spectral = analyze_crop_image_bytes(raw)
+    if not spectral.get("ok"):
+        raise HTTPException(status_code=400, detail=spectral.get("error") or "Image decode failed")
+
+    # Compiled CNN checkpoints in core/vision/compiled/ were smoke-trained on random noise
+    # (MODEL_EDGE_LATEST.json epochs=1, training_duration=4.11s), so neural logits are NOT trusted.
+    route_taken = "opencv_spectral_pathology"
+    verified_by_vlm = False
+    vlm_result: dict[str, Any] | None = None
+
+    has_vlm_key = bool(os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"))
+    should_call_vlm = bool(
+        request.enable_vlm
+        and has_vlm_key
+        and spectral.get("is_plant")
+        and spectral.get("advisory_level") == "good"
+    )
+
+    if should_call_vlm:
+        try:
+            with _lf.trace_span(
+                "vision-vlm-escalate",
+                input={"crop_hint": request.crop_id, "query": request.query, "syndrome": spectral.get("visual_syndrome")},
+                metadata={"image_hash": img_hash[:16], "gateway_request_id": request.gateway_request_id},
+                tags=["serve-infer", "vision", "vlm"],
+            ):
+                escalator = VLMEscalator()
+                specialist_ctx = {
+                    "crop": request.crop_id or "Unknown",
+                    "organ_type": spectral.get("organ_type", "leaf"),
+                    "severity_percentage": spectral.get("lesion_coverage_pct", 0.0),
+                    "epistemic_uncertainty": 0.2,
+                    "visual_syndrome": spectral.get("visual_syndrome"),
+                    "necrosis_pct": spectral.get("necrosis_pct", 0.0),
+                    "chlorosis_pct": spectral.get("chlorosis_pct", 0.0),
+                    "powdery_white_pct": spectral.get("powdery_white_pct", 0.0),
+                    "rust_orange_pct": spectral.get("rust_orange_pct", 0.0),
+                    "lesion_spot_count": spectral.get("lesion_spot_count", 0),
+                    "spatial_pattern": spectral.get("spatial_pattern", "unknown"),
+                    "user_query": request.query or "",
+                    "top_candidates": [],
+                }
+                vlm_out = escalator.escalate(raw, specialist_ctx, language=lang)
+                if isinstance(vlm_out, dict) and vlm_out.get("provenance") == "vlm_escalation_gemini":
+                    vlm_result = vlm_out
+                    verified_by_vlm = True
+                    route_taken = "vlm_multimodal_opencv"
+        except Exception as exc:
+            vlm_result = {"error": str(exc)}
+
+    if not spectral.get("is_plant") or spectral.get("advisory_level") == "retake":
+        base_conf = 0.28
+    elif verified_by_vlm and vlm_result:
+        base_conf = float(vlm_result.get("confidence_score") or 0.86)
+        base_conf = max(0.45, min(0.96, base_conf))
+    else:
+        veg = float(spectral.get("vegetation_ratio") or 0.0)
+        sev = float(spectral.get("lesion_coverage_pct") or 0.0)
+        if request.crop_id and request.crop_id != "general":
+            base_conf = min(0.81, round(0.68 + min(0.08, veg * 0.1) + min(0.05, sev * 0.002), 3))
+        else:
+            base_conf = min(0.64, round(0.54 + min(0.08, veg * 0.1), 3))
+
+    payload: dict[str, Any] = {
+        **spectral,
+        "image_hash": img_hash,
+        "route_taken": route_taken,
+        "verified_by_vlm": verified_by_vlm,
+        "neural_weights_verified": False,
+        "confidence_score": round(base_conf, 3),
+        "model": "KrushiVision-VLM+SpectralCV-v2" if verified_by_vlm else "KrushiVision-SpectralCV-v2",
+        "service": "krushi-infer",
+        "cache_hit": False,
+        "latency_ms": int((time.perf_counter() - started) * 1000),
+    }
+
+    if verified_by_vlm and vlm_result:
+        payload["vlm_diagnosis"] = vlm_result
+        payload["crop_detected"] = vlm_result.get("crop_id") or request.crop_id
+        payload["crop_name_mr"] = vlm_result.get("crop_name_mr")
+        payload["crop_name_en"] = vlm_result.get("crop_name_en")
+        payload["disease_detected"] = vlm_result.get("disease_id")
+        payload["disease_name_mr"] = vlm_result.get("disease_name_mr")
+        payload["disease_name_en"] = vlm_result.get("disease_name_en")
+        payload["disease_name_hi"] = vlm_result.get("disease_name_hi")
+        payload["is_healthy"] = bool(vlm_result.get("is_healthy"))
+        payload["visual_reasoning"] = (
+            vlm_result.get("visual_reasoning_en") if lang == "en" else vlm_result.get("visual_reasoning_mr")
+        ) or vlm_result.get("visual_reasoning_mr")
+        payload["differential_candidates"] = vlm_result.get("differential_candidates") or []
+    else:
+        payload["crop_detected"] = request.crop_id if (request.crop_id and request.crop_id != "general") else None
+        payload["disease_detected"] = (
+            "needs_photo"
+            if spectral.get("advisory_level") == "retake"
+            else ("healthy" if spectral.get("visual_syndrome") == "healthy_tissue" else spectral.get("visual_syndrome"))
+        )
+        payload["is_healthy"] = spectral.get("visual_syndrome") == "healthy_tissue"
+
+    _vision_cache.set(cache_key, payload)
+    return JSONResponse(payload)

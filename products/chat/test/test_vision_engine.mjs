@@ -113,3 +113,157 @@ test("vision engine integrates with response_schema refiner as needs_more_photos
   assert.ok(refined.summary.confidence.score >= 0.45 && refined.summary.confidence.score < 0.80);
   assert.ok(Array.isArray(refined.images));
 });
+
+import zlib from "node:zlib";
+
+function crc32(buf) {
+  let c = -1;
+  for (let i = 0; i < buf.length; i++) {
+    c ^= buf[i];
+    for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+  }
+  return (c ^ -1) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const typeBuf = Buffer.from(type, "ascii");
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([len, typeBuf, data, crc]);
+}
+
+function makeTestPngDataUri(width, height, pixelFn) {
+  const stride = width * 3 + 1;
+  const raw = Buffer.alloc(height * stride);
+  for (let y = 0; y < height; y++) {
+    raw[y * stride] = 0;
+    for (let x = 0; x < width; x++) {
+      const [r, g, b] = pixelFn(x, y);
+      const idx = y * stride + 1 + x * 3;
+      raw[idx] = r;
+      raw[idx + 1] = g;
+      raw[idx + 2] = b;
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // RGB
+  const idat = zlib.deflateSync(raw);
+  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const png = Buffer.concat([sig, pngChunk("IHDR", ihdr), pngChunk("IDAT", idat), pngChunk("IEND", Buffer.alloc(0))]);
+  return `data:image/png;base64,${png.toString("base64")}`;
+}
+
+const { analyzeCropVisionAuto } = require("../lib/vision_engine.js");
+const { analyzePngBase64InNode } = require("../lib/node_png_scanner.js");
+
+test("Pure-Node PNG scanner & engine flag non-plant grey wall photo BEFORE crop fallback", async () => {
+  const wallUri = makeTestPngDataUri(128, 128, (x, y) => {
+    const tex = ((x * 7 + y * 13) % 40) - 20;
+    return [140 + tex, 142 + tex, 148 + tex];
+  });
+  const scan = analyzePngBase64InNode(wallUri.replace(/^data:image\/png;base64,/, ""));
+  assert.ok(scan && scan.ok);
+  assert.equal(scan.is_plant, false);
+  assert.ok(scan.quality_flags.includes("no_plant_detected"));
+
+  const res = await analyzeCropVisionAuto(wallUri, "", { language: "en", enableVlm: false });
+  assert.equal(res.intent_kind, "vision_retake");
+  assert.equal(res.photo_quality, "poor");
+  assert.ok(res.quality_flags.includes("no_plant_detected"));
+  assert.equal(res.disease_id, "needs_photo");
+});
+
+test("Real healthy green textured leaf PNG measures < 1.2% lesion & detects healthy_foliage", async () => {
+  const healthyLeaf = makeTestPngDataUri(128, 128, (x, y) => {
+    // High-frequency crisp leaf veins (sharp Laplacian) with green ExG > 25
+    const insideLeaf = x >= 12 && x < 116 && y >= 12 && y < 116;
+    if (!insideLeaf) return [215, 220, 215];
+    const vein = (x % 8 === 0 || y % 8 === 0) ? 28 : 0;
+    return [35 + vein, 155 + (vein ? -15 : 0), 40 + vein];
+  });
+  const res = await analyzeCropVisionAuto(healthyLeaf, "टोमॅटो पान तपासा", { language: "mr", enableVlm: false });
+  assert.ok(res);
+  assert.equal(res.crop_id, "tomato");
+  assert.equal(res.severity_measured, true);
+  assert.equal(res.is_healthy, true);
+  assert.equal(res.disease_id, "healthy_foliage");
+  assert.ok(res.severity_percentage !== null && res.severity_percentage < 1.5);
+  assert.ok(res.vision_features && res.vision_features.vegetation_ratio > 0.5);
+});
+
+test("Real diseased spotted leaf PNG measures actual necrosis % & spot count", async () => {
+  const spottedLeaf = makeTestPngDataUri(128, 128, (x, y) => {
+    const inLeaf = x >= 10 && x < 118 && y >= 10 && y < 118;
+    if (!inLeaf) return [215, 218, 212];
+    const spot1 = (x - 42) ** 2 + (y - 44) ** 2 <= 144;
+    const spot2 = (x - 82) ** 2 + (y - 78) ** 2 <= 196;
+    if (spot1 || spot2) return [135, 50, 25]; // dark brown necrotic lesions
+    const vein = (x % 6 === 0 || y % 6 === 0) ? 24 : 0;
+    return [38 + vein, 160 - (vein ? 12 : 0), 42 + vein];
+  });
+  const res = await analyzeCropVisionAuto(spottedLeaf, "tomato leaf spots", { language: "en", enableVlm: false });
+  assert.ok(res);
+  assert.equal(res.crop_id, "tomato");
+  assert.equal(res.severity_measured, true);
+  assert.equal(res.is_healthy, false);
+  assert.ok(res.severity_percentage > 4 && res.severity_percentage < 30, `expected realistic lesion %, got ${res.severity_percentage}`);
+  assert.ok(res.lesion_spots >= 1);
+  assert.equal(res.photo_quality, "ok");
+});
+
+test("VLM multimodal result auto-resolves crop from photo & marks is_neural_cv true", () => {
+  const realVlmRes = analyzeCropVision(PNG_1x1, "", {
+    language: "mr",
+    features: {
+      ok: true,
+      width: 1024,
+      height: 768,
+      vegetation_ratio: 0.64,
+      lesion_coverage_pct: 14.2,
+      necrosis_pct: 9.8,
+      chlorosis_pct: 4.4,
+      powdery_white_pct: 0,
+      rust_orange_pct: 0,
+      lesion_spot_count: 7,
+      blur_score: 210,
+      blur_flag: false,
+      brightness: 132,
+      exposure_flag: "ok",
+      is_plant: true,
+      organ_type: "leaf",
+      organ_bbox: [0.1, 0.1, 0.8, 0.8],
+      visual_syndrome: "necrotic_blight_spots",
+      advisory_level: "good",
+      verified_by_vlm: true,
+      confidence_score: 0.91,
+      crop_detected: "tomato",
+      model: "KrushiVision-VLM+SpectralCV-v2",
+      route_taken: "vlm_multimodal_opencv",
+      vlm_diagnosis: {
+        crop_id: "tomato",
+        crop_name_mr: "टोमॅटो",
+        crop_name_en: "Tomato",
+        disease_id: "tomato_early_blight",
+        disease_name_mr: "टोमॅटो अर्ली ब्लाईट (अल्टरनेरिया करपा)",
+        disease_name_en: "Tomato Early Blight (Alternaria solani)",
+        is_healthy: false,
+        confidence_score: 0.91,
+        visual_reasoning_mr: "पानांवर गोलाकार तपकिरी-काळे डाग आणि पिवळी किनार स्पष्ट दिसत आहे.",
+        action_recommendation_mr: "• रोगट पाने काढून नष्ट करा.\n• प्रतिबंधात्मक जैविक उपाय वापरा.",
+      },
+    },
+  });
+  assert.equal(realVlmRes.crop_id, "tomato");
+  assert.equal(realVlmRes.disease_id, "tomato_early_blight");
+  assert.equal(realVlmRes.is_neural_cv, true);
+  assert.equal(realVlmRes.is_heuristic, false);
+  assert.equal(realVlmRes.needs_more_photos, false);
+  assert.equal(realVlmRes.confidence_score, 0.91);
+  assert.equal(realVlmRes.severity_percentage, 14.2);
+  assert.equal(realVlmRes.premium.meta.model_name, "KrushiVision-VLM+SpectralCV-v2");
+});

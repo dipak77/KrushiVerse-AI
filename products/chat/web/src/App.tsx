@@ -558,6 +558,8 @@ export default function App() {
     const q = (forced ?? input).trim();
     const imgBase64 = forcedImage ?? attachedImage?.base64 ?? null;
     const imgPreview = attachedImage?.preview ?? null;
+    const imgCropHint = !forcedImage ? attachedImage?.cropHint || null : null;
+    const imgScan = !forcedImage ? attachedImage?.scan || null : null;
     if ((!q && !imgBase64) || loading || !cur) return;
 
     if (!isLocalReviewMode() && !localGuest) {
@@ -615,6 +617,8 @@ export default function App() {
       const lastResponse = [...prior].reverse().find(message => message.role === "assistant")?.data;
       const data = await postChat(q, prior, imgBase64, {
         sessionId: cur,
+        ...(imgCropHint ? { cropId: imgCropHint } : {}),
+        ...(imgScan ? { clientScan: imgScan } : {}),
         ...(lastResponse?.outcome === "INTERRUPTED" ? { resume: q } : {}),
       });
       if (seq !== sendSeqRef.current) return; // superseded - discard silently
