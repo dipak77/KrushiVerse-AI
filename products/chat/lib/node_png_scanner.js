@@ -217,7 +217,8 @@ function analyzeRgbaPixels(width, height, rgba) {
       if (lbl === 5) {
         // Powdery mildew candidate must be enclosed inside leaf tissue (leaf pixels in all 4 cardinal directions)
         let up = false, down = false, left = false, right = false;
-        for (let d = 1; d <= 24; d++) {
+        const maxD = Math.max(sw, sh);
+        for (let d = 1; d <= maxD; d++) {
           if (!up && sy - d >= 0) { const v = labels[(sy - d) * sw + sx]; if (v === 1 || v === 2 || v === 3) up = true; }
           if (!down && sy + d < sh) { const v = labels[(sy + d) * sw + sx]; if (v === 1 || v === 2 || v === 3) down = true; }
           if (!left && sx - d >= 0) { const v = labels[sy * sw + (sx - d)]; if (v === 1 || v === 2 || v === 3) left = true; }

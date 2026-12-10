@@ -194,8 +194,15 @@ def analyze_crop_image_bytes(raw: bytes) -> dict[str, Any]:
     kernel_dil = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
     leaf_core = (veg_mask | yellow_chlorosis | brown).astype(np.uint8)
     leaf_neighborhood = cv2.dilate(leaf_core, kernel_dil, iterations=2) > 0
-    # Require >= 60% surrounding leaf tissue so external white sky/paper borders are excluded
-    leaf_interior = cv2.boxFilter(leaf_core.astype(np.float32), -1, (31, 31)) >= 0.60
+    # Fill exterior contours of closed leaf core and shave 2px rim so interior mildew patches of ANY size
+    # (small or large) are included cleanly while external white sky/paper borders are 100% excluded.
+    leaf_closed = cv2.morphologyEx(leaf_core, cv2.MORPH_CLOSE, kernel_dil)
+    contours_ext, _ = cv2.findContours(leaf_closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    filled_leaf = np.zeros_like(leaf_core)
+    for cnt in contours_ext:
+        if cv2.contourArea(cnt) > 16:
+            cv2.drawContours(filled_leaf, [cnt], -1, 1, thickness=-1)
+    leaf_interior = cv2.erode(filled_leaf, np.ones((5, 5), dtype=np.uint8)) > 0
     powdery_white = (sat <= 45) & (val >= 165) & leaf_interior & (~veg_mask)
 
     plant_mask = veg_mask | ((brown | yellow_chlorosis | rust_orange) & leaf_neighborhood) | powdery_white

@@ -236,11 +236,18 @@ def analyze_leaf_image(raw: bytes) -> dict:
     yellow_chlorosis = (hue >= 19) & (hue <= 36) & (sat >= 42) & (val >= 65) & (exg <= 25)
     rust_orange = (hue >= 6) & (hue <= 18) & (sat >= 90) & (val >= 70) & (val <= 225)
 
-    # Powdery / grey mildew: bright low-saturation patches SURROUNDED inside leaf interior (excludes sky/paper border)
+    # Powdery / grey mildew: fill enclosed leaf contours so interior mildew of ANY size is kept cleanly
+    # while exterior white sky/paper borders outside the leaf boundary are excluded.
     kernel_dil = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
     leaf_core = (veg_mask | yellow_chlorosis | brown).astype(np.uint8)
     leaf_neighborhood = cv2.dilate(leaf_core, kernel_dil, iterations=2) > 0
-    leaf_interior = cv2.boxFilter(leaf_core.astype(np.float32), -1, (31, 31)) >= 0.60
+    leaf_closed = cv2.morphologyEx(leaf_core, cv2.MORPH_CLOSE, kernel_dil)
+    contours_ext, _ = cv2.findContours(leaf_closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    filled_leaf = np.zeros_like(leaf_core)
+    for cnt in contours_ext:
+        if cv2.contourArea(cnt) > 16:
+            cv2.drawContours(filled_leaf, [cnt], -1, 1, thickness=-1)
+    leaf_interior = cv2.erode(filled_leaf, np.ones((5, 5), dtype=np.uint8)) > 0
     powdery_white = (sat <= 45) & (val >= 165) & leaf_interior & (~veg_mask)
 
     # Combined foreground plant mask
