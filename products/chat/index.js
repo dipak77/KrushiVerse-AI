@@ -68,8 +68,25 @@ function scrubTraceText(text) {
     .replace(/(?<!\d)\d{9,}(?!\d)/g, "[REDACTED_ID]");
 }
 
+function maskEmailForLogs(email) {
+  const s = String(email || "").trim();
+  const at = s.indexOf("@");
+  if (at <= 1) return s ? "***" : null;
+  return `${s[0]}***${s.slice(at)}`;
+}
+
 function recordTelemetry(entry) {
-  telemetryLogs.unshift(entry);  if (telemetryLogs.length > MAX_TELEMETRY_LOGS) {
+  const safeEntry = entry && typeof entry === "object"
+    ? {
+        ...entry,
+        email: maskEmailForLogs(entry.email),
+        querySnippet: typeof entry.querySnippet === "string" ? scrubTraceText(entry.querySnippet) : entry.querySnippet,
+        fullQuery: typeof entry.fullQuery === "string" ? scrubTraceText(entry.fullQuery) : entry.fullQuery,
+        finalAnswer: typeof entry.finalAnswer === "string" ? scrubTraceText(entry.finalAnswer) : entry.finalAnswer,
+      }
+    : entry;
+  telemetryLogs.unshift(safeEntry);
+  if (telemetryLogs.length > MAX_TELEMETRY_LOGS) {
     telemetryLogs.pop();
   }
   telemetryStats.totalRequests++;
@@ -267,6 +284,7 @@ function structuredLog(level, message, meta = {}) {
 }
 
 const { assertProductionSecrets, fastPathMeta, sanitizeNeuralChemicalOutput, sanitizeNeuralPayload, stripExifMetadata } = require("./lib/p0_guards");
+const { getInferAuthHeaders } = require("./lib/infer_auth");
 const {
   normalizeHistory,
   buildQueryWithHistory,
@@ -496,14 +514,52 @@ function parseAndValidateImageBase64(input) {
   if (!(isJpeg || isPng || isWebp)) {
     return { valid: false, error: "Unsupported image format. Please upload a clear JPEG/PNG/WebP leaf photo." };
   }
-  // Dimensions / decompression-bomb guard: parse header for width/height where possible
-  // PNG IHDR at bytes 16-24, JPEG SOF, WebP VP8 — approximate via max pixel count
-  // Decompression bomb: reject > 50 MP (e.g., 8000x6250) to avoid OOM
+function parseImageHeaderDimensions(buf, isJpeg, isPng, isWebp) {
+  try {
+    if (isPng && buf.length >= 24) {
+      return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+    }
+    if (isWebp && buf.length >= 30) {
+      const chunk = buf.subarray(12, 16).toString("ascii");
+      if (chunk === "VP8 ") {
+        return {
+          width: (buf.readUInt16LE(26) & 0x3fff) + 1,
+          height: (buf.readUInt16LE(28) & 0x3fff) + 1,
+        };
+      }
+      if (chunk === "VP8L" && buf.length >= 25) {
+        const b = buf.subarray(21, 25);
+        return {
+          width: 1 + (((b[1] & 0x3f) << 8) | b[0]),
+          height: 1 + (((b[3] & 0x0f) << 10) | (b[2] << 2) | ((b[1] & 0xc0) >> 6)),
+        };
+      }
+    }
+    if (isJpeg && buf.length >= 4) {
+      let i = 2;
+      while (i + 9 < buf.length) {
+        if (buf[i] !== 0xff) break;
+        const marker = buf[i + 1];
+        if (marker === 0xd9 || marker === 0xda) break;
+        if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+          return { width: buf.readUInt16BE(i + 7), height: buf.readUInt16BE(i + 5) };
+        }
+        const segLen = buf.readUInt16BE(i + 2);
+        if (segLen < 2) break;
+        i += 2 + segLen;
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
   const maxPixels = 50 * 1000 * 1000;
-  // For now, approximate pixel count from file size vs dimensions would need full decode;
-  // we enforce via file size already (15MB) and will add sharp-based decode check when model is integrated.
-  // Leaf presence / blur / darkness / OOD checks are deferred to the versioned model provider;
-  // here we at least ensure the file is a decodable image (hasPhotoVerified remains false until model confirms leaf).
+  const dims = parseImageHeaderDimensions(buf, isJpeg, isPng, isWebp);
+  if (dims && (dims.width <= 0 || dims.height <= 0 || dims.width * dims.height > maxPixels)) {
+    return { valid: false, error: "Image dimensions exceed maximum safe pixel limit (50 MP)." };
+  }
   const hash = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 32);
   const mime = isJpeg ? "image/jpeg" : isPng ? "image/png" : "image/webp";
   return { valid: true, buffer: buf, mime, hash, size: buf.length, isJpeg, isPng, isWebp };
@@ -615,13 +671,12 @@ async function hybridRateLimiter(req, res, next) {
 
   if (req.user && req.user.uid) {
     clientKey = req.user.uid;
-    const adminUids = (process.env.ADMIN_UIDS || "").split(",").map((u) => u.trim()).filter(Boolean);
-    if (req.user.admin || req.user.role === "admin" || adminUids.includes(req.user.uid)) {
+    if (isAdminUser(req)) {
       tier = "admin";
     } else {
       tier = "authenticated";
     }
-  } else {
+  } else if (NODE_ENV !== "production") {
     const adminSecret = req.headers["x-admin-secret"];
     if (adminSecret && typeof adminSecret === "string" && ADMIN_SECRET) {
       const a = Buffer.from(adminSecret);
@@ -833,13 +888,12 @@ async function proxyFarmerQuery({ query, history, requestId, language, uid, sess
   if (!FARMER_API_URL) throw new Error("FARMER_API_URL not set");
   const t0 = Date.now();
   try {
+    const headers = await getInferAuthHeaders(FARMER_API_URL, INTERNAL_KEY, {
+      "X-Request-ID": requestId || "",
+    });
     const res = await fetch(`${FARMER_API_URL}/api/query`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Request-ID": requestId || "",
-        "X-Internal-Key": INTERNAL_KEY,
-      },
+      headers,
       body: JSON.stringify(buildFarmerRequest({ query, history, language, uid, session_id, resume, enable_web, use_local_llm, gateway_request_id: requestId })),
       signal: AbortSignal.timeout(55000),
     });
@@ -1215,9 +1269,13 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     const hasPhotoVerified = validatedImage.valid;
     const imageHash = validatedImage.valid ? validatedImage.hash : null;
     // Multi-turn crop context: if follow-up without crop, enrich with last crop from history
+    const safeResume = req.body?.resume != null ? sanitizeOptionalField(req.body.resume, 8000) : null;
+    if (req.body?.resume && safeResume === null) {
+      return res.status(400).json({ error: "Invalid or unsafe resume field" });
+    }
     const enrichedQuery = enrichQueryWithCropContext(query, history);
-    if (enrichedQuery !== query && !req.body?.resume) {
-      structuredLog("info", "Crop context enriched from history", { requestId, original: query.slice(0, 80), enriched: enrichedQuery.slice(0, 80), lastCrop: extractCropId(history.map(h=>h.content).join(" ")) });
+    if (enrichedQuery !== query && !safeResume) {
+      structuredLog("info", "Crop context enriched from history", { requestId, original: scrubTraceText(query.slice(0, 80)), enriched: scrubTraceText(enrichedQuery.slice(0, 80)), lastCrop: extractCropId(history.map(h=>h.content).join(" ")) });
       query = enrichedQuery;
     }
 
@@ -1417,10 +1475,10 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       hasPhotoVerified,
       imageBase64: validatedImage.valid ? req.body?.image_base64 : null,
       imageHash,
-      cropId: req.body?.crop_id || req.body?.cropId || null,
-      targetPest: req.body?.target_pest || req.body?.targetPest || null,
-      cropStage: req.body?.crop_stage || req.body?.cropStage || null,
-      location: req.body?.location || null,
+      cropId: sanitizeOptionalField(req.body?.crop_id || req.body?.cropId, 80),
+      targetPest: sanitizeOptionalField(req.body?.target_pest || req.body?.targetPest, 120),
+      cropStage: sanitizeOptionalField(req.body?.crop_stage || req.body?.cropStage, 80),
+      location: sanitizeOptionalField(req.body?.location, 120),
       language: req.body?.language || detectLanguage(query),
       hasHistory: Boolean(history && history.length > 0),
     };
@@ -1475,7 +1533,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     if ((needsGraph || shouldProxyToFarmer(intent, { farmerUrl: FARMER_API_URL, enabled: FARMER_PROXY_ENABLED })) && FARMER_PROXY_ENABLED && (!forceInfer || needsGraph)) {
       try {
         const farmerResult = await proxyFarmerQuery({ query, history, requestId, language: responseLanguage, uid,
-          session_id: req.body?.session_id, resume: req.body?.resume,
+          session_id: req.body?.session_id, resume: safeResume || undefined,
           enable_web: req.body?.enable_web, use_local_llm: req.body?.use_local_llm });
         if (needsGraph && !["COMPLETED", "DEGRADED", "INTERRUPTED", "ERROR"].includes(farmerResult.outcome)) {
           throw new Error("Configured farmer endpoint did not execute LangGraph");
@@ -1527,9 +1585,12 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
         // F11: the slim service accepts a boolean force_neural (its router has
         // real false semantics) and requires the requested language explicitly.
         const inferLang = req.body?.language || detectLanguage(query);
+        const inferHeaders = await getInferAuthHeaders(PYTHON_INFER_URL, INTERNAL_KEY, {
+          "X-Request-ID": requestId,
+        });
         const inferRes = await fetch(`${PYTHON_INFER_URL}/infer`, {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-Internal-Key": INTERNAL_KEY, "X-Request-ID": requestId },
+          headers: inferHeaders,
           body: JSON.stringify({ query: queryForInfer, history, max_tokens: maxTokens, force_neural: forceNeural, language: inferLang, gateway_request_id: requestId }),
           signal: AbortSignal.timeout(55000),
         });
@@ -1674,6 +1735,15 @@ app.post("/api/vision/upload", verifyAppCheck, verifyFirebaseAuth, hybridRateLim
   }
 });
 
+function sanitizeOptionalField(value, maxLength = 200) {
+  if (typeof value !== "string") return null;
+  const clean = value.replace(HTML_STRIP_RE, "").replace(/\s+/g, " ").trim().slice(0, maxLength);
+  if (!clean) return null;
+  const low = clean.toLowerCase();
+  if (INJECTION_BLOCKLIST.some((blocked) => low.includes(blocked))) return null;
+  return clean;
+}
+
 function validateAndSanitize(query) {
   if (!query || typeof query !== "string") return { valid: false, error: "Query is required and must be a string" };
   let clean = query.replace(HTML_STRIP_RE, "").replace(/\s+/g, " ").trim(); // Added whitespace normalization
@@ -1716,7 +1786,10 @@ async function verifyFirebaseAuth(req, res, next) {
   if (!authHeader || !authHeader.startsWith("Bearer ")) return res.status(401).json({ error: "Unauthorized", message: "Authentication required. Google लॉगिन आवश्यक आहे." });
   const idToken = authHeader.split(" ")[1];
   try {
-    const decodedToken = await admin.auth().verifyIdToken(idToken);
+    const checkRevoked = NODE_ENV === "production";
+    const decodedToken = checkRevoked
+      ? await admin.auth().verifyIdToken(idToken, true)
+      : await admin.auth().verifyIdToken(idToken);
     req.user = decodedToken; next();
   } catch (err) {
     structuredLog("warn", "Firebase Auth verification failed", { error: err.message, ip: req.ip, path: req.path });
@@ -1732,13 +1805,13 @@ function extractUid(req) {
 
 function isAdminUser(req) {
   if (!req.user) return false;
-  if (req.user.admin || req.user.role === "admin") return true;
+  if (req.user.admin === true || req.user.role === "admin") return true;
   const email = (req.user.email || "").toLowerCase().trim();
   const adminEmails = (process.env.ADMIN_EMAILS || "haranedipak@gmail.com")
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
-  if (email && adminEmails.includes(email)) return true;
+  if (email && req.user.email_verified !== false && adminEmails.includes(email)) return true;
   const adminUids = (process.env.ADMIN_UIDS || "").split(",").map((u) => u.trim()).filter(Boolean);
   return adminUids.includes(req.user.uid);
 }
@@ -1808,6 +1881,19 @@ function boundedText(value, maxLength) {
   return typeof value === "string" ? value.slice(0, maxLength).trim() : "";
 }
 
+function safeCanonicalMediaUrl(raw) {
+  const s = boundedText(raw, 500);
+  if (!s) return "";
+  if (s.startsWith("/") && !s.startsWith("//")) return s;
+  try {
+    const u = new URL(s);
+    if ((u.protocol === "https:" || u.protocol === "http:") && !u.username && !u.password) {
+      return u.href;
+    }
+  } catch {}
+  return "";
+}
+
 function sanitizeCanonicalImage(image) {
   const allowedStages = [
     "symptom", "reference", "healthy_reference", "diagnostic_reference",
@@ -1816,7 +1902,7 @@ function sanitizeCanonicalImage(image) {
   ];
   return {
     id: boundedText(image?.id, 80),
-    url: boundedText(image?.url, 500),
+    url: safeCanonicalMediaUrl(image?.url),
     title: boundedText(image?.title, 200),
     caption: boundedText(image?.caption, 600),
     symptoms: boundedText(image?.symptoms, 600),

@@ -66,7 +66,7 @@ function decodePngRgba(buf) {
 
   let inflated;
   try {
-    inflated = zlib.inflateSync(Buffer.concat(idatChunks));
+    inflated = zlib.inflateSync(Buffer.concat(idatChunks), { maxOutputLength: 64 * 1024 * 1024 });
   } catch {
     return null;
   }

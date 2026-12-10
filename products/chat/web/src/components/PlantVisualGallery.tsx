@@ -1,6 +1,14 @@
 import { useMemo, useState } from "react";
 import type { CropHealthStage, PlantVisualImage } from "../types";
 import { cn } from "../lib/cn";
+import { safeWebUrl } from "../lib/responseLanguage";
+
+function safePlantMediaUrl(raw?: string): string {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  if (s.startsWith("/") && !s.startsWith("//")) return s;
+  return safeWebUrl(s) || "";
+}
 
 interface PlantVisualGalleryProps {
   images?: PlantVisualImage[];
@@ -83,16 +91,21 @@ export function PlantVisualGallery({
 
   // Collect all images from stages or images prop — merge stage signs into image
   const allImages: PlantVisualImage[] = useMemo(() => {
-    if (images.length > 0) return images;
-    return stages
-      .map((s) => {
-        if (!s.image) return null;
-        const merged: PlantVisualImage = { ...s.image };
-        if (s.signs?.length && !merged.signs) merged.signs = s.signs;
-        if (!merged.evidence && s.evidence) merged.evidence = s.evidence;
-        return merged;
-      })
-      .filter((img): img is PlantVisualImage => Boolean(img));
+    const rawList: PlantVisualImage[] =
+      images.length > 0
+        ? images
+        : stages
+            .map((s) => {
+              if (!s.image) return null;
+              const merged: PlantVisualImage = { ...s.image };
+              if (s.signs?.length && !merged.signs) merged.signs = s.signs;
+              if (!merged.evidence && s.evidence) merged.evidence = s.evidence;
+              return merged;
+            })
+            .filter((img): img is PlantVisualImage => Boolean(img));
+    return rawList
+      .map((img) => ({ ...img, url: safePlantMediaUrl(img.url) }))
+      .filter((img) => Boolean(img.url));
   }, [images, stages]);
 
   const healthyImage = useMemo(

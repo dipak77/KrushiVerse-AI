@@ -160,3 +160,65 @@ describe("lakeFileInventory reports existence honestly", () => {
     assert.equal(row.rows, lines);
   });
 });
+
+
+test("security: isAdminUser rejects unverified admin email claims", () => {
+  assert.equal(
+    isAdminUser({ user: { email: "haranedipak@gmail.com", email_verified: false, uid: "unverif" } }),
+    false
+  );
+  assert.equal(
+    isAdminUser({ user: { email: "haranedipak@gmail.com", email_verified: true, uid: "verif" } }),
+    true
+  );
+});
+
+test("security: recordTelemetry masks email and scrubs phone/Aadhaar PII", () => {
+  recordTelemetry({
+    timestamp: new Date().toISOString(),
+    requestId: "sec-pii-1",
+    method: "POST",
+    endpoint: "/api/chat",
+    statusCode: 200,
+    latencyMs: 12,
+    email: "farmer.patil@gmail.com",
+    querySnippet: "Call me at 9876543210 or 1234 5678 9012",
+    fullQuery: "My email farmer.patil@gmail.com phone 9876543210",
+    finalAnswer: "Contact farmer.patil@gmail.com",
+  });
+  const snap = getTelemetrySnapshot();
+  const row = snap.recentLogs.find((l) => l.requestId === "sec-pii-1");
+  assert.ok(row);
+  assert.equal(row.email, "f***@gmail.com");
+  assert.ok(!row.querySnippet.includes("9876543210"));
+  assert.ok(!row.fullQuery.includes("farmer.patil@gmail.com"));
+  assert.ok(!row.finalAnswer.includes("farmer.patil@gmail.com"));
+});
+
+test("security: parseAndValidateImageBase64 blocks >50MP PNG decompression bomb headers", () => {
+  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const ihdr = Buffer.alloc(25);
+  ihdr.writeUInt32BE(13, 0);
+  ihdr.write("IHDR", 4, "ascii");
+  ihdr.writeUInt32BE(10000, 8); // 10000 x 10000 = 100 MP > 50 MP limit
+  ihdr.writeUInt32BE(10000, 12);
+  ihdr[16] = 8;
+  ihdr[17] = 2;
+  const fakeBomb = Buffer.concat([sig, ihdr, Buffer.alloc(64)]);
+  const res = app.parseAndValidateImageBase64(`data:image/png;base64,${fakeBomb.toString("base64")}`);
+  assert.equal(res.valid, false);
+  assert.match(res.error || "", /50 MP/i);
+});
+
+test("security: infer_auth returns clean headers locally without metadata crash", async () => {
+  const { getInferAuthHeaders } = require("../lib/infer_auth.js");
+  const prevK = process.env.K_SERVICE;
+  delete process.env.K_SERVICE;
+  try {
+    const hdrs = await getInferAuthHeaders("https://krushi-infer.example.run.app/infer", "rot-key-123");
+    assert.equal(hdrs["X-Internal-Key"], "rot-key-123");
+    assert.equal(hdrs.Authorization, undefined);
+  } finally {
+    if (prevK !== undefined) process.env.K_SERVICE = prevK;
+  }
+});

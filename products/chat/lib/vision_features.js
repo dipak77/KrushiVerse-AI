@@ -19,6 +19,7 @@ const { spawn } = require("child_process");
 const crypto = require("crypto");
 const path = require("path");
 const { analyzePngBase64InNode } = require("./node_png_scanner");
+const { getInferAuthHeaders } = require("./infer_auth");
 
 const ANALYZER_PATH = path.join(__dirname, "..", "vision", "leaf_analyzer.py");
 const VISION_PROVIDER_URL = (process.env.VISION_PROVIDER_URL || "").replace(/\/$/, "");
@@ -147,14 +148,12 @@ async function fetchExternalVision(b64, opts = {}) {
   // 2. Unified Krushi-Infer service (/vision/analyze)
   if (inferUrl && internalKey) {
     try {
+      const authHeaders = await getInferAuthHeaders(inferUrl, internalKey);
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 14000);
       const res = await fetch(`${inferUrl}/vision/analyze`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Internal-Key": internalKey,
-        },
+        headers: authHeaders,
         body: JSON.stringify({
           image_base64: b64,
           query: String(opts.query || "").slice(0, 1000),

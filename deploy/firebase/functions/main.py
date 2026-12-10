@@ -1,6 +1,7 @@
 # Firebase Functions Gen 2 - AI Krushi Mitra v10.0.0 (Super Solid Production Edition)
 from firebase_functions import https_fn, options
 from firebase_admin import initialize_app
+import hmac
 import json
 import os
 import sys
@@ -123,8 +124,12 @@ _RATE: Dict[str, List[float]] = {}
 _RATE_LOCK = threading.Lock()
 
 def _client_ip(req: https_fn.Request) -> str:
-    xff = (req.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
-    return xff or (req.remote_addr or "unknown")
+    # Behind GCP load balancer/Cloud Functions, req.remote_addr is the immediate proxy peer or client;
+    # avoid trusting spoofable leftmost X-Forwarded-For[0] from untrusted clients.
+    if getattr(req, "remote_addr", None):
+        return str(req.remote_addr).strip()
+    xff_parts = [p.strip() for p in (req.headers.get("X-Forwarded-For") or "").split(",") if p.strip()]
+    return xff_parts[-1] if xff_parts else "unknown"
 
 def _is_rate_limited(req: https_fn.Request) -> bool:
     ip = _client_ip(req)
@@ -231,7 +236,7 @@ def _handle_basic_routes(req: https_fn.Request) -> Optional[https_fn.Response]:
     if path in ["/debug", "/api/debug"]:
         admin = Config.ADMIN_SECRET
         got = req.headers.get("X-Admin-Secret") or req.headers.get("x-admin-secret") or ""
-        if not admin or got != admin: return _json_ok({"error": "forbidden"}, "debug-forbidden", req, status=403)
+        if not admin or not hmac.compare_digest(got, admin): return _json_ok({"error": "forbidden"}, "debug-forbidden", req, status=403)
         return _json_ok({"req_path": path, "neural_default": Config.NEURAL_DEFAULT, "has_infer_url": bool(Config.PYTHON_INFER_URL), "region": "asia-south1"}, "debug-ok", req)
     if path in ["/", "/health", "/healthz", "/api/health", "/api/healthz", "/_ah/health", "/_stcore/health"]:
         return https_fn.Response(b'{"status":"ok"}', status=200, headers={"Content-Type": "application/json", "Access-Control-Allow-Origin": _cors_origin(req), "Cache-Control": "no-store"})
@@ -1310,7 +1315,7 @@ def api(req: https_fn.Request) -> https_fn.Response:
     if isinstance(raw, dict) and raw.get("force_infer"):
         admin_secret = Config.ADMIN_SECRET
         req_secret = req.headers.get("X-Admin-Secret") or req.headers.get("x-admin-secret") or ""
-        is_admin = bool(admin_secret) and req_secret == admin_secret
+        is_admin = bool(admin_secret) and hmac.compare_digest(req_secret, admin_secret)
         if not is_admin: raw["force_infer"] = False; raw["_force_infer_denied"] = True
         
     ctx = RequestContext(raw=raw or {}, query=query or "", intent=intent, lang=lang, is_admin=is_admin)
