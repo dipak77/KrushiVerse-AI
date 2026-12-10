@@ -111,20 +111,21 @@ export function Sidebar({
             collapsed && "justify-center px-2"
           )}
         >
+          <div className="kv-hairline-shimmer pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#0B6B45]/35 via-[#0D9488]/35 to-transparent" />
           {!collapsed ? (
             <button
               type="button"
               onClick={onNew}
-              className="group flex min-w-0 flex-1 items-center gap-3 text-left transition-opacity hover:opacity-90"
+              className="group flex min-w-0 flex-1 items-center gap-3 text-left transition-opacity hover:opacity-95"
               title="नवीन संवाद (New Chat / Overview)"
             >
-              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--kv-avatar-border)] bg-gradient-to-br from-[var(--kv-avatar-1)] to-[var(--kv-avatar-2)] text-[18px] shadow-sm transition-transform group-hover:scale-105">
+              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#0B6B45]/25 bg-gradient-to-br from-[#0B6B45]/12 via-[#10B981]/10 to-[#D97706]/12 text-[18px] shadow-[0_2px_10px_-3px_rgba(11,107,69,0.22)] transition-all duration-300 group-hover:scale-[1.06] group-hover:border-[#059669]/45 group-hover:shadow-[0_6px_16px_-4px_rgba(11,107,69,0.3)]">
                 <span className="relative z-10">🌿</span>
               </div>
               <div className="min-w-0">
                 <div className="brand-text truncate text-[14px] font-bold tracking-tight">AI Krushi Mitra</div>
                 <div className="flex items-center gap-1.5">
-                  <div className="live-dot h-1.5 w-1.5 rounded-full bg-[var(--theme-primary)]" />
+                  <div className="live-dot h-1.5 w-1.5 rounded-full bg-[#059669]" />
                   <span className="font-mono text-[9px] tracking-widest text-[var(--kv-ink-dim)]">DipTech AI • 18.12M</span>
                 </div>
               </div>
@@ -133,7 +134,7 @@ export function Sidebar({
             <button
               type="button"
               onClick={onNew}
-              className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--kv-avatar-border)] bg-gradient-to-br from-[var(--kv-avatar-1)] to-[var(--kv-avatar-2)] text-[18px] shadow-sm transition-transform hover:scale-105"
+              className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#0B6B45]/25 bg-gradient-to-br from-[#0B6B45]/12 via-[#10B981]/10 to-[#D97706]/12 text-[18px] shadow-[0_2px_10px_-3px_rgba(11,107,69,0.22)] transition-all duration-300 hover:scale-[1.06] hover:border-[#059669]/45"
               title="नवीन संवाद (New Chat / Overview)"
             >
               <span className="relative z-10">🌿</span>
@@ -174,7 +175,7 @@ export function Sidebar({
                 : t.newChat[langKey]
             }
           >
-            <span className="relative z-10 flex h-5 w-5 items-center justify-center rounded-full bg-white/20 text-[16px] leading-none">＋</span>
+            <span className="relative z-10 flex h-5 w-5 items-center justify-center rounded-full bg-white/20 text-[16px] leading-none ring-1 ring-white/25 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-105">＋</span>
             {!collapsed && <span className="relative z-10">{t.newChat[langKey]}</span>}
           </button>
         </div>

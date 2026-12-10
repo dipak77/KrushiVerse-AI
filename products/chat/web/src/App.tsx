@@ -812,11 +812,12 @@ export default function App() {
       <main className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden">
         {/* Sticky glass header — KrushiVerse wordmark + mesh gradient + command palette hint */}
         <header className="sticky top-0 z-30 flex h-[58px] shrink-0 items-center justify-between border-b border-[var(--theme-line)] bg-[var(--kv-veil)] px-3 pt-[env(safe-area-inset-top)] backdrop-blur-[28px] backdrop-saturate-[160%] sm:h-[66px] sm:px-5">
-          {/* subtle mesh glow behind header */}
+          {/* subtle mesh glow & animated gradient hairlines behind header */}
           <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+            <div className="kv-hairline-shimmer absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#0B6B45]/75 via-[#059669]/85 via-[#0D9488]/80 to-[#D97706]/60" />
             <div className="absolute -top-10 left-[18%] h-28 w-[420px] rounded-full bg-[radial-gradient(ellipse_at_center,var(--theme-mesh-1),transparent_68%)] blur-[20px]" />
             <div className="absolute -top-8 right-[12%] h-20 w-64 rounded-full bg-[radial-gradient(ellipse_at_center,var(--theme-mesh-2),transparent_70%)] blur-[16px]" />
-            <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[var(--theme-primary)]/20 to-transparent" />
+            <div className="kv-hairline-shimmer absolute inset-x-0 bottom-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#0B6B45]/45 via-[#0D9488]/45 to-transparent" />
           </div>
           <div className="flex min-w-0 items-center gap-2 sm:gap-3.5">
             <button
@@ -841,13 +842,13 @@ export default function App() {
             </button>
             {/* KrushiVerse wordmark */}
             <button type="button" onClick={handleNew} className="group flex min-w-0 items-center gap-2.5 text-left" title="नवीन संवाद — Studio Overview">
-              <span className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-[var(--kv-avatar-border)] bg-gradient-to-br from-[var(--kv-avatar-1)] to-[var(--kv-avatar-2)] shadow-sm transition group-hover:scale-[1.04] sm:inline-flex">
+              <span className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-[#0B6B45]/25 bg-gradient-to-br from-[#0B6B45]/12 via-[#10B981]/10 to-[#D97706]/12 shadow-[0_2px_10px_-3px_rgba(11,107,69,0.24)] transition-all duration-300 group-hover:scale-[1.06] group-hover:border-[#059669]/45 group-hover:shadow-[0_6px_16px_-4px_rgba(11,107,69,0.32)] sm:inline-flex">
                 <span className="text-[18px]">🌿</span>
               </span>
               <span className="min-w-0 pl-0.5">
                 <span className="flex items-center gap-1.5">
                   <span className="wordmark-premium truncate font-display text-[15px] font-extrabold tracking-tight sm:text-[16.5px]">{showOverview ? "KrushiVerse" : displaySessionTitle(current) || "Chat"}</span>
-                  {showOverview && <span className="kv-chip--lime hidden items-center rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest sm:inline-flex">Studio 2026</span>}
+                  {showOverview && <span className="hidden items-center rounded-full border border-[#0B6B45]/30 bg-gradient-to-r from-[#0B6B45] via-[#059669] to-[#0D9488] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-white shadow-[0_2px_8px_-2px_rgba(11,107,69,0.38)] sm:inline-flex">Studio 2026</span>}
                 </span>
                 {showOverview ? (
                   <span className="hidden items-center gap-1.5 text-[11px] leading-none sm:flex">
@@ -886,7 +887,7 @@ export default function App() {
                   className={cn(
                     "rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-all",
                     settings.language === lang
-                      ? "bg-[var(--theme-primary)] text-[var(--theme-primary-fg)] shadow-sm"
+                      ? "bg-gradient-to-r from-[#0B6B45] via-[#059669] to-[#0D9488] text-white shadow-[0_2px_8px_-2px_rgba(11,107,69,0.38)]"
                       : "text-[var(--kv-ink-soft)] hover:text-[var(--kv-ink)]"
                   )}
                 >
@@ -930,7 +931,7 @@ export default function App() {
                       className={cn(
                         "w-full flex items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] font-bold transition",
                         settings.language === item.id
-                          ? "bg-[var(--theme-primary)] text-[var(--theme-primary-fg)] shadow-sm"
+                          ? "bg-gradient-to-r from-[#0B6B45] via-[#059669] to-[#0D9488] text-white shadow-[0_2px_8px_-2px_rgba(11,107,69,0.35)]"
                           : "text-[var(--kv-ink-soft)] hover:bg-[var(--kv-chip-bg)] hover:text-[var(--kv-ink)]"
                       )}
                     >

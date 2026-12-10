@@ -274,11 +274,12 @@ function ResponseHeader({
 }) {
   const isVerified = trustStatus === "Verified";
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] px-4 py-2.5 shadow-sm backdrop-blur-xl">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--theme-primary)]/[0.04] via-transparent to-emerald-500/[0.04]" />
+    <div className="relative overflow-hidden rounded-2xl border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] px-4 py-2.5 shadow-sm backdrop-blur-xl transition-all duration-300 hover:border-[#059669]/35 hover:shadow-[0_6px_20px_-8px_rgba(11,107,69,0.16)]">
+      <div className="kv-hairline-shimmer pointer-events-none absolute inset-x-4 top-0 h-[1.5px] rounded-full bg-gradient-to-r from-transparent via-[#059669]/45 via-[#0D9488]/45 to-transparent" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B6B45]/[0.05] via-[#0D9488]/[0.03] to-[#D97706]/[0.04]" />
       <div className="relative flex flex-wrap items-center gap-2 text-[10.5px] font-bold uppercase tracking-wider">
-        <span className="kv-chip--lime inline-flex items-center gap-1.5 rounded-full border px-3 py-1 backdrop-blur-xl">
-          <span className="h-1.5 w-1.5 rounded-full bg-[var(--theme-primary)]" />
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0B6B45]/30 bg-gradient-to-r from-[#0B6B45] via-[#059669] to-[#0D9488] px-3 py-1 text-white shadow-[0_2px_8px_-2px_rgba(11,107,69,0.32)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-white/90" />
           {kind}
         </span>
         {confidence && <span className="rounded-full border border-[var(--kv-panel-border)] bg-[var(--kv-menu-bg)] px-2.5 py-1 font-semibold text-[var(--kv-ink-soft)] backdrop-blur-xl">{confidence}</span>}
@@ -386,17 +387,18 @@ function ModuleView({ module, language }: { module: ResponseModule; language: st
 function ModuleShell({ module, children }: { module: ResponseModule; children: React.ReactNode }) {
   const id = `section-${module.id || module.type}`;
   return (
-    <section id={id} className="premium-card grain-subtle group relative overflow-hidden p-5 sm:p-6 scroll-mt-20 transition-premium hover:border-emerald-500/20">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.035] via-transparent to-emerald-500/[0.03] opacity-0 transition duration-500 group-hover:opacity-100" />
+    <section id={id} className="premium-card grain-subtle group relative overflow-hidden p-5 sm:p-6 scroll-mt-20 transition-premium hover:border-[#059669]/30">
+      <div className="pointer-events-none absolute inset-x-5 top-0 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#059669]/55 via-[#0D9488]/55 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0B6B45]/[0.035] via-transparent to-[#0D9488]/[0.045] opacity-0 transition duration-500 group-hover:opacity-100" />
       <div className="relative mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h4 className="flex items-center gap-2 text-[13.5px] font-bold tracking-tight text-[var(--kv-ink)]">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] text-[11px] backdrop-blur-xl">✦</span>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[#0B6B45]/25 bg-gradient-to-br from-[#0B6B45]/12 via-[#059669]/10 to-[#0D9488]/12 text-[11px] text-[#0B6B45] shadow-sm transition-transform duration-300 group-hover:scale-105 group-hover:border-[#059669]/45">✦</span>
             <span className="truncate">{module.title}</span>
           </h4>
           {module.summary && <p className="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-[var(--kv-ink-soft)] line-clamp-3">{module.summary}</p>}
         </div>
-        <span className="hidden shrink-0 rounded-full border border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] px-2 py-1 font-mono text-[10px] font-medium text-[var(--kv-ink-dim)] backdrop-blur-xl sm:inline-block">{module.type}</span>
+        <span className="hidden shrink-0 rounded-full border border-[#0B6B45]/20 bg-gradient-to-r from-[#0B6B45]/[0.06] to-[#0D9488]/[0.06] px-2.5 py-1 font-mono text-[10px] font-semibold text-[var(--kv-ink-soft)] backdrop-blur-xl sm:inline-block">{module.type}</span>
       </div>
       <div className="relative">{children}</div>
     </section>

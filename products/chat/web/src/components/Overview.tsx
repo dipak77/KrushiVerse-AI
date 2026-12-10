@@ -580,8 +580,8 @@ export function Overview({
       <div className="text-center">
         <div className="relative mx-auto mb-5 h-20 w-20 sm:mb-7 sm:h-24 sm:w-24">
           <div className="orb-ring" />
-          <div className="absolute inset-[-12px] rounded-full bg-gradient-to-br from-emerald-500/15 via-transparent to-transparent blur-2xl" />
-          <div className="orb-3d-glow relative flex h-full w-full items-center justify-center transition-transform hover:scale-105 duration-300">
+          <div className="absolute inset-[-12px] rounded-full bg-gradient-to-br from-[#0B6B45]/18 via-[#0D9488]/12 to-[#D97706]/12 blur-2xl" />
+          <div className="orb-3d-glow relative flex h-full w-full items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.06]">
             <svg width="48" height="48" viewBox="0 0 512 512" fill="none" className="h-12 w-12 sm:h-14 sm:w-14 drop-shadow-sm">
               <path d="M 180 400 C 210 320, 250 220, 310 120" stroke="#0B6B45" strokeWidth="22" strokeLinecap="round" />
               <path d="M 210 330 C 130 330, 110 260, 180 230 C 230 260, 230 310, 210 330 Z" fill="#10B981" />
@@ -598,7 +598,7 @@ export function Overview({
           {langKey === "hi" ? "नमस्कार," : langKey === "en" ? "Welcome," : "नमस्कार,"}{" "}
           <span className="brand-text relative inline-block">
             {greetingName}
-            <span className="absolute -bottom-1 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[var(--theme-primary)]/40 to-transparent" />
+            <span className="kv-hairline-shimmer absolute -bottom-1 left-0 right-0 h-[2.5px] rounded-full bg-gradient-to-r from-[#0B6B45]/20 via-[#059669] via-[#0D9488] to-[#D97706]/70" />
           </span>
         </h1>
         <p className="mx-auto mt-2.5 max-w-[28rem] text-[14px] leading-relaxed text-[var(--kv-ink-soft)] sm:mt-3.5 sm:max-w-xl sm:text-[15.5px]">
@@ -678,12 +678,12 @@ export function Overview({
               onClick={() => setActiveTab(tab.id)}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0 ${
                 activeTab === tab.id
-                  ? "bg-[var(--theme-primary)] text-[var(--theme-primary-fg)] shadow-sm scale-[1.02]"
-                  : "border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] hover:border-[var(--theme-primary)] hover:text-[var(--kv-ink)]"
+                  ? "bg-gradient-to-r from-[#0B6B45] via-[#059669] to-[#0D9488] text-white shadow-[0_6px_18px_-4px_rgba(11,107,69,0.42)] scale-[1.02]"
+                  : "border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] hover:border-[#059669]/50 hover:text-[var(--kv-ink)]"
               }`}
             >
               <span>{tab.label[langKey]}</span>
-              <span className={`tabular ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-mono ${activeTab === tab.id ? "bg-white/20 text-[var(--theme-primary-fg)]" : "bg-[var(--theme-raised)] text-[var(--kv-ink-dim)]"}`}>
+              <span className={`tabular ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-mono ${activeTab === tab.id ? "bg-white/20 text-white" : "bg-[var(--theme-raised)] text-[var(--kv-ink-dim)]"}`}>
                 {count}
               </span>
             </button>
@@ -703,9 +703,12 @@ export function Overview({
               "group bento-card relative flex items-center gap-3.5 overflow-hidden rounded-[20px] border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] p-3.5 text-left shadow-[var(--shadow-soft)] transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0 sm:p-[18px]",
               disabled
                 ? "opacity-50 cursor-not-allowed"
-                : "hover:border-[var(--theme-primary)]/45 hover:shadow-[0_14px_32px_-12px_rgba(11,107,69,0.16)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99]"
+                : "hover:border-[#059669]/45 hover:shadow-[0_14px_34px_-12px_rgba(11,107,69,0.2)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99]"
             )}
           >
+            {/* Iridescent emerald-teal top hairline & wash on hover */}
+            <span className="pointer-events-none absolute inset-x-4 top-0 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#059669]/65 via-[#0D9488]/65 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+            <span className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0B6B45]/[0.03] via-transparent to-[#0D9488]/[0.04] opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
             {/* Real Disease Visual Preview Thumbnail */}
             {s.image ? (
               <div
@@ -769,7 +772,7 @@ export function Overview({
               </span>
             </span>
 
-            <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] backdrop-blur-xl transition-all duration-300 group-hover:border-[#D6FF3A]/50 group-hover:bg-[#D6FF3A] group-hover:text-black group-hover:shadow-[0_0_16px_rgba(214,255,58,0.6)] group-hover:translate-x-0.5">
+            <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] backdrop-blur-xl transition-all duration-300 group-hover:border-[#0B6B45]/40 group-hover:bg-gradient-to-r group-hover:from-[#0B6B45] group-hover:via-[#059669] group-hover:to-[#0D9488] group-hover:text-white group-hover:shadow-[0_4px_14px_-2px_rgba(11,107,69,0.45)] group-hover:translate-x-0.5">
               →
             </span>
           </button>
