@@ -76,6 +76,22 @@ class DeepCNNBranchV12(nn.Module):
             self.load_plant_weights(plant_finetuned_path)
 
     def _build_backbone(self, name: str, pretrained: bool):
+        if models is None:
+            logger.warning("torchvision not available; using lightweight pure-PyTorch CNN fallback for %s", name)
+            features = nn.Sequential(
+                nn.Conv2d(3, 64, kernel_size=3, stride=2, padding=1),
+                nn.BatchNorm2d(64),
+                nn.ReLU(inplace=False),
+                nn.Conv2d(64, 128, kernel_size=3, stride=2, padding=1),
+                nn.BatchNorm2d(128),
+                nn.ReLU(inplace=False),
+                nn.Conv2d(128, self.feature_dim, kernel_size=3, stride=2, padding=1),
+                nn.BatchNorm2d(self.feature_dim),
+                nn.ReLU(inplace=False),
+            )
+            pool = nn.AdaptiveAvgPool2d((1, 1))
+            return features, pool
+
         if name in ("convnext_tiny", "convnext_nano") and hasattr(models, "convnext_tiny"):
             try:
                 base = models.convnext_tiny(weights=models.ConvNeXt_Tiny_Weights.DEFAULT if pretrained else None)
@@ -134,10 +150,25 @@ class DeepCNNBranchV12(nn.Module):
                 m.inplace = False
 
     def _build_preprocess(self):
-        return transforms.Compose([
-            transforms.ToTensor(),
-            transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
-        ])
+        if transforms is not None:
+            return transforms.Compose([
+                transforms.ToTensor(),
+                transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+            ])
+
+        def _fallback_preprocess(img):
+            if isinstance(img, Image.Image):
+                arr = np.asarray(img.convert("RGB"), dtype=np.float32) / 255.0
+            else:
+                arr = np.asarray(img, dtype=np.float32)
+                if arr.max() > 1.0:
+                    arr = arr / 255.0
+            mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+            std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+            arr = (arr - mean) / std
+            return torch.from_numpy(np.transpose(arr, (2, 0, 1)).copy())
+
+        return _fallback_preprocess
 
     def _register_gradcam_hooks_strict(self):
         """Register Grad-CAM tensor hooks on the last Conv2d layer."""
@@ -248,7 +279,7 @@ class DeepCNNBranchV12(nn.Module):
             logger.warning(f"Failed to load plant finetuned weights from {path}: {e}")
 
     def cleanup(self):
-        for h in self._hooks:
+        for h in getattr(self, "_hooks", []):
             h.remove()
         self._hooks = []
 
