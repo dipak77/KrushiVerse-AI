@@ -363,9 +363,9 @@ export function Composer({
       <div className="safe-bottom mx-auto w-full max-w-[820px] px-3 pb-3 pt-2 sm:px-5 sm:pb-4 sm:pt-3">
         {/* Attached image preview floating bar with live Canvas Pre-Scan & Crop Chip */}
         {attachedImage && (
-          <div className="mb-2.5 animate-fade-in rounded-2xl border border-[#D6FF3A]/40 bg-[var(--kv-panel-bg)] p-2.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.8),0_0_25px_-4px_rgba(214,255,58,0.25)] backdrop-blur-2xl">
+          <div className="mb-2.5 animate-fade-in rounded-2xl border border-[var(--theme-primary)]/35 bg-[var(--kv-panel-bg)] p-2.5 shadow-[var(--shadow-soft)] backdrop-blur-2xl">
             <div className="flex items-center gap-3">
-              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#D6FF3A]/40 bg-[var(--kv-panel-bg)] shadow-inner">
+              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[var(--theme-primary)]/35 bg-[var(--theme-raised)] shadow-inner">
                 <img
                   src={attachedImage.preview}
                   alt="Attached crop"
@@ -378,8 +378,8 @@ export function Composer({
                     className={cn(
                       "flex h-2 w-2 rounded-full",
                       attachedImage.scan && (attachedImage.scan.quality_flags?.length || !attachedImage.scan.is_plant)
-                        ? "bg-amber-400 animate-pulse"
-                        : "bg-[#D6FF3A] animate-pulse"
+                        ? "bg-amber-500 animate-pulse"
+                        : "bg-[var(--theme-primary)] animate-pulse"
                     )}
                   />
                   <p className="truncate text-[13px] font-bold text-[var(--kv-ink)]">
@@ -390,8 +390,8 @@ export function Composer({
                       className={cn(
                         "rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold",
                         attachedImage.scan.quality_flags?.length || !attachedImage.scan.is_plant
-                          ? "border-amber-400/40 bg-amber-500/15 text-amber-200"
-                          : "border-emerald-400/35 bg-emerald-500/15 text-emerald-300"
+                          ? "kv-chip--amber bg-amber-500/10"
+                          : "overview-badge-emerald"
                       )}
                     >
                       {attachedImage.scan.quality_flags?.includes("no_plant_detected")
@@ -459,8 +459,8 @@ export function Composer({
                     className={cn(
                       "shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition",
                       active
-                        ? "border-[#D6FF3A] bg-[#D6FF3A]/20 text-[#D6FF3A] font-bold"
-                        : "border-[var(--kv-menu-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] hover:border-[#D6FF3A]/40 hover:text-[var(--kv-ink)]"
+                        ? "border-[var(--theme-primary)] bg-[var(--theme-primary)] text-[var(--theme-primary-fg)] font-bold"
+                        : "border-[var(--kv-menu-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] hover:border-[var(--theme-primary)]/40 hover:text-[var(--kv-ink)]"
                     )}
                   >
                     {label}
@@ -584,10 +584,10 @@ export function Composer({
                   className={cn(
                     "relative flex h-10 w-10 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-300",
                     menuOpen
-                      ? "border-[#D6FF3A] bg-[#D6FF3A]/20 text-[var(--theme-primary)] shadow-[0_0_16px_rgba(214,255,58,0.4)] rotate-45"
+                      ? "border-[var(--theme-primary)] bg-[var(--theme-primary)]/15 text-[var(--theme-primary)] rotate-45"
                       : attachedImage
-                      ? "border-emerald-400 bg-emerald-500/20 text-emerald-300"
-                      : "border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] hover:border-[#D6FF3A]/50 hover:bg-[#D6FF3A]/10 hover:text-[var(--theme-primary)]"
+                      ? "border-[var(--theme-primary)] bg-[var(--theme-primary)]/15 text-[var(--theme-primary)]"
+                      : "border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] hover:border-[var(--theme-primary)]/50 hover:text-[var(--theme-primary)]"
                   )}
                   disabled={disabled || loading}
                 >
@@ -599,10 +599,10 @@ export function Composer({
 
                 {/* ═══ VERTICAL FLOATING ATTACHMENT MENU (UPPER DRAWER) ═══ */}
                 {menuOpen && (
-                  <div className="absolute bottom-[calc(100%+12px)] left-0 z-50 w-72 sm:w-80 rounded-3xl border border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] p-3 shadow-[0_24px_70px_rgba(0,0,0,0.95),0_0_35px_rgba(0,201,80,0.2)] backdrop-blur-3xl transition-colors hover:border-emerald-500/40 focus-within:border-emerald-500/40 animate-[slide-up_0.2s_cubic-bezier(0.22,1,0.36,1)]">
+                  <div className="absolute bottom-[calc(100%+12px)] left-0 z-50 w-72 sm:w-80 rounded-3xl border border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] p-3 shadow-[0_20px_50px_rgba(15,23,20,0.18)] backdrop-blur-3xl transition-colors animate-[slide-up_0.2s_cubic-bezier(0.22,1,0.36,1)]">
                     <div className="pointer-events-none absolute -bottom-2 left-4 h-3 w-3 rotate-45 border-b border-r border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)]" />
 
-                    <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400 flex items-center justify-between">
+                    <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--theme-primary)] flex items-center justify-between">
                       <span>{isMr ? "पर्याय निवडा" : isHi ? "विकल्प चुनें" : "Attach or Inspect"}</span>
                       <span className="font-mono text-[10px] text-[var(--kv-ink-dim)]">AI Krushi</span>
                     </div>
@@ -615,9 +615,9 @@ export function Composer({
                           setMenuOpen(false);
                           cameraInputRef.current?.click();
                         }}
-                        className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-[var(--kv-ink)] hover:bg-emerald-500/15 hover:text-[var(--kv-ink)] transition group"
+                        className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-[var(--kv-ink)] hover:bg-[var(--theme-raised)] transition group"
                       >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 group-hover:bg-emerald-400 group-hover:text-black transition text-lg">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 group-hover:bg-[var(--theme-primary)] group-hover:text-[var(--theme-primary-fg)] transition text-lg">
                           📷
                         </span>
                         <div className="min-w-0 flex-1">
@@ -633,9 +633,9 @@ export function Composer({
                           setMenuOpen(false);
                           fileInputRef.current?.click();
                         }}
-                        className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-[var(--kv-ink)] hover:bg-lime-500/15 hover:text-[var(--kv-ink)] transition group"
+                        className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold text-[var(--kv-ink)] hover:bg-[var(--theme-raised)] transition group"
                       >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#D6FF3A]/15 text-[var(--theme-primary)] group-hover:bg-[#D6FF3A] group-hover:text-black transition text-lg">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--theme-primary)]/12 text-[var(--theme-primary)] group-hover:bg-[var(--theme-primary)] group-hover:text-[var(--theme-primary-fg)] transition text-lg">
                           🖼️
                         </span>
                         <div className="min-w-0 flex-1">
@@ -716,8 +716,8 @@ export function Composer({
                   className={cn(
                     "relative flex h-10 w-10 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-300",
                     isListening
-                      ? "border-red-500/60 bg-red-500/20 text-red-400 animate-pulse shadow-[0_0_20px_rgba(239,68,68,0.5)]"
-                      : "border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] hover:border-[#D6FF3A]/40 hover:bg-[#D6FF3A]/10 hover:text-[var(--theme-primary)]"
+                      ? "border-red-500/60 bg-red-500/15 text-red-500 animate-pulse"
+                      : "border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] hover:border-[var(--theme-primary)]/45 hover:text-[var(--theme-primary)]"
                   )}
                   disabled={disabled || loading}
                 >
@@ -736,14 +736,14 @@ export function Composer({
                   className={cn(
                     "relative flex h-10 w-10 sm:h-10 sm:w-10 shrink-0 items-center justify-center overflow-hidden rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0",
                     canSend
-                      ? "bg-[#D6FF3A] text-black shadow-[0_0_28px_rgba(214,255,58,0.55)] hover:scale-105 active:scale-95 hover:shadow-[0_0_40px_rgba(214,255,58,0.8)]"
-                      : "cursor-not-allowed border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-dim)] opacity-40",
+                      ? "bg-[var(--theme-primary)] text-[var(--theme-primary-fg)] shadow-md hover:scale-105 active:scale-95"
+                      : "cursor-not-allowed border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-dim)] opacity-45",
                     sendPulse && "send-pop"
                   )}
                   aria-label="Send message"
                 >
                   {loading ? (
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/20 border-t-black" />
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-current/25 border-t-current" />
                   ) : (
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden className="relative z-10">
                       <path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
@@ -758,7 +758,7 @@ export function Composer({
         {/* Footer micro-tagline */}
         <p className="mt-2.5 flex items-center justify-center gap-2 px-1 text-center text-[10.5px] leading-snug text-[var(--kv-ink-soft)] sm:text-[11px]">
           <span className="inline-flex items-center gap-1.5 font-medium">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#D6FF3A] shadow-[0_0_6px_rgba(214,255,58,0.5)]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--theme-primary)]" />
             {isHi
               ? "AI विज़न + बहुभाषी कृषि सलाह · फोटो खींचें या अपलोड करें"
               : language === "en"

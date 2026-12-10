@@ -24,13 +24,13 @@ export function BrandLogo({
     <div className={`group inline-flex items-center ${isResponsive ? "gap-2 sm:gap-3" : "gap-3"} select-none ${className}`}>
       {/* ─── ICON EMBLEM ─── */}
       <div className="relative flex items-center justify-center shrink-0">
-        {/* Ambient Specular Glow Aura */}
-        <div className="absolute -inset-2 rounded-2xl bg-gradient-to-tr from-emerald-500/25 via-[#D6FF3A]/20 to-teal-400/10 blur-md opacity-70 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500" />
+        {/* Soft Botanical Aura */}
+        <div className="absolute -inset-1.5 rounded-2xl bg-gradient-to-tr from-[#0B6B45]/15 via-emerald-400/15 to-transparent blur-md opacity-70 group-hover:opacity-100 transition-all duration-500" />
 
-        {/* Outer Glassmorphic Precision Shield */}
+        {/* Outer Ceramic Emerald Precision Shield */}
         <div
           style={isResponsive ? undefined : { width: `${box}px`, height: `${box}px` }}
-          className={`relative flex items-center justify-center rounded-2xl border border-emerald-400/35 bg-gradient-to-b from-[#0e2213] via-[#07130a] to-[#020603] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_0_24px_rgba(0,229,91,0.2)] group-hover:border-[#D6FF3A]/60 group-hover:shadow-[0_0_32px_rgba(214,255,58,0.35)] transition-all duration-300 ${
+          className={`relative flex items-center justify-center rounded-2xl border border-[#C6E0D0] bg-gradient-to-b from-[#FFFFFF] via-[#F4FAF6] to-[#E7F4EC] shadow-sm group-hover:border-[#0B6B45] transition-all duration-300 ${
             isResponsive ? "w-[36px] h-[36px] sm:w-[44px] sm:h-[44px]" : ""
           }`}
         >
@@ -112,8 +112,8 @@ export function BrandLogo({
 
           {/* Corner Status Beacon */}
           <span className="absolute -top-1 -right-1 flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-[#D6FF3A] border-2 border-[#040805]" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
+            <span className="relative inline-flex rounded-full h-3 w-3 bg-[#0B6B45] border-2 border-[#FAFBF8]" />
           </span>
         </div>
       </div>
@@ -121,21 +121,19 @@ export function BrandLogo({
       {/* ─── TYPOGRAPHY BRAND WORDMARK ─── */}
       {showText && (
         <div className="flex flex-col text-left min-w-0">
-          {/* Main Title with Luxury Specular Gradient */}
           <div className="flex items-center gap-1.5">
-            <span className={`font-luxury font-black tracking-tight ${textTitle} text-transparent bg-clip-text bg-gradient-to-r from-white via-[#e8ffb3] to-[#D6FF3A] group-hover:from-white group-hover:via-[#D6FF3A] group-hover:to-[#00E55B] transition-all truncate`}>
+            <span className={`font-display font-extrabold tracking-tight ${textTitle} text-[#0F1714] group-hover:text-[#0B6B45] transition-colors truncate`}>
               AI KRUSHI MITRA
             </span>
-            <span className="hidden sm:inline-flex rounded-full bg-[#D6FF3A] px-1.5 py-0.5 text-[9px] font-black text-black tracking-wider uppercase">
+            <span className="hidden sm:inline-flex rounded-full bg-[#0B6B45] px-1.5 py-0.5 text-[9px] font-bold text-white tracking-wider uppercase">
               V2.0
             </span>
           </div>
 
-          {/* Sub-label with high-tech mono styling */}
-          <div className={`flex items-center gap-1.5 font-mono ${textSub} text-zinc-400 group-hover:text-zinc-300 transition truncate`}>
-            <span className="font-semibold text-emerald-400 shrink-0">DipTech AI</span>
-            <span className="hidden sm:inline text-zinc-600">•</span>
-            <span className="hidden sm:inline text-zinc-400 truncate">18.12M Edge Intelligence</span>
+          <div className={`flex items-center gap-1.5 font-mono ${textSub} text-[#66756D] transition truncate`}>
+            <span className="font-semibold text-[#0B6B45] shrink-0">DipTech AI</span>
+            <span className="hidden sm:inline text-[#C8D1BE]">•</span>
+            <span className="hidden sm:inline text-[#4E5E56] truncate">18.12M Edge Intelligence</span>
           </div>
         </div>
       )}

@@ -227,7 +227,7 @@ export function CommandPalette({
     <div className="fixed inset-0 z-[90] flex items-start justify-center px-3 pt-[12vh] sm:px-6">
       <button
         type="button"
-        className="absolute inset-0 bg-[#030a05]/75 backdrop-blur-md"
+        className="absolute inset-0 bg-black/50 backdrop-blur-md"
         onClick={onClose}
         aria-label="Close command palette"
       />
@@ -235,7 +235,7 @@ export function CommandPalette({
         {...dialogProps}
         ref={panelRef}
         aria-label="Command Palette"
-        className="glass-strong relative w-full max-w-xl overflow-hidden rounded-[22px] border border-white/[0.10] shadow-[0_28px_80px_-16px_rgba(0,0,0,0.85),0_0_40px_-12px_rgba(214,255,58,0.2)] animate-[msg-in_0.2s_cubic-bezier(0.22,1,0.36,1)]"
+        className="glass-strong relative w-full max-w-xl overflow-hidden rounded-[22px] border border-[var(--theme-line)] shadow-2xl animate-[msg-in_0.2s_cubic-bezier(0.22,1,0.36,1)]"
       >
         <div className="flex items-center gap-3 border-b border-[var(--kv-menu-border)] px-4 py-3.5">
           <span className="text-[15px] text-emerald-400">⌕</span>
@@ -300,7 +300,7 @@ export function CommandPalette({
                     className={cn(
                       "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-[13.5px] transition",
                       isSelected
-                        ? "bg-[#D6FF3A]/15 text-[var(--kv-ink)] ring-1 ring-[#D6FF3A]/35"
+                        ? "bg-[var(--theme-primary)]/12 text-[var(--kv-ink)] ring-1 ring-[var(--theme-primary)]/40"
                         : "text-[var(--kv-ink-soft)] hover:bg-[var(--kv-chip-bg)]",
                     )}
                   >
@@ -312,7 +312,7 @@ export function CommandPalette({
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {item.active && (
-                        <span className="rounded-full bg-[#D6FF3A] px-2 py-0.5 text-[9.5px] font-black text-black">
+                        <span className="rounded-full bg-[var(--theme-primary)] px-2 py-0.5 text-[9.5px] font-bold text-[var(--theme-primary-fg)]">
                           ACTIVE
                         </span>
                       )}

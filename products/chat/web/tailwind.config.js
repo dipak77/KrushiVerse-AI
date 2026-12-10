@@ -81,11 +81,12 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['"Inter"', '"Noto Sans Devanagari"', '"Plus Jakarta Sans"', "system-ui", "sans-serif"],
-        display: ['"Space Grotesk"', '"Inter"', "system-ui", "sans-serif"],
-        deva: ['"Noto Sans Devanagari"', '"Inter"', "system-ui", "sans-serif"],
-        marathi: ['"Noto Sans Devanagari"', '"Inter"', "system-ui", "sans-serif"],
-        mono: ['"IBM Plex Mono"', "ui-monospace", "monospace"],
+        sans: ['"Plus Jakarta Sans"', '"Noto Sans Devanagari"', "system-ui", "sans-serif"],
+        display: ['"Manrope"', '"Plus Jakarta Sans"', '"Noto Sans Devanagari"', "system-ui", "sans-serif"],
+        editorial: ['"Instrument Serif"', "Georgia", "serif"],
+        deva: ['"Noto Sans Devanagari"', '"Plus Jakarta Sans"', "system-ui", "sans-serif"],
+        marathi: ['"Noto Sans Devanagari"', '"Plus Jakarta Sans"', "system-ui", "sans-serif"],
+        mono: ['"JetBrains Mono"', "ui-monospace", "monospace"],
       },
       borderRadius: {
         "4xl": "2rem",

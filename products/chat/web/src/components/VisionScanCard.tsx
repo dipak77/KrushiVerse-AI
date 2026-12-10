@@ -85,8 +85,8 @@ export function VisionScanCard({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D6FF3A]/35 bg-[#D6FF3A]/15 px-2.5 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-[var(--theme-primary)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#D6FF3A]" />
+          <span className="kv-chip--lime inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--theme-primary)]" />
             {engineLabel}
           </span>
           {organ && (
@@ -95,7 +95,7 @@ export function VisionScanCard({
             </span>
           )}
           {syndromeText && (
-            <span className="rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-300">
+            <span className="overview-badge-emerald rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold">
               {syndromeText}
             </span>
           )}
@@ -105,8 +105,8 @@ export function VisionScanCard({
           className={cn(
             "rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider",
             qualityPoor
-              ? "border-amber-400/40 bg-amber-500/15 text-amber-300"
-              : "border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
+              ? "kv-chip--amber bg-amber-500/10"
+              : "overview-badge-emerald"
           )}
         >
           {qualityPoor
@@ -142,7 +142,7 @@ export function VisionScanCard({
             <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--kv-ink-dim)]">
               {lang === "hi" ? "पत्ती / वनस्पति" : lang === "en" ? "Foliage Cover" : "हिरवे पान"}
             </p>
-            <p className="tabular mt-1 font-mono text-[16px] font-bold text-emerald-300">
+            <p className="tabular mt-1 font-mono text-[16px] font-bold text-[var(--theme-primary)]">
               {vegPct != null ? `${vegPct}%` : "—"}
             </p>
           </div>
@@ -156,10 +156,10 @@ export function VisionScanCard({
                 sevPct == null
                   ? "text-[var(--kv-ink-soft)]"
                   : sevPct < 2
-                  ? "text-emerald-300"
+                  ? "text-emerald-600"
                   : sevPct < 15
-                  ? "text-amber-300"
-                  : "text-rose-300"
+                  ? "text-amber-600"
+                  : "text-rose-600"
               )}
             >
               {sevPct != null ? `${sevPct}%` : "—"}
@@ -199,7 +199,7 @@ export function VisionScanCard({
                   <span>{item.label}</span>
                   <span className="font-mono font-bold text-[var(--kv-ink)]">{item.val.toFixed(1)}%</span>
                 </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                <div className="h-1.5 overflow-hidden rounded-full bg-[var(--theme-raised)]">
                   <div
                     className={cn("h-full rounded-full transition-all", item.bar)}
                     style={{ width: `${Math.min(100, Math.max(4, item.val))}%` }}
@@ -212,8 +212,8 @@ export function VisionScanCard({
       )}
 
       {data.visual_reasoning && (
-        <p className="mt-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-3 py-2 text-[12px] leading-relaxed text-[var(--kv-ink-soft)]">
-          <span className="font-bold text-emerald-300">
+        <p className="mt-3 rounded-xl border border-[var(--theme-primary)]/20 bg-[var(--theme-primary)]/[0.06] px-3 py-2 text-[12px] leading-relaxed text-[var(--kv-ink-soft)]">
+          <span className="font-bold text-[var(--theme-primary)]">
             {lang === "hi" ? "दृश्य अवलोकन: " : lang === "en" ? "Visual Observation: " : "प्रत्यक्ष निरीक्षण: "}
           </span>
           {data.visual_reasoning}

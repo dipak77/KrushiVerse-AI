@@ -200,9 +200,9 @@ export function PremiumAnswer({
       <VisionScanCard data={data} language={responseLanguage} />
 
       <header className="premium-card grain-subtle relative overflow-hidden p-5 sm:p-6">
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#D6FF3A]/[0.03] via-transparent to-emerald-500/[0.02]" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[var(--theme-primary)]/[0.03] via-transparent to-emerald-500/[0.02]" />
         <div className="relative">
-          {title && <h3 className="font-display text-[17px] font-bold leading-snug tracking-tight text-white sm:text-[18px]">{title}</h3>}
+          {title && <h3 className="font-display text-[17px] font-bold leading-snug tracking-tight text-[var(--kv-ink)] sm:text-[18.5px]">{title}</h3>}
           {answerText && (
             <div
               className="answer-body prose-kv mt-3 whitespace-pre-wrap text-[15px] leading-[1.78] text-[var(--kv-ink)] sm:text-[15.5px]"
@@ -210,7 +210,7 @@ export function PremiumAnswer({
             />
           )}
           {data.summary?.confidence?.note && (
-            <p className="mt-4 rounded-xl border border-sky-400/15 bg-sky-500/10 px-3 py-2 text-[11px] leading-relaxed text-sky-200/90 backdrop-blur-xl">
+            <p className="mt-4 rounded-xl border border-sky-500/20 bg-sky-500/10 px-3 py-2 text-[11px] leading-relaxed text-[var(--kv-ink-soft)] backdrop-blur-xl">
               {data.summary.confidence.note}
             </p>
           )}
@@ -274,11 +274,11 @@ function ResponseHeader({
 }) {
   const isVerified = trustStatus === "Verified";
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] px-4 py-2.5 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_8px_24px_-12px_rgba(0,0,0,0.6)]">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#D6FF3A]/[0.06] via-transparent to-emerald-500/[0.05]" />
+    <div className="relative overflow-hidden rounded-2xl border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] px-4 py-2.5 shadow-sm backdrop-blur-xl">
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--theme-primary)]/[0.04] via-transparent to-emerald-500/[0.04]" />
       <div className="relative flex flex-wrap items-center gap-2 text-[10.5px] font-bold uppercase tracking-wider">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D6FF3A]/30 bg-[#D6FF3A]/15 px-3 py-1 text-[var(--theme-primary)] shadow-[0_0_16px_rgba(214,255,58,0.25)] backdrop-blur-xl">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#D6FF3A]" />
+        <span className="kv-chip--lime inline-flex items-center gap-1.5 rounded-full border px-3 py-1 backdrop-blur-xl">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--theme-primary)]" />
           {kind}
         </span>
         {confidence && <span className="rounded-full border border-[var(--kv-panel-border)] bg-[var(--kv-menu-bg)] px-2.5 py-1 font-semibold text-[var(--kv-ink-soft)] backdrop-blur-xl">{confidence}</span>}
@@ -286,11 +286,11 @@ function ResponseHeader({
           className={cn(
             "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[9.5px]",
             isVerified
-              ? "border-emerald-500/25 bg-emerald-500/15 text-emerald-300"
-              : "border-amber-500/30 bg-amber-500/15 text-amber-200"
+              ? "overview-badge-emerald"
+              : "kv-chip--amber bg-amber-500/10"
           )}
         >
-          <span className={cn("h-1 w-1 rounded-full", isVerified ? "bg-emerald-400" : "bg-amber-400")} />
+          <span className={cn("h-1 w-1 rounded-full", isVerified ? "bg-emerald-500" : "bg-amber-500")} />
           {trustStatus}
         </span>
         {source && <span className="ml-auto max-w-[46%] truncate rounded-full border border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] px-2.5 py-1 font-mono text-[10px] font-medium normal-case tracking-normal text-[var(--kv-ink-soft)] backdrop-blur-xl" title={source}>{source}</span>}
@@ -301,18 +301,17 @@ function ResponseHeader({
 
 function SafetyNotice({ safety, language }: { safety: NonNullable<ChatResponse["safety"]>; language: string }) {
   return (
-    <aside className="relative overflow-hidden rounded-2xl border border-amber-400/20 bg-gradient-to-br from-amber-500/[0.08] via-amber-500/[0.04] to-orange-500/[0.04] p-4 backdrop-blur-xl shadow-[0_8px_32px_-12px_rgba(245,158,11,0.22),inset_0_1px_0_rgba(255,255,255,0.06)]" aria-label="Safety notice">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-amber-500/[0.06] via-transparent to-transparent" />
-      <h4 className="relative flex items-center gap-1.5 text-[12px] font-bold tracking-tight text-amber-200"><span className="flex h-5 w-5 items-center justify-center rounded-full border border-amber-400/20 bg-amber-500/15 text-[11px]">⚠️</span>{language === "en" ? "Safety before application" : language === "hi" ? "उपयोग से पहले सुरक्षा" : "वापरापूर्वी सुरक्षा"}</h4>
+    <aside className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-amber-500/[0.07] p-4 shadow-sm backdrop-blur-xl" aria-label="Safety notice">
+      <h4 className="relative flex items-center gap-1.5 text-[12px] font-bold tracking-tight text-[var(--kv-ink)]"><span className="flex h-5 w-5 items-center justify-center rounded-full border border-amber-500/30 bg-amber-500/15 text-[11px]">⚠️</span>{language === "en" ? "Safety before application" : language === "hi" ? "उपयोग से पहले सुरक्षा" : "वापरापूर्वी सुरक्षा"}</h4>
       <ul className="relative mt-3 space-y-2">
         {safety.notices?.slice(0, 3).map((notice, index) => (
-          <li key={index} className="flex gap-2.5 rounded-xl border border-amber-500/10 bg-[var(--kv-menu-bg)] px-3 py-2 text-[11.5px] leading-relaxed text-amber-100/90 backdrop-blur-xl">
-            <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300 shadow-[0_0_6px_rgba(252,211,77,0.6)]" />
+          <li key={index} className="flex gap-2.5 rounded-xl border border-amber-500/15 bg-[var(--kv-menu-bg)] px-3 py-2 text-[11.5px] leading-relaxed text-[var(--kv-ink-soft)] backdrop-blur-xl">
+            <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
             <span>{notice}</span>
           </li>
         ))}
       </ul>
-      {safety.escalation && <p className="relative mt-3 rounded-xl border border-amber-500/10 bg-amber-500/10 px-3 py-2 text-[11.5px] leading-relaxed text-amber-100/80">{safety.escalation}</p>}
+      {safety.escalation && <p className="relative mt-3 rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-[11.5px] leading-relaxed text-[var(--kv-ink)]">{safety.escalation}</p>}
     </aside>
   );
 }
@@ -391,7 +390,7 @@ function ModuleShell({ module, children }: { module: ResponseModule; children: R
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.035] via-transparent to-emerald-500/[0.03] opacity-0 transition duration-500 group-hover:opacity-100" />
       <div className="relative mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h4 className="flex items-center gap-2 text-[13.5px] font-bold tracking-tight text-white">
+          <h4 className="flex items-center gap-2 text-[13.5px] font-bold tracking-tight text-[var(--kv-ink)]">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] text-[11px] backdrop-blur-xl">✦</span>
             <span className="truncate">{module.title}</span>
           </h4>
@@ -574,7 +573,7 @@ function FollowUpRow({
   return (
     <section className="premium-card p-4">
       <h4 className="mb-3 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--kv-ink-dim)]">
-        <span className="h-1 w-1 rounded-full bg-[#D6FF3A]" />
+        <span className="h-1 w-1 rounded-full bg-[var(--theme-primary)]" />
         {language === "en" ? "Continue with" : language === "hi" ? "आगे पूछें" : "पुढे विचारा"}
       </h4>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -583,11 +582,11 @@ function FollowUpRow({
             key={item.query}
             type="button"
             onClick={() => onSend(item.query)}
-            className="group flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] p-2.5 sm:px-3.5 sm:py-3 text-left text-[12.5px] font-medium leading-snug text-[var(--kv-ink-soft)] backdrop-blur-xl transition hover:border-[var(--theme-primary)] hover:bg-[var(--kv-menu-bg)] hover:text-[var(--kv-ink)] hover:shadow-[0_8px_24px_-12px_rgba(214,255,58,0.22)]"
+            className="group flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] p-2.5 sm:px-3.5 sm:py-3 text-left text-[12.5px] font-medium leading-snug text-[var(--kv-ink-soft)] shadow-sm backdrop-blur-xl transition hover:border-[var(--theme-primary)] hover:bg-[var(--kv-menu-bg)] hover:text-[var(--kv-ink)]"
           >
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
               {item.image ? (
-                <span className="relative flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 overflow-hidden rounded-xl border border-[#D6FF3A]/30 shadow-sm">
+                <span className="relative flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 overflow-hidden rounded-xl border border-[var(--theme-primary)]/30 shadow-sm">
                   <img
                     src={item.image}
                     alt=""
@@ -606,7 +605,7 @@ function FollowUpRow({
               ) : null}
               <span className="truncate">{item.text}</span>
             </div>
-            <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] text-[var(--kv-ink-dim)] backdrop-blur-xl transition group-hover:border-[#D6FF3A]/30 group-hover:bg-[#D6FF3A] group-hover:text-black">
+            <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] text-[var(--kv-ink-dim)] backdrop-blur-xl transition group-hover:border-[var(--theme-primary)] group-hover:bg-[var(--theme-primary)] group-hover:text-[var(--theme-primary-fg)]">
               →
             </span>
           </button>

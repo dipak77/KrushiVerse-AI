@@ -19,8 +19,21 @@ interface ThemeOption {
 
 const THEME_OPTIONS: ThemeOption[] = [
   {
+    id: "light",
+    name: { mr: "मिल्क व्हाईट स्टुडिओ (डीफॉल्ट)", hi: "मिल्क व्हाइट स्टूडियो (डिफ़ॉल्ट)", en: "Milk Bright White (Default)" },
+    desc: {
+      mr: "निर्मळ दुधाळ पांढरा कॅनव्हास आणि गडद वनस्पती हिरवा लूक",
+      hi: "निर्मल दूधिया सफेद कैनवास और गहरा वनस्पति हरा रंग",
+      en: "Luminous milk-white studio canvas & deep botanical emerald",
+    },
+    canvas: "#FAFBF8",
+    surface: "#FFFFFF",
+    border: "#E2E7DC",
+    accent: "#0B6B45",
+  },
+  {
     id: "dark",
-    name: { mr: "कृषी डार्क (डीफॉल्ट)", hi: "कृषि डार्क (डिफ़ॉल्ट)", en: "Krushi Dark (Default)" },
+    name: { mr: "कृषी डार्क", hi: "कृषि डार्क", en: "Krushi Dark" },
     desc: {
       mr: "काळी कसदार माती, वन पृष्ठभाग आणि लिंबू हायलाइट",
       hi: "गहरी काली मिट्टी, वन सतह और लाइम ग्लो",
@@ -43,19 +56,6 @@ const THEME_OPTIONS: ThemeOption[] = [
     surface: "#091D11",
     border: "#1D432C",
     accent: "#10B981",
-  },
-  {
-    id: "light",
-    name: { mr: "डेलाइट पेपर (लाईट)", hi: "डेलाइट पेपर (लाइट)", en: "Daylight Paper (Light)" },
-    desc: {
-      mr: "शांत दिवसाचा कागद आणि वनस्पती हिरवी शाई",
-      hi: "शांत दिन का कागज़ और वनस्पति हरी स्याही",
-      en: "Warm daylight paper & botanical green ink",
-    },
-    canvas: "#F7F8F2",
-    surface: "#FFFFFF",
-    border: "#D7DEC9",
-    accent: "#2E7D32",
   },
   {
     id: "oled",

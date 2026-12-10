@@ -245,16 +245,16 @@ export function MessageList({
               </div>
             ) : m.role === "error" ? (
               /* ═══ ERROR MESSAGE ═══ */
-              <div className="group relative overflow-hidden rounded-[24px] border border-amber-500/35 bg-gradient-to-br from-amber-500/15 to-amber-950/20 px-4 py-4 text-amber-100 shadow-[0_8px_32px_-8px_rgba(245,158,11,0.35)] backdrop-blur-[24px] sm:px-6 sm:py-5">
+              <div className="group relative overflow-hidden rounded-[24px] border border-amber-500/35 bg-amber-500/10 px-4 py-4 text-[var(--kv-ink)] shadow-sm backdrop-blur-[24px] sm:px-6 sm:py-5">
                 <div className="flex items-start gap-3">
                   <span className="text-xl">⚠️</span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[14.5px] font-semibold text-amber-200 leading-relaxed">{m.content}</div>
+                    <div className="text-[14.5px] font-semibold text-[var(--kv-ink)] leading-relaxed">{m.content}</div>
                     {m.failedQuery && (
                       <button
                         type="button"
                         onClick={() => onSend(m.failedQuery!, (m as any).failedImage || null)}
-                        className="mt-3.5 inline-flex items-center gap-2 rounded-xl bg-[#D6FF3A] px-4 py-2 text-[12.5px] font-bold text-black shadow-md transition hover:scale-105 active:scale-95"
+                        className="mt-3.5 inline-flex items-center gap-2 rounded-xl bg-[var(--theme-primary)] px-4 py-2 text-[12.5px] font-bold text-[var(--theme-primary-fg)] shadow-md transition hover:scale-105 active:scale-95"
                       >
                         <span>🔄</span>
                         <span>{isHi ? "पुनः प्रयास करें (Retry)" : isMr ? "पुन्हा प्रयत्न करा (Retry)" : "Retry Query"}</span>
@@ -275,7 +275,7 @@ export function MessageList({
                   )}
                 >
                   {isLatestAssistant && (
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#D6FF3A]/[0.03] via-transparent to-emerald-500/[0.03]" />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[var(--theme-primary)]/[0.02] via-transparent to-emerald-500/[0.02]" />
                   )}
 
                   {m.data?.premium || m.data?.answer ? (
@@ -457,7 +457,7 @@ export function MessageList({
           <div className="mt-1 hidden h-9 w-9 items-center justify-center rounded-2xl border border-[var(--kv-avatar-border)] bg-gradient-to-br from-[var(--kv-avatar-1)] via-emerald-500/20 to-[var(--kv-avatar-2)] text-[16px] backdrop-blur-xl sm:flex">
             {cropPestAnimation ? <span className="pest-caterpillar text-[18px]">🐛</span> : "🌿"}
           </div>
-          <div className="flex items-center gap-3.5 rounded-[22px] border border-[var(--kv-ai-border)] bg-gradient-to-r from-[var(--kv-ai-1)] to-[var(--kv-ai-3)] px-5 py-3.5 shadow-[0_8px_32px_-8px_rgba(0,0,0,0.6),0_0_24px_-6px_rgba(214,255,58,0.2)] backdrop-blur-[24px]">
+          <div className="flex items-center gap-3.5 rounded-[22px] border border-[var(--kv-ai-border)] bg-gradient-to-r from-[var(--kv-ai-1)] to-[var(--kv-ai-3)] px-5 py-3.5 shadow-[var(--shadow-soft)] backdrop-blur-[24px]">
             {cropPestAnimation ? (
               <div className="pest-avatar !h-7 !w-7">
                 <span className="pest-caterpillar !text-[15px]">🐛</span>

@@ -569,41 +569,39 @@ export function Overview({
 
   return (
     <div className="relative mx-auto flex min-h-full w-full max-w-[880px] flex-col justify-center px-3.5 py-6 sm:px-6 sm:py-10">
-      {/* Premium mesh + grain empty-state backdrop */}
+      {/* Studio ambient mesh */}
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[36px]">
-        <div className="absolute inset-0 mesh-hero opacity-[0.42]" />
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[var(--theme-canvas)]/60" />
-        <div className="absolute -top-12 left-[10%] h-36 w-36 rounded-full bg-[radial-gradient(circle_at_center,rgba(214,255,58,0.18),transparent_70%)] blur-[24px]" />
-        <div className="absolute top-[20%] right-[8%] h-32 w-32 rounded-full bg-[radial-gradient(circle_at_center,rgba(0,201,80,0.16),transparent_70%)] blur-[20px]" />
-        <div className="absolute bottom-[10%] left-[22%] hidden h-28 w-28 rounded-full bg-[radial-gradient(circle_at_center,rgba(52,211,153,0.12),transparent_70%)] blur-[18px] sm:block" />
+        <div className="absolute inset-0 mesh-hero opacity-[0.35]" />
+        <div className="absolute -top-12 left-[10%] h-36 w-36 rounded-full bg-[radial-gradient(circle_at_center,var(--theme-mesh-1),transparent_70%)] blur-[24px]" />
+        <div className="absolute top-[20%] right-[8%] h-32 w-32 rounded-full bg-[radial-gradient(circle_at_center,var(--theme-mesh-2),transparent_70%)] blur-[20px]" />
       </div>
 
-      {/* Brand Hero — World-class 3D radiant glass orb with chromatic rotating ring */}
+      {/* Brand Hero */}
       <div className="text-center">
         <div className="relative mx-auto mb-5 h-20 w-20 sm:mb-7 sm:h-24 sm:w-24">
           <div className="orb-ring" />
-          <div className="absolute inset-[-14px] rounded-full bg-gradient-to-br from-emerald-500/25 via-[#D6FF3A]/20 to-transparent blur-2xl animate-pulse" />
+          <div className="absolute inset-[-12px] rounded-full bg-gradient-to-br from-emerald-500/15 via-transparent to-transparent blur-2xl" />
           <div className="orb-3d-glow relative flex h-full w-full items-center justify-center transition-transform hover:scale-105 duration-300">
-            <svg width="48" height="48" viewBox="0 0 512 512" fill="none" className="h-12 w-12 sm:h-14 sm:w-14 drop-shadow-[0_4px_16px_rgba(214,255,58,0.5)]">
-              <path d="M 180 400 C 210 320, 250 220, 310 120" stroke="#4ade80" strokeWidth="20" strokeLinecap="round" />
-              <path d="M 210 330 C 130 330, 110 260, 180 230 C 230 260, 230 310, 210 330 Z" fill="#D6FF3A" />
-              <path d="M 245 240 C 170 210, 170 140, 230 130 C 265 170, 260 220, 245 240 Z" fill="#34d399" />
-              <path d="M 285 160 C 240 110, 260 60, 305 75 C 320 110, 305 145, 285 160 Z" fill="#D6FF3A" />
-              <path d="M 305 130 C 360 80, 405 110, 375 160 C 335 165, 315 145, 305 130 Z" fill="#4ade80" />
-              <path d="M 270 220 C 350 200, 400 240, 360 280 C 310 280, 280 245, 270 220 Z" fill="#D6FF3A" />
-              <path d="M 230 300 C 320 310, 350 370, 280 370 C 240 355, 230 330, 230 300 Z" fill="#34d399" />
+            <svg width="48" height="48" viewBox="0 0 512 512" fill="none" className="h-12 w-12 sm:h-14 sm:w-14 drop-shadow-sm">
+              <path d="M 180 400 C 210 320, 250 220, 310 120" stroke="#0B6B45" strokeWidth="22" strokeLinecap="round" />
+              <path d="M 210 330 C 130 330, 110 260, 180 230 C 230 260, 230 310, 210 330 Z" fill="#10B981" />
+              <path d="M 245 240 C 170 210, 170 140, 230 130 C 265 170, 260 220, 245 240 Z" fill="#0B6B45" />
+              <path d="M 285 160 C 240 110, 260 60, 305 75 C 320 110, 305 145, 285 160 Z" fill="#34D399" />
+              <path d="M 305 130 C 360 80, 405 110, 375 160 C 335 165, 315 145, 305 130 Z" fill="#0B6B45" />
+              <path d="M 270 220 C 350 200, 400 240, 360 280 C 310 280, 280 245, 270 220 Z" fill="#10B981" />
+              <path d="M 230 300 C 320 310, 350 370, 280 370 C 240 355, 230 330, 230 300 Z" fill="#059669" />
             </svg>
           </div>
         </div>
 
-        <h1 className="font-display text-[1.95rem] font-extrabold leading-[1.08] tracking-tight text-[var(--kv-ink)] sm:text-[2.65rem]">
+        <h1 className="font-display text-[1.95rem] font-extrabold leading-[1.08] tracking-tight text-[var(--kv-ink)] sm:text-[2.75rem]">
           {langKey === "hi" ? "नमस्कार," : langKey === "en" ? "Welcome," : "नमस्कार,"}{" "}
           <span className="brand-text relative inline-block">
             {greetingName}
-            <span className="absolute -bottom-1 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#D6FF3A]/50 to-transparent" />
+            <span className="absolute -bottom-1 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[var(--theme-primary)]/40 to-transparent" />
           </span>
         </h1>
-        <p className="mx-auto mt-2.5 max-w-[28rem] text-[14px] leading-relaxed text-[var(--kv-ink-soft)] sm:mt-3.5 sm:max-w-xl sm:text-[15px]">
+        <p className="mx-auto mt-2.5 max-w-[28rem] text-[14px] leading-relaxed text-[var(--kv-ink-soft)] sm:mt-3.5 sm:max-w-xl sm:text-[15.5px]">
           {langKey === "hi"
             ? "फसल रोग वास्तविक फोटो पूर्वावलोकन, सटीक स्प्रे दवा, मौसम पूर्वानुमान, मंडी भाव या सरकारी योजना — नीचे चुनें।"
             : langKey === "en"
@@ -613,13 +611,13 @@ export function Overview({
 
         {/* Live Multi-Agent Telemetry Ribbon */}
         <div className="mx-auto mt-4 flex flex-wrap items-center justify-center gap-2">
-          <span className="tabular inline-flex items-center gap-1.5 rounded-full border border-[#D6FF3A]/30 bg-[#D6FF3A]/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-[var(--theme-primary)] backdrop-blur-xl shadow-[0_0_15px_rgba(214,255,58,0.16)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#D6FF3A] status-ripple" /> 18.12M Edge SLM Live
+          <span className="kv-chip--lime tabular inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider shadow-sm">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--theme-primary)] status-ripple" /> 18.12M Edge SLM Live
           </span>
-          <span className="overview-badge-emerald inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-emerald-300 backdrop-blur-xl">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> APMC Mandis Synced
+          <span className="overview-badge-emerald inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider shadow-sm">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> APMC Mandis Synced
           </span>
-          <span className="overview-badge-sky inline-flex items-center gap-1.5 rounded-full border border-sky-500/25 bg-sky-500/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-sky-300 backdrop-blur-xl">
+          <span className="overview-badge-sky inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider shadow-sm">
             <span>📸</span> 22+ Crop Disease Previews
           </span>
         </div>
@@ -645,7 +643,7 @@ export function Overview({
               title={chip.query[langKey]}
             >
               {chip.image ? (
-                <span className="relative flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#D6FF3A]/40 shadow-sm">
+                <span className="relative flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--theme-primary)]/35 shadow-sm">
                   <img
                     src={chip.image}
                     alt=""
@@ -661,7 +659,7 @@ export function Overview({
                 <span>{chip.icon}</span>
               )}
               <span className="truncate">{chip.title[langKey]}</span>
-              <span className="rounded-full bg-[var(--kv-panel-bg)] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[var(--kv-ink-soft)] group-hover:bg-[#D6FF3A]/20 group-hover:text-[var(--theme-primary)]">
+              <span className="rounded-full bg-[var(--theme-raised)] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[var(--kv-ink-soft)] group-hover:bg-[var(--theme-primary)]/15 group-hover:text-[var(--theme-primary)]">
                 {chip.badge}
               </span>
             </button>
@@ -680,12 +678,12 @@ export function Overview({
               onClick={() => setActiveTab(tab.id)}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0 ${
                 activeTab === tab.id
-                  ? "bg-[#D6FF3A] text-black shadow-[0_0_20px_rgba(214,255,58,0.45)] scale-[1.02]"
+                  ? "bg-[var(--theme-primary)] text-[var(--theme-primary-fg)] shadow-sm scale-[1.02]"
                   : "border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] hover:border-[var(--theme-primary)] hover:text-[var(--kv-ink)]"
               }`}
             >
               <span>{tab.label[langKey]}</span>
-              <span className={`tabular ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-mono ${activeTab === tab.id ? "bg-[var(--kv-veil)] text-[var(--kv-ink)]" : "bg-[var(--kv-panel-bg)] text-[var(--kv-ink-dim)]"}`}>
+              <span className={`tabular ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-mono ${activeTab === tab.id ? "bg-white/20 text-[var(--theme-primary-fg)]" : "bg-[var(--theme-raised)] text-[var(--kv-ink-dim)]"}`}>
                 {count}
               </span>
             </button>
@@ -702,10 +700,10 @@ export function Overview({
             disabled={disabled}
             onClick={() => onPrompt(s.query[langKey])}
             className={cn(
-              "group bento-card relative flex items-center gap-3.5 overflow-hidden rounded-[22px] border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] p-3.5 text-left backdrop-blur-[24px] transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0 sm:p-[18px]",
+              "group bento-card relative flex items-center gap-3.5 overflow-hidden rounded-[20px] border border-[var(--kv-panel-border)] bg-[var(--kv-panel-bg)] p-3.5 text-left shadow-[var(--shadow-soft)] transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] focus-visible:ring-offset-0 sm:p-[18px]",
               disabled
                 ? "opacity-50 cursor-not-allowed"
-                : "hover:border-[#D6FF3A]/30 hover:shadow-[0_12px_36px_-12px_rgba(0,0,0,0.7),0_0_0_1px_rgba(214,255,58,0.15)_inset] hover:-translate-y-1 active:translate-y-0 active:scale-[0.99]"
+                : "hover:border-[var(--theme-primary)]/45 hover:shadow-[0_14px_32px_-12px_rgba(11,107,69,0.16)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99]"
             )}
           >
             {/* Real Disease Visual Preview Thumbnail */}
@@ -723,7 +721,7 @@ export function Overview({
                     query: s.query[langKey],
                   });
                 }}
-                className="relative h-11 w-11 sm:h-12 sm:w-12 shrink-0 cursor-pointer overflow-hidden rounded-[14px] border border-[var(--kv-chip-border)] bg-[#0a1017] shadow-[0_2px_10px_rgba(0,0,0,0.35)] transition-all duration-300 group-hover:scale-105 group-hover:border-[#D6FF3A]/60 group-hover:shadow-[0_0_16px_-2px_rgba(214,255,58,0.35)]"
+                className="relative h-11 w-11 sm:h-12 sm:w-12 shrink-0 cursor-pointer overflow-hidden rounded-[14px] border border-[var(--kv-chip-border)] bg-[var(--theme-raised)] shadow-sm transition-all duration-300 group-hover:scale-105 group-hover:border-[var(--theme-primary)]"
               >
                 <img
                   src={s.image}
@@ -741,16 +739,16 @@ export function Overview({
                 <div className="hidden absolute inset-0 items-center justify-center text-xl bg-[var(--kv-chip-bg)]">
                   {s.icon}
                 </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-                <span className="absolute bottom-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-black/80 text-[8px] backdrop-blur-sm border border-white/10 shadow">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
+                <span className="absolute bottom-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-white/90 text-[8px] shadow">
                   {s.icon}
                 </span>
-                <span className="absolute top-0.5 left-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-black/70 text-[7px] text-white/90">
+                <span className="absolute top-0.5 left-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-black/60 text-[7px] text-white">
                   🔍
                 </span>
               </div>
             ) : (
-              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition-all duration-300 group-hover:scale-110 group-hover:border-[#D6FF3A]/40 group-hover:shadow-[0_0_20px_-4px_rgba(214,255,58,0.4)] sm:h-12 sm:w-12 sm:text-2xl">
+              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-[var(--kv-chip-border)] bg-[var(--theme-raised)] text-xl shadow-sm transition-all duration-300 group-hover:scale-105 group-hover:border-[var(--theme-primary)]/40 sm:h-12 sm:w-12 sm:text-2xl">
                 {s.icon}
               </span>
             )}
@@ -821,17 +819,17 @@ export function Overview({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fade-in"
           onClick={() => setPreviewImage(null)}
         >
           <div
-            className="relative w-full max-w-lg overflow-hidden rounded-[28px] border border-white/15 bg-[#090e15] p-5 shadow-[0_24px_64px_rgba(0,0,0,0.8),0_0_0_1px_rgba(214,255,58,0.2)_inset]"
+            className="relative w-full max-w-lg overflow-hidden rounded-[28px] border border-[var(--theme-line)] bg-[var(--theme-surface)] p-5 text-[var(--kv-ink)] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--theme-line)]">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                <span className="overview-badge-emerald inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold">
                   📸 {langKey === "hi" ? "वास्तविक रोग दृश्य पूर्वावलोकन" : langKey === "en" ? "Real Disease Visual Preview" : "वास्तविक रोग दृश्य पूर्वावलोकन"}
                 </span>
               </div>
@@ -840,23 +838,23 @@ export function Overview({
                 autoFocus
                 aria-label="Close preview"
                 onClick={() => setPreviewImage(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/70 hover:bg-white/15 hover:text-white transition-colors"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] hover:bg-[var(--theme-raised)] hover:text-[var(--kv-ink)] transition-colors"
               >
                 ✕
               </button>
             </div>
 
             {/* High-Resolution Preview Image */}
-            <div className="relative mt-3.5 overflow-hidden rounded-[20px] border border-white/10 bg-black aspect-video max-h-[300px]">
+            <div className="relative mt-3.5 overflow-hidden rounded-[20px] border border-[var(--theme-line)] bg-black aspect-video max-h-[300px]">
               <img
                 src={previewImage.url}
                 alt={previewImage.title}
                 className="h-full w-full object-contain"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent pointer-events-none" />
               <div className="absolute bottom-2.5 left-3 right-3 text-white">
-                <div className="font-bold text-[15px] text-[#D6FF3A] drop-shadow-md">{previewImage.title}</div>
-                <div className="text-[12px] text-white/80">{previewImage.sub}</div>
+                <div className="font-bold text-[15px] text-white drop-shadow-md">{previewImage.title}</div>
+                <div className="text-[12px] text-white/85">{previewImage.sub}</div>
               </div>
             </div>
 
@@ -870,7 +868,7 @@ export function Overview({
                   setPreviewImage(null);
                   onPrompt(q);
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#D6FF3A] px-4 py-3 font-bold text-black shadow-[0_0_24px_rgba(214,255,58,0.4)] hover:bg-[#e0ff60] active:scale-[0.99] transition-all"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--theme-primary)] px-4 py-3 font-bold text-[var(--theme-primary-fg)] shadow-md hover:opacity-95 active:scale-[0.99] transition-all"
               >
                 <span>
                   {langKey === "hi"

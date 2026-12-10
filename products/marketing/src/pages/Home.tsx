@@ -321,41 +321,27 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
   };
 
   return (
-    <div ref={rootRef} className="relative overflow-hidden bg-[#030706] min-h-screen font-sans antialiased w-full max-w-[100vw]">
-      {/* ═══ PREMIUM AMBIENT LIGHTING & ARCHITECTURAL GRID ═══ */}
+    <div ref={rootRef} className="relative overflow-hidden bg-[#FAFBF8] min-h-screen font-sans antialiased w-full max-w-[100vw] text-[#0F1714]">
+      {/* ═══ SUBTLE BOTANICAL STUDIO MESH & ARCHITECTURAL GRID ═══ */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden z-0 max-w-full">
         <div className="hero-grid-bg absolute inset-0 opacity-75" />
         <div
-          className="hidden sm:block absolute top-[-18%] left-[-8%] h-[620px] lg:h-[820px] w-[620px] lg:w-[820px] rounded-full opacity-[0.11]"
+          className="hidden sm:block absolute top-[-18%] left-[-8%] h-[620px] lg:h-[820px] w-[620px] lg:w-[820px] rounded-full opacity-[0.06]"
           style={{
-            background: "radial-gradient(circle, #10b981 0%, transparent 70%)",
+            background: "radial-gradient(circle, #0B6B45 0%, transparent 70%)",
             transform: "translate(calc(var(--px, 0px) * 0.5), calc(var(--py, 0px) * 0.5))",
             transition: "transform 0.35s ease-out",
           }}
         />
         <div
-          className="hidden sm:block absolute top-[26%] right-[-10%] h-[520px] lg:h-[700px] w-[520px] lg:w-[700px] rounded-full opacity-[0.08]"
+          className="hidden sm:block absolute top-[26%] right-[-10%] h-[520px] lg:h-[700px] w-[520px] lg:w-[700px] rounded-full opacity-[0.05]"
           style={{
-            background: "radial-gradient(circle, #D6FF3A 0%, transparent 70%)",
+            background: "radial-gradient(circle, #10b981 0%, transparent 70%)",
             transform: "translate(calc(var(--px, 0px) * -0.35), calc(var(--py, 0px) * -0.35))",
             transition: "transform 0.35s ease-out",
           }}
         />
-        <div
-          className="absolute bottom-[-10%] left-[10%] sm:left-[30%] h-[400px] sm:h-[600px] w-[400px] sm:w-[600px] rounded-full opacity-[0.05]"
-          style={{
-            background: "radial-gradient(circle, #06b6d4 0%, transparent 70%)",
-          }}
-        />
       </div>
-
-      {/* Premium grain texture overlay */}
-      <div
-        className="pointer-events-none fixed inset-0 opacity-[0.015] z-0 max-w-full"
-        style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
-        }}
-      />
 
       {/* ═══ 1. HERO SECTION ═══ */}
       <section className="relative z-10 overflow-hidden pt-3 pb-14 sm:pt-6 sm:pb-24 lg:pt-8 lg:pb-28 w-full max-w-[100vw]">
@@ -363,34 +349,32 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
           <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
             {/* Left: Hero Content */}
             <div className="relative z-20 lg:col-span-6">
-              {/* Premium badge */}
-              <div className="inline-flex items-center gap-2 sm:gap-3 rounded-full border border-emerald-500/20 bg-gradient-to-r from-emerald-500/[0.08] to-lime-500/[0.05] px-3.5 py-1.5 backdrop-blur-md max-w-full">
+              {/* Studio badge */}
+              <div className="inline-flex items-center gap-2 sm:gap-3 rounded-full border border-[#C6E0D0] bg-[#EBF6EF] px-3.5 py-1.5 shadow-sm max-w-full">
                 <span className="relative flex h-2 w-2 shrink-0">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#D6FF3A] opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#D6FF3A]" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#0B6B45]" />
                 </span>
-                <span className="font-mono text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-white shrink-0">
+                <span className="font-mono text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-[#0F1714] shrink-0">
                   {COMPANY.product} V2.0
                 </span>
-                <span className="h-3 w-px bg-white/20" />
-                <span className="font-mono text-[10.5px] sm:text-[11px] font-medium text-[#D6FF3A] truncate">
+                <span className="h-3 w-px bg-[#B7D4C3]" />
+                <span className="font-mono text-[10.5px] sm:text-[11px] font-bold text-[#0B6B45] truncate">
                   18.12M Edge SLM
                 </span>
-                <span className="hidden sm:inline-block h-3 w-px bg-white/20" />
-                <span className="hidden sm:inline-block text-[11px] text-zinc-400 shrink-0">
+                <span className="hidden sm:inline-block h-3 w-px bg-[#B7D4C3]" />
+                <span className="hidden sm:inline-block text-[11px] font-medium text-[#3E4D45] shrink-0">
                   {lKey === "hi" ? "बहुभाषी कृषि AI" : lKey === "en" ? "Vernacular AI" : "मराठी व बहुभाषिक कृषी AI"}
                 </span>
               </div>
 
               {/* Main headline */}
               <h1 className="mt-4 sm:mt-6">
-                <span className="block text-[clamp(2.1rem,6.5vw,4.5rem)] font-bold leading-[0.98] tracking-tight text-white break-words">
-                  <span className="bg-gradient-to-br from-white via-white to-zinc-400 bg-clip-text text-transparent">
-                    {COMPANY.product}
-                  </span>
+                <span className="block font-display text-[clamp(2.1rem,6.5vw,4.35rem)] font-extrabold leading-[1.02] tracking-tight text-[#0F1714] break-words">
+                  {COMPANY.product}
                 </span>
-                <span className="mt-3 sm:mt-4 block text-[clamp(1.4rem,4.2vw,2.75rem)] font-bold leading-tight tracking-tight break-words">
-                  <span className="bg-gradient-to-r from-emerald-300 via-[#D6FF3A] to-lime-300 bg-clip-text text-transparent">
+                <span className="mt-3 sm:mt-4 block font-display text-[clamp(1.4rem,4.2vw,2.65rem)] font-extrabold leading-tight tracking-tight break-words">
+                  <span className="bg-gradient-to-r from-[#0B6B45] via-emerald-600 to-[#0B6B45] bg-clip-text text-transparent">
                     {lKey === "hi"
                       ? "किसानों का सबसे बुद्धिमान"
                       : lKey === "en"
@@ -398,7 +382,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                       : "महाराष्ट्रातील शेतकऱ्यांचे"}
                   </span>
                   <br className="hidden sm:block" />{" "}
-                  <span className="text-white">
+                  <span className="text-[#0F1714]">
                     {lKey === "hi"
                       ? "विश्वसनीय AI साथी"
                       : lKey === "en"
@@ -409,7 +393,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               </h1>
 
               {/* Description */}
-              <p className="mt-4 sm:mt-6 max-w-lg text-[15px] sm:text-[17px] leading-relaxed text-zinc-400">
+              <p className="mt-4 sm:mt-6 max-w-lg text-[15px] sm:text-[17px] leading-relaxed text-[#3E4D45]">
                 {h.heroSub ||
                   (lKey === "hi"
                     ? "फसल रोग पहचान, मंडी भाव, मौसम और सटीक स्प्रे सलाह — सीधे खेत पर ऑफलाइन और बिना इंटरनेट।"
@@ -419,11 +403,11 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               </p>
 
               {/* Trust badge */}
-              <div className="mt-3.5 sm:mt-4 inline-flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] px-3 py-1.5 max-w-full">
-                <svg className="h-4 w-4 text-emerald-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+              <div className="mt-3.5 sm:mt-4 inline-flex items-center gap-2 rounded-lg border border-[#C6E0D0] bg-white px-3 py-1.5 shadow-sm max-w-full">
+                <svg className="h-4 w-4 text-[#0B6B45] shrink-0" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                 </svg>
-                <span className="font-mono text-[11px] sm:text-[12px] font-semibold text-emerald-300 truncate">
+                <span className="font-mono text-[11px] sm:text-[12px] font-semibold text-[#0B6B45] truncate">
                   {lKey === "hi" ? "ICAR · CIBRC प्रमाणित · शून्य भ्रम" : lKey === "en" ? "ICAR · CIBRC Certified · Zero Hallucination" : "ICAR · CIBRC प्रमाणित · Zero Hallucination"}
                 </span>
               </div>
@@ -434,7 +418,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                   href={CHAT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 px-6 sm:px-8 py-3.5 sm:py-4 text-[14.5px] sm:text-[15px] font-bold text-black shadow-[0_0_40px_rgba(132,204,22,0.3)] transition-all hover:shadow-[0_0_60px_rgba(132,204,22,0.5)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer w-full sm:w-auto"
+                  className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-[#0B6B45] px-6 sm:px-8 py-3.5 sm:py-4 text-[14.5px] sm:text-[15px] font-bold text-white shadow-[0_14px_32px_-8px_rgba(11,107,69,0.42)] transition-all hover:bg-[#085436] hover:scale-[1.02] active:scale-[0.98] cursor-pointer w-full sm:w-auto"
                 >
                   <span className="relative z-10">
                     {h.ctaChat || (lKey === "hi" ? "AI Krushi Mitra मुफ्त आज़माएँ" : lKey === "en" ? "Try AI Krushi Mitra Chat Free" : "AI Krushi Mitra मोफत वापरा")}
@@ -442,16 +426,15 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                   <svg className="relative z-10 h-5 w-5 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
                   </svg>
-                  <div className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-lime-300 to-emerald-400 transition-transform duration-500 group-hover:translate-x-0" />
                 </a>
 
                 <a
                   href="#vision-demo"
-                  className="group inline-flex items-center justify-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.03] px-6 sm:px-7 py-3.5 sm:py-4 text-[14.5px] sm:text-[15px] font-semibold text-zinc-200 backdrop-blur-md transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08] hover:text-white w-full sm:w-auto"
+                  className="group inline-flex items-center justify-center gap-2 rounded-full border border-[#DCE2D5] bg-white px-6 sm:px-7 py-3.5 sm:py-4 text-[14.5px] sm:text-[15px] font-semibold text-[#0F1714] shadow-sm transition-all hover:border-[#0B6B45]/45 hover:bg-[#F3F8F5] w-full sm:w-auto"
                 >
                   <span className="text-lg">🔬</span>
                   <span>{lKey === "hi" ? "Vision AI V2 परीक्षण" : lKey === "en" ? "Test Vision AI V2" : "Vision AI V2 चाचणी"}</span>
-                  <span className="ml-1 text-emerald-400 transition-transform group-hover:translate-y-0.5">↓</span>
+                  <span className="ml-1 text-[#0B6B45] transition-transform group-hover:translate-y-0.5">↓</span>
                 </a>
               </div>
 
@@ -465,7 +448,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 ].map((pill) => (
                   <span
                     key={pill.text}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.02] px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-[12px] text-zinc-400 backdrop-blur-sm"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE2D5] bg-white px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-[12px] font-medium text-[#3E4D45] shadow-sm"
                   >
                     <span>{pill.icon}</span>
                     <span>{pill.text}</span>
@@ -483,33 +466,31 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 ].map((s) => (
                   <div
                     key={s.label}
-                    className="group relative overflow-hidden rounded-2xl border border-white/[0.06] bg-gradient-to-b from-white/[0.04] to-transparent p-3.5 sm:p-5 backdrop-blur-md transition-all hover:border-white/[0.12] hover:from-white/[0.06]"
+                    className="group relative overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white p-3.5 sm:p-5 shadow-[0_1px_2px_rgba(15,23,20,0.04),0_10px_24px_-12px_rgba(15,23,20,0.08)] transition-all hover:border-[#0B6B45]/40"
                   >
-                    <div className="pointer-events-none absolute -right-6 -top-6 h-16 w-16 rounded-full bg-gradient-to-br from-emerald-500/20 to-transparent opacity-0 blur-xl transition-opacity group-hover:opacity-100" />
                     <div className="text-xl sm:text-2xl">{s.icon}</div>
-                    <div className="mt-1.5 sm:mt-2 font-mono text-xl sm:text-2xl font-bold tracking-tight text-white">
+                    <div className="mt-1.5 sm:mt-2 font-mono text-xl sm:text-2xl font-bold tracking-tight text-[#0F1714]">
                       {s.value}
                     </div>
-                    <div className="mt-0.5 sm:mt-1 text-[10.5px] sm:text-[11px] text-zinc-500">{s.label}</div>
+                    <div className="mt-0.5 sm:mt-1 text-[10.5px] sm:text-[11px] font-medium text-[#66756D]">{s.label}</div>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Right: INTERACTIVE VISION V2 PLAYGROUND */}
+            {/* Right: INTERACTIVE VISION V2 PLAYGROUND (Studio Framed Dark Specimen Viewport) */}
             <div id="vision-demo" className="relative z-10 lg:col-span-6 w-full max-w-full">
-              {/* Decorative glow behind terminal (POINTER-EVENTS-NONE) */}
+              {/* Decorative soft sage aura behind viewport */}
               <div
-                className="hidden sm:block pointer-events-none absolute -inset-8 rounded-[3rem] opacity-50 blur-3xl"
+                className="hidden sm:block pointer-events-none absolute -inset-6 rounded-[3rem] opacity-25 blur-3xl"
                 style={{
-                  background: `radial-gradient(circle at center, ${selectedCrop.accent}22, transparent 70%)`,
+                  background: `radial-gradient(circle at center, ${selectedCrop.accent}25, transparent 70%)`,
                   transition: "background 0.5s ease",
                 }}
               />
 
-
               {/* Terminal container */}
-              <div className="relative overflow-hidden rounded-[2rem] border border-white/[0.08] bg-gradient-to-b from-[#0a0f0b] to-[#040604] p-1 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.8)]">
+              <div className="relative overflow-hidden rounded-[2rem] border border-[#DCE2D5] bg-[#0B140E] p-1 shadow-[0_24px_64px_-16px_rgba(15,23,20,0.22)]">
                 <div className="pointer-events-none absolute inset-0 rounded-[2rem] bg-gradient-to-b from-white/[0.05] to-transparent" />
 
                 <div className="relative rounded-[1.5rem] sm:rounded-[1.75rem] bg-[#060907] p-3.5 sm:p-5">
@@ -751,25 +732,25 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </section>
 
       {/* ═══ 2.5 INTERACTIVE CONTINUOUS CONVERSATION & CLARIFICATION PREVIEW ═══ */}
-      <section className="relative py-12 sm:py-20 border-t border-white/[0.06] bg-[#070D09]">
+      <section className="relative py-12 sm:py-20 border-t border-[#E2E7DC] bg-[#F3F6EE]">
         <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
             {/* Left: Capability description */}
             <div className="lg:col-span-5">
-              <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/25 bg-amber-400/[0.08] px-3.5 py-1">
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1">
                 <span className="text-[13px]">📍</span>
-                <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-amber-300">
+                <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-amber-800">
                   {lKey === "hi" ? "सतत संवाद और संदर्भ" : lKey === "en" ? "Contextual Clarification" : "अखंड संवाद व संदर्भ"}
                 </span>
               </div>
-              <h2 className="mt-4 text-[clamp(1.8rem,3.5vw,2.75rem)] font-bold leading-tight tracking-tight text-white">
+              <h2 className="mt-4 font-display text-[clamp(1.8rem,3.5vw,2.75rem)] font-extrabold leading-tight tracking-tight text-[#0F1714]">
                 {lKey === "hi" ? "अधूरे सवाल पर भटके नहीं," : lKey === "en" ? "A clearer next step," : "अपूर्ण प्रश्नावर अडखळू नका,"}
                 <br />
-                <span className="bg-gradient-to-r from-amber-300 via-lime-300 to-emerald-300 bg-clip-text text-transparent">
+                <span className="text-[#0B6B45]">
                   {lKey === "hi" ? "सटीक संदर्भ के साथ सही उत्तर" : lKey === "en" ? "Rooted in your farm's context" : "अचूक संदर्भ टिकवून योग्य सल्ला"}
                 </span>
               </h2>
-              <p className="mt-4 text-[15px] leading-relaxed text-zinc-400">
+              <p className="mt-4 text-[15px] leading-relaxed text-[#3E4D45]">
                 {lKey === "hi"
                   ? "यदि आप मौसम या स्प्रे के बारे में पूछते हैं और जिले का उल्लेख छूट जाता है, तो AI Krushi Mitra तुरंत स्पष्टीकरण मांगता है और संदर्भ बनाए रखता है।"
                   : lKey === "en"
@@ -779,24 +760,24 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
               {/* 2 Core Principles */}
               <div className="mt-6 space-y-3">
-                <div className="flex items-start gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+                <div className="flex items-start gap-3 rounded-xl border border-[#DCE2D5] bg-white p-3.5 shadow-sm">
                   <span className="mt-0.5 text-base">🌱</span>
                   <div>
-                    <div className="text-[13px] font-semibold text-white">
+                    <div className="text-[13px] font-bold text-[#0F1714]">
                       {lKey === "hi" ? "एक बातचीत, उपयोगी संदर्भ" : lKey === "en" ? "One conversation, useful context" : "एक अखंड संवाद, उपयुक्त संदर्भ"}
                     </div>
-                    <div className="text-[11px] text-zinc-400">
+                    <div className="text-[11.5px] text-[#415149]">
                       {lKey === "hi" ? "जिला और फसल का विवरण सत्र में याद रहता है।" : lKey === "en" ? "District and crop stay scoped to the session." : "जिल्हा व पिकाचा संदर्भ सत्रात कायम राहतो."}
                     </div>
                   </div>
                 </div>
-                <div className="flex items-start gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+                <div className="flex items-start gap-3 rounded-xl border border-[#DCE2D5] bg-white p-3.5 shadow-sm">
                   <span className="mt-0.5 text-base">🔎</span>
                   <div>
-                    <div className="text-[13px] font-semibold text-white">
+                    <div className="text-[13px] font-bold text-[#0F1714]">
                       {lKey === "hi" ? "सत्यापित स्रोत और तारीख" : lKey === "en" ? "Sources you can inspect" : "तपासण्यायोग्य स्रोत व तारीख"}
                     </div>
-                    <div className="text-[11px] text-zinc-400">
+                    <div className="text-[11.5px] text-[#415149]">
                       {lKey === "hi" ? "ICAR, CIBRC और मौसम डेटा का स्रोत व अवलोकन।" : lKey === "en" ? "Shows agronomic publication and observation date." : "ICAR, CIBRC आणि हवामान निरीक्षणाची अचूक तारीख."}
                     </div>
                   </div>
@@ -804,10 +785,9 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               </div>
             </div>
 
-            {/* Right: The Light Paper Preview Card */}
+            {/* Right: Crisp Milk-White Interactive Studio Card */}
             <div className="lg:col-span-7">
-              {/* Paper Card */}
-              <div className="relative rounded-[22px] bg-[#F1F2E8] p-6 sm:p-7 text-[#14271C] shadow-[0_24px_60px_rgba(0,0,0,0.5)] border border-[#D7DEC9]">
+              <div className="relative rounded-[24px] bg-white p-6 sm:p-7 text-[#0F1714] shadow-[0_16px_44px_-14px_rgba(15,23,20,0.12)] border border-[#DCE2D5]">
                 <div className="flex items-center justify-between border-b border-[#CBD4C7] pb-3.5">
                   <div className="flex items-center gap-2">
                     <span className="h-2 w-2 rounded-full bg-[#2E7D32]" />
@@ -908,27 +888,27 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </section>
 
       {/* ═══ 3. VOICE ASSISTANT DEMO ═══ */}
-      <section className="relative border-y border-white/[0.06] bg-gradient-to-b from-black/40 via-[#050a07] to-black/40 py-16 sm:py-28">
+      <section className="relative border-y border-[#E2E7DC] bg-[#FAFBF8] py-16 sm:py-28">
         <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
             {/* Left */}
             <div className="lg:col-span-5">
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/[0.06] px-4 py-1.5">
+              <div className="badge-pill-emerald px-4 py-1.5">
                 <span className="text-[14px]">🎙️</span>
-                <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                <span className="font-mono text-[11px] font-bold uppercase tracking-wider">
                   Voice Intelligence
                 </span>
               </div>
 
-              <h2 className="mt-5 text-[clamp(2rem,4vw,3rem)] font-bold leading-tight tracking-tight text-white">
+              <h2 className="mt-5 font-display text-[clamp(2rem,4vw,3rem)] font-extrabold leading-tight tracking-tight text-[#0F1714]">
                 {lKey === "hi" ? "टाइपिंग की जरूरत नहीं," : lKey === "en" ? "No typing required," : "टायपिंगची गरज नाही,"}
                 <br />
-                <span className="bg-gradient-to-r from-emerald-300 to-lime-300 bg-clip-text text-transparent">
+                <span className="text-[#0B6B45]">
                   {lKey === "hi" ? "सीधे अपनी भाषा में बोलें" : lKey === "en" ? "Speak directly by voice" : "थेट मराठीत बोला"}
                 </span>
               </h2>
 
-              <p className="mt-5 text-[16px] leading-relaxed text-zinc-400">
+              <p className="mt-5 text-[16px] leading-relaxed text-[#3E4D45]">
                 {lKey === "hi"
                   ? "ग्रामीण बोलियां, फसलों के स्थानीय नाम और कीट-रोगों के उच्चारण को पहचानकर तुरंत सही सलाह।"
                   : lKey === "en"
@@ -946,9 +926,9 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 ).map((dialect) => (
                   <span
                     key={dialect}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-1.5 text-[11px] text-zinc-300"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE2D5] bg-white px-3 py-1.5 text-[11px] font-medium text-[#3E4D45] shadow-sm"
                   >
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#0B6B45]" />
                     {dialect}
                   </span>
                 ))}
@@ -961,8 +941,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                     key={i}
                     className={`flex-1 rounded-full transition-colors duration-300 ${
                       isPlayingVoice
-                        ? "bg-gradient-to-t from-emerald-500/60 to-[#D6FF3A]"
-                        : "bg-gradient-to-t from-emerald-500/25 to-emerald-400/50"
+                        ? "bg-gradient-to-t from-[#0B6B45] to-emerald-400"
+                        : "bg-gradient-to-t from-[#CBD8D0] to-[#0B6B45]/55"
                     }`}
                     style={{
                       height: `${isPlayingVoice ? 26 + Math.sin(i * 0.5) * 34 + (i % 3) * 10 : 18 + Math.sin(i * 0.5) * 12}%`,
@@ -977,11 +957,9 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
             {/* Right: Interactive voice demo */}
             <div className="lg:col-span-7">
-              <div className="relative overflow-hidden rounded-3xl border border-white/[0.06] bg-gradient-to-b from-white/[0.03] to-transparent p-6 backdrop-blur-md">
-                <div className="pointer-events-none absolute -inset-px rounded-3xl bg-gradient-to-b from-emerald-500/10 via-transparent to-transparent opacity-50" />
-
+              <div className="relative overflow-hidden rounded-3xl border border-[#DCE2D5] bg-white p-6 shadow-[0_14px_38px_-14px_rgba(15,23,20,0.09)]">
                 <div className="relative">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#66756D]">
                     {lKey === "hi" ? "नीचे से प्रश्न चुनें · AI उत्तर सुनें" : lKey === "en" ? "Select a question below · Listen to AI response" : "खालीलपैकी प्रश्न निवडा · AI उत्तर ऐका"}
                   </div>
 
@@ -994,28 +972,28 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                         onClick={() => handleVoicePlay(idx)}
                         className={`group relative flex items-start gap-3 rounded-2xl border p-4 text-left transition-all cursor-pointer ${
                           activeVoiceIndex === idx && isPlayingVoice
-                            ? "border-[#D6FF3A]/40 bg-[#D6FF3A]/[0.06]"
-                            : "border-white/[0.06] bg-white/[0.02] hover:border-white/[0.12] hover:bg-white/[0.04]"
+                            ? "border-[#0B6B45] bg-[#EBF6EF] shadow-sm"
+                            : "border-[#E5EAE0] bg-[#FAFBF8] hover:border-[#0B6B45]/40 hover:bg-[#F3F8F5]"
                         }`}
                       >
                         <div
                           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[14px] transition-all ${
                             activeVoiceIndex === idx && isPlayingVoice
-                              ? "bg-[#D6FF3A] text-black"
-                              : "bg-white/[0.06] text-zinc-400 group-hover:bg-white/[0.1] group-hover:text-white"
+                              ? "bg-[#0B6B45] text-white"
+                              : "bg-white border border-[#DCE2D5] text-[#3E4D45] group-hover:border-[#0B6B45]/40"
                           }`}
                         >
                           {activeVoiceIndex === idx && isPlayingVoice ? "🔊" : "🎤"}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="text-[13px] font-medium leading-snug text-zinc-200 line-clamp-2">
+                          <div className="text-[13px] font-semibold leading-snug text-[#0F1714] line-clamp-2">
                             {vq.q[lKey]}
                           </div>
                           <div className="mt-1.5 flex items-center gap-2">
-                            <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-400">
+                            <span className="rounded-md bg-[#E8F4ED] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#0B6B45]">
                               {vq.crop[lKey]}
                             </span>
-                            <span className="font-mono text-[10px] text-zinc-600">
+                            <span className="font-mono text-[10px] text-[#66756D]">
                               {vq.duration}s
                             </span>
                           </div>
@@ -1025,16 +1003,16 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                   </div>
 
                   {/* Audio response card */}
-                  <div className="mt-4 overflow-hidden rounded-2xl border border-white/[0.08] bg-black/40">
-                    <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3.5">
+                  <div className="mt-4 overflow-hidden rounded-2xl border border-[#DCE2D5] bg-[#F5F7F2]">
+                    <div className="flex items-center justify-between border-b border-[#E2E7DC] px-5 py-3.5">
                       <div className="flex items-center gap-3">
                         <button
                           type="button"
                           onClick={() => handleVoicePlay(activeVoiceIndex)}
                           className={`flex h-11 w-11 items-center justify-center rounded-full transition-all cursor-pointer ${
                             isPlayingVoice
-                              ? "bg-[#D6FF3A] text-black shadow-lg shadow-[#D6FF3A]/30"
-                              : "bg-white/[0.08] text-white hover:bg-white/[0.12]"
+                              ? "bg-[#0B6B45] text-white shadow-md"
+                              : "bg-white border border-[#DCE2D5] text-[#0F1714] hover:border-[#0B6B45]"
                           }`}
                         >
                           {isPlayingVoice ? (
@@ -1049,19 +1027,19 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                         </button>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-[13px] font-bold text-white">
+                            <span className="text-[13px] font-bold text-[#0F1714]">
                               {COMPANY.product} Voice
                             </span>
                             {isPlayingVoice && (
-                              <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5">
-                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                                <span className="font-mono text-[9px] font-bold text-emerald-400">
+                              <span className="flex items-center gap-1 rounded-full bg-[#E8F4ED] px-2 py-0.5">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#0B6B45] animate-pulse" />
+                                <span className="font-mono text-[9px] font-bold text-[#0B6B45]">
                                   {lKey === "hi" ? "बोल रहा है" : lKey === "en" ? "Speaking" : "बोलत आहे"}
                                 </span>
                               </span>
                             )}
                           </div>
-                          <div className="mt-0.5 font-mono text-[10px] text-zinc-500">
+                          <div className="mt-0.5 font-mono text-[10px] text-[#66756D]">
                             Neural Regional TTS · {selectedVoice.duration}s
                           </div>
                         </div>
@@ -1073,7 +1051,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                           <div
                             key={i}
                             className={`w-1 rounded-full transition-all ${
-                              isPlayingVoice ? "bg-emerald-400" : "bg-zinc-700"
+                              isPlayingVoice ? "bg-[#0B6B45]" : "bg-[#C8D1BE]"
                             }`}
                             style={{
                               height: isPlayingVoice ? `${30 + (i % 3) * 20}%` : "20%",
@@ -1085,19 +1063,19 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                     </div>
 
                     {/* Progress bar */}
-                    <div className="h-0.5 w-full bg-zinc-800">
+                    <div className="h-1 w-full bg-[#E2E7DC]">
                       <div
-                        className="h-full bg-gradient-to-r from-emerald-400 to-lime-300 transition-all duration-100"
+                        className="h-full bg-gradient-to-r from-[#0B6B45] to-emerald-500 transition-all duration-100"
                         style={{ width: `${voiceProgress}%` }}
                       />
                     </div>
 
                     {/* Response text */}
-                    <div className="p-5">
-                      <p className="text-[14px] leading-relaxed text-zinc-300">
-                        <span className="text-emerald-400">"</span>
+                    <div className="p-5 bg-white">
+                      <p className="text-[14px] leading-relaxed text-[#24332C]">
+                        <span className="text-[#0B6B45] font-bold">"</span>
                         {selectedVoice.ans[lKey]}
-                        <span className="text-emerald-400">"</span>
+                        <span className="text-[#0B6B45] font-bold">"</span>
                       </p>
                     </div>
                   </div>
@@ -1109,49 +1087,45 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </section>
 
       {/* ═══ 4. ROI CALCULATOR ═══ */}
-      <section className="relative py-16 sm:py-28">
+      <section className="relative py-16 sm:py-28 bg-[#F3F6EE]">
         <div className="mx-auto max-w-[1100px] px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/20 bg-amber-500/[0.06] px-4 py-1.5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-4 py-1.5">
               <span className="text-[14px]">💰</span>
-              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-amber-400">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-amber-800">
                 ROI Calculator
               </span>
             </div>
-            <h2 className="mt-5 text-[clamp(2rem,4vw,3rem)] font-bold tracking-tight text-white">
+            <h2 className="mt-5 font-display text-[clamp(2rem,4vw,3rem)] font-extrabold tracking-tight text-[#0F1714]">
               {lKey === "hi" ? "अनावश्यक स्प्रे लागत " : lKey === "en" ? "Save Unnecessary Spray Cost with " : "अनावश्यक फवारणी खर्च "}
-              <span className="bg-gradient-to-r from-amber-300 to-orange-300 bg-clip-text text-transparent">
+              <span className="text-amber-700">
                 {lKey === "hi" ? "बचाएं" : lKey === "en" ? "Precision AI" : "वाचवा"}
               </span>
             </h2>
-            <p className="mt-4 text-[16px] text-zinc-400">
+            <p className="mt-4 text-[16px] text-[#3E4D45]">
               {lKey === "hi"
                 ? "सटीक रोग निदान और समय पर छिड़काव से किसानों के औसतन "
                 : lKey === "en"
                 ? "Accurate diagnosis and timing saves farmers an average of "
                 : "अचूक रोग निदान आणि वेळेवर फवारणीमुळे शेतकऱ्यांचे सरासरी "}
-              <span className="font-mono font-bold text-amber-300">₹4,200</span>{" "}
+              <span className="font-mono font-bold text-amber-800">₹4,200</span>{" "}
               {lKey === "hi" ? "प्रति एकड़ बचते हैं।" : lKey === "en" ? "per acre per season." : "प्रति एकर वाचतात."}
             </p>
           </div>
 
-          <div className="relative mt-12 overflow-hidden rounded-3xl border border-white/[0.06] bg-gradient-to-b from-white/[0.04] to-transparent p-8 backdrop-blur-md sm:p-10">
-            {/* Decorative gradient (POINTER-EVENTS-NONE) */}
-            <div className="pointer-events-none absolute -right-20 -top-20 h-60 w-60 rounded-full bg-amber-500/10 blur-3xl" />
-            <div className="pointer-events-none absolute -left-20 -bottom-20 h-60 w-60 rounded-full bg-emerald-500/10 blur-3xl" />
-
+          <div className="relative mt-12 overflow-hidden rounded-3xl border border-[#DCE2D5] bg-white p-8 shadow-[0_14px_40px_-14px_rgba(15,23,20,0.09)] sm:p-10">
             <div className="relative grid items-center gap-10 lg:grid-cols-12">
               {/* Slider */}
               <div className="lg:col-span-6">
-                <label className="block text-[14px] font-medium text-zinc-300">
+                <label className="block text-[14px] font-semibold text-[#3E4D45]">
                   {lKey === "hi" ? "आपका खेत क्षेत्र (एकड़)" : lKey === "en" ? "Your Farm Size (Acres)" : "तुमचे शेत क्षेत्र (एकर)"}
                 </label>
                 <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3">
                   <div className="flex items-baseline gap-3">
-                    <span className="font-mono text-5xl font-bold text-white tabular-nums">
+                    <span className="font-mono text-5xl font-bold text-[#0F1714] tabular-nums">
                       {acreage}
                     </span>
-                    <span className="text-[16px] text-zinc-500">{lKey === "hi" ? "एकड़" : lKey === "en" ? "Acres" : "एकर"}</span>
+                    <span className="text-[16px] text-[#66756D]">{lKey === "hi" ? "एकड़" : lKey === "en" ? "Acres" : "एकर"}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {[2, 5, 10, 25].map((preset) => (
@@ -1161,8 +1135,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                         onClick={() => setAcreage(preset)}
                         className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold transition ${
                           acreage === preset
-                            ? "bg-[#D6FF3A] text-black shadow-[0_0_16px_rgba(214,255,58,0.35)]"
-                            : "border border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:border-white/20 hover:text-white"
+                            ? "bg-[#0B6B45] text-white shadow-sm"
+                            : "border border-[#DCE2D5] bg-[#FAFBF8] text-[#415149] hover:border-[#0B6B45]/45 hover:text-[#0F1714]"
                         }`}
                       >
                         {preset} ac
@@ -1171,7 +1145,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                   </div>
                 </div>
 
-                {/* Premium slider */}
+                {/* Slider */}
                 <div className="mt-6 relative">
                   <input
                     type="range"
@@ -1181,7 +1155,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                     onChange={(e) => setAcreage(Number(e.target.value))}
                     className="premium-slider w-full cursor-pointer"
                   />
-                  <div className="mt-3 flex justify-between font-mono text-[10px] text-zinc-600">
+                  <div className="mt-3 flex justify-between font-mono text-[10px] text-[#66756D]">
                     <span>1</span>
                     <span>10</span>
                     <span>25</span>
@@ -1191,15 +1165,15 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
                 {/* Savings breakdown */}
                 <div className="mt-6 space-y-2.5">
-                  <div className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-black/30 px-4 py-3">
-                    <span className="text-[12px] text-zinc-400">{lKey === "hi" ? "प्रति एकड़ बचत दर" : lKey === "en" ? "Per Acre Savings Rate" : "एकर बचत दर"}</span>
-                    <span className="font-mono text-[13px] font-semibold text-emerald-300">
+                  <div className="flex items-center justify-between rounded-xl border border-[#E5EAE0] bg-[#FAFBF8] px-4 py-3">
+                    <span className="text-[12px] text-[#415149]">{lKey === "hi" ? "प्रति एकड़ बचत दर" : lKey === "en" ? "Per Acre Savings Rate" : "एकर बचत दर"}</span>
+                    <span className="font-mono text-[13px] font-bold text-[#0B6B45]">
                       ₹4,200
                     </span>
                   </div>
-                  <div className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-black/30 px-4 py-3">
-                    <span className="text-[12px] text-zinc-400">{lKey === "hi" ? "कुल अनुमानित बचत" : lKey === "en" ? "Total Estimated Savings" : "एकूण बचत"}</span>
-                    <span className="font-mono text-[13px] font-bold text-white">
+                  <div className="flex items-center justify-between rounded-xl border border-[#E5EAE0] bg-[#FAFBF8] px-4 py-3">
+                    <span className="text-[12px] text-[#415149]">{lKey === "hi" ? "कुल अनुमानित बचत" : lKey === "en" ? "Total Estimated Savings" : "एकूण बचत"}</span>
+                    <span className="font-mono text-[13px] font-bold text-[#0F1714]">
                       ₹{savings.toLocaleString("en-IN")}
                     </span>
                   </div>
@@ -1209,50 +1183,48 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               {/* Results cards */}
               <div className="lg:col-span-6">
                 <div className="grid gap-4">
-                  <div className="group relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/[0.08] to-transparent p-6">
-                    <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-emerald-500/20 blur-2xl transition-all group-hover:scale-110" />
+                  <div className="group relative overflow-hidden rounded-2xl border border-[#C6E0D0] bg-[#EFF7F2] p-6">
                     <div className="relative">
                       <div className="flex items-center gap-2">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 text-[14px]">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white border border-[#C6E0D0] text-[14px]">
                           💰
                         </div>
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#0B6B45]">
                           {lKey === "hi" ? "सीजन में कुल बचत" : lKey === "en" ? "Seasonal Total Savings" : "हंगामातील बचत"}
                         </span>
                       </div>
                       <div className="mt-4">
-                        <span className="font-mono text-[15px] text-zinc-500">₹</span>
-                        <span className="ml-1 font-mono text-4xl font-black tracking-tight text-emerald-300 sm:text-5xl tabular-nums">
+                        <span className="font-mono text-[15px] text-[#415149]">₹</span>
+                        <span className="ml-1 font-mono text-4xl font-extrabold tracking-tight text-[#0B6B45] sm:text-5xl tabular-nums">
                           {savings.toLocaleString("en-IN")}
                         </span>
                       </div>
-                      <div className="mt-2 text-[12px] text-emerald-400/80">
+                      <div className="mt-2 text-[12px] text-[#3E4D45]">
                         {lKey === "hi" ? "अनावश्यक दवा और स्प्रे लागत में बचत" : lKey === "en" ? "Direct reduction in unnecessary chemical expense" : "अनावश्यक औषध खर्च बचत"}
                       </div>
                     </div>
                   </div>
 
-                  <div className="group relative overflow-hidden rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.06] to-transparent p-6">
-                    <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-amber-500/20 blur-2xl transition-all group-hover:scale-110" />
+                  <div className="group relative overflow-hidden rounded-2xl border border-amber-500/25 bg-[#FEF8EC] p-6">
                     <div className="relative">
                       <div className="flex items-center gap-2">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/15 text-[14px]">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white border border-amber-500/25 text-[14px]">
                           📈
                         </div>
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
                           {lKey === "hi" ? "उत्पादन गुणवत्ता वृद्धि" : lKey === "en" ? "Crop Yield & Quality" : "उत्पादन गुणवत्ता"}
                         </span>
                       </div>
                       <div className="mt-4 flex items-baseline gap-2">
-                        <span className="font-mono text-4xl font-black tracking-tight text-amber-300 tabular-nums">
+                        <span className="font-mono text-4xl font-extrabold tracking-tight text-amber-800 tabular-nums">
                           +18%
                         </span>
-                        <span className="text-[14px] text-zinc-500">{lKey === "hi" ? "से" : lKey === "en" ? "to" : "ते"}</span>
-                        <span className="font-mono text-4xl font-black tracking-tight text-amber-300 tabular-nums">
+                        <span className="text-[14px] text-[#66756D]">{lKey === "hi" ? "से" : lKey === "en" ? "to" : "ते"}</span>
+                        <span className="font-mono text-4xl font-extrabold tracking-tight text-amber-800 tabular-nums">
                           25%
                         </span>
                       </div>
-                      <div className="mt-2 text-[12px] text-amber-400/80">
+                      <div className="mt-2 text-[12px] text-[#415149]">
                         {lKey === "hi" ? "कीट और रोगों का समय पर सटीक नियंत्रण" : lKey === "en" ? "Timely containment of pests and pathogens" : "वेळेवर किडींचा बंदोबस्त"}
                       </div>
                     </div>
@@ -1265,19 +1237,19 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </section>
 
       {/* ═══ 5. TECH PILLARS & MISSION ═══ */}
-      <section id="mission" className="relative border-y border-white/[0.06] bg-gradient-to-b from-black/50 via-[#040806] to-black/50 py-16 sm:py-28">
+      <section id="mission" className="relative border-y border-[#E2E7DC] bg-[#FAFBF8] py-16 sm:py-28">
         <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#0B6B45]">
               {h.bharatEyebrow || "Engineered for Bharat"}
             </span>
-            <h2 className="mt-4 text-[clamp(2rem,4vw,3rem)] font-bold tracking-tight text-white">
+            <h2 className="mt-4 font-display text-[clamp(2rem,4vw,3rem)] font-extrabold tracking-tight text-[#0F1714]">
               {lKey === "hi" ? "भारत के खेतों के लिए निर्मित " : lKey === "en" ? "Technology Engineered for " : "भारताच्या शेतांसाठी खास बनवलेले "}
-              <span className="bg-gradient-to-r from-emerald-300 to-lime-300 bg-clip-text text-transparent">
+              <span className="text-[#0B6B45]">
                 {lKey === "hi" ? "तकनीक" : lKey === "en" ? "Bharat's Farms" : "तंत्रज्ञान"}
               </span>
             </h2>
-            <p className="mt-4 max-w-2xl mx-auto text-[16px] text-zinc-400">
+            <p className="mt-4 max-w-2xl mx-auto text-[16px] text-[#3E4D45]">
               {h.bharatSub ||
                 (lKey === "hi"
                   ? "केवल इंटरनेट आधारित बॉट नहीं, बल्कि ICAR और कृषि अनुसंधान पर आधारित वैज्ञानिक प्रणाली।"
@@ -1295,7 +1267,6 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 body: lKey === "hi" ? "Multi-organ localizer & ConvNeXt द्वारा पत्तियों, फलों और तनों पर सटीक रोग पहचान।" : lKey === "en" ? "Multi-organ localizer & ConvNeXt identifying diseases across leaves, bolls, and fruits." : "Multi-organ localizer & ConvNeXt द्वारे पानांवरील, बोंडावरील व फळांवरील रोग ओळखणे.",
                 stat: "98.4%",
                 statLabel: "Accuracy",
-                gradient: "from-emerald-500/20 to-transparent",
               },
               {
                 icon: "⚡",
@@ -1303,7 +1274,6 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 body: lKey === "hi" ? "मोबाइल पर बिना इंटरनेट चलने वाला हल्का और अति-तेज कृषि भाषा मॉडल।" : lKey === "en" ? "Ultra-fast, on-device agricultural SLM operating with zero internet dependency." : "मोबाईलवर इंटरनेटशिवाय चालणारे हलके व अतिजलद कृषी मॉडेल.",
                 stat: "20ms",
                 statLabel: "Latency",
-                gradient: "from-lime-500/20 to-transparent",
               },
               {
                 icon: "📜",
@@ -1311,7 +1281,6 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 body: lKey === "hi" ? "कीटनाशकों की प्रति एकड़ सही मात्रा, PHI और REI सुरक्षा अनुपालन।" : lKey === "en" ? "Verified label rates per acre/pump with strict adherence to PHI and REI intervals." : "रासायनिक कीटकनाशकांचे प्रति एकर व प्रति पंप अचूक प्रमाण आणि PHI/REI सुरक्षा.",
                 stat: "100%",
                 statLabel: "Compliant",
-                gradient: "from-amber-500/20 to-transparent",
               },
               {
                 icon: "📈",
@@ -1319,25 +1288,23 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 body: lKey === "hi" ? "सभी प्रमुख कृषि उपज मंडी समितियों के आज के भाव, आवक और रुझान।" : lKey === "en" ? "Real-time daily mandi arrivals, prices, and price trend analytics across Maharashtra." : "महाराष्ट्रातील सर्व प्रमुख बाजार समित्यांचे आजचे दर, आवक आणि तेजी-मंदी अंदाज.",
                 stat: "300+",
                 statLabel: "Mandis",
-                gradient: "from-cyan-500/20 to-transparent",
               },
             ].map((p) => (
               <div
                 key={p.title}
-                className="group relative overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.02] p-6 transition-all hover:border-white/[0.12] hover:bg-white/[0.04]"
+                className="group relative overflow-hidden rounded-2xl border border-[#E2E7DC] bg-white p-6 shadow-sm transition-all hover:border-[#0B6B45]/40 hover:shadow-[0_14px_32px_-12px_rgba(11,107,69,0.12)]"
               >
-                <div className={`pointer-events-none absolute -right-20 -top-20 h-40 w-40 rounded-full bg-gradient-to-br ${p.gradient} blur-2xl opacity-0 transition-opacity group-hover:opacity-100`} />
                 <div className="relative">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.04] text-2xl">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#DCE2D5] bg-[#F4F7F2] text-2xl">
                     {p.icon}
                   </div>
-                  <h3 className="mt-5 text-[17px] font-bold text-white">{p.title}</h3>
-                  <p className="mt-2.5 text-[13px] leading-relaxed text-zinc-400">
+                  <h3 className="mt-5 text-[17px] font-bold text-[#0F1714]">{p.title}</h3>
+                  <p className="mt-2.5 text-[13px] leading-relaxed text-[#415149]">
                     {p.body}
                   </p>
                   <div className="mt-5 flex items-baseline gap-2">
-                    <span className="font-mono text-2xl font-bold text-white">{p.stat}</span>
-                    <span className="text-[11px] text-zinc-500">{p.statLabel}</span>
+                    <span className="font-mono text-2xl font-bold text-[#0B6B45]">{p.stat}</span>
+                    <span className="text-[11px] font-medium text-[#66756D]">{p.statLabel}</span>
                   </div>
                 </div>
               </div>
@@ -1347,21 +1314,21 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </section>
 
       {/* ═══ 6. PRODUCT ECOSYSTEM ═══ */}
-      <section className="relative py-16 sm:py-28">
+      <section className="relative py-16 sm:py-28 bg-[#F3F6EE]">
         <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
           <div className="flex items-end justify-between">
             <div>
-              <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#0B6B45]">
                 {h.productEyebrow || "Ecosystem"}
               </span>
-              <h2 className="mt-4 text-[clamp(2rem,4vw,3rem)] font-bold tracking-tight text-white">
+              <h2 className="mt-4 font-display text-[clamp(2rem,4vw,3rem)] font-extrabold tracking-tight text-[#0F1714]">
                 {COMPANY.product}{" "}
-                <span className="bg-gradient-to-r from-emerald-300 to-lime-300 bg-clip-text text-transparent">
+                <span className="text-[#0B6B45]">
                   {lKey === "hi" ? "उत्पाद श्रृंखला" : lKey === "en" ? "Product Suite" : "उत्पादन शृंखला"}
                 </span>
               </h2>
             </div>
-            <span className="hidden rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 font-mono text-[11px] text-zinc-400 sm:inline-flex">
+            <span className="hidden rounded-lg border border-[#DCE2D5] bg-white px-3 py-1.5 font-mono text-[11px] font-medium text-[#415149] sm:inline-flex">
               3 Products · Production Ready
             </span>
           </div>
@@ -1401,31 +1368,29 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
             ].map((prod) => (
               <article
                 key={prod.id}
-                className="group relative overflow-hidden rounded-3xl border border-white/[0.06] bg-gradient-to-b from-white/[0.04] to-transparent p-7 transition-all hover:border-white/[0.12] hover:from-white/[0.06]"
+                className="group relative overflow-hidden rounded-3xl border border-[#E2E7DC] bg-white p-7 shadow-sm transition-all hover:border-[#0B6B45]/40 hover:shadow-[0_16px_38px_-14px_rgba(11,107,69,0.14)]"
               >
-                <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-emerald-500/5 blur-2xl transition-all group-hover:bg-emerald-500/10" />
-
                 <div className="relative flex flex-col h-full justify-between">
                   <div>
                     <div className="flex items-start justify-between">
                       <div>
-                        <h3 className="text-[18px] font-bold text-white">{prod.name}</h3>
-                        <p className="mt-1 font-mono text-[10px] text-zinc-600">{prod.host}</p>
+                        <h3 className="text-[18px] font-bold text-[#0F1714]">{prod.name}</h3>
+                        <p className="mt-1 font-mono text-[10px] text-[#66756D]">{prod.host}</p>
                       </div>
                       <span
-                        className={`rounded-full px-2.5 py-1 text-[9px] font-black uppercase tracking-wider ${
+                        className={`rounded-full px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wider ${
                           prod.badgeColor === "emerald"
-                            ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                            ? "bg-[#E8F4ED] text-[#0B6B45] border border-[#C6E0D0]"
                             : prod.badgeColor === "lime"
-                            ? "bg-[#D6FF3A]/15 text-[#D6FF3A] border border-[#D6FF3A]/30"
-                            : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                            ? "bg-[#0B6B45] text-white"
+                            : "bg-amber-500/15 text-amber-800 border border-amber-500/30"
                         }`}
                       >
                         {prod.badge}
                       </span>
                     </div>
 
-                    <p className="mt-4 text-[13.5px] leading-relaxed text-zinc-300">
+                    <p className="mt-4 text-[13.5px] leading-relaxed text-[#3E4D45]">
                       {prod.summary}
                     </p>
 
@@ -1433,9 +1398,9 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                       {prod.points.map((pt) => (
                         <li
                           key={pt}
-                          className="flex items-center gap-2.5 rounded-xl border border-white/[0.06] bg-black/30 px-3.5 py-2.5 text-[12px] text-zinc-300"
+                          className="flex items-center gap-2.5 rounded-xl border border-[#E5EAE0] bg-[#FAFBF8] px-3.5 py-2.5 text-[12px] font-medium text-[#24332C]"
                         >
-                          <svg className="h-3.5 w-3.5 shrink-0 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
+                          <svg className="h-3.5 w-3.5 shrink-0 text-[#0B6B45]" fill="currentColor" viewBox="0 0 20 20">
                             <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414 0z" clipRule="evenodd" />
                           </svg>
                           {pt}
@@ -1451,7 +1416,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                         href={CHAT_URL}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] py-3 text-[13px] font-semibold text-white transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08] cursor-pointer"
+                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#DCE2D5] bg-[#FAFBF8] py-3 text-[13px] font-bold text-[#0F1714] transition-all hover:border-[#0B6B45] hover:bg-[#0B6B45] hover:text-white cursor-pointer"
                       >
                         <span>{prod.cta}</span>
                         <svg className="h-4 w-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1462,20 +1427,20 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                     {prod.id === "vision" && (
                       <a
                         href="#vision-demo"
-                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] py-3 text-[13px] font-semibold text-white transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08] cursor-pointer"
+                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#DCE2D5] bg-[#FAFBF8] py-3 text-[13px] font-bold text-[#0F1714] transition-all hover:border-[#0B6B45] hover:bg-[#0B6B45] hover:text-white cursor-pointer"
                       >
                         <span>{prod.cta}</span>
-                        <span className="text-emerald-400">↓</span>
+                        <span>↓</span>
                       </a>
                     )}
                     {prod.id === "slm" && (
                       <button
                         type="button"
                         onClick={() => onNavigate("product")}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] py-3 text-[13px] font-semibold text-white transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08] cursor-pointer"
+                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#DCE2D5] bg-[#FAFBF8] py-3 text-[13px] font-bold text-[#0F1714] transition-all hover:border-[#0B6B45] hover:bg-[#0B6B45] hover:text-white cursor-pointer"
                       >
                         <span>{prod.cta}</span>
-                        <span className="text-emerald-400">→</span>
+                        <span>→</span>
                       </button>
                     )}
                   </div>
@@ -1487,15 +1452,15 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </section>
 
       {/* ═══ 7. TESTIMONIALS ═══ */}
-      <section className="relative border-y border-white/[0.06] bg-gradient-to-b from-black/40 via-[#050a07] to-black/40 py-16 sm:py-28">
+      <section className="relative border-y border-[#E2E7DC] bg-[#FAFBF8] py-16 sm:py-28">
         <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#0B6B45]">
               {h.testiEyebrow || "Testimonials"}
             </span>
-            <h2 className="mt-4 text-[clamp(2rem,4vw,3rem)] font-bold tracking-tight text-white">
+            <h2 className="mt-4 font-display text-[clamp(2rem,4vw,3rem)] font-extrabold tracking-tight text-[#0F1714]">
               {lKey === "hi" ? "12,000+ किसानों का " : lKey === "en" ? "Trusted by 12,000+ " : "12,000+ शेतकऱ्यांचा "}
-              <span className="bg-gradient-to-r from-emerald-300 to-lime-300 bg-clip-text text-transparent">
+              <span className="text-[#0B6B45]">
                 {lKey === "hi" ? "विश्वास" : lKey === "en" ? "Farmers" : "विश्वास"}
               </span>
             </h2>
@@ -1510,7 +1475,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 lift: lKey === "en" ? "₹25k Saved" : "₹25,000 बचत",
                 liftColor: "emerald",
                 avatar: "👨‍🌾",
-                avatarBg: "from-amber-500/20 to-orange-500/20",
+                avatarBg: "bg-[#FEF7E8]",
               },
               {
                 name: lKey === "en" ? "Ganesh Shinde" : "गणेश शिंदे",
@@ -1519,7 +1484,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 lift: lKey === "en" ? "+20% Yield" : "+20% उत्पादन",
                 liftColor: "lime",
                 avatar: "🍇",
-                avatarBg: "from-purple-500/20 to-pink-500/20",
+                avatarBg: "bg-[#F3EEF8]",
               },
               {
                 name: lKey === "en" ? "Suresh Chavan" : "सुरेश चव्हाण",
@@ -1528,28 +1493,28 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                 lift: lKey === "en" ? "100% Satisfied" : "100% समाधान",
                 liftColor: "cyan",
                 avatar: "🌱",
-                avatarBg: "from-emerald-500/20 to-teal-500/20",
+                avatarBg: "bg-[#EBF6EF]",
               },
             ].map((tm) => (
               <div
                 key={tm.name}
-                className="group relative overflow-hidden rounded-3xl border border-white/[0.06] bg-white/[0.02] p-6 transition-all hover:border-white/[0.12] hover:bg-white/[0.04]"
+                className="group relative overflow-hidden rounded-3xl border border-[#E2E7DC] bg-white p-6 shadow-sm transition-all hover:border-[#0B6B45]/40 hover:shadow-[0_14px_34px_-12px_rgba(11,107,69,0.12)]"
               >
                 <div className="relative flex items-center gap-3">
-                  <div className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${tm.avatarBg} text-xl border border-white/[0.08]`}>
+                  <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${tm.avatarBg} text-xl border border-[#E2E7DC]`}>
                     {tm.avatar}
                   </div>
                   <div>
-                    <div className="text-[14px] font-bold text-white">{tm.name}</div>
-                    <div className="text-[11px] text-zinc-500">{tm.meta}</div>
+                    <div className="text-[14px] font-bold text-[#0F1714]">{tm.name}</div>
+                    <div className="text-[11px] text-[#66756D]">{tm.meta}</div>
                   </div>
                   <div
                     className={`ml-auto rounded-full px-2.5 py-1 text-[10px] font-bold border ${
                       tm.liftColor === "emerald"
-                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                        ? "border-[#C6E0D0] bg-[#E8F4ED] text-[#0B6B45]"
                         : tm.liftColor === "lime"
-                        ? "border-[#D6FF3A]/30 bg-[#D6FF3A]/10 text-[#D6FF3A]"
-                        : "border-cyan-500/30 bg-cyan-500/10 text-cyan-400"
+                        ? "border-amber-500/30 bg-amber-500/10 text-amber-800"
+                        : "border-sky-500/30 bg-sky-500/10 text-sky-800"
                     }`}
                   >
                     {tm.lift}
@@ -1558,13 +1523,13 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
                 <div className="mt-4 flex items-center gap-0.5">
                   {[...Array(5)].map((_, i) => (
-                    <svg key={i} className="h-4 w-4 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
+                    <svg key={i} className="h-4 w-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
                       <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                     </svg>
                   ))}
                 </div>
 
-                <p className="mt-4 text-[14px] leading-relaxed text-zinc-300">
+                <p className="mt-4 text-[14px] leading-relaxed text-[#24332C]">
                   "{tm.quote}"
                 </p>
               </div>
@@ -1574,26 +1539,26 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </section>
 
       {/* ═══ 8. QR SCAN ═══ */}
-      <section className="relative py-16 sm:py-28">
+      <section className="relative py-16 sm:py-28 bg-[#F3F6EE]">
         <div className="mx-auto max-w-[1100px] px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             {/* Left */}
             <div className="lg:col-span-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#D6FF3A]/20 bg-[#D6FF3A]/[0.06] px-4 py-1.5">
+              <div className="badge-pill-emerald px-4 py-1.5">
                 <span className="text-[14px]">📱</span>
-                <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#D6FF3A]">
+                <span className="font-mono text-[11px] font-bold uppercase tracking-wider">
                   Instant Access
                 </span>
               </div>
 
-              <h2 className="mt-5 text-[clamp(2rem,4vw,2.75rem)] font-bold tracking-tight text-white">
+              <h2 className="mt-5 font-display text-[clamp(2rem,4vw,2.75rem)] font-extrabold tracking-tight text-[#0F1714]">
                 {lKey === "hi" ? "अपने मोबाइल कैमरे से " : lKey === "en" ? "Scan with your " : "तुमच्या मोबाईल कॅमेऱ्याने "}
-                <span className="bg-gradient-to-r from-[#D6FF3A] to-lime-300 bg-clip-text text-transparent">
+                <span className="text-[#0B6B45]">
                   {lKey === "hi" ? "QR स्कैन करें" : lKey === "en" ? "Phone Camera" : "QR स्कॅन करा"}
                 </span>
               </h2>
 
-              <p className="mt-5 text-[16px] leading-relaxed text-zinc-400">
+              <p className="mt-5 text-[16px] leading-relaxed text-[#3E4D45]">
                 {lKey === "hi"
                   ? "कोई भी ऐप इंस्टॉल करने की आवश्यकता नहीं। सीधे मोबाइल कैमरे से स्कैन करें या ब्राउज़र में खोलें।"
                   : lKey === "en"
@@ -1603,7 +1568,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                   href={CHAT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-mono text-emerald-400 underline decoration-emerald-400/30 hover:decoration-emerald-400"
+                  className="font-mono font-bold text-[#0B6B45] underline decoration-[#0B6B45]/30 hover:decoration-[#0B6B45]"
                 >
                   chat.aikrushimitra.in
                 </a>
@@ -1630,12 +1595,12 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                     ]
                 ).map((feature, i) => (
                   <div key={i} className="flex items-center gap-3">
-                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/15">
-                      <svg className="h-3.5 w-3.5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
+                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E8F4ED] border border-[#C6E0D0]">
+                      <svg className="h-3.5 w-3.5 text-[#0B6B45]" fill="currentColor" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                       </svg>
                     </div>
-                    <span className="text-[14px] text-zinc-300">{feature}</span>
+                    <span className="text-[14px] font-medium text-[#24332C]">{feature}</span>
                   </div>
                 ))}
               </div>
@@ -1644,8 +1609,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
             {/* Right QR */}
             <div className="flex justify-center lg:col-span-6">
               <div className="relative">
-                <div className="pointer-events-none absolute inset-0 -m-8 rounded-full border border-emerald-500/10 animate-pulse" />
-                <div className="pointer-events-none absolute inset-0 -m-16 rounded-full border border-emerald-500/5" />
+                <div className="pointer-events-none absolute inset-0 -m-8 rounded-full border border-[#0B6B45]/10" />
                 <NeoAnimatedQR size={240} />
               </div>
             </div>
@@ -1654,27 +1618,26 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </section>
 
       {/* ═══ 9. FINAL CTA ═══ */}
-      <section className="relative overflow-hidden border-t border-white/[0.06] bg-gradient-to-b from-[#040806] to-[#030706] py-16 sm:py-32">
-        <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[500px] w-[800px] rounded-full bg-emerald-500/[0.07] blur-[100px]" />
-        <div className="pointer-events-none absolute left-1/4 top-1/3 h-[300px] w-[400px] rounded-full bg-lime-500/[0.05] blur-[80px]" />
+      <section className="relative overflow-hidden border-t border-[#E2E7DC] bg-[#FAFBF8] py-16 sm:py-32">
+        <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[420px] w-[720px] rounded-full bg-emerald-500/[0.06] blur-[90px]" />
 
         <div className="relative mx-auto max-w-3xl px-4 sm:px-6 text-center z-10">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/[0.06] px-4 py-1.5">
+          <div className="badge-pill-emerald px-4 py-1.5">
             <span className="text-[14px]">🌱</span>
-            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-wider">
               Get Started Free
             </span>
           </div>
 
-          <h2 className="mt-6 text-[clamp(2rem,5vw,3.5rem)] font-bold tracking-tight text-white">
+          <h2 className="mt-6 font-display text-[clamp(2rem,5vw,3.5rem)] font-extrabold tracking-tight text-[#0F1714]">
             {lKey === "hi" ? "अपनी खेती के लिए आज ही " : lKey === "en" ? "Empower your farm today with " : "तुमच्या शेतीसाठी आजच "}
-            <span className="bg-gradient-to-r from-emerald-300 via-[#D6FF3A] to-lime-300 bg-clip-text text-transparent">
+            <span className="text-[#0B6B45]">
               {COMPANY.product}
             </span>{" "}
             {lKey === "hi" ? "जोड़ें" : lKey === "en" ? "" : "जोडा"}
           </h2>
 
-          <p className="mt-5 text-[17px] text-zinc-400">
+          <p className="mt-5 text-[17px] text-[#3E4D45]">
             {lKey === "hi"
               ? "कोई शुल्क नहीं। सीधे ब्राउज़र या WhatsApp से तुरंत उपयोग करें।"
               : lKey === "en"
@@ -1687,7 +1650,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
               href={CHAT_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 px-10 py-4 text-[16px] font-bold text-black shadow-[0_0_50px_rgba(132,204,22,0.3)] transition-all hover:shadow-[0_0_70px_rgba(132,204,22,0.5)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+              className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-[#0B6B45] px-10 py-4 text-[16px] font-bold text-white shadow-[0_16px_36px_-8px_rgba(11,107,69,0.42)] transition-all hover:bg-[#085436] hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
             >
               <span className="relative z-10">
                 {h.ctaChat || (lKey === "hi" ? "AI Krushi Mitra Chat शुरू करें" : lKey === "en" ? "Start AI Krushi Mitra Chat" : "AI Krushi Mitra Chat सुरू करा")}
@@ -1700,7 +1663,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
             <button
               type="button"
               onClick={() => onNavigate("about")}
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.04] px-8 py-4 text-[15px] font-semibold text-zinc-200 backdrop-blur-md transition-all hover:border-emerald-500/40 hover:bg-emerald-500/[0.08] hover:text-white cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-[#DCE2D5] bg-white px-8 py-4 text-[15px] font-semibold text-[#0F1714] shadow-sm transition-all hover:border-[#0B6B45]/45 hover:bg-[#F3F8F5] cursor-pointer"
             >
               {h.aboutCompany || (lKey === "hi" ? "कंपनी और ध्येय के बारे में जानें" : lKey === "en" ? "Learn About Company & Mission" : "कंपनी व ध्येयाबद्दल जाणून घ्या")}
             </button>
@@ -1708,13 +1671,13 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
 
           {/* Footer attribution */}
           <div className="mt-14 flex items-center justify-center gap-4">
-            <div className="h-px w-12 bg-gradient-to-r from-transparent to-zinc-800" />
-            <span className="font-mono text-[11px] text-zinc-600">
+            <div className="h-px w-12 bg-[#DCE2D5]" />
+            <span className="font-mono text-[11px] font-medium text-[#4E5E56]">
               {COMPANY.founder} · {COMPANY.founderRole}
             </span>
-            <div className="h-px w-12 bg-gradient-to-l from-transparent to-zinc-800" />
+            <div className="h-px w-12 bg-[#DCE2D5]" />
           </div>
-          <p className="mt-2 text-[12px] text-zinc-700">{COMPANY.address}</p>
+          <p className="mt-2 text-[12px] text-[#66756D]">{COMPANY.address}</p>
         </div>
       </section>
 
@@ -1739,8 +1702,8 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
           -webkit-appearance: none;
           appearance: none;
           height: 8px;
-          border-radius: 4px;
-          background: linear-gradient(to right, #10b981 0%, #84cc16 ${acreage * 2}%, #27272a ${acreage * 2}%);
+          border-radius: 999px;
+          background: linear-gradient(to right, #0B6B45 0%, #10b981 ${acreage * 2}%, #E2E7DC ${acreage * 2}%);
           outline: none;
         }
         .premium-slider::-webkit-slider-thumb {
@@ -1749,10 +1712,10 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
           width: 24px;
           height: 24px;
           border-radius: 50%;
-          background: #D6FF3A;
+          background: #0B6B45;
           cursor: pointer;
-          box-shadow: 0 0 20px rgba(214, 255, 58, 0.4), 0 4px 12px rgba(0,0,0,0.3);
-          border: 3px solid #030706;
+          box-shadow: 0 4px 12px rgba(11, 107, 69, 0.35);
+          border: 3px solid #FFFFFF;
           transition: transform 0.15s ease;
         }
         .premium-slider::-webkit-slider-thumb:hover {
@@ -1762,10 +1725,10 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
           width: 24px;
           height: 24px;
           border-radius: 50%;
-          background: #D6FF3A;
+          background: #0B6B45;
           cursor: pointer;
-          box-shadow: 0 0 20px rgba(214, 255, 58, 0.4);
-          border: 3px solid #030706;
+          box-shadow: 0 4px 12px rgba(11, 107, 69, 0.35);
+          border: 3px solid #FFFFFF;
         }
       `}</style>
     </div>

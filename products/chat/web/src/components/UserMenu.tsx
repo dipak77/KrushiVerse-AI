@@ -54,32 +54,32 @@ export function UserMenu({
   if (!open) return null;
 
   const Item = ({ label, icon, onClick, danger }: { label: string; icon: string; onClick: () => void; danger?: boolean }) => (
-    <button type="button" onClick={() => { onClick(); onClose(); }} className={cn("group flex w-full items-center gap-3 rounded-[12px] px-3.5 py-2.5 text-left text-[13px] font-medium transition-all duration-200", danger ? "text-red-300 hover:bg-red-500/10 hover:text-red-200" : "text-zinc-300 hover:bg-white/[0.06] hover:text-white")}>
-      <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/[0.06] bg-white/[0.04] text-[13px] backdrop-blur-xl transition-all group-hover:border-white/[0.1] group-hover:bg-white/[0.08]">{icon}</span>{label}
+    <button type="button" onClick={() => { onClick(); onClose(); }} className={cn("group flex w-full items-center gap-3 rounded-[12px] px-3.5 py-2.5 text-left text-[13px] font-medium transition-all duration-200", danger ? "text-rose-600 hover:bg-rose-500/10" : "text-[var(--kv-ink-soft)] hover:bg-[var(--theme-raised)] hover:text-[var(--kv-ink)]")}>
+      <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[13px] transition-all">{icon}</span>{label}
     </button>
   );
 
   return (
-    <div ref={ref} className={cn("absolute left-2 right-2 z-[70] overflow-hidden rounded-[16px] border border-white/[0.08] bg-[rgba(12,16,14,0.92)] py-2 shadow-[0_16px_48px_-12px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.06)_inset] backdrop-blur-[24px] backdrop-saturate-[160%]", anchor === "bottom" ? "bottom-[4.75rem]" : "top-12")}>
-      {user && <div className="border-b border-white/[0.06] bg-gradient-to-br from-white/[0.04] to-transparent px-4 py-3.5"><div className="truncate text-[13px] font-bold tracking-tight text-white">{user.displayName}</div><div className="mt-1 flex items-center gap-1.5 truncate text-[11px] text-zinc-500"><span className={cn("h-1 w-1 rounded-full", user.verified ? "bg-emerald-400" : "bg-zinc-600")} />{user.email || user.provider}</div></div>}
+    <div ref={ref} className={cn("absolute left-2 right-2 z-[70] overflow-hidden rounded-[16px] border border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] py-2 shadow-xl backdrop-blur-[24px]", anchor === "bottom" ? "bottom-[4.75rem]" : "top-12")}>
+      {user && <div className="border-b border-[var(--theme-line)] bg-[var(--theme-raised)]/50 px-4 py-3.5"><div className="truncate text-[13px] font-bold tracking-tight text-[var(--kv-ink)]">{user.displayName}</div><div className="mt-1 flex items-center gap-1.5 truncate text-[11px] text-[var(--kv-ink-dim)]"><span className={cn("h-1.5 w-1.5 rounded-full", user.verified ? "bg-emerald-500" : "bg-zinc-400")} />{user.email || user.provider}</div></div>}
       <div className="p-2">
         {isAdmin && onAdminObservability && (
           <button
             type="button"
             onClick={() => { onAdminObservability(); onClose(); }}
-            className="group mb-1.5 flex w-full items-center gap-3 rounded-[12px] border border-emerald-500/40 bg-gradient-to-r from-emerald-950/70 to-emerald-900/40 px-3 py-2 text-left text-[12px] font-bold text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.15)] transition-all duration-200 hover:border-emerald-400 hover:bg-emerald-900/60 hover:text-white"
+            className="group mb-1.5 flex w-full items-center gap-3 rounded-[12px] border border-emerald-600/30 bg-emerald-500/10 px-3 py-2 text-left text-[12px] font-bold text-emerald-700 transition-all duration-200 hover:border-emerald-600/50 hover:bg-emerald-500/20"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/20 text-[13px] shadow-[0_0_8px_rgba(16,185,129,0.4)]">🛡️</span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/15 text-[13px]">🛡️</span>
             <div className="flex flex-col min-w-0">
               <span className="truncate">Admin Observability & QA</span>
-              <span className="text-[10px] font-normal text-emerald-400/80">Logs, Telemetry, QA Suite</span>
+              <span className="text-[10px] font-normal opacity-80">Logs, Telemetry, QA Suite</span>
             </div>
           </button>
         )}
         <Item label={labels.settings[langKey]} icon="⚙️" onClick={onSettings} />
         <Item label={labels.help[langKey]} icon="❓" onClick={onHelp} />
         {user && onSwitchAccount && <Item label={labels.switchAcc[langKey]} icon="🔄" onClick={onSwitchAccount} />}
-        <div className="my-1.5 h-px bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
+        <div className="my-1.5 h-px bg-[var(--theme-line)]" />
         {user ? <Item label={labels.logout[langKey]} icon="🚪" onClick={onLogout} danger /> : <Item label={labels.login[langKey]} icon="🔑" onClick={onLogin} />}
       </div>
     </div>

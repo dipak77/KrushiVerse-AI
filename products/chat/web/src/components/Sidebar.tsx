@@ -84,7 +84,7 @@ export function Sidebar({
       {open && (
         <button
           type="button"
-          className="fixed inset-0 z-40 bg-[#030a05]/70 backdrop-blur-[12px] backdrop-saturate-[140%] md:hidden"
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[8px] md:hidden"
           aria-label="Close sidebar"
           onClick={onClose}
         />
@@ -92,22 +92,22 @@ export function Sidebar({
       <aside
         className={cn(
           "fixed inset-y-0 left-0 z-50 flex h-full max-h-screen flex-col border-r backdrop-blur-[28px] backdrop-saturate-[160%] transition-all duration-500 md:static md:translate-x-0",
-          "border-white/[0.06] bg-[rgba(6,12,8,0.92)]",
-          "shadow-[4px_0_32px_-12px_rgba(0,0,0,0.8),inset_-1px_0_0_0_rgba(255,255,255,0.04)]",
+          "border-[var(--theme-sidebar-border)] bg-[var(--theme-sidebar)]",
+          "shadow-[4px_0_24px_-14px_rgba(0,0,0,0.12)]",
           width,
           open ? "translate-x-0" : "-translate-x-full"
         )}
       >
         {/* Mesh glow behind */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -top-24 -left-24 h-64 w-64 rounded-full bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.12),transparent_70%)] blur-[20px]" />
-          <div className="absolute top-1/2 -right-20 h-48 w-48 rounded-full bg-[radial-gradient(circle_at_center,rgba(214,255,58,0.06),transparent_70%)] blur-[16px]" />
+          <div className="absolute -top-24 -left-24 h-64 w-64 rounded-full bg-[radial-gradient(circle_at_center,var(--theme-mesh-1),transparent_70%)] blur-[20px]" />
+          <div className="absolute top-1/2 -right-20 h-48 w-48 rounded-full bg-[radial-gradient(circle_at_center,var(--theme-mesh-2),transparent_70%)] blur-[16px]" />
         </div>
 
-        {/* Brand row - hyper premium fixed top */}
+        {/* Brand row */}
         <div
           className={cn(
-            "sticky top-0 z-20 flex h-[64px] shrink-0 items-center gap-2 border-b border-white/[0.05] bg-[#060c08]/95 px-4 backdrop-blur-xl",
+            "sticky top-0 z-20 flex h-[64px] shrink-0 items-center gap-2 border-b border-[var(--theme-sidebar-border)] bg-[var(--theme-sidebar)] px-4 backdrop-blur-xl",
             collapsed && "justify-center px-2"
           )}
         >
@@ -118,15 +118,14 @@ export function Sidebar({
               className="group flex min-w-0 flex-1 items-center gap-3 text-left transition-opacity hover:opacity-90"
               title="नवीन संवाद (New Chat / Overview)"
             >
-              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 text-[18px] shadow-[0_0_0_1px_rgba(214,255,58,0.1)_inset,0_0_20px_-4px_rgba(214,255,58,0.4)] transition-transform group-hover:scale-105">
+              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--kv-avatar-border)] bg-gradient-to-br from-[var(--kv-avatar-1)] to-[var(--kv-avatar-2)] text-[18px] shadow-sm transition-transform group-hover:scale-105">
                 <span className="relative z-10">🌿</span>
-                <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-white/10 to-transparent" />
               </div>
               <div className="min-w-0">
-                <div className="brand-text truncate text-[13.5px] font-bold tracking-tight group-hover:text-white">AI Krushi Mitra</div>
+                <div className="brand-text truncate text-[14px] font-bold tracking-tight">AI Krushi Mitra</div>
                 <div className="flex items-center gap-1.5">
-                  <div className="live-dot h-1.5 w-1.5 rounded-full bg-[#D6FF3A]" />
-                  <span className="font-mono text-[9px] tracking-widest text-zinc-500">DipTech AI • 18.12M</span>
+                  <div className="live-dot h-1.5 w-1.5 rounded-full bg-[var(--theme-primary)]" />
+                  <span className="font-mono text-[9px] tracking-widest text-[var(--kv-ink-dim)]">DipTech AI • 18.12M</span>
                 </div>
               </div>
             </button>
@@ -134,23 +133,22 @@ export function Sidebar({
             <button
               type="button"
               onClick={onNew}
-              className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/20 to-emerald-500/10 text-[18px] shadow-[0_0_0_1px_rgba(214,255,58,0.1)_inset,0_0_20px_-4px_rgba(214,255,58,0.4)] transition-transform hover:scale-105"
+              className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--kv-avatar-border)] bg-gradient-to-br from-[var(--kv-avatar-1)] to-[var(--kv-avatar-2)] text-[18px] shadow-sm transition-transform hover:scale-105"
               title="नवीन संवाद (New Chat / Overview)"
             >
               <span className="relative z-10">🌿</span>
-              <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-white/10 to-transparent" />
             </button>
           )}
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="hidden h-8 w-8 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.03] text-zinc-500 backdrop-blur-xl transition-all hover:border-white/[0.1] hover:bg-white/[0.06] hover:text-zinc-300 md:inline-flex"
+            className="hidden h-8 w-8 items-center justify-center rounded-lg border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] text-[var(--kv-ink-dim)] backdrop-blur-xl transition-all hover:border-[var(--theme-primary)]/40 hover:text-[var(--kv-ink)] md:inline-flex"
             title={collapsed ? "Expand" : "Collapse"}
           >
             <span className="text-[12px]">{collapsed ? "→" : "←"}</span>
           </button>
           {/* B2: 44px touch target + aria-label on mobile close */}
-          <button type="button" aria-label="Close sidebar" className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/[0.04] text-zinc-500 hover:bg-white/[0.08] md:hidden" onClick={onClose}>✕</button>
+          <button type="button" aria-label="Close sidebar" className="flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--kv-chip-bg)] text-[var(--kv-ink-soft)] hover:bg-[var(--theme-raised)] md:hidden" onClick={onClose}>✕</button>
         </div>
 
         <div className={cn("relative z-10 px-3 pb-2 pt-4", collapsed && "px-2")}>
@@ -163,8 +161,8 @@ export function Sidebar({
               "btn-lime group relative flex w-full items-center gap-2.5 overflow-hidden rounded-[14px] py-3 text-[13.5px] font-bold tracking-tight transition-all duration-300",
               collapsed ? "justify-center px-0" : "px-4",
               !canNew
-                ? "cursor-not-allowed opacity-50 shadow-none hover:translate-y-0 hover:shadow-none active:translate-y-0"
-                : "shadow-[0_0_0_1px_rgba(214,255,58,0.2)_inset,0_1px_0_0_rgba(255,255,255,0.5)_inset,0_8px_24px_-8px_rgba(214,255,58,0.5)] hover:shadow-[0_0_0_1px_rgba(214,255,58,0.4)_inset,0_1px_0_0_rgba(255,255,255,0.7)_inset,0_12px_32px_-10px_rgba(214,255,58,0.6),0_0_40px_-10px_rgba(214,255,58,0.4)] hover:-translate-y-0.5 active:translate-y-0"
+                ? "cursor-not-allowed opacity-55 shadow-none"
+                : "hover:-translate-y-0.5 active:translate-y-0"
             )}
             title={
               !canNew
@@ -176,7 +174,7 @@ export function Sidebar({
                 : t.newChat[langKey]
             }
           >
-            <span className="relative z-10 flex h-5 w-5 items-center justify-center rounded-full bg-black/10 text-[16px] leading-none">＋</span>
+            <span className="relative z-10 flex h-5 w-5 items-center justify-center rounded-full bg-white/20 text-[16px] leading-none">＋</span>
             {!collapsed && <span className="relative z-10">{t.newChat[langKey]}</span>}
           </button>
         </div>
@@ -184,19 +182,19 @@ export function Sidebar({
         {!collapsed && (
           <div className="relative z-10 px-3 pb-3">
             <div className="group relative">
-              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] text-zinc-600 transition-colors group-focus-within:text-emerald-400/70">⌕</span>
+              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] text-[var(--kv-ink-dim)] transition-colors group-focus-within:text-[var(--theme-primary)]">⌕</span>
               <input
                 value={search}
                 onChange={(e) => onSearch(e.target.value)}
                 placeholder={t.search[langKey]}
-                className="h-10 w-full rounded-xl border border-white/[0.06] bg-black/30 py-2 pl-9 pr-8 text-[13px] text-zinc-200 outline-none backdrop-blur-xl transition-all placeholder:text-zinc-600 focus:border-[#D6FF3A]/20 focus:bg-black/40 focus:shadow-[0_0_0_1px_rgba(214,255,58,0.1)_inset]"
+                className="h-10 w-full rounded-xl border border-[var(--kv-chip-border)] bg-[var(--theme-surface)] py-2 pl-9 pr-8 text-[13px] text-[var(--kv-ink)] outline-none transition-all placeholder:text-[var(--kv-ink-dim)] focus:border-[var(--theme-primary)] focus:ring-2 focus:ring-[var(--theme-primary-glow)]"
               />
               {search && (
                 <button
                   type="button"
                   aria-label="Clear search"
                   onClick={() => onSearch("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full bg-white/10 text-[10px] text-zinc-300 hover:bg-white/20 hover:text-white transition"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--theme-raised)] text-[10px] text-[var(--kv-ink-soft)] hover:text-[var(--kv-ink)] transition"
                 >
                   ✕
                 </button>
@@ -206,7 +204,7 @@ export function Sidebar({
         )}
 
         <div className="relative z-10 flex-1 overflow-y-auto px-2.5 scrollbar-thin">
-          {!collapsed && <div className="px-2.5 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-600">{t.chats[langKey]} • {sessions.length}</div>}
+          {!collapsed && <div className="px-2.5 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--kv-ink-dim)]">{t.chats[langKey]} • {sessions.length}</div>}
           <div className="space-y-1 pb-4">
             {sessions.map((s) => (
               <div
@@ -214,8 +212,8 @@ export function Sidebar({
                 className={cn(
                   "group relative flex items-center overflow-hidden rounded-[12px] border transition-all duration-300",
                   s.id === currentId
-                    ? "border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/[0.12] to-emerald-500/[0.06] shadow-[0_0_0_1px_rgba(214,255,58,0.08)_inset,0_2px_12px_-4px_rgba(214,255,58,0.2)]"
-                    : "border-transparent hover:border-white/[0.06] hover:bg-white/[0.04] hover:backdrop-blur-xl"
+                    ? "border-[var(--theme-primary)]/25 bg-[var(--theme-primary)]/[0.08] shadow-sm"
+                    : "border-transparent hover:border-[var(--theme-line)] hover:bg-[var(--kv-chip-bg)]"
                 )}
               >
                 <button
@@ -227,7 +225,7 @@ export function Sidebar({
                   }}
                   className={cn(
                     "min-w-0 flex-1 truncate px-3.5 py-2.5 text-left text-[13px] leading-tight",
-                    s.id === currentId ? "font-semibold text-zinc-100" : "text-zinc-400 group-hover:text-zinc-200",
+                    s.id === currentId ? "font-semibold text-[var(--kv-ink)]" : "text-[var(--kv-ink-soft)] group-hover:text-[var(--kv-ink)]",
                     collapsed && "px-2 text-center"
                   )}
                   title={displaySessionTitle(s)}
@@ -239,9 +237,7 @@ export function Sidebar({
                     type="button"
                     aria-label={`Chat options: ${displaySessionTitle(s)}`}
                     className={cn(
-                      // B2: hover-only kebab was unreachable on touch devices.
-                      // Always visible on <md (44px target); hover-reveal on desktop.
-                      "mr-1 hidden h-11 w-11 items-center justify-center rounded-lg bg-black/20 text-zinc-500 transition-all hover:bg-white/10 hover:text-zinc-200",
+                      "mr-1 hidden h-11 w-11 items-center justify-center rounded-lg bg-[var(--kv-chip-bg)] text-[var(--kv-ink-dim)] transition-all hover:bg-[var(--theme-raised)] hover:text-[var(--kv-ink)]",
                       "max-md:flex max-md:h-9 max-md:w-9 max-md:opacity-100 md:group-hover:flex md:group-hover:opacity-100 md:opacity-0",
                     )}
                     onClick={(e) => {
@@ -253,25 +249,25 @@ export function Sidebar({
                     ⋯
                   </button>
                 )}
-                {s.id === currentId && !collapsed && <div className="absolute left-0 top-1/2 h-6 w-[2px] -translate-y-1/2 rounded-full bg-[#D6FF3A] shadow-[0_0_8px_rgba(214,255,58,0.5)]" />}
+                {s.id === currentId && !collapsed && <div className="absolute left-0 top-1/2 h-6 w-[2.5px] -translate-y-1/2 rounded-full bg-[var(--theme-primary)]" />}
               </div>
             ))}
             {sessions.length === 0 && !collapsed && (
               <div className="px-3 py-12 text-center">
-                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.03] text-xl">🌱</div>
-                <p className="text-[13px] font-medium text-zinc-500">{t.noChats[langKey]}</p>
-                <p className="mt-1 text-[11px] text-zinc-600">{t.startNew[langKey]}</p>
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--theme-line)] bg-[var(--theme-surface)] text-xl shadow-sm">🌱</div>
+                <p className="text-[13px] font-medium text-[var(--kv-ink-soft)]">{t.noChats[langKey]}</p>
+                <p className="mt-1 text-[11px] text-[var(--kv-ink-dim)]">{t.startNew[langKey]}</p>
               </div>
             )}
           </div>
         </div>
 
-        <div className="relative z-20 mt-auto shrink-0 sticky bottom-0 border-t border-white/[0.06] bg-[rgba(4,10,5,0.95)] p-2.5 backdrop-blur-2xl">
+        <div className="relative z-20 mt-auto shrink-0 sticky bottom-0 border-t border-[var(--theme-sidebar-border)] bg-[var(--theme-sidebar)] p-2.5 backdrop-blur-2xl">
           {!collapsed && (
             <div className="mb-2.5 flex items-center gap-2 px-2.5 font-mono text-[10px]">
-              <span className={cn("h-1.5 w-1.5 rounded-full", healthOk === null ? "bg-zinc-600 animate-pulse" : healthOk ? "bg-[#D6FF3A] live-dot shadow-[0_0_8px_rgba(214,255,58,0.5)]" : "bg-amber-400")} />
-              <span className={cn(healthOk ? "text-[var(--theme-primary)]" : "text-zinc-600")}>{healthOk === null ? t.connecting[langKey] : healthOk ? t.live[langKey] : t.offline[langKey]}</span>
-              <span className="ml-auto text-[9px] text-zinc-600">18.12M</span>
+              <span className={cn("h-1.5 w-1.5 rounded-full", healthOk === null ? "bg-zinc-400 animate-pulse" : healthOk ? "bg-emerald-500 live-dot" : "bg-amber-500")} />
+              <span className={cn(healthOk ? "text-[var(--theme-primary)] font-semibold" : "text-[var(--kv-ink-dim)]")}>{healthOk === null ? t.connecting[langKey] : healthOk ? t.live[langKey] : t.offline[langKey]}</span>
+              <span className="ml-auto text-[9px] text-[var(--kv-ink-dim)]">18.12M</span>
             </div>
           )}
           {isAdmin && onAdminObservability && (
@@ -279,7 +275,7 @@ export function Sidebar({
               type="button"
               onClick={onAdminObservability}
               className={cn(
-                "mb-2 flex items-center rounded-xl border border-emerald-500/40 bg-gradient-to-r from-emerald-950/70 to-emerald-900/40 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.2)] transition hover:border-emerald-400 hover:bg-emerald-900/60 hover:text-white",
+                "mb-2 flex items-center rounded-xl border border-emerald-600/30 bg-emerald-500/10 text-emerald-700 transition hover:border-emerald-600/50 hover:bg-emerald-500/20",
                 collapsed ? "justify-center p-2 w-full" : "w-full justify-between px-2.5 py-1.5 text-left text-[11px] font-bold"
               )}
               title="Admin Observability & QA Suite"
@@ -288,34 +284,34 @@ export function Sidebar({
                 <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500/20 text-[10px]">🛡️</span>
                 {!collapsed && <span>Admin Suite</span>}
               </div>
-              {!collapsed && <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[9px] text-emerald-300">LIVE</span>}
+              {!collapsed && <span className="rounded bg-emerald-600 px-1.5 py-0.5 font-mono text-[9px] text-white">LIVE</span>}
             </button>
           )}
           <button
             type="button"
             onClick={() => setUserMenuOpen((v) => !v)}
             className={cn(
-              "group flex w-full items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.03] p-2.5 text-left backdrop-blur-xl transition-all hover:border-white/[0.1] hover:bg-white/[0.06]",
+              "group flex w-full items-center gap-3 rounded-xl border border-[var(--kv-chip-border)] bg-[var(--theme-surface)] p-2.5 text-left shadow-sm transition-all hover:border-[var(--theme-primary)]/40",
               collapsed && "justify-center p-2"
             )}
           >
             {user?.photoURL ? (
-              <img src={user.photoURL} alt="" className="h-8 w-8 rounded-full object-cover ring-1 ring-white/10" />
+              <img src={user.photoURL} alt="" className="h-8 w-8 rounded-full object-cover ring-1 ring-[var(--theme-line)]" />
             ) : (
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#D6FF3A] to-emerald-500 text-[11px] font-bold text-black shadow-[0_0_12px_-2px_rgba(214,255,58,0.5)]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--theme-primary)] text-[11px] font-bold text-[var(--theme-primary-fg)] shadow-sm">
                 {(user?.displayName || "?").slice(0, 2).toUpperCase()}
               </div>
             )}
             {!collapsed && (
               <>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13px] font-semibold tracking-tight text-zinc-100 group-hover:text-white">{user?.displayName || t.signIn[langKey]}</div>
-                  <div className="flex items-center gap-1 truncate text-[11px] text-zinc-500">
-                    <span className={cn("h-1 w-1 rounded-full", user?.verified ? "bg-emerald-400" : "bg-zinc-600")} />
+                  <div className="truncate text-[13px] font-semibold tracking-tight text-[var(--kv-ink)]">{user?.displayName || t.signIn[langKey]}</div>
+                  <div className="flex items-center gap-1 truncate text-[11px] text-[var(--kv-ink-dim)]">
+                    <span className={cn("h-1.5 w-1.5 rounded-full", user?.verified ? "bg-emerald-500" : "bg-zinc-400")} />
                     {user ? (user.verified ? t.pro[langKey] : user.isDemo ? "Local review" : "Account") : t.guest[langKey]}
                   </div>
                 </div>
-                <span className="text-zinc-600 transition group-hover:text-zinc-400">⋯</span>
+                <span className="text-[var(--kv-ink-dim)] transition group-hover:text-[var(--kv-ink)]">⋯</span>
               </>
             )}
           </button>

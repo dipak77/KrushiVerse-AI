@@ -20,10 +20,10 @@ export interface AppSettings {
   cropPestAnimation?: boolean;
 }
 
-const KEY = "krushi_app_settings_v3"; // bumped from v2 -> v3 for hyper premium
+const KEY = "krushi_app_settings_v4"; // bumped from v3 -> v4 for Milk Bright White Studio edition
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  theme: "dark",
+  theme: "light",
   language: "auto",
   density: "comfortable",
   enterToSend: true,

@@ -9,18 +9,12 @@ export function About() {
   const isHi = lang === "hi";
 
   return (
-    <div className="relative min-h-screen bg-[#030706] font-sans antialiased overflow-hidden py-12 sm:py-16">
-      {/* ═══ AMBIENT GLOW SYSTEM ═══ */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
-        <div className="glow-orb-emerald -top-24 left-1/4 h-[600px] w-[600px] opacity-20" />
-        <div className="glow-orb-lime top-1/2 -right-32 h-[500px] w-[500px] opacity-15" />
-      </div>
-
+    <div className="relative min-h-screen bg-[#FAFBF8] font-sans antialiased overflow-hidden py-12 sm:py-16">
       <div className="relative z-10 mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         {/* ═══ HERO SECTION ═══ */}
         <div className="mx-auto max-w-4xl text-center fade-in">
           <div className="page-header-eyebrow">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(0,201,80,0.8)]" />
+            <span className="h-2 w-2 rounded-full bg-[#0B6B45] animate-pulse" />
             <span>{a.eyebrow}</span>
           </div>
 
@@ -31,7 +25,7 @@ export function About() {
 
           <p className="page-header-sub mx-auto">
             {a.p1} {isMr ? "आमचा थेट चॅट प्लॅटफॉर्म " : isHi ? "हमारा लाइव चैट प्लेटफॉर्म " : "Our live intelligence platform "}
-            <a href={CHAT_URL} target="_blank" rel="noopener noreferrer" className="text-emerald-400 font-bold hover:underline">
+            <a href={CHAT_URL} target="_blank" rel="noopener noreferrer" className="text-[#0B6B45] font-bold hover:underline">
               chat.aikrushimitra.in
             </a>{" "}
             {isMr ? "वर कार्यरत आहे." : isHi ? "पर सक्रिय है।" : "is now live across Maharashtra."}
@@ -42,21 +36,21 @@ export function About() {
         <div className="mt-14 grid gap-8 lg:grid-cols-12">
           {/* Founder Profile Card */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="card-luxury p-8 bg-gradient-to-br from-emerald-500/[0.12] via-black to-lime-500/[0.06] border-emerald-500/25">
+            <div className="card-luxury p-8 bg-gradient-to-br from-[#FFFFFF] to-[#EEF7F1] border-[#C6E0D0]">
               <div className="flex items-center gap-4">
-                <div className="h-20 w-20 rounded-2xl bg-gradient-to-br from-emerald-400 to-[#D6FF3A] p-0.5 shadow-[0_0_25px_rgba(0,201,80,0.3)]">
-                  <div className="h-full w-full rounded-[14px] bg-[#07100b] flex items-center justify-center text-3xl">
+                <div className="h-20 w-20 rounded-2xl bg-gradient-to-br from-[#0B6B45] to-emerald-500 p-0.5 shadow-sm">
+                  <div className="h-full w-full rounded-[14px] bg-white flex items-center justify-center text-3xl">
                     🌾
                   </div>
                 </div>
                 <div>
                   <div className="badge-pill-lime text-[10px]">Founder & CEO</div>
-                  <h3 className="mt-1 font-display text-2xl font-bold text-white">{COMPANY.founder}</h3>
-                  <p className="text-[13px] text-emerald-400 font-medium">{COMPANY.founderRole} · {COMPANY.city}</p>
+                  <h3 className="mt-1 font-display text-2xl font-bold text-[#0F1714]">{COMPANY.founder}</h3>
+                  <p className="text-[13px] text-[#0B6B45] font-semibold">{COMPANY.founderRole} · {COMPANY.city}</p>
                 </div>
               </div>
 
-              <p className="mt-5 text-[14px] leading-relaxed text-zinc-300">
+              <p className="mt-5 text-[14px] leading-relaxed text-[#3E4D45]">
                 {isMr
                   ? "महाराष्ट्रातील १२,०००+ शेतकऱ्यांसाठी स्वायत्त आणि उच्च दर्जाचे AI मॉडेल तयार करण्याचा आमचा ध्यास आहे. पुणे येथील रिसर्च लॅबमधून भारतीय भाषांमध्ये प्रथम दर्जाचे कृषी मॉडेल विकसित केले आहे."
                   : isHi
@@ -64,8 +58,8 @@ export function About() {
                   : "Dedicated to building sovereign, field-grounded artificial intelligence for 12,000+ Indian farmers. Engineering indigenous small language models with multi-agent safety from Pune."}
               </p>
 
-              <div className="mt-6 pt-5 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
-                <span className="rounded-full bg-white/[0.06] px-3 py-1 font-mono text-[11px] text-zinc-300 border border-white/[0.08]">
+              <div className="mt-6 pt-5 border-t border-[#DCE2D5] flex flex-wrap items-center justify-between gap-3">
+                <span className="rounded-full bg-white px-3 py-1 font-mono text-[11px] font-semibold text-[#3E4D45] border border-[#DCE2D5]">
                   DipTech AI Pune
                 </span>
                 <span className="badge-pill-emerald text-[11px]">
@@ -83,8 +77,8 @@ export function About() {
                 { k: a.location, v: COMPANY.city },
               ].map((row) => (
                 <div key={row.k} className="metric-stat-box text-left">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">{row.k}</div>
-                  <div className="mt-1 font-display text-sm font-bold text-white truncate">{row.v}</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#66756D]">{row.k}</div>
+                  <div className="mt-1 font-display text-sm font-bold text-[#0F1714] truncate">{row.v}</div>
                 </div>
               ))}
             </div>
@@ -93,10 +87,10 @@ export function About() {
           {/* Vision & Narrative */}
           <div className="lg:col-span-7 space-y-6">
             <div className="card-luxury p-8">
-              <h3 className="font-display text-2xl font-bold text-white flex items-center gap-2">
+              <h3 className="font-display text-2xl font-bold text-[#0F1714] flex items-center gap-2">
                 <span>🎯</span> {isMr ? "आमचे उद्दिष्ट व धोरण" : isHi ? "हमारा दृष्टिकोण व नीति" : "Our Vision for Bharat"}
               </h3>
-              <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-zinc-400">
+              <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-[#3E4D45]">
                 <p>{a.p2}</p>
                 <p>{a.p3}</p>
               </div>
@@ -127,8 +121,8 @@ export function About() {
                 ].map((v) => (
                   <div key={v.title} className="card-luxury-inner">
                     <div className="text-2xl">{v.icon}</div>
-                    <div className="mt-2 font-display text-[15px] font-bold text-white">{v.title}</div>
-                    <div className="mt-1 text-[12px] leading-relaxed text-zinc-400">{v.body}</div>
+                    <div className="mt-2 font-display text-[15px] font-bold text-[#0F1714]">{v.title}</div>
+                    <div className="mt-1 text-[12.5px] leading-relaxed text-[#415149]">{v.body}</div>
                   </div>
                 ))}
               </div>
@@ -140,8 +134,8 @@ export function About() {
         <div className="mt-16 card-luxury p-8 sm:p-12">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Chronological Evolution</div>
-              <h3 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-white">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#0B6B45]">Chronological Evolution</div>
+              <h3 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-[#0F1714]">
                 {isMr ? "प्रगतीचा प्रवास · २०२४ ते २०२६" : isHi ? "प्रगति की यात्रा · 2024 से 2026" : "Engineering Milestones"}
               </h3>
             </div>
@@ -180,16 +174,16 @@ export function About() {
               <div key={m.period} className="card-luxury-inner relative flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-[12px] font-bold text-emerald-400">{m.period}</span>
-                    <span className="rounded-full bg-white/[0.06] px-2 py-0.5 font-mono text-[9px] text-zinc-400">
+                    <span className="font-mono text-[12px] font-bold text-[#0B6B45]">{m.period}</span>
+                    <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[9px] text-[#66756D] border border-[#E2E7DC]">
                       Step 0{i+1}
                     </span>
                   </div>
-                  <h4 className="mt-3 font-display text-base font-bold text-white">{m.title}</h4>
-                  <p className="mt-2 text-[12.5px] leading-relaxed text-zinc-400">{m.desc}</p>
+                  <h4 className="mt-3 font-display text-base font-bold text-[#0F1714]">{m.title}</h4>
+                  <p className="mt-2 text-[12.5px] leading-relaxed text-[#415149]">{m.desc}</p>
                 </div>
-                <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                <div className="mt-4 pt-3 border-t border-[#E2E7DC] flex items-center gap-1.5 text-[11px] font-semibold text-[#0B6B45]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#0B6B45]" />
                   <span>{m.status}</span>
                 </div>
               </div>
@@ -199,11 +193,11 @@ export function About() {
 
         {/* ═══ CONTACT & COLLABORATION ═══ */}
         <div className="mt-16 mx-auto max-w-2xl text-center">
-          <div className="card-luxury p-8 sm:p-10 border-emerald-500/30 bg-gradient-to-br from-emerald-500/[0.08] to-lime-500/[0.04]">
-            <h3 className="font-display text-2xl font-bold text-white">
+          <div className="card-luxury p-8 sm:p-10 border-[#C6E0D0] bg-gradient-to-br from-[#FFFFFF] to-[#EFF7F2]">
+            <h3 className="font-display text-2xl font-bold text-[#0F1714]">
               {isMr ? "आमच्याशी संपर्क साधा" : isHi ? "हमसे संपर्क करें" : "Collaborate with DipTech AI"}
             </h3>
-            <p className="mt-3 text-sm text-zinc-400">
+            <p className="mt-3 text-sm text-[#415149]">
               {isMr
                 ? "शेतकरी उत्पादक कंपन्या (FPO), कृषी शास्त्रज्ञ आणि संशोधकांचे सहकार्य स्वागतार्ह आहे."
                 : isHi
@@ -214,7 +208,7 @@ export function About() {
               <PrimaryCTA label={t.home.ctaChat} />
               <a
                 href={`mailto:${COMPANY.email}`}
-                className="font-mono text-sm font-semibold text-emerald-400 hover:text-emerald-300 transition underline underline-offset-4"
+                className="font-mono text-sm font-semibold text-[#0B6B45] hover:underline underline-offset-4"
               >
                 {COMPANY.email}
               </a>

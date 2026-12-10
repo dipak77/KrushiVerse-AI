@@ -194,6 +194,13 @@ export default function App() {
             : "dark"
           : settings.theme;
       document.documentElement.dataset.theme = resolved;
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute(
+          "content",
+          resolved === "light" ? "#FAFBF8" : resolved === "emerald" ? "#040D07" : resolved === "oled" ? "#000000" : resolved === "dim" ? "#121517" : "#040805"
+        );
+      }
     };
     applyTheme();
     document.documentElement.dataset.density = settings.density;
@@ -803,18 +810,18 @@ export default function App() {
       />
 
       <main className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Premium sticky glass header — KrushiVerse wordmark + mesh gradient + command palette hint */}
-        <header className="sticky top-0 z-30 flex h-[58px] shrink-0 items-center justify-between border-b border-white/[0.08] bg-[rgba(5,12,7,0.85)] px-3 pt-[env(safe-area-inset-top)] backdrop-blur-[32px] backdrop-saturate-[180%] shadow-[0_8px_32px_-12px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] sm:h-[66px] sm:px-5">
+        {/* Sticky glass header — KrushiVerse wordmark + mesh gradient + command palette hint */}
+        <header className="sticky top-0 z-30 flex h-[58px] shrink-0 items-center justify-between border-b border-[var(--theme-line)] bg-[var(--kv-veil)] px-3 pt-[env(safe-area-inset-top)] backdrop-blur-[28px] backdrop-saturate-[160%] sm:h-[66px] sm:px-5">
           {/* subtle mesh glow behind header */}
           <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-            <div className="absolute -top-10 left-[18%] h-28 w-[420px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,201,80,0.18),transparent_68%)] blur-[20px]" />
-            <div className="absolute -top-8 right-[12%] h-20 w-64 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(214,255,58,0.14),transparent_70%)] blur-[16px]" />
-            <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#D6FF3A]/30 to-transparent" />
+            <div className="absolute -top-10 left-[18%] h-28 w-[420px] rounded-full bg-[radial-gradient(ellipse_at_center,var(--theme-mesh-1),transparent_68%)] blur-[20px]" />
+            <div className="absolute -top-8 right-[12%] h-20 w-64 rounded-full bg-[radial-gradient(ellipse_at_center,var(--theme-mesh-2),transparent_70%)] blur-[16px]" />
+            <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[var(--theme-primary)]/20 to-transparent" />
           </div>
           <div className="flex min-w-0 items-center gap-2 sm:gap-3.5">
             <button
               type="button"
-              className="rounded-2xl p-2.5 text-zinc-400 transition hover:bg-white/[0.08] hover:text-zinc-100 md:hidden"
+              className="rounded-2xl p-2.5 text-[var(--kv-ink-soft)] transition hover:bg-[var(--kv-chip-bg)] hover:text-[var(--kv-ink)] md:hidden"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open sidebar"
             >
@@ -824,7 +831,7 @@ export default function App() {
             </button>
             <button
               type="button"
-              className="hidden rounded-xl p-2 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-300 md:inline-flex"
+              className="hidden rounded-xl p-2 text-[var(--kv-ink-dim)] transition hover:bg-[var(--kv-chip-bg)] hover:text-[var(--kv-ink)] md:inline-flex"
               onClick={() => setSidebarCollapsed((c) => !c)}
               title="Toggle sidebar"
             >
@@ -832,26 +839,25 @@ export default function App() {
                 <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
               </svg>
             </button>
-            {/* KrushiVerse premium wordmark — logo + animated gradient */}
-            <button type="button" onClick={handleNew} className="group flex min-w-0 items-center gap-2.5 text-left" title="नवीन संवाद — Premium Overview">
-              <span className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-[#D6FF3A]/25 bg-gradient-to-br from-[#D6FF3A]/25 via-emerald-500/20 to-emerald-900/30 shadow-[0_0_0_1px_rgba(214,255,58,0.12)_inset,0_8px_24px_-8px_rgba(214,255,58,0.4)] backdrop-blur-xl transition group-hover:scale-[1.04] sm:inline-flex">
+            {/* KrushiVerse wordmark */}
+            <button type="button" onClick={handleNew} className="group flex min-w-0 items-center gap-2.5 text-left" title="नवीन संवाद — Studio Overview">
+              <span className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-[var(--kv-avatar-border)] bg-gradient-to-br from-[var(--kv-avatar-1)] to-[var(--kv-avatar-2)] shadow-sm transition group-hover:scale-[1.04] sm:inline-flex">
                 <span className="text-[18px]">🌿</span>
-                <span className="absolute inset-0 rounded-2xl bg-gradient-to-br from-white/[0.12] to-transparent" />
               </span>
               <span className="min-w-0 pl-0.5">
                 <span className="flex items-center gap-1.5">
                   <span className="wordmark-premium truncate font-display text-[15px] font-extrabold tracking-tight sm:text-[16.5px]">{showOverview ? "KrushiVerse" : displaySessionTitle(current) || "Chat"}</span>
-                  {showOverview && <span className="hidden items-center rounded-full border border-[#D6FF3A]/25 bg-[#D6FF3A]/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-[var(--theme-primary)] sm:inline-flex shadow-[0_0_10px_rgba(214,255,58,0.25)]">Neural 2026</span>}
+                  {showOverview && <span className="kv-chip--lime hidden items-center rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest sm:inline-flex">Studio 2026</span>}
                 </span>
                 {showOverview ? (
                   <span className="hidden items-center gap-1.5 text-[11px] leading-none sm:flex">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 status-ripple" />
-                    <span className="font-mono text-zinc-400">aikrushimitra.in</span>
-                    <span className="text-zinc-600">·</span>
-                    <span className="text-zinc-400">18.12M Edge SLM</span>
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 status-ripple" />
+                    <span className="font-mono text-[var(--kv-ink-soft)]">aikrushimitra.in</span>
+                    <span className="text-[var(--kv-ink-dim)]">·</span>
+                    <span className="text-[var(--kv-ink-dim)]">18.12M Edge SLM</span>
                   </span>
                 ) : (
-                  <span className="hidden text-[10.5px] font-medium text-zinc-400 sm:block">AI Krushi Mitra — {displaySessionTitle(current) ? "Active session" : "New chat"}</span>
+                  <span className="hidden text-[10.5px] font-medium text-[var(--kv-ink-soft)] sm:block">AI Krushi Mitra — {displaySessionTitle(current) ? "Active session" : "New chat"}</span>
                 )}
               </span>
             </button>
@@ -861,17 +867,17 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setAdminObservabilityOpen(true)}
-                className="flex items-center gap-1.5 rounded-xl border border-emerald-400/50 bg-gradient-to-r from-emerald-950/90 to-emerald-900/60 px-3 py-1.5 text-xs font-extrabold text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.35)] transition hover:border-emerald-300 hover:bg-emerald-900 hover:text-white"
+                className="flex items-center gap-1.5 rounded-xl border border-emerald-600/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-extrabold text-emerald-700 transition hover:border-emerald-600/50 hover:bg-emerald-500/20"
                 title="Admin Observability & QA Suite"
               >
                 <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500/20 text-[11px]">🛡️</span>
                 <span className="hidden sm:inline">Admin Observability & QA</span>
                 <span className="sm:hidden">Admin QA</span>
-                <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[9px] text-emerald-300">LIVE</span>
+                <span className="rounded bg-emerald-600 px-1.5 py-0.5 font-mono text-[9px] text-white">LIVE</span>
               </button>
             )}
             {/* Desktop Language Segment Switcher */}
-            <div className="hidden sm:flex items-center rounded-full border border-[var(--kv-panel-border)] bg-[var(--kv-menu-bg)] p-0.5 backdrop-blur-xl">
+            <div className="hidden sm:flex items-center rounded-full border border-[var(--kv-panel-border)] bg-[var(--kv-menu-bg)] p-0.5 shadow-sm backdrop-blur-xl">
               {(["mr", "hi", "en"] as const).map((lang) => (
                 <button
                   key={lang}
@@ -880,7 +886,7 @@ export default function App() {
                   className={cn(
                     "rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-all",
                     settings.language === lang
-                      ? "bg-[#D6FF3A] text-black shadow-[0_0_12px_rgba(214,255,58,0.4)]"
+                      ? "bg-[var(--theme-primary)] text-[var(--theme-primary-fg)] shadow-sm"
                       : "text-[var(--kv-ink-soft)] hover:text-[var(--kv-ink)]"
                   )}
                 >
@@ -897,18 +903,18 @@ export default function App() {
                 className={cn(
                   "flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[12px] font-bold backdrop-blur-xl transition-all shadow-sm",
                   mobileLangOpen
-                    ? "border-[#D6FF3A] bg-[#D6FF3A]/20 text-[var(--theme-primary)]"
-                    : "border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] text-[var(--kv-ink-soft)] hover:border-emerald-500/40"
+                    ? "border-[var(--theme-primary)] bg-[var(--theme-primary)]/10 text-[var(--theme-primary)]"
+                    : "border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] text-[var(--kv-ink-soft)] hover:border-[var(--theme-primary)]/40"
                 )}
                 aria-label="Change language"
               >
                 <span>🌐</span>
                 <span>{settings.language === "hi" ? "हिं" : settings.language === "en" ? "EN" : "म"}</span>
-                <span className="text-[10px] text-zinc-400">▾</span>
+                <span className="text-[10px] text-[var(--kv-ink-dim)]">▾</span>
               </button>
 
               {mobileLangOpen && (
-                <div className="absolute right-0 top-11 z-50 w-44 rounded-2xl border border-emerald-500/30 bg-[var(--kv-menu-bg)] p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.9),0_0_24px_rgba(0,201,80,0.15)] backdrop-blur-3xl animate-[fade-in_0.15s_ease]">
+                <div className="absolute right-0 top-11 z-50 w-44 rounded-2xl border border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] p-1.5 shadow-[0_16px_40px_rgba(15,23,20,0.16)] backdrop-blur-3xl animate-[fade-in_0.15s_ease]">
                   {[
                     { id: "mr" as const, label: "मराठी", sub: "Marathi" },
                     { id: "hi" as const, label: "हिंदी", sub: "Hindi" },
@@ -924,13 +930,13 @@ export default function App() {
                       className={cn(
                         "w-full flex items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] font-bold transition",
                         settings.language === item.id
-                          ? "bg-[#D6FF3A] text-black shadow-sm"
+                          ? "bg-[var(--theme-primary)] text-[var(--theme-primary-fg)] shadow-sm"
                           : "text-[var(--kv-ink-soft)] hover:bg-[var(--kv-chip-bg)] hover:text-[var(--kv-ink)]"
                       )}
                     >
                       <div>
                         <div>{item.label}</div>
-                        <div className={cn("text-[10px] font-normal", settings.language === item.id ? "text-black/70" : "text-[var(--kv-ink-dim)]")}>
+                        <div className={cn("text-[10px] font-normal", settings.language === item.id ? "opacity-80" : "text-[var(--kv-ink-dim)]")}>
                           {item.sub}
                         </div>
                       </div>
@@ -946,17 +952,15 @@ export default function App() {
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              className="hidden items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.04] px-2.5 py-1.5 backdrop-blur-xl transition hover:border-[#D6FF3A]/35 hover:bg-white/[0.08] sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-xl border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] px-2.5 py-1.5 backdrop-blur-xl transition hover:border-[var(--theme-primary)]/40 sm:inline-flex"
               title="Press ⌘K / Ctrl+K for quick actions"
             >
               <span className="kbd-premium hidden lg:inline-flex">⌘ K</span>
-              <span className="hidden text-[11px] font-medium text-zinc-400 lg:inline">Quick</span>
-              <span className="h-3 w-px bg-white/10 lg:block hidden" />
-              <span className="text-[10px] font-bold tracking-wide text-zinc-400">Premium</span>
+              <span className="hidden text-[11px] font-medium text-[var(--kv-ink-soft)] lg:inline">Quick</span>
             </button>
             {freeTier && !freeTier.unlimited && (
-              <span className="hidden items-center gap-1 rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 font-mono text-[10px] font-bold text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.18)] backdrop-blur-xl sm:inline-flex">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+              <span className="kv-chip--amber hidden items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[10px] font-bold backdrop-blur-xl sm:inline-flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                 {freeTier.remaining ?? "?"} left
               </span>
             )}
@@ -966,7 +970,7 @@ export default function App() {
                 setSettingsTab("general");
                 setSettingsOpen(true);
               }}
-              className="rounded-2xl border border-white/[0.06] bg-white/[0.04] p-2 text-zinc-400 backdrop-blur-xl transition hover:border-white/[0.10] hover:bg-white/[0.08] hover:text-white"
+              className="rounded-2xl border border-[var(--kv-chip-border)] bg-[var(--kv-chip-bg)] p-2 text-[var(--kv-ink-soft)] backdrop-blur-xl transition hover:border-[var(--theme-primary)]/40 hover:text-[var(--kv-ink)]"
               title="Settings"
               aria-label="Settings"
             >
@@ -997,12 +1001,12 @@ export default function App() {
 
         {error && (
           <div className="mx-auto w-full max-w-[720px] px-3 pt-2.5 sm:px-5">
-            <div className="flex items-start justify-between gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-50">
+            <div className="flex items-start justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-[var(--kv-ink)]">
               <span className="min-w-0 break-words leading-relaxed">{error}</span>
               <button
                 type="button"
                 aria-label="Dismiss error"
-                className="shrink-0 rounded-lg p-2 -m-1 text-amber-200/80 hover:bg-amber-500/20"
+                className="shrink-0 rounded-lg p-2 -m-1 text-[var(--kv-ink-soft)] hover:bg-amber-500/20"
                 onClick={() => setError(null)}
               >
                 ✕
@@ -1013,7 +1017,7 @@ export default function App() {
 
         {!online && (
           <div className="mx-auto w-full max-w-[720px] px-3 pt-2.5 sm:px-5" role="status">
-            <div className="flex items-center gap-2.5 rounded-2xl border border-zinc-500/25 bg-zinc-500/10 px-3.5 py-2.5 text-xs text-zinc-200">
+            <div className="flex items-center gap-2.5 rounded-2xl border border-[var(--theme-line)] bg-[var(--kv-panel-bg)] px-3.5 py-2.5 text-xs text-[var(--kv-ink-soft)]">
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-400" />
               <span className="min-w-0 break-words leading-relaxed">
                 {settings.language === "en"
