@@ -158,7 +158,39 @@ body {
   color: transparent;
 }
 
+.gradient-text-luxury {
+  background: linear-gradient(115deg, #064E3B 0%, #0B6B45 26%, #059669 52%, #0D9488 76%, #064E3B 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: brand-shine 7s ease-in-out infinite;
+}
+
+.gradient-text-harvest {
+  background: linear-gradient(120deg, #92400E 0%, #B45309 42%, #D97706 75%, #92400E 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.header-aurora-bar {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(11, 107, 69, 0.28) 18%,
+    rgba(5, 150, 105, 0.72) 42%,
+    rgba(13, 148, 136, 0.72) 58%,
+    rgba(217, 119, 6, 0.42) 82%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: aurora-slide 6s linear infinite;
+}
+
 @keyframes brand-shine { 0% { background-position: 0% center; } 100% { background-position: 200% center; } }
+@keyframes aurora-slide { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
 
 /* ===========================
    MILK WHITE ELEVATED SURFACE SYSTEM
@@ -266,26 +298,31 @@ body {
 
 /* Editorial Emerald CTA */
 .btn-lime {
-  background: linear-gradient(135deg, #0B6B45 0%, #0E8052 100%);
+  background: linear-gradient(135deg, #07593A 0%, #0B6B45 38%, #059669 72%, #0D9488 100%);
+  background-size: 160% 160%;
   color: #FFFFFF;
   font-weight: 700;
   border-radius: 9999px;
-  box-shadow: 0 10px 26px -6px rgba(11,107,69,0.34), inset 0 1px 0 rgba(255,255,255,0.22);
+  box-shadow: 0 10px 28px -6px rgba(11,107,69,0.38), inset 0 1px 0 rgba(255,255,255,0.28);
   position: relative;
   overflow: hidden;
-  transition: transform 0.2s cubic-bezier(0.22,1,0.36,1), box-shadow 0.3s, background 0.2s;
+  transition: transform 0.25s cubic-bezier(0.22,1,0.36,1), box-shadow 0.3s, background-position 0.45s ease;
 }
 .btn-lime::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
-  transform: translateX(-100%);
-  transition: transform 0.7s;
+  background: linear-gradient(105deg, transparent 20%, rgba(255,255,255,0.28) 50%, transparent 80%);
+  transform: translateX(-120%);
+  transition: transform 0.75s cubic-bezier(0.22,1,0.36,1);
 }
-.btn-lime:hover { transform: translateY(-1px) scale(1.02); box-shadow: 0 14px 32px -6px rgba(11,107,69,0.44); }
+.btn-lime:hover {
+  transform: translateY(-1.5px) scale(1.02);
+  background-position: 100% 50%;
+  box-shadow: 0 16px 36px -6px rgba(11,107,69,0.46), 0 0 0 1px rgba(13,148,136,0.2);
+}
 .btn-lime:active { transform: scale(0.98); }
-.btn-lime:hover::before { transform: translateX(100%); }
+.btn-lime:hover::before { transform: translateX(120%); }
 
 .btn-emerald {
   background: var(--leaf);
@@ -294,31 +331,33 @@ body {
 }
 
 .btn-primary-emerald {
-  background: linear-gradient(135deg, #0B6B45 0%, #0D7A4F 100%);
+  background: linear-gradient(135deg, #07593A 0%, #0B6B45 38%, #059669 74%, #0D9488 100%);
+  background-size: 160% 160%;
   color: #FFFFFF;
   font-weight: 700;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 8px 24px -6px rgba(11, 107, 69, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  transition: transform 0.2s cubic-bezier(0.22,1,0.36,1), box-shadow 0.3s, filter 0.25s;
+  box-shadow: 0 10px 26px -6px rgba(11, 107, 69, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  transition: transform 0.25s cubic-bezier(0.22,1,0.36,1), box-shadow 0.3s, background-position 0.45s ease, filter 0.25s;
 }
 .btn-primary-emerald::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-  transform: translateX(-100%);
-  transition: transform 0.65s;
+  background: linear-gradient(105deg, transparent 20%, rgba(255,255,255,0.26) 50%, transparent 80%);
+  transform: translateX(-120%);
+  transition: transform 0.7s cubic-bezier(0.22,1,0.36,1);
 }
 .btn-primary-emerald:hover {
-  transform: translateY(-1px) scale(1.02);
-  box-shadow: 0 12px 30px -6px rgba(11, 107, 69, 0.42);
+  transform: translateY(-1.5px) scale(1.02);
+  background-position: 100% 50%;
+  box-shadow: 0 14px 34px -6px rgba(11, 107, 69, 0.46), 0 0 0 1px rgba(13,148,136,0.2);
 }
 .btn-primary-emerald:active {
   transform: scale(0.98);
 }
 .btn-primary-emerald:hover::before {
-  transform: translateX(100%);
+  transform: translateX(120%);
 }
 
 /* Architectural hairline grid backdrop */
@@ -434,14 +473,20 @@ body {
   align-items: center;
   gap: 0.5rem;
   border-radius: 9999px;
-  border: 1px solid #C6E0D0;
-  background: #EBF6EF;
-  padding: 0.35rem 1rem;
+  border: 1px solid rgba(11, 107, 69, 0.24);
+  background: linear-gradient(135deg, #FFFFFF 0%, #EAF7F0 55%, #E6F4F1 100%);
+  padding: 0.375rem 1.05rem;
   font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: #0B6B45;
+  box-shadow: 0 2px 10px -4px rgba(11, 107, 69, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.page-header-eyebrow:hover {
+  border-color: rgba(11, 107, 69, 0.42);
+  box-shadow: 0 4px 14px -4px rgba(11, 107, 69, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
 .page-header-title {
@@ -465,13 +510,27 @@ body {
   border: 1px solid #E2E7DC;
   background: #FFFFFF;
   box-shadow: 0 1px 2px rgba(15, 23, 20, 0.04), 0 14px 36px -14px rgba(15, 23, 20, 0.08);
-  transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s, box-shadow 0.35s;
   position: relative;
   overflow: hidden;
 }
+.card-luxury::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 5%, rgba(11, 107, 69, 0.45) 35%, rgba(5, 150, 105, 0.7) 50%, rgba(13, 148, 136, 0.45) 65%, transparent 95%);
+  opacity: 0.35;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
 .card-luxury:hover {
+  transform: translateY(-2px);
   border-color: rgba(11, 107, 69, 0.38);
-  box-shadow: 0 20px 44px -14px rgba(11, 107, 69, 0.14);
+  box-shadow: 0 22px 48px -14px rgba(11, 107, 69, 0.16), 0 0 0 1px rgba(11, 107, 69, 0.06);
+}
+.card-luxury:hover::before {
+  opacity: 1;
 }
 
 .card-luxury-inner {
@@ -554,7 +613,10 @@ body {
   .animate-float,
   .animate-scan-line,
   .shimmer-border::after,
-  .btn-lime::before {
+  .btn-lime::before,
+  .btn-primary-emerald::before,
+  .gradient-text-luxury,
+  .header-aurora-bar {
     animation: none !important;
     transform: none !important;
   }

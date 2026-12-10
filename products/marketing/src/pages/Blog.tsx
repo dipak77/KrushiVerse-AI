@@ -161,7 +161,7 @@ export function Blog({ slug, onNavigate }: { slug?: string | null; onNavigate: (
           </div>
 
           <h1 className="mt-4 page-header-title">
-            <span className="brand-text">{t.blogPage.title}</span>
+            <span className="gradient-text-luxury">{t.blogPage.title}</span>
           </h1>
 
           <p className="page-header-sub mx-auto">
@@ -179,9 +179,9 @@ export function Blog({ slug, onNavigate }: { slug?: string | null; onNavigate: (
                   key={tag}
                   type="button"
                   onClick={() => setSelectedTag(tag)}
-                  className={`rounded-full px-3.5 sm:px-4 py-1.5 text-[11.5px] sm:text-[12px] font-bold transition-all shrink-0 whitespace-nowrap ${
+                  className={`rounded-full px-3.5 sm:px-4 py-1.5 text-[11.5px] sm:text-[12px] font-bold transition-all duration-300 shrink-0 whitespace-nowrap ${
                     selectedTag === tag
-                      ? "bg-[#0B6B45] text-white shadow-sm"
+                      ? "bg-gradient-to-r from-[#0F1714] via-[#132A20] to-[#0B6B45] text-white shadow-[0_6px_18px_-6px_rgba(11,107,69,0.45)]"
                       : "text-[#415149] hover:text-[#0F1714] hover:bg-[#F2F5EE]"
                   }`}
                 >
@@ -225,7 +225,7 @@ export function Blog({ slug, onNavigate }: { slug?: string | null; onNavigate: (
               </div>
               <span className="font-mono text-[11.5px] text-[#66756D]">{filteredPosts[0]!.date} · {estimateReadMins(filteredPosts[0]!.body)} min read</span>
             </div>
-            <h2 className="mt-4 font-display text-2xl sm:text-3xl font-extrabold text-[#0F1714] group-hover:text-[#0B6B45] transition leading-tight">
+            <h2 className="mt-4 font-display text-2xl sm:text-3xl font-extrabold gradient-text-luxury transition leading-tight">
               {filteredPosts[0]!.title}
             </h2>
             <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-[#3E4D45]">

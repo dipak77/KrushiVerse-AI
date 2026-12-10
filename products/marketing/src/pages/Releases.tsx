@@ -21,7 +21,7 @@ export function Releases() {
           </div>
 
           <h1 className="mt-4 page-header-title">
-            <span className="brand-text">{r.title}</span>
+            <span className="gradient-text-luxury">{r.title}</span>
           </h1>
 
           <p className="page-header-sub mx-auto">
@@ -59,7 +59,7 @@ export function Releases() {
                   <div className={`card-luxury p-6 sm:p-8 ${isLatest ? "border-[#0B6B45]/35" : ""}`}>
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="font-mono text-lg font-extrabold text-[#0B6B45]">
+                        <span className="font-mono text-lg font-extrabold gradient-text-luxury">
                           v{rel.version}
                         </span>
                         <span className="font-mono text-[11px] text-[#4E5E56] bg-[#F2F5EE] px-2.5 py-0.5 rounded-full border border-[#DCE2D5]">
@@ -83,7 +83,7 @@ export function Releases() {
                     </div>
 
                     <h2 className="mt-3 font-display text-2xl font-bold text-[#0F1714]">
-                      {rel.title}
+                      {isLatest ? <span className="gradient-text-luxury">{rel.title}</span> : rel.title}
                     </h2>
 
                     {/* Highlights List */}
@@ -131,7 +131,7 @@ export function Releases() {
         {/* ═══ BOTTOM CTA CARD ═══ */}
         <div className="mt-16 mx-auto max-w-2xl text-center">
           <div className="card-luxury p-8 sm:p-10 border-[#C6E0D0] bg-gradient-to-br from-[#FFFFFF] to-[#EFF7F2]">
-            <h3 className="font-display text-2xl font-bold text-[#0F1714]">
+            <h3 className="font-display text-2xl font-bold gradient-text-luxury">
               {isMr ? "नवीनतम आवृत्ती वापरून पहा" : isHi ? "नवीनतम संस्करण आज़माएं" : "Test the Latest Production Release"}
             </h3>
             <p className="mt-3 text-sm text-[#415149]">

@@ -37,7 +37,7 @@ export function Product() {
 
           <h1 className="mt-4 page-header-title">
             {isMr ? "महाराष्ट्र व भारतासाठी " : isHi ? "महाराष्ट्र और भारत के लिए " : "Autonomous Agriculture "}
-            <span className="brand-text">{COMPANY.platform}</span>
+            <span className="gradient-text-luxury">{COMPANY.platform}</span>
           </h1>
 
           <p className="page-header-sub mx-auto">
@@ -73,7 +73,7 @@ export function Product() {
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`rounded-full px-4 sm:px-5 py-2 text-[12px] sm:text-[13px] font-bold transition-all duration-300 shrink-0 whitespace-nowrap ${
                   activeTab === tab.id
-                    ? "bg-[#0B6B45] text-white shadow-sm"
+                    ? "bg-gradient-to-r from-[#0F1714] via-[#132A20] to-[#0B6B45] text-white shadow-[0_6px_18px_-6px_rgba(11,107,69,0.45)]"
                     : "text-[#415149] hover:text-[#0F1714] hover:bg-[#F2F5EE]"
                 }`}
               >
@@ -93,7 +93,7 @@ export function Product() {
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="text-[11px] font-bold uppercase tracking-wider text-[#0B6B45]">Parameter Budget</div>
-                      <h3 className="mt-1 font-display text-2xl font-bold text-[#0F1714]">18.12M Dense Neural</h3>
+                      <h3 className="mt-1 font-display text-2xl font-bold gradient-text-luxury">18.12M Dense Neural</h3>
                     </div>
                     <span className="badge-pill-emerald font-mono text-[11px] font-bold">
                       GQA 8Q/4KV
@@ -164,7 +164,7 @@ export function Product() {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <div className="text-[11px] font-bold uppercase tracking-wider text-[#0B6B45]">Deep Execution Stack</div>
-                        <h3 className="mt-1 font-display text-2xl font-bold text-[#0F1714]">Transformer Flow & Layer Inspector</h3>
+                        <h3 className="mt-1 font-display text-2xl font-bold gradient-text-luxury">Transformer Flow & Layer Inspector</h3>
                       </div>
                       <span className="font-mono text-[12px] text-[#4E5E56] bg-[#F2F5EE] px-3 py-1 rounded-full border border-[#DCE2D5]">
                         Click any block to inspect
@@ -277,7 +277,11 @@ export function Product() {
 
             {/* Architecture Flow Diagram */}
             <div className="card-luxury p-6 sm:p-8">
-              <h3 className="font-display text-xl font-bold text-[#0F1714]">End-to-End Hybrid Inference Architecture</h3>
+              <div className="page-header-eyebrow mb-3">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#0B6B45] animate-pulse" />
+                <span>Pipeline</span>
+              </div>
+              <h3 className="font-display text-xl font-bold gradient-text-luxury">End-to-End Hybrid Inference Architecture</h3>
               <p className="mt-1 text-sm text-[#415149]">Deterministic RAG safety with neural fluency</p>
 
               <div className="mt-6 grid gap-4 lg:grid-cols-5">
@@ -306,7 +310,7 @@ export function Product() {
           <div className="mt-10 space-y-8 fade-in">
             <div className="grid gap-6 lg:grid-cols-12">
               <div className="lg:col-span-7 card-luxury p-6 sm:p-8">
-                <h3 className="font-display text-2xl font-bold text-[#0F1714]">Agri Grounding & Safety Benchmarks</h3>
+                <h3 className="font-display text-2xl font-bold gradient-text-luxury">Agri Grounding & Safety Benchmarks</h3>
                 <p className="mt-1 text-sm text-[#415149]">Evaluated across 1,200 Maharashtra field scenarios against generic LLMs</p>
 
                 <div className="mt-8 space-y-6">
@@ -339,7 +343,7 @@ export function Product() {
               <div className="lg:col-span-5 space-y-6">
                 <div className="card-luxury p-6 sm:p-8">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[#0B6B45]">Response Speed</div>
-                  <h4 className="mt-1 font-display text-2xl font-bold text-[#0F1714]">Sub-100ms Architecture</h4>
+                  <h4 className="mt-1 font-display text-2xl font-bold gradient-text-luxury">Sub-100ms Architecture</h4>
 
                   <div className="mt-6 space-y-3">
                     <div className="metric-stat-box flex items-center justify-between text-left">
@@ -442,7 +446,7 @@ export function Product() {
         {/* ═══ BOTTOM CTA BANNER ═══ */}
         <div className="mt-20 card-luxury p-8 sm:p-12 text-center border-[#C6E0D0] bg-gradient-to-br from-[#FFFFFF] to-[#EFF7F2]">
           <div className="mx-auto max-w-2xl">
-            <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#0F1714]">
+            <h2 className="font-display text-3xl sm:text-4xl font-extrabold gradient-text-luxury">
               {isMr ? "आजच AI कृषी मित्र वापरून पाहा" : isHi ? "आज ही AI कृषि मित्र का उपयोग करें" : "Experience Autonomous Agriculture AI"}
             </h2>
             <p className="mt-4 text-[15px] sm:text-[16px] text-[#3E4D45]">

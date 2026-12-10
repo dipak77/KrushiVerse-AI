@@ -25,12 +25,12 @@ export function BrandLogo({
       {/* ─── ICON EMBLEM ─── */}
       <div className="relative flex items-center justify-center shrink-0">
         {/* Soft Botanical Aura */}
-        <div className="absolute -inset-1.5 rounded-2xl bg-gradient-to-tr from-[#0B6B45]/15 via-emerald-400/15 to-transparent blur-md opacity-70 group-hover:opacity-100 transition-all duration-500" />
+        <div className="absolute -inset-1.5 rounded-2xl bg-gradient-to-tr from-[#0B6B45]/20 via-emerald-400/20 to-teal-300/15 blur-md opacity-75 group-hover:opacity-100 transition-all duration-500" />
 
         {/* Outer Ceramic Emerald Precision Shield */}
         <div
           style={isResponsive ? undefined : { width: `${box}px`, height: `${box}px` }}
-          className={`relative flex items-center justify-center rounded-2xl border border-[#C6E0D0] bg-gradient-to-b from-[#FFFFFF] via-[#F4FAF6] to-[#E7F4EC] shadow-sm group-hover:border-[#0B6B45] transition-all duration-300 ${
+          className={`relative flex items-center justify-center rounded-2xl border border-[#BBDAC8] bg-gradient-to-br from-[#FFFFFF] via-[#F3FAF6] to-[#E3F3EA] shadow-[0_6px_18px_-6px_rgba(11,107,69,0.22),inset_0_1px_0_rgba(255,255,255,0.95)] group-hover:border-[#0B6B45] group-hover:shadow-[0_10px_24px_-6px_rgba(11,107,69,0.3)] transition-all duration-300 ${
             isResponsive ? "w-[36px] h-[36px] sm:w-[44px] sm:h-[44px]" : ""
           }`}
         >
@@ -122,10 +122,10 @@ export function BrandLogo({
       {showText && (
         <div className="flex flex-col text-left min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className={`font-display font-extrabold tracking-tight ${textTitle} text-[#0F1714] group-hover:text-[#0B6B45] transition-colors truncate`}>
+            <span className={`font-display font-extrabold tracking-tight ${textTitle} bg-gradient-to-r from-[#0F1714] via-[#123828] to-[#0B6B45] bg-clip-text text-transparent group-hover:from-[#0B6B45] group-hover:via-[#059669] group-hover:to-[#0D9488] transition-all duration-300 truncate`}>
               AI KRUSHI MITRA
             </span>
-            <span className="hidden sm:inline-flex rounded-full bg-[#0B6B45] px-1.5 py-0.5 text-[9px] font-bold text-white tracking-wider uppercase">
+            <span className="hidden sm:inline-flex rounded-full bg-gradient-to-r from-[#0B6B45] via-[#059669] to-[#0D9488] px-1.5 py-0.5 text-[9px] font-bold text-white tracking-wider uppercase shadow-sm">
               V2.0
             </span>
           </div>

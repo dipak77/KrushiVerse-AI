@@ -118,8 +118,8 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
           ? "border-b border-[#E2E7DC] bg-[#FAFBF8]/95 backdrop-blur-2xl shadow-[0_8px_28px_-12px_rgba(15,23,20,0.10)]"
           : "border-b border-[#E5EAE0] bg-[#FAFBF8]/88 backdrop-blur-xl"
       )}>
-        {/* Top Accent Line */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#0B6B45]/25 to-transparent" />
+        {/* Top Animated Aurora Hairline */}
+        <div className="header-aurora-bar pointer-events-none absolute inset-x-0 top-0 h-[1.5px]" />
 
         <div className="mx-auto flex h-[54px] max-w-[1280px] items-center justify-between gap-2 px-3 sm:h-[64px] sm:px-6 lg:px-8">
           {/* Logo with responsive scaling */}
@@ -135,14 +135,25 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
                 type="button"
                 onClick={() => onNavigate(id)}
                 className={cn(
-                  "relative rounded-full px-4 py-1.5 text-[13px] font-semibold transition-all",
+                  "relative rounded-full px-4 py-1.5 text-[13px] font-semibold transition-all duration-300",
                   page === id
-                    ? "bg-[#0F1714] text-white shadow-sm"
+                    ? "bg-gradient-to-r from-[#0F1714] via-[#132A20] to-[#0B6B45] text-white shadow-[0_6px_18px_-6px_rgba(11,107,69,0.45)]"
                     : "text-[#415149] hover:text-[#0F1714] hover:bg-[#F2F5EE]"
                 )}
               >
                 {labels[id]}
-                {id === "product" && <span className="ml-1.5 inline-flex rounded-full bg-[#E8F4ED] px-1.5 py-0.5 text-[9px] font-bold text-[#0B6B45]">NEW</span>}
+                {id === "product" && (
+                  <span
+                    className={cn(
+                      "ml-1.5 inline-flex rounded-full px-1.5 py-0.5 text-[9px] font-bold tracking-wider",
+                      page === id
+                        ? "bg-emerald-400/20 text-emerald-200 border border-emerald-300/25"
+                        : "bg-gradient-to-r from-[#E8F4ED] to-[#E3F4F1] text-[#0B6B45] border border-[#C6E0D0]/70"
+                    )}
+                  >
+                    NEW
+                  </span>
+                )}
               </button>
             ))}
           </nav>
@@ -284,7 +295,7 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
                     className={cn(
                       "flex items-center justify-between rounded-xl px-3.5 py-2.5 text-left transition-all",
                       page === id
-                        ? "bg-[#E8F4ED] text-[#0B6B45] font-bold border-l-2 border-[#0B6B45]"
+                        ? "bg-gradient-to-r from-[#E8F4ED] via-[#EFF8F3] to-[#E6F4F1] text-[#0B6B45] font-bold border-l-2 border-[#0B6B45] shadow-sm"
                         : "text-[#3E4D45] hover:bg-[#F5F7F2] hover:text-[#0F1714]"
                     )}
                   >

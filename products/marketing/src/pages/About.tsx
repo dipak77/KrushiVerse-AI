@@ -20,7 +20,7 @@ export function About() {
 
           <h1 className="mt-4 page-header-title">
             {isMr ? "भारताच्या कृषी क्रांतीसाठी " : isHi ? "भारत की कृषि क्रांति के लिए " : "Pioneering Agri AI from Pune for "}
-            <span className="brand-text">{COMPANY.name}</span>
+            <span className="gradient-text-luxury">{COMPANY.name}</span>
           </h1>
 
           <p className="page-header-sub mx-auto">
@@ -87,8 +87,8 @@ export function About() {
           {/* Vision & Narrative */}
           <div className="lg:col-span-7 space-y-6">
             <div className="card-luxury p-8">
-              <h3 className="font-display text-2xl font-bold text-[#0F1714] flex items-center gap-2">
-                <span>🎯</span> {isMr ? "आमचे उद्दिष्ट व धोरण" : isHi ? "हमारा दृष्टिकोण व नीति" : "Our Vision for Bharat"}
+              <h3 className="font-display text-2xl font-bold flex items-center gap-2">
+                <span>🎯</span> <span className="gradient-text-luxury">{isMr ? "आमचे उद्दिष्ट व धोरण" : isHi ? "हमारा दृष्टिकोण व नीति" : "Our Vision for Bharat"}</span>
               </h3>
               <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-[#3E4D45]">
                 <p>{a.p2}</p>
@@ -134,8 +134,11 @@ export function About() {
         <div className="mt-16 card-luxury p-8 sm:p-12">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#0B6B45]">Chronological Evolution</div>
-              <h3 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-[#0F1714]">
+              <div className="page-header-eyebrow">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#0B6B45] animate-pulse" />
+                <span>Chronological Evolution</span>
+              </div>
+              <h3 className="mt-3 font-display text-2xl sm:text-3xl font-extrabold gradient-text-luxury">
                 {isMr ? "प्रगतीचा प्रवास · २०२४ ते २०२६" : isHi ? "प्रगति की यात्रा · 2024 से 2026" : "Engineering Milestones"}
               </h3>
             </div>
@@ -194,7 +197,7 @@ export function About() {
         {/* ═══ CONTACT & COLLABORATION ═══ */}
         <div className="mt-16 mx-auto max-w-2xl text-center">
           <div className="card-luxury p-8 sm:p-10 border-[#C6E0D0] bg-gradient-to-br from-[#FFFFFF] to-[#EFF7F2]">
-            <h3 className="font-display text-2xl font-bold text-[#0F1714]">
+            <h3 className="font-display text-2xl font-bold gradient-text-luxury">
               {isMr ? "आमच्याशी संपर्क साधा" : isHi ? "हमसे संपर्क करें" : "Collaborate with DipTech AI"}
             </h3>
             <p className="mt-3 text-sm text-[#415149]">
