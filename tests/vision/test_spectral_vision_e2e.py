@@ -135,6 +135,27 @@ class TestSpectralVisionEndToEnd(unittest.TestCase):
         self.assertEqual(payload["route_taken"], "opencv_spectral_pathology")
         self.assertFalse(payload["neural_weights_verified"])
 
+    def test_fastapi_rejects_path_traversal_and_invalid_crop_id(self) -> None:
+        from fastapi.testclient import TestClient
+
+        os.environ.setdefault("INTERNAL_KEY", "unit-test-internal-key")
+        from serve.infer.app import INTERNAL_KEY as _INFER_KEY, app as _infer_app
+
+        client = TestClient(_infer_app)
+        bad_query = client.post(
+            "/api/query",
+            headers={"X-Internal-Key": _INFER_KEY},
+            json={"query": "cotton spray", "image_filename": "../../etc/passwd"},
+        )
+        self.assertEqual(bad_query.status_code, 422)
+
+        bad_crop = client.post(
+            "/vision/analyze",
+            headers={"X-Internal-Key": _INFER_KEY},
+            json={"image_base64": "A" * 32, "crop_id": "../evil"},
+        )
+        self.assertEqual(bad_crop.status_code, 422)
+
 
 if __name__ == "__main__":
     unittest.main()

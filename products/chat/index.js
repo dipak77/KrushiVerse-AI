@@ -278,7 +278,20 @@ function computeFeedbackStats(rows) {
 
 // ─── STRUCTURED LOGGING (Top of file for reliable hoisting) ─────────
 function structuredLog(level, message, meta = {}) {
-  const entry = { severity: level.toUpperCase(), message, timestamp: new Date().toISOString(), trace_id: meta.requestId || "system", ...meta };
+  const safeMeta = {};
+  if (meta && typeof meta === "object") {
+    for (const [k, v] of Object.entries(meta)) {
+      const kl = k.toLowerCase();
+      if (kl === "authorization" || kl === "x-admin-secret" || kl === "x-internal-key" || kl === "password" || kl === "token") {
+        safeMeta[k] = "[REDACTED]";
+      } else if (kl === "email" && typeof v === "string") {
+        safeMeta[k] = maskEmailForLogs(v);
+      } else {
+        safeMeta[k] = v;
+      }
+    }
+  }
+  const entry = { severity: level.toUpperCase(), message, timestamp: new Date().toISOString(), trace_id: safeMeta.requestId || "system", ...safeMeta };
   if (level === "error") console.error(JSON.stringify(entry));
   else console.log(JSON.stringify(entry));
 }
@@ -414,7 +427,12 @@ const inferBreaker = new CircuitBreaker({ failureThreshold: 5, resetTimeout: 600
 
 // ─── APP ─────────────────────────────────────────────────────────────
 const app = express();
+app.disable("x-powered-by");
 app.set("trust proxy", 1);
+app.use((_req, res, next) => {
+  res.setHeader("Permissions-Policy", "camera=(self), microphone=(self), geolocation=(self)");
+  next();
+});
 
 // ─── SECURITY HEADERS (helmet) — hardened ──────────────────────────
 app.use(
@@ -662,6 +680,7 @@ app.use((req, res, next) => {
 // ─── HYBRID RATE LIMITER (LRU + Firestore) ──────────────────────────
 // Fixes the high-cost Firestore write amplification bug from v1
 const minuteRateCache = new LRUCache({ max: 50000, ttl: 60 * 1000 });
+const dailyRateCacheFallback = new LRUCache({ max: 25000, ttl: 24 * 60 * 60 * 1000 });
 
 async function hybridRateLimiter(req, res, next) {
   if (req.path === "/health" || req.path === "/ready") return next();
@@ -746,8 +765,19 @@ async function hybridRateLimiter(req, res, next) {
         });
       }
     } catch (err) {
-      structuredLog("error", "Firestore daily rate limit error", { clientKey, error: err.message });
-      // Fail open for daily limit if Firestore is down; minute limit still protects
+      structuredLog("error", "Firestore daily rate limit error — enforcing memory fallback cap", { clientKey: hashedKey, error: err.message });
+      const memDailyKey = `${hashedKey}_day_${dayKey}`;
+      const fallbackLimit = Math.min(userLimits.day, 30);
+      const memCount = (dailyRateCacheFallback.get(memDailyKey) || 0) + 1;
+      if (memCount > fallbackLimit) {
+        res.setHeader("Retry-After", String(retryAfter));
+        return res.status(429).json({
+          error: "Too Many Requests",
+          message: "Daily rate limit exceeded. Please try again tomorrow.",
+          retry_after_seconds: retryAfter
+        });
+      }
+      dailyRateCacheFallback.set(memDailyKey, memCount);
     }
   }
   next();
@@ -2175,7 +2205,7 @@ async function writeSessionAtomically({ ref, uid, messages, title, revision, run
     tx.set(ref, {
       ownerUid: uid,
       messages,
-      title: boundedText(title, 120) || null,
+      title: boundedText(typeof title === "string" ? title.replace(HTML_STRIP_RE, "") : "", 120) || null,
       revision,
       deleted: false,
       updated_at: admin.firestore.FieldValue.serverTimestamp(),

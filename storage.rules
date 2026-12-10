@@ -1,18 +1,20 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // Vision uploads: uid-scoped, image/*, <15MB
+    // Vision uploads: uid-scoped, strictly raster images (JPEG/PNG/WebP — block SVG XSS), <15MB
     match /vision/{uid}/{imageId} {
       allow write: if request.auth != null
                    && request.auth.uid == uid
                    && request.resource.size < 15 * 1024 * 1024
-                   && request.resource.contentType.matches('image/.*');
+                   && request.resource.contentType.matches('image/(jpeg|jpg|png|webp)');
       allow read: if request.auth != null && (request.auth.uid == uid || request.auth.token.admin == true);
     }
-    // General user uploads (future)
+    // General user uploads: uid-scoped safe image/doc sizes only (no active HTML/SVG)
     match /users/{uid}/{allPaths=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid
-                         && request.resource.size < 15 * 1024 * 1024;
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid
+                   && request.resource.size < 15 * 1024 * 1024
+                   && !request.resource.contentType.matches('.*(svg|html|javascript).*');
     }
     // Deny all else by default
     match /{allPaths=**} {

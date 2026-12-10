@@ -326,6 +326,23 @@ class FarmerQueryRequest(BaseModel):
     def sanitize_query(cls, value: str) -> str:
         return _sanitize_text(value, max_length=8000)
 
+    @field_validator("resume")
+    @classmethod
+    def sanitize_resume(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        return _sanitize_text(value, max_length=8000)
+
+    @field_validator("image_filename")
+    @classmethod
+    def sanitize_filename(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned or ".." in cleaned or "/" in cleaned or "\\" in cleaned:
+            raise ValueError("Invalid image filename")
+        return cleaned[:200]
+
 
 @app.post("/api/query", dependencies=[Depends(verify_internal_key)])
 def query_agent(request: FarmerQueryRequest) -> JSONResponse:
@@ -364,13 +381,13 @@ def query_agent(request: FarmerQueryRequest) -> JSONResponse:
             response["trace_url"] = _lf.trace_url(_tid)
         return JSONResponse(response)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Agent execution failed: {exc}") from exc
+        raise HTTPException(status_code=500, detail="Agent execution failed") from exc
 
 
 class VisionAnalyzeRequest(BaseModel):
     image_base64: str = Field(..., min_length=16, max_length=22_000_000)
     query: str | None = Field(default="", max_length=2000)
-    crop_id: str | None = Field(default=None, max_length=64)
+    crop_id: str | None = Field(default=None, max_length=64, pattern=r"^[a-zA-Z0-9_-]{1,64}$")
     language: Literal["mr", "hi", "en", "auto"] | None = "mr"
     enable_vlm: bool = True
     gateway_request_id: str | None = Field(default=None, max_length=64)

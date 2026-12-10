@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Safely rotates Cloud Run / Secret Manager shared secrets using a CSPRNG.
   Zero hardcoded literals — secrets are generated only in memory and streamed
