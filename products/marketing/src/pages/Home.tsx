@@ -344,7 +344,7 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
       </div>
 
       {/* ═══ 1. HERO SECTION (Deep Botanical Forest-Green Studio Backdrop) ═══ */}
-      <section className="relative z-10 overflow-hidden bg-gradient-to-br from-[#062113] via-[#0B3B21] to-[#11512E] text-white pt-4 pb-20 sm:pt-8 sm:pb-28 lg:pt-10 lg:pb-32 w-full max-w-[100vw]">
+      <section className="relative z-10 overflow-hidden bg-gradient-to-br from-[#062113] via-[#0B3B21] to-[#11512E] text-white pt-3 pb-16 sm:pt-6 sm:pb-20 lg:pt-6 lg:pb-24 w-full max-w-[100vw]">
         {/* Soft Radial Emerald & Lime Ambient Glows */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute -top-28 -left-24 h-[460px] w-[460px] rounded-full bg-[#4ADE80]/15 blur-[110px]" />
@@ -489,8 +489,14 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                         <div className="h-3 w-3 rounded-full bg-emerald-500/80" />
                       </div>
                       <div className="flex items-center gap-2 min-w-0">
-                        <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400 to-lime-300 text-[13px] sm:text-[14px] shadow-lg shadow-emerald-500/20">
-                          🔬
+                        <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border border-[#4ADE80]/35 bg-[#0D3821] text-[#4ADE80] shadow-inner">
+                          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                            <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+                            <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                            <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+                            <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                            <circle cx="12" cy="12" r="3" />
+                          </svg>
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
@@ -520,7 +526,11 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                           : "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:bg-white/[0.06] hover:text-white"
                       }`}
                     >
-                      <span>{showHeatmap ? "🔥" : "🧠"}</span>
+                      <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <circle cx="12" cy="12" r="9" />
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 3v2M12 19v2M3 12h2M19 12h2" />
+                      </svg>
                       <span>Grad-CAM</span>
                     </button>
                   </div>

@@ -173,7 +173,12 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
                 )}
                 title="Scan QR Code to Chat"
               >
-                <span className="text-[14px]">📱</span>
+                <svg className="h-3.5 w-3.5 text-[#4ADE80]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                  <path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6" />
+                </svg>
                 <span>{isMr ? "QR स्कॅन" : isHi ? "QR स्कैन" : "Scan QR"}</span>
               </button>
 
@@ -241,13 +246,15 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
               href={CHAT_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1 px-3 py-1.5 text-[12px] sm:px-4 sm:py-2 sm:text-[13px] rounded-full shrink-0 bg-gradient-to-r from-[#A3E635] via-[#4ADE80] to-[#10B981] text-[#041C0F] font-bold shadow-[0_8px_24px_-6px_rgba(74,222,128,0.45)] hover:brightness-105 transition-all"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 text-[12px] sm:px-4 sm:py-2 sm:text-[13px] rounded-full shrink-0 bg-gradient-to-r from-[#A3E635] via-[#4ADE80] to-[#22C55E] !text-[#041C0F] font-bold shadow-[0_8px_24px_-6px_rgba(74,222,128,0.45)] hover:brightness-105 transition-all"
               title={isMr ? "मोफत चॅट सुरू करा" : isHi ? "मुफ्त चैट शुरू करें" : "Open Chat"}
             >
-              <span className="text-[13px]">💬</span>
+              <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
               <span className="sm:hidden font-bold">{isMr ? "चॅट" : isHi ? "चैट" : "Chat"}</span>
               <span className="hidden sm:inline font-bold">{isMr ? "चॅट सुरू करा" : isHi ? "चैट शुरू करें" : "Open Chat"}</span>
-              <span className="text-[12px] sm:text-[14px]">→</span>
+              <span className="text-[12px] sm:text-[14px] transition-transform group-hover:translate-x-0.5">→</span>
             </a>
 
             {/* Mobile Hamburger / Close Button */}
