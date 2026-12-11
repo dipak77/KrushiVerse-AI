@@ -67,7 +67,7 @@ export function UserMenu({
           <button
             type="button"
             onClick={() => { onAdminObservability(); onClose(); }}
-            className="group mb-1.5 flex w-full items-center gap-3 rounded-[12px] border border-emerald-600/30 bg-emerald-500/10 px-3 py-2 text-left text-[12px] font-bold text-emerald-700 transition-all duration-200 hover:border-emerald-600/50 hover:bg-emerald-500/20"
+            className="group mb-1.5 flex w-full items-center gap-3 rounded-[12px] border border-emerald-600/30 bg-emerald-500/10 px-3 py-2 text-left text-[12px] font-bold text-[var(--theme-primary)] transition-all duration-200 hover:border-emerald-600/50 hover:bg-emerald-500/20"
           >
             <span className="flex h-7 w-7 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/15 text-[13px]">🛡️</span>
             <div className="flex flex-col min-w-0">

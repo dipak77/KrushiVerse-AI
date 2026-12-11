@@ -130,43 +130,43 @@ export function PlantVisualGallery({
   if (!allImages.length) return null;
 
   return (
-    <section className="my-6 overflow-hidden rounded-xl border border-white/10 bg-[#090d12]/90 p-4 sm:p-5 shadow-2xl backdrop-blur-md" aria-labelledby="crop-visual-heading">
+    <section className="my-6 overflow-hidden rounded-xl border border-[var(--theme-line)] bg-[var(--theme-surface)] p-4 sm:p-5 shadow-sm" aria-labelledby="crop-visual-heading">
       {/* 1. Header with Badge & Title */}
-      <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-white/[0.08] pb-4">
+      <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-[var(--theme-line)] pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="flex h-2 w-2 rounded-full bg-[#D6FF3A] animate-pulse" />
+            <span className="flex h-2 w-2 rounded-full bg-[var(--theme-primary)] animate-pulse" />
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--theme-primary)]">
               {isEnglish ? "REFERENCE IMAGES (संदर्भ चित्रे)" : "संदर्भ चित्रे (Reference Images)"}
             </span>
           </div>
-          <h4 id="crop-visual-heading" className="mt-1 text-[16px] font-bold text-white sm:text-[18px]">
+          <h4 id="crop-visual-heading" className="mt-1 text-[16px] font-bold text-[var(--kv-ink)] sm:text-[18px]">
             {title}
           </h4>
-          {summary && <p className="mt-1 max-w-3xl text-[12px] leading-relaxed text-zinc-400">{summary}</p>}
-          <p className="mt-1 text-[11px] leading-relaxed text-amber-200/80">{isEnglish ? "This is not a photo diagnosis — for comparison only" : "हा फोटो विश्लेषण नाही, संदर्भासाठी आहे"}</p>
+          {summary && <p className="mt-1 max-w-3xl text-[12px] leading-relaxed text-[var(--kv-ink-soft)]">{summary}</p>}
+          <p className="mt-1 text-[11px] leading-relaxed text-[var(--kv-ink-dim)]">{isEnglish ? "This is not a photo diagnosis — for comparison only" : "हा फोटो विश्लेषण नाही, संदर्भासाठी आहे"}</p>
         </div>
-        <span className={`inline-flex self-start sm:self-auto items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${hasIllustration || (primaryConfidence != null && primaryConfidence < 0.6) ? "border-amber-500/30 bg-amber-500/10 text-amber-300" : primaryConfidence != null && primaryConfidence >= 0.85 ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" : "border-zinc-500/30 bg-zinc-500/10 text-zinc-300"}`}>
+        <span className={`inline-flex self-start sm:self-auto items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${hasIllustration || (primaryConfidence != null && primaryConfidence < 0.6) ? "border-amber-500/35 bg-amber-500/10 text-amber-600" : primaryConfidence != null && primaryConfidence >= 0.85 ? "border-emerald-500/35 bg-emerald-500/10 text-[var(--theme-primary)]" : "border-[var(--theme-line)] bg-[var(--theme-raised)] text-[var(--kv-ink-soft)]"}`}>
           {confidenceLabel(primaryConfidence, hasIllustration, language)}
         </span>
       </div>
 
       {/* 2. Interactive Healthy vs Diseased Comparison Slider (Reference UI Feature) */}
       {hasBothForSlider && (
-        <div className="mb-6 rounded-xl border border-white/10 bg-[#05070a] p-4 sm:p-5">
+        <div className="mb-6 rounded-xl border border-[var(--theme-line)] bg-[var(--theme-raised)]/50 p-4 sm:p-5">
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-base text-sky-400">⚖️</span>
-              <h5 className="text-[13px] font-semibold text-white">
+              <span className="text-base text-sky-500">⚖️</span>
+              <h5 className="text-[13px] font-semibold text-[var(--kv-ink)]">
                 {isEnglish ? "Healthy vs Diseased Comparison Slider" : "निरोगी विरुद्ध बाधित पीक तुलना स्लायडर"}
               </h5>
             </div>
-            <span className="text-[11px] text-zinc-400 hidden sm:inline">
+            <span className="text-[11px] text-[var(--kv-ink-dim)] hidden sm:inline">
               {isEnglish ? "Drag the slider to compare side by side" : "दोन बाजूंची तुलना करण्यासाठी स्लायडर फिरवा"}
             </span>
           </div>
 
-          <div className="relative h-[180px] sm:h-[210px] w-full overflow-hidden rounded-lg border border-white/15 bg-black select-none">
+          <div className="relative h-[180px] sm:h-[210px] w-full overflow-hidden rounded-lg border border-[var(--theme-line)] bg-[var(--theme-canvas)] select-none">
             {/* Left Image: Healthy */}
             <div className="absolute inset-0 h-full w-full">
               <img
@@ -226,7 +226,7 @@ export function PlantVisualGallery({
             />
           </div>
 
-          <p className="mt-2 text-center text-[11px] text-zinc-400">
+          <p className="mt-2 text-center text-[11px] text-[var(--kv-ink-dim)]">
             {isEnglish
               ? "Compare to visually identify healthy versus diseased plant and crop conditions"
               : "निरोगी आणि बाधित पिकाची लक्षणे दृश्य स्वरूपात अचूक ओळखण्यासाठी तुलना करा"}
@@ -243,11 +243,11 @@ export function PlantVisualGallery({
           return (
             <article
               key={img.id || index}
-              className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#0d1219]/90 p-3 sm:p-3.5 transition hover:border-[#D6FF3A]/30 hover:bg-[#121822]"
+              className="flex flex-col justify-between rounded-xl border border-[var(--theme-line)] bg-[var(--theme-canvas)] p-3 sm:p-3.5 transition hover:border-[var(--theme-primary)]/40 hover:bg-[var(--theme-raised)]/40"
             >
               <div>
                 {/* Card Top: Image Container with Badge */}
-                <div className="relative h-32 sm:h-36 w-full overflow-hidden rounded-lg border border-white/10 bg-black">
+                <div className="relative h-32 sm:h-36 w-full overflow-hidden rounded-lg border border-[var(--theme-line)] bg-[var(--theme-raised)]">
                   <img
                     src={img.url}
                     alt={img.title}
@@ -279,18 +279,18 @@ export function PlantVisualGallery({
 
                 {/* Card Middle: Titles */}
                 <div className="mt-3.5">
-                  <h5 className="text-[14px] font-bold text-white">{img.title}</h5>
+                  <h5 className="text-[14px] font-bold text-[var(--kv-ink)]">{img.title}</h5>
                   {img.caption && (
-                    <p className="mt-1 text-[12px] leading-relaxed text-zinc-300">{img.caption}</p>
+                    <p className="mt-1 text-[12px] leading-relaxed text-[var(--kv-ink-soft)]">{img.caption}</p>
                   )}
                 </div>
 
                 {/* Key Bullet Signs */}
                 {signs.length > 0 && (
-                  <ul className="mt-3 space-y-1.5 border-t border-white/[0.06] pt-2.5">
+                  <ul className="mt-3 space-y-1.5 border-t border-[var(--theme-line)] pt-2.5">
                     {signs.map((sign, sIdx) => (
-                      <li key={sIdx} className="flex items-start gap-2 text-[11.5px] leading-relaxed text-zinc-300">
-                        <span className={cn("mt-1.5 h-1 w-1 shrink-0 rounded-full", isHealthy ? "bg-emerald-400" : "bg-amber-400")} />
+                      <li key={sIdx} className="flex items-start gap-2 text-[11.5px] leading-relaxed text-[var(--kv-ink-soft)]">
+                        <span className={cn("mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full", isHealthy ? "bg-emerald-500" : "bg-amber-500")} />
                         <span>{sign}</span>
                       </li>
                     ))}
@@ -299,11 +299,11 @@ export function PlantVisualGallery({
               </div>
 
               {/* Card Footer: Tag Badge */}
-              <div className="mt-4 pt-2 flex items-center justify-between border-t border-white/[0.06]">
-                <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-medium text-emerald-300">
+              <div className="mt-4 pt-2 flex items-center justify-between border-t border-[var(--theme-line)]">
+                <span className="inline-flex items-center rounded-full border border-[var(--theme-primary)]/30 bg-[var(--theme-primary)]/10 px-2.5 py-0.5 text-[10px] font-medium text-[var(--theme-primary)]">
                   {img.tag || (isEnglish ? "Visual Diagnostic Reference" : "दृश्य लक्षणांचे संदर्भचित्र")}
                 </span>
-                {img.credit && <span className="text-[9.5px] text-zinc-500 truncate max-w-[160px]">{img.credit}</span>}
+                {img.credit && <span className="text-[9.5px] text-[var(--kv-ink-dim)] truncate max-w-[160px]">{img.credit}</span>}
               </div>
             </article>
           );
@@ -311,11 +311,11 @@ export function PlantVisualGallery({
       </div>
 
       {/* 4. Bottom Reference Bar & Action Pills (Matching Mockup) */}
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-white/[0.08] pt-4 text-[11px] text-zinc-400">
+      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-[var(--theme-line)] pt-4 text-[11px] text-[var(--kv-ink-dim)]">
         <div className="flex items-center gap-1.5 flex-wrap">
           <span>{isEnglish ? "For reference only" : "फक्त तुलना व मार्गदर्शनासाठी"}</span>
           <span>•</span>
-          <span className={`font-medium ${isVerified ? "text-emerald-300" : "text-amber-300"}`}>{protocolLabel(isVerified, language)}</span>
+          <span className={`font-medium ${isVerified ? "text-[var(--theme-primary)]" : "text-amber-600"}`}>{protocolLabel(isVerified, language)}</span>
           <span>•</span>
           <span>{isEnglish ? "Consult local agri officer" : "स्थानिक कृषी अधिकारी सल्ला घ्यावा"}</span>
         </div>
@@ -325,7 +325,7 @@ export function PlantVisualGallery({
           <button
             type="button"
             onClick={() => handleAction("management")}
-            className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[11px] font-medium text-zinc-200 transition hover:border-[#D6FF3A]/40 hover:bg-[#D6FF3A]/10 hover:text-white"
+            className="flex items-center gap-1 rounded-lg border border-[var(--theme-line)] bg-[var(--kv-chip-bg)] px-3 py-1.5 text-[11px] font-medium text-[var(--kv-chip-fg)] transition hover:border-[var(--theme-primary)]/40 hover:bg-[var(--theme-primary)]/10 hover:text-[var(--kv-ink)]"
           >
             <span>🍃</span>
             <span>{isEnglish ? "Management" : "व्यवस्थापन"}</span>
@@ -333,7 +333,7 @@ export function PlantVisualGallery({
           <button
             type="button"
             onClick={() => handleAction("prevention")}
-            className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[11px] font-medium text-zinc-200 transition hover:border-sky-400/40 hover:bg-sky-400/10 hover:text-white"
+            className="flex items-center gap-1 rounded-lg border border-[var(--theme-line)] bg-[var(--kv-chip-bg)] px-3 py-1.5 text-[11px] font-medium text-[var(--kv-chip-fg)] transition hover:border-sky-500/40 hover:bg-sky-500/10 hover:text-[var(--kv-ink)]"
           >
             <span>🛡️</span>
             <span>{isEnglish ? "Prevention" : "प्रतिबंध"}</span>
@@ -341,7 +341,7 @@ export function PlantVisualGallery({
           <button
             type="button"
             onClick={() => handleAction("ipm")}
-            className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[11px] font-medium text-zinc-200 transition hover:border-emerald-400/40 hover:bg-emerald-400/10 hover:text-white"
+            className="flex items-center gap-1 rounded-lg border border-[var(--theme-line)] bg-[var(--kv-chip-bg)] px-3 py-1.5 text-[11px] font-medium text-[var(--kv-chip-fg)] transition hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-[var(--kv-ink)]"
           >
             <span>ℹ️</span>
             <span>{isEnglish ? "IPM Guidance" : "IPM पद्धत"}</span>
@@ -352,35 +352,35 @@ export function PlantVisualGallery({
       {/* 5. Fullscreen Zoom Modal */}
       {selectedImage && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F1714]/75 p-4 backdrop-blur-md"
           role="dialog"
           aria-modal="true"
           aria-label={selectedImage.title}
           onClick={() => setSelectedImage(null)}
         >
           <div
-            className="w-full max-w-3xl overflow-hidden rounded-xl border border-white/20 bg-zinc-950 p-4 sm:p-6"
+            className="w-full max-w-3xl overflow-hidden rounded-xl border border-[var(--theme-line)] bg-[var(--theme-surface)] p-4 text-[var(--kv-ink)] sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-4 pb-3 border-b border-white/10">
+            <div className="flex items-start justify-between gap-4 pb-3 border-b border-[var(--theme-line)]">
               <div>
-                <h4 className="text-[15px] font-bold text-white">{selectedImage.title}</h4>
-                {selectedImage.credit && <p className="mt-1 text-[11px] text-zinc-400">Source: {selectedImage.credit}</p>}
+                <h4 className="text-[15px] font-bold text-[var(--kv-ink)]">{selectedImage.title}</h4>
+                {selectedImage.credit && <p className="mt-1 text-[11px] text-[var(--kv-ink-dim)]">Source: {selectedImage.credit}</p>}
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedImage(null)}
                 aria-label="Close image preview"
                 autoFocus
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-white/5 text-lg text-white hover:bg-white hover:text-black"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--theme-line)] bg-[var(--theme-raised)] text-lg text-[var(--kv-ink)] hover:border-[var(--theme-primary)]/40"
               >
                 ✕
               </button>
             </div>
-            <div className="mt-4 flex max-h-[65vh] min-h-48 items-center justify-center overflow-hidden rounded-lg bg-black">
+            <div className="mt-4 flex max-h-[65vh] min-h-48 items-center justify-center overflow-hidden rounded-lg bg-[var(--theme-canvas)]">
               <img src={selectedImage.url} alt={selectedImage.title} className="max-h-[65vh] w-full object-contain" />
             </div>
-            {selectedImage.caption && <p className="mt-3 text-[12px] leading-relaxed text-zinc-300">{selectedImage.caption}</p>}
+            {selectedImage.caption && <p className="mt-3 text-[12px] leading-relaxed text-[var(--kv-ink-soft)]">{selectedImage.caption}</p>}
           </div>
         </div>
       )}

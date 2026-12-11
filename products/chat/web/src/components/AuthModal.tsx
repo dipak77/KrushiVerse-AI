@@ -3,7 +3,7 @@ export function AuthModal({ open, onClose, onLogin, error }: { open: boolean; on
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-      <button type="button" className="absolute inset-0 bg-black/50 backdrop-blur-[12px]" onClick={onClose} aria-label="Close" />
+      <button type="button" className="absolute inset-0 bg-[#0F1714]/45 backdrop-blur-md" onClick={onClose} aria-label="Close" />
       <div className="relative w-full max-w-md overflow-hidden rounded-[24px] border border-[var(--theme-line)] bg-[var(--theme-surface)] p-0 text-[var(--kv-ink)] shadow-2xl animate-[msg-in_0.32s_cubic-bezier(0.22,1,0.36,1)]">
         <div className="absolute inset-0 bg-gradient-to-br from-[var(--theme-primary)]/[0.04] via-transparent to-emerald-500/[0.03]" />
         <div className="relative p-6 sm:p-7">

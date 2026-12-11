@@ -87,6 +87,8 @@
   --kv-avatar-1: #E9F4ED;
   --kv-avatar-2: #D6EBDD;
   --kv-avatar-border: #B8D9C3;
+  --kv-tab-active-bg: #ECFDF5;
+  --kv-tab-active-fg: #0B6B45;
 }
 
 [data-theme="dark"] {
@@ -160,6 +162,8 @@
   --kv-avatar-1: #12301D;
   --kv-avatar-2: #0A1A11;
   --kv-avatar-border: rgba(214, 255, 58, 0.35);
+  --kv-tab-active-bg: rgba(214, 255, 58, 0.14);
+  --kv-tab-active-fg: #FFFFFF;
 }
 
 [data-theme="emerald"] {
@@ -806,7 +810,7 @@ body {
   color: #68776F !important;
 }
 [data-theme="light"] .glass-strong nav {
-  background: #F2F5EE !important;
+  background: #F7F9F4 !important;
   border-color: #E2E7DC !important;
 }
 [data-theme="light"] .btn-lime {

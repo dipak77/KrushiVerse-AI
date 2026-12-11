@@ -64,29 +64,29 @@ export function ClarificationCard({
     <div
       role="region"
       aria-label="Clarification request"
-      className="my-3 overflow-hidden rounded-[18px] border border-amber-500/30 bg-gradient-to-br from-amber-500/[0.08] via-amber-950/[0.12] to-black/40 p-4 sm:p-5 shadow-[0_8px_32px_-8px_rgba(245,158,11,0.15),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl"
+      className="my-3 overflow-hidden rounded-[18px] border border-amber-500/35 bg-gradient-to-br from-amber-500/[0.09] via-[var(--theme-surface)] to-[var(--theme-raised)]/60 p-4 sm:p-5 shadow-sm"
     >
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/15 text-xl shadow-[0_0_16px_rgba(245,158,11,0.25)]">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/35 bg-amber-500/15 text-xl shadow-sm">
           {isCrop ? "🌱" : "📍"}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h4 className="text-[14px] font-bold tracking-tight text-amber-200">
+            <h4 className="text-[14px] font-bold tracking-tight text-[var(--kv-ink)]">
               {titles[langKey]}
             </h4>
-            <span className="rounded-full border border-amber-500/30 bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+            <span className="rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-600">
               {langKey === "en" ? "Action needed" : langKey === "hi" ? "उत्तर आवश्यक" : "उत्तर आवश्यक"}
             </span>
           </div>
-          <p className="mt-1 text-[13px] leading-[1.65] text-zinc-300">
+          <p className="mt-1 text-[13px] leading-[1.65] text-[var(--kv-ink-soft)]">
             {prompt || subtitles[langKey]}
           </p>
         </div>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-amber-500/15">
-        <div className="mb-2 text-[11px] font-semibold text-amber-200/80">
+      <div className="mt-4 pt-3 border-t border-amber-500/20">
+        <div className="mb-2 text-[11px] font-semibold text-[var(--kv-ink-dim)]">
           {subtitles[langKey]}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -97,11 +97,11 @@ export function ClarificationCard({
                 key={chip.id}
                 type="button"
                 onClick={() => onSelect(label)}
-                className="group inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-500/10 px-3.5 py-2 text-[13px] font-medium text-zinc-100 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-all duration-200 hover:border-amber-400/60 hover:bg-amber-400/25 hover:text-white hover:shadow-[0_0_16px_rgba(245,158,11,0.35)] active:scale-[0.97]"
+                className="group inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-amber-500/30 bg-[var(--kv-chip-bg)] px-3.5 py-2 text-[13px] font-medium text-[var(--kv-ink)] shadow-sm transition-all duration-200 hover:border-amber-500/60 hover:bg-amber-500/15 active:scale-[0.97]"
               >
                 <span>{isCrop ? "🌾" : "📍"}</span>
                 <span>{label}</span>
-                <span className="text-[11px] text-amber-300/70 transition-transform group-hover:translate-x-0.5">
+                <span className="text-[11px] text-amber-600 transition-transform group-hover:translate-x-0.5">
                   →
                 </span>
               </button>

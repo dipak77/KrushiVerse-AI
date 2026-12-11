@@ -227,7 +227,7 @@ export function CommandPalette({
     <div className="fixed inset-0 z-[90] flex items-start justify-center px-3 pt-[12vh] sm:px-6">
       <button
         type="button"
-        className="absolute inset-0 bg-black/50 backdrop-blur-md"
+        className="absolute inset-0 bg-[#0F1714]/45 backdrop-blur-md"
         onClick={onClose}
         aria-label="Close command palette"
       />
@@ -238,7 +238,7 @@ export function CommandPalette({
         className="glass-strong relative w-full max-w-xl overflow-hidden rounded-[22px] border border-[var(--theme-line)] shadow-2xl animate-[msg-in_0.2s_cubic-bezier(0.22,1,0.36,1)]"
       >
         <div className="flex items-center gap-3 border-b border-[var(--kv-menu-border)] px-4 py-3.5">
-          <span className="text-[15px] text-emerald-400">⌕</span>
+          <span className="text-[15px] text-[var(--theme-primary)]">⌕</span>
           <input
             ref={inputRef}
             type="text"

@@ -184,26 +184,26 @@ export function SettingsModal({
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-6">
       <button
         type="button"
-        className="absolute inset-0 bg-[#030a05]/80 backdrop-blur-[16px] backdrop-saturate-[140%]"
+        className="absolute inset-0 bg-[#0F1714]/45 backdrop-blur-md"
         onClick={onClose}
         aria-label="Close settings"
       />
       <div
         {...dialogProps}
         ref={panelRef}
-        className="glass-strong relative flex h-[min(740px,94vh)] w-full max-w-5xl overflow-hidden rounded-[24px] border border-white/[0.08] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.7),inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-[32px] backdrop-saturate-[160%] animate-[msg-in_0.32s_cubic-bezier(0.22,1,0.36,1)]"
+        className="glass-strong relative flex h-[min(740px,94vh)] w-full max-w-5xl overflow-hidden rounded-[24px] border border-[var(--theme-line)] bg-[var(--theme-surface)] text-[var(--kv-ink)] shadow-[0_24px_64px_-16px_rgba(15,23,20,0.22)] animate-[msg-in_0.32s_cubic-bezier(0.22,1,0.36,1)]"
         aria-label="Settings"
       >
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#D6FF3A]/[0.03] via-transparent to-emerald-500/[0.02]" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[var(--theme-primary)]/[0.03] via-transparent to-emerald-500/[0.02]" />
 
         {/* Sidebar Tabs (Desktop) */}
-        <nav className="relative hidden w-64 shrink-0 flex-col border-r border-white/[0.06] bg-[rgba(4,10,5,0.6)] backdrop-blur-2xl sm:flex">
-          <div className="border-b border-white/[0.06] px-5 py-5">
+        <nav className="relative hidden w-64 shrink-0 flex-col border-r border-[var(--theme-line)] bg-[var(--theme-sidebar)] sm:flex">
+          <div className="border-b border-[var(--theme-line)] px-5 py-5">
             <div className="brand-text text-[15px] font-bold tracking-tight">
               {langKey === "en" ? "Settings" : langKey === "hi" ? "सेटिंग्स" : "सेटिंग्ज"}
             </div>
-            <div className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-500">
-              <div className="h-1 w-1 rounded-full bg-[#D6FF3A] live-dot" />
+            <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[var(--kv-ink-dim)]">
+              <div className="h-1.5 w-1.5 rounded-full bg-[var(--theme-primary)] live-dot" />
               AI Krushi Mitra • Ultra
             </div>
           </div>
@@ -216,16 +216,16 @@ export function SettingsModal({
                 className={cn(
                   "group flex w-full items-center gap-3 rounded-[12px] border px-3.5 py-3 text-left transition-all duration-300",
                   tab === item.id
-                    ? "border-[#D6FF3A]/20 bg-gradient-to-br from-[#D6FF3A]/15 to-emerald-500/10 text-white shadow-[0_0_0_1px_rgba(214,255,58,0.08)_inset,0_2px_12px_-4px_rgba(214,255,58,0.2)]"
-                    : "border-transparent text-zinc-400 hover:border-white/[0.06] hover:bg-white/[0.04] hover:text-zinc-200"
+                    ? "border-[var(--theme-primary)]/25 bg-[var(--kv-tab-active-bg)] text-[var(--kv-tab-active-fg)] shadow-sm"
+                    : "border-transparent text-[var(--kv-ink-soft)] hover:border-[var(--theme-line)] hover:bg-[var(--theme-surface)]/80 hover:text-[var(--kv-ink)]"
                 )}
               >
                 <span
                   className={cn(
-                    "flex h-8 w-8 items-center justify-center rounded-full border text-[14px] backdrop-blur-xl transition-all",
+                    "flex h-8 w-8 items-center justify-center rounded-full border text-[14px] transition-all",
                     tab === item.id
-                      ? "border-[#D6FF3A]/20 bg-[#D6FF3A]/15 text-black shadow-[0_0_12px_-2px_rgba(214,255,58,0.5)]"
-                      : "border-white/[0.06] bg-white/[0.04] group-hover:border-white/[0.1] group-hover:bg-white/[0.06]"
+                      ? "border-[var(--theme-primary)]/25 bg-[var(--theme-primary)]/15 text-[var(--theme-primary)]"
+                      : "border-[var(--theme-line)] bg-[var(--theme-surface)] group-hover:border-[var(--theme-primary)]/30"
                   )}
                 >
                   {item.icon}
@@ -234,59 +234,59 @@ export function SettingsModal({
                   <div className="text-[13px] font-semibold tracking-tight">
                     {item.label[langKey]}
                   </div>
-                  <div className="text-[10px] text-zinc-500 group-hover:text-zinc-400">
+                  <div className="text-[10px] text-[var(--kv-ink-dim)] group-hover:text-[var(--kv-ink-soft)]">
                     {item.desc[langKey]}
                   </div>
                 </div>
                 {tab === item.id && (
-                  <div className="h-1.5 w-1.5 rounded-full bg-[#D6FF3A] shadow-[0_0_8px_rgba(214,255,58,0.6)]" />
+                  <div className="h-1.5 w-1.5 rounded-full bg-[var(--theme-primary)]" />
                 )}
               </button>
             ))}
           </div>
           {isAdmin && onAdminObservability && (
-            <div className="border-t border-white/[0.06] p-3">
+            <div className="border-t border-[var(--theme-line)] p-3">
               <button
                 type="button"
                 onClick={() => {
                   onClose();
                   onAdminObservability();
                 }}
-                className="flex w-full items-center justify-between rounded-xl border border-emerald-500/40 bg-gradient-to-r from-emerald-950/80 to-emerald-900/50 px-3 py-2 text-left text-xs font-bold text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.2)] transition hover:border-emerald-400 hover:bg-emerald-900/80 hover:text-white"
+                className="flex w-full items-center justify-between rounded-xl border border-emerald-600/35 bg-emerald-500/12 px-3 py-2 text-left text-xs font-bold text-[var(--theme-primary)] shadow-sm transition hover:border-emerald-600/50 hover:bg-emerald-500/20"
               >
                 <div className="flex items-center gap-2">
                   <span>🛡️</span>
                   <span>Admin QA Suite</span>
                 </div>
-                <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[9px] text-emerald-300">OPEN</span>
+                <span className="rounded bg-emerald-600/15 px-1.5 py-0.5 font-mono text-[9px] text-[var(--theme-primary)]">OPEN</span>
               </button>
             </div>
           )}
-          <div className="border-t border-white/[0.06] p-3">
-            <div className="flex items-center gap-2 rounded-full border border-white/[0.06] bg-white/[0.03] px-3 py-1.5 text-[10px] font-medium text-zinc-500 backdrop-blur-xl">
-              <span className={cn("h-1.5 w-1.5 rounded-full", healthOk ? "bg-[#D6FF3A] live-dot" : "bg-amber-400")} />
+          <div className="border-t border-[var(--theme-line)] p-3">
+            <div className="flex items-center gap-2 rounded-full border border-[var(--theme-line)] bg-[var(--theme-surface)] px-3 py-1.5 text-[10px] font-medium text-[var(--kv-ink-dim)]">
+              <span className={cn("h-1.5 w-1.5 rounded-full", healthOk ? "bg-[var(--theme-primary)] live-dot" : "bg-amber-500")} />
               {healthOk ? "API Online • Edge 18.12M" : "Checking..."}
             </div>
           </div>
         </nav>
 
         {/* Main Content Area */}
-        <div className="relative flex min-w-0 flex-1 flex-col">
-          <div className="flex items-center justify-between border-b border-white/[0.06] bg-[rgba(4,10,5,0.4)] px-5 py-4 backdrop-blur-xl sm:px-7">
+        <div className="relative flex min-w-0 flex-1 flex-col bg-[var(--theme-surface)]">
+          <div className="flex items-center justify-between border-b border-[var(--theme-line)] bg-[var(--theme-surface)] px-5 py-4 sm:px-7">
             <div className="flex items-center gap-3">
-              <h2 className="hidden text-[16px] font-bold tracking-tight text-white sm:block">
+              <h2 className="hidden text-[16px] font-bold tracking-tight text-[var(--kv-ink)] sm:block">
                 {tabsConfig.find((n) => n.id === tab)?.label[langKey]}
               </h2>
-              <span className="hidden text-[11px] text-zinc-500 sm:block">
+              <span className="hidden text-[11px] text-[var(--kv-ink-dim)] sm:block">
                 • {tabsConfig.find((n) => n.id === tab)?.desc[langKey]}
               </span>
               <select
                 value={tab}
                 onChange={(e) => onTab(e.target.value as SettingsTab)}
-                className="rounded-full border border-white/[0.08] bg-black/30 px-3 py-1.5 text-[12px] font-semibold text-white backdrop-blur-xl sm:hidden"
+                className="rounded-full border border-[var(--theme-line)] bg-[var(--kv-menu-bg)] px-3 py-1.5 text-[12px] font-semibold text-[var(--kv-ink)] shadow-sm sm:hidden"
               >
                 {tabsConfig.map((n) => (
-                  <option key={n.id} value={n.id} className="bg-zinc-900">
+                  <option key={n.id} value={n.id} className="bg-[var(--theme-surface)] text-[var(--kv-ink)]">
                     {n.label[langKey]}
                   </option>
                 ))}
@@ -295,7 +295,7 @@ export function SettingsModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.06] bg-white/[0.04] text-zinc-400 backdrop-blur-xl transition hover:border-white/[0.1] hover:bg-white/[0.08] hover:text-white"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--theme-line)] bg-[var(--theme-raised)] text-[var(--kv-ink-soft)] transition hover:border-[var(--theme-primary)]/40 hover:bg-[var(--theme-surface)] hover:text-[var(--kv-ink)]"
             >
               ✕
             </button>
@@ -336,29 +336,29 @@ export function SettingsModal({
                 desc={langKey === "en" ? "Profile, quota and cloud sync" : langKey === "hi" ? "प्रोफाइल, कोटा और क्लाउड सिंक" : "प्रोफाइल, कोटा आणि क्लाउड सिंक"}
               >
                 {user ? (
-                  <div className="mb-6 flex items-center gap-4 rounded-[16px] border border-white/[0.08] bg-gradient-to-br from-white/[0.06] to-white/[0.02] p-5 backdrop-blur-xl">
+                  <div className="mb-6 flex items-center gap-4 rounded-[16px] border border-[var(--theme-line)] bg-[var(--theme-raised)]/50 p-5">
                     {user.photoURL ? (
-                      <img src={user.photoURL} alt="" className="h-14 w-14 rounded-full object-cover ring-1 ring-white/10" />
+                      <img src={user.photoURL} alt="" className="h-14 w-14 rounded-full object-cover ring-1 ring-[var(--theme-line)]" />
                     ) : (
-                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#D6FF3A] to-emerald-500 text-lg font-bold text-black shadow-[0_0_20px_-4px_rgba(214,255,58,0.5)]">
+                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--theme-primary)] text-lg font-bold text-[var(--theme-primary-fg)] shadow-sm">
                         {(user.displayName || "?").slice(0, 2).toUpperCase()}
                       </div>
                     )}
                     <div className="min-w-0">
-                      <div className="truncate text-[15px] font-bold tracking-tight text-white">{user.displayName}</div>
-                      <div className="mt-1 flex items-center gap-1.5 truncate text-[12px] text-zinc-500">
-                        <span className="h-1 w-1 rounded-full bg-emerald-400" />
+                      <div className="truncate text-[15px] font-bold tracking-tight text-[var(--kv-ink)]">{user.displayName}</div>
+                      <div className="mt-1 flex items-center gap-1.5 truncate text-[12px] text-[var(--kv-ink-dim)]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                         {user.email || user.provider} • {user.verified ? "Verified Pro" : "Standard Account"}
                       </div>
                       {freeTier && (
-                        <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/[0.06] bg-black/20 px-2.5 py-1 text-[10px] font-bold text-zinc-400">
+                        <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--theme-line)] bg-[var(--theme-surface)] px-2.5 py-1 text-[10px] font-bold text-[var(--kv-ink-soft)]">
                           {freeTier.remaining ?? "?"} chats left today
                         </div>
                       )}
                     </div>
                   </div>
                 ) : (
-                  <div className="mb-6 rounded-[16px] border border-amber-500/15 bg-gradient-to-br from-amber-500/10 to-orange-500/5 p-4 text-[13px] text-amber-200/80 backdrop-blur-xl">
+                  <div className="mb-6 rounded-[16px] border border-amber-500/30 bg-amber-500/10 p-4 text-[13px] text-[var(--kv-ink)]">
                     {langKey === "en"
                       ? "Sign in to sync your farm conversations across devices and unlock full daily quota."
                       : langKey === "hi"
@@ -367,13 +367,13 @@ export function SettingsModal({
                   </div>
                 )}
                 {isAdmin && onAdminObservability && (
-                  <div className="mb-4 rounded-[16px] border border-emerald-500/40 bg-gradient-to-br from-emerald-950/60 to-emerald-900/30 p-4 shadow-[0_0_15px_rgba(16,185,129,0.15)]">
+                  <div className="mb-4 rounded-[16px] border border-emerald-600/35 bg-emerald-500/10 p-4 shadow-sm">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/20 text-lg">🛡️</span>
+                        <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-600/35 bg-emerald-500/15 text-lg">🛡️</span>
                         <div>
-                          <div className="text-[13px] font-bold text-emerald-300">Admin Observability & QA Suite</div>
-                          <div className="text-[11px] text-emerald-400/80">Authorized admin: {user?.email}</div>
+                          <div className="text-[13px] font-bold text-[var(--theme-primary)]">Admin Observability & QA Suite</div>
+                          <div className="text-[11px] text-[var(--kv-ink-soft)]">Authorized admin: {user?.email}</div>
                         </div>
                       </div>
                       <button
@@ -382,7 +382,7 @@ export function SettingsModal({
                           onClose();
                           onAdminObservability();
                         }}
-                        className="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-black hover:bg-emerald-400 shadow-lg shadow-emerald-500/25 transition"
+                        className="btn-lime rounded-xl px-3.5 py-2 text-xs font-extrabold transition"
                       >
                         डॅशबोर्ड उघडा (Open)
                       </button>
@@ -393,7 +393,7 @@ export function SettingsModal({
                   <button
                     type="button"
                     onClick={onLogout}
-                    className="w-full rounded-[12px] border border-red-500/20 bg-gradient-to-br from-red-500/10 to-red-600/5 py-3 text-[13px] font-semibold text-red-300 backdrop-blur-xl transition hover:border-red-400/30 hover:from-red-500/15 hover:to-red-600/10 hover:text-red-200"
+                    className="w-full rounded-[12px] border border-rose-500/30 bg-rose-500/10 py-3 text-[13px] font-semibold text-rose-600 transition hover:border-rose-500/50 hover:bg-rose-500/15"
                   >
                     {langKey === "en" ? "Log out" : langKey === "hi" ? "लॉग आउट करें" : "लॉग आउट करा"}
                   </button>
@@ -410,15 +410,15 @@ export function SettingsModal({
               <div className="space-y-6">
                 <div>
                   <div className="mb-3">
-                    <h3 className="text-[13px] font-bold uppercase tracking-[0.12em] text-zinc-300">
+                    <h3 className="text-[13px] font-bold uppercase tracking-[0.12em] text-[var(--kv-ink-soft)]">
                       {langKey === "en" ? "Select Theme" : langKey === "hi" ? "थीम चुनें" : "थीम निवडा"}
                     </h3>
-                    <p className="mt-1 text-[12px] text-zinc-500">
+                    <p className="mt-1 text-[12px] text-[var(--kv-ink-dim)]">
                       {langKey === "en"
-                        ? "Choose your visual style — dark agricultural, deep forest emerald, daylight paper, or high-contrast OLED stealth"
+                        ? "Choose your visual style — Milk Bright White, dark agricultural, deep forest emerald, or high-contrast OLED stealth"
                         : langKey === "hi"
-                        ? "अपनी पसंदीदा थीम चुनें — कृषि डार्क, डीप एमराल्ड, डेलाइट पेपर या OLED स्टील्थ"
-                        : "आपली आवडती थीम निवडा — कृषी डार्क, डीप एमराल्ड, डेलाइट पेपर किंवा OLED स्टील्थ"}
+                        ? "अपनी पसंदीदा थीम चुनें — मिल्क व्हाइट, कृषि डार्क, डीप एमराल्ड या OLED स्टील्थ"
+                        : "आपली आवडती थीम निवडा — मिल्क व्हाईट, कृषी डार्क, डीप एमराल्ड किंवा OLED स्टील्थ"}
                     </p>
                   </div>
 
@@ -433,8 +433,8 @@ export function SettingsModal({
                           className={cn(
                             "group relative flex flex-col rounded-[16px] border p-4 text-left transition-all duration-300",
                             isSelected
-                              ? "border-[#D6FF3A] bg-gradient-to-br from-[#D6FF3A]/15 via-white/[0.04] to-transparent shadow-[0_0_24px_rgba(214,255,58,0.25)]"
-                              : "border-white/[0.08] bg-black/25 hover:border-white/20 hover:bg-white/[0.04]"
+                              ? "border-[var(--theme-primary)] bg-[var(--theme-primary)]/[0.07] shadow-[0_4px_20px_-6px_var(--theme-primary-glow)]"
+                              : "border-[var(--theme-line)] bg-[var(--theme-surface)] hover:border-[var(--theme-primary)]/40 hover:bg-[var(--theme-raised)]/60"
                           )}
                         >
                           {/* Mini Swatch Mock */}
@@ -453,7 +453,7 @@ export function SettingsModal({
                               }}
                             >
                               <div className="h-1.5 w-12 rounded-full" style={{ backgroundColor: themeOpt.accent }} />
-                              <div className="mt-1 h-1 w-8 rounded-full bg-white/30" />
+                              <div className="mt-1 h-1 w-8 rounded-full opacity-30" style={{ backgroundColor: themeOpt.accent }} />
                             </div>
                             <div
                               className="h-6 w-6 rounded-full shadow-md"
@@ -462,16 +462,16 @@ export function SettingsModal({
                           </div>
 
                           <div className="flex items-center justify-between">
-                            <div className="text-[13.5px] font-bold tracking-tight text-white">
+                            <div className="text-[13.5px] font-bold tracking-tight text-[var(--kv-ink)]">
                               {themeOpt.name[langKey]}
                             </div>
                             {isSelected && (
-                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#D6FF3A] text-[11px] font-black text-black shadow-[0_0_8px_rgba(214,255,58,0.7)]">
+                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--theme-primary)] text-[11px] font-black text-[var(--theme-primary-fg)] shadow-sm">
                                 ✓
                               </span>
                             )}
                           </div>
-                          <p className="mt-1 text-[11px] leading-relaxed text-zinc-400 group-hover:text-zinc-300">
+                          <p className="mt-1 text-[11px] leading-relaxed text-[var(--kv-ink-dim)] group-hover:text-[var(--kv-ink-soft)]">
                             {themeOpt.desc[langKey]}
                           </p>
                         </button>
@@ -553,19 +553,19 @@ export function SettingsModal({
                   <button
                     type="button"
                     onClick={onExport}
-                    className="rounded-[12px] border border-white/[0.08] bg-white/[0.04] py-3 text-[13px] font-semibold text-zinc-200 backdrop-blur-xl transition hover:border-white/[0.12] hover:bg-white/[0.06] hover:text-white"
+                    className="rounded-[12px] border border-[var(--theme-line)] bg-[var(--theme-surface)] py-3 text-[13px] font-semibold text-[var(--kv-ink)] transition hover:border-[var(--theme-primary)]/40 hover:bg-[var(--theme-raised)]"
                   >
                     {langKey === "en" ? "Export chats (JSON)" : langKey === "hi" ? "संवाद निर्यात करें (JSON)" : "संवाद एक्सपोर्ट करा (JSON)"}
                   </button>
                   <button
                     type="button"
                     onClick={onClearHistory}
-                    className="rounded-[12px] border border-red-500/20 bg-red-500/10 py-3 text-[13px] font-semibold text-red-300 backdrop-blur-xl transition hover:border-red-400/30 hover:bg-red-500/15"
+                    className="rounded-[12px] border border-rose-500/30 bg-rose-500/10 py-3 text-[13px] font-semibold text-rose-600 transition hover:border-rose-500/50 hover:bg-rose-500/15"
                   >
                     {langKey === "en" ? "Delete all chats" : langKey === "hi" ? "सभी संवाद हटाएं" : "सर्व संवाद हटवा"}
                   </button>
                 </div>
-                <p className="mt-4 rounded-[12px] border border-white/[0.04] bg-black/20 p-3 text-[11px] leading-relaxed text-zinc-500 backdrop-blur-xl">
+                <p className="mt-4 rounded-[12px] border border-[var(--theme-line)] bg-[var(--theme-raised)]/60 p-3 text-[11px] leading-relaxed text-[var(--kv-ink-dim)]">
                   {langKey === "en"
                     ? "Cloud sync uses Firebase Auth + backend /api/sessions when signed in. Local review mode keeps data strictly in this browser."
                     : langKey === "hi"
@@ -581,46 +581,46 @@ export function SettingsModal({
                 title={langKey === "en" ? "About AI Krushi Mitra" : langKey === "hi" ? "AI Krushi Mitra के बारे में" : "AI Krushi Mitra विषयी"}
                 desc={langKey === "en" ? "Version, system specifications and company info" : langKey === "hi" ? "संस्करण और तकनीकी विवरण" : "आवृत्ती आणि तांत्रिक तपशील"}
               >
-                <div className="space-y-4 text-[13px] text-zinc-300">
+                <div className="space-y-4 text-[13px] text-[var(--kv-ink-soft)]">
                   <p>
-                    <span className="font-bold text-white">AI Krushi Mitra</span> — agricultural assistant by DipTech AI Pune.
+                    <span className="font-bold text-[var(--kv-ink)]">AI Krushi Mitra</span> — agricultural assistant by DipTech AI Pune.
                   </p>
-                  <ul className="space-y-1.5 text-[12px] text-zinc-400">
+                  <ul className="space-y-1.5 text-[12px] text-[var(--kv-ink-soft)]">
                     <li className="flex items-center gap-2">
-                      <span className="h-1 w-1 rounded-full bg-[#D6FF3A]" /> Product: Multi-agent farmer intelligence & vernacular SLM
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--theme-primary)]" /> Product: Multi-agent farmer intelligence & vernacular SLM
                     </li>
                     <li className="flex items-center gap-2">
-                      <span className="h-1 w-1 rounded-full bg-emerald-400" /> Company: DipTech AI, Pimpri-Chinchwad, Pune 411003
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Company: DipTech AI, Pimpri-Chinchwad, Pune 411003
                     </li>
                     <li className="flex items-center gap-2">
-                      <span className="h-1 w-1 rounded-full bg-sky-400" /> Founder & CEO: Dipak Harane
+                      <span className="h-1.5 w-1.5 rounded-full bg-sky-500" /> Founder & CEO: Dipak Harane
                     </li>
                     <li className="flex items-center gap-2">
-                      <span className="h-1 w-1 rounded-full bg-amber-400" /> UI: Multi-theme responsive glassmorphism
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> UI: Multi-theme responsive studio
                     </li>
                   </ul>
                   {(() => {
                     const rt = getRuntimeInfo();
                     return (
-                      <div className="rounded-[14px] border border-white/[0.06] bg-black/30 p-4 font-mono text-[11px] leading-relaxed text-zinc-400 backdrop-blur-xl">
+                      <div className="rounded-[14px] border border-[var(--theme-line)] bg-[var(--theme-raised)]/60 p-4 font-mono text-[11px] leading-relaxed text-[var(--kv-ink-dim)]">
                         <div className="grid grid-cols-2 gap-2">
                           <span>Firebase:</span>
-                          <span className="text-zinc-200">{rt.projectId}</span>
+                          <span className="text-[var(--kv-ink)]">{rt.projectId}</span>
                           <span>API:</span>
-                          <span className="text-zinc-200">{rt.apiBase}</span>
+                          <span className="text-[var(--kv-ink)]">{rt.apiBase}</span>
                           <span>Mode:</span>
-                          <span className="text-zinc-200">{rt.mode}</span>
+                          <span className="text-[var(--kv-ink)]">{rt.mode}</span>
                           <span>Version:</span>
-                          <span className="text-[var(--theme-primary)]">{rt.version}</span>
+                          <span className="font-semibold text-[var(--theme-primary)]">{rt.version}</span>
                           <span>Active Theme:</span>
-                          <span className="text-emerald-300 font-bold">{settings.theme}</span>
+                          <span className="font-bold text-[var(--theme-primary)]">{settings.theme}</span>
                           <span>Language:</span>
-                          <span className="text-zinc-200">{settings.language}</span>
+                          <span className="text-[var(--kv-ink)]">{settings.language}</span>
                         </div>
                       </div>
                     );
                   })()}
-                  <p className="rounded-[12px] border border-amber-500/10 bg-amber-500/5 p-3 text-[11px] leading-relaxed text-zinc-500">
+                  <p className="rounded-[12px] border border-amber-500/25 bg-amber-500/[0.07] p-3 text-[11px] leading-relaxed text-[var(--kv-ink-soft)]">
                     {langKey === "en"
                       ? "Guidance only — not a medical or agricultural prescription. Follow label rates and local agronomy experts. Use PPE."
                       : langKey === "hi"
@@ -649,10 +649,10 @@ function Section({
   return (
     <div>
       <div className="mb-4">
-        <h3 className="text-[12px] font-bold uppercase tracking-[0.12em] text-zinc-400">{title}</h3>
-        {desc && <p className="mt-1 text-[11px] text-zinc-500">{desc}</p>}
+        <h3 className="text-[12px] font-bold uppercase tracking-[0.12em] text-[var(--kv-ink-soft)]">{title}</h3>
+        {desc && <p className="mt-1 text-[11px] text-[var(--kv-ink-dim)]">{desc}</p>}
       </div>
-      <div className="divide-y divide-white/[0.04] overflow-hidden rounded-[16px] border border-white/[0.06] bg-[rgba(0,0,0,0.2)] backdrop-blur-xl [&>*]:px-1">
+      <div className="divide-y divide-[var(--theme-line)] overflow-hidden rounded-[16px] border border-[var(--theme-line)] bg-[var(--kv-chip-bg)] [&>*]:px-1">
         {children}
       </div>
     </div>
