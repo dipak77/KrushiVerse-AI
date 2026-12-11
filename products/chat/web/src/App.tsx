@@ -810,19 +810,14 @@ export default function App() {
       />
 
       <main className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Sticky glass header — KrushiVerse wordmark + mesh gradient + command palette hint */}
-        <header className="sticky top-0 z-30 flex h-[58px] shrink-0 items-center justify-between border-b border-[var(--theme-line)] bg-[var(--kv-veil)] px-3 pt-[env(safe-area-inset-top)] backdrop-blur-[28px] backdrop-saturate-[160%] sm:h-[66px] sm:px-5">
-          {/* subtle mesh glow & animated gradient hairlines behind header */}
-          <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-            <div className="kv-hairline-shimmer absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#0B6B45]/75 via-[#059669]/85 via-[#0D9488]/80 to-[#D97706]/60" />
-            <div className="absolute -top-10 left-[18%] h-28 w-[420px] rounded-full bg-[radial-gradient(ellipse_at_center,var(--theme-mesh-1),transparent_68%)] blur-[20px]" />
-            <div className="absolute -top-8 right-[12%] h-20 w-64 rounded-full bg-[radial-gradient(ellipse_at_center,var(--theme-mesh-2),transparent_70%)] blur-[16px]" />
-            <div className="kv-hairline-shimmer absolute inset-x-0 bottom-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#0B6B45]/45 via-[#0D9488]/45 to-transparent" />
-          </div>
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3.5">
+        {/* Sticky clean workspace header */}
+        <header className="sticky top-0 z-30 flex h-[58px] shrink-0 items-center justify-between border-b border-[var(--theme-line)] bg-[var(--kv-veil)] px-3 pt-[env(safe-area-inset-top)] backdrop-blur-2xl sm:h-[64px] sm:px-6">
+          {/* Subtle top botanical accent hairline */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-[#0B6B45]/60 via-[#22C55E]/70 to-[#0D9488]/60" />
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
-              className="rounded-2xl p-2.5 text-[var(--kv-ink-soft)] transition hover:bg-[var(--kv-chip-bg)] hover:text-[var(--kv-ink)] md:hidden"
+              className="rounded-xl p-2 text-[var(--kv-ink-soft)] transition hover:bg-[var(--kv-chip-bg)] hover:text-[var(--kv-ink)] md:hidden"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open sidebar"
             >
@@ -840,26 +835,28 @@ export default function App() {
                 <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
               </svg>
             </button>
-            {/* KrushiVerse wordmark */}
+            {/* Clean AI Krushi Mitra workspace title */}
             <button type="button" onClick={handleNew} className="group flex min-w-0 items-center gap-2.5 text-left" title="नवीन संवाद — Studio Overview">
-              <span className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-[#0B6B45]/25 bg-gradient-to-br from-[#0B6B45]/12 via-[#10B981]/10 to-[#D97706]/12 shadow-[0_2px_10px_-3px_rgba(11,107,69,0.24)] transition-all duration-300 group-hover:scale-[1.06] group-hover:border-[#059669]/45 group-hover:shadow-[0_6px_16px_-4px_rgba(11,107,69,0.32)] sm:inline-flex">
-                <span className="text-[18px]">🌿</span>
+              <span className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#0B6B45]/20 bg-gradient-to-br from-[#ECFDF5] to-[#D1FAE5] text-[#0B6B45] shadow-sm transition-all duration-300 group-hover:scale-[1.04] group-hover:border-[#0B6B45]/40 sm:inline-flex">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+                  <path d="M12 21c0-6.5 4.5-11 10-12-1 5.5-5.5 10-10 12Zm0 0C12 14.5 7.5 10 2 9c1 5.5 5.5 10 10 12Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </span>
-              <span className="min-w-0 pl-0.5">
-                <span className="flex items-center gap-1.5">
-                  <span className="wordmark-premium truncate font-display text-[15px] font-extrabold tracking-tight sm:text-[16.5px]">{showOverview ? "KrushiVerse" : displaySessionTitle(current) || "Chat"}</span>
-                  {showOverview && <span className="hidden items-center rounded-full border border-[#0B6B45]/30 bg-gradient-to-r from-[#0B6B45] via-[#059669] to-[#0D9488] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-white shadow-[0_2px_8px_-2px_rgba(11,107,69,0.38)] sm:inline-flex">Studio 2026</span>}
-                </span>
-                {showOverview ? (
-                  <span className="hidden items-center gap-1.5 text-[11px] leading-none sm:flex">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 status-ripple" />
-                    <span className="font-mono text-[var(--kv-ink-soft)]">aikrushimitra.in</span>
-                    <span className="text-[var(--kv-ink-dim)]">·</span>
-                    <span className="text-[var(--kv-ink-dim)]">18.12M Edge SLM</span>
+              <span className="min-w-0">
+                <span className="flex items-center gap-2">
+                  <span className="truncate font-display text-[15px] font-extrabold tracking-tight text-[var(--kv-ink)] sm:text-[16.5px]">
+                    {showOverview ? "AI Krushi Mitra" : displaySessionTitle(current) || "Chat"}
                   </span>
-                ) : (
-                  <span className="hidden text-[10.5px] font-medium text-[var(--kv-ink-soft)] sm:block">AI Krushi Mitra — {displaySessionTitle(current) ? "Active session" : "New chat"}</span>
-                )}
+                  {showOverview && (
+                    <span className="hidden items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-emerald-700 sm:inline-flex">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      LIVE
+                    </span>
+                  )}
+                </span>
+                <span className="hidden items-center gap-1.5 text-[11px] font-medium leading-tight text-[var(--kv-ink-soft)] sm:flex">
+                  {showOverview ? "Agri AI Assistant · 18.12M Edge SLM" : `AI Krushi Mitra — ${displaySessionTitle(current) ? "Active session" : "New chat"}`}
+                </span>
               </span>
             </button>
           </div>

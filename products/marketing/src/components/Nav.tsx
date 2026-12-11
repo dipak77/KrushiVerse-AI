@@ -68,12 +68,12 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
   return (
     <div className="fixed top-0 inset-x-0 z-50 w-full max-w-[100vw]">
       {/* ═══ 1. LATEST PRICE ROTATING SLIDER (ABOVE HEADER) ═══ */}
-      <div className="border-b border-emerald-500/20 bg-[#041A0E]/95 backdrop-blur-xl w-full max-w-[100vw] overflow-hidden">
+      <div className="border-b border-emerald-400/12 bg-[#04170D]/95 backdrop-blur-xl w-full max-w-[100vw] overflow-hidden">
         <div className="mx-auto max-w-[1400px] px-2.5 sm:px-6 lg:px-8">
-          <div className="marquee relative overflow-hidden py-1 sm:py-1.5 w-full !border-y-0 !bg-transparent">
+          <div className="marquee relative overflow-hidden py-1 w-full !border-y-0 !bg-transparent">
             {/* Gradient masks */}
-            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 sm:w-16 bg-gradient-to-r from-[#041A0E] to-transparent" />
-            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 sm:w-16 bg-gradient-to-l from-[#041A0E] to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 sm:w-16 bg-gradient-to-r from-[#04170D] to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 sm:w-16 bg-gradient-to-l from-[#04170D] to-transparent" />
 
             <div className="marquee-track flex gap-5 sm:gap-10">
               {[...MANDI_TICKER_ITEMS, ...MANDI_TICKER_ITEMS, ...MANDI_TICKER_ITEMS].map((it: any, i: number) => (
@@ -113,30 +113,32 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
 
       {/* ═══ 2. MAIN FIXED NAVIGATION BAR ═══ */}
       <header className={cn(
-        "transition-all duration-300 w-full max-w-[100vw] pt-[env(safe-area-inset-top)] bg-[#062213]/92 backdrop-blur-2xl border-b border-emerald-400/15",
-        scrolled && "shadow-[0_12px_32px_-12px_rgba(4,26,14,0.55)]"
+        "transition-all duration-300 w-full max-w-[100vw] pt-[env(safe-area-inset-top)] backdrop-blur-2xl border-b",
+        scrolled
+          ? "bg-gradient-to-r from-[#051F11]/96 via-[#072B17]/96 to-[#062213]/96 border-emerald-400/20 shadow-[0_14px_36px_-12px_rgba(4,26,14,0.65)]"
+          : "bg-gradient-to-r from-[#062113]/90 via-[#08301B]/88 to-[#062213]/90 border-emerald-400/12"
       )}>
         {/* Top Animated Aurora Hairline */}
-        <div className="header-aurora-bar pointer-events-none absolute inset-x-0 top-0 h-[1.5px]" />
+        <div className="header-aurora-bar pointer-events-none absolute inset-x-0 top-0 h-[1.5px] opacity-80" />
 
-        <div className="mx-auto flex h-[54px] max-w-[1280px] items-center justify-between gap-2 px-3 sm:h-[64px] sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-[56px] max-w-[1280px] items-center justify-between gap-3 px-3 sm:h-[66px] sm:px-6 lg:px-8">
           {/* Logo with responsive scaling */}
           <button type="button" onClick={() => onNavigate("home")} className="group flex min-w-0 items-center gap-2 sm:gap-3 text-left">
             <BrandLogo size="responsive" variant="dark" />
           </button>
 
-          {/* Desktop Nav */}
-          <nav className="hidden items-center gap-1 rounded-full border border-white/15 bg-white/[0.07] p-1 shadow-sm backdrop-blur-xl lg:flex">
+          {/* Desktop Nav — clean open links with glowing lime-emerald active pill */}
+          <nav className="hidden items-center gap-1 lg:flex">
             {NAV_IDS.map((id) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => onNavigate(id)}
                 className={cn(
-                  "relative rounded-full px-4 py-1.5 text-[13px] font-semibold transition-all duration-300",
+                  "relative rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-all duration-300",
                   page === id
-                    ? "bg-gradient-to-r from-[#84CC16] via-[#22C55E] to-[#10B981] text-[#041D0F] font-bold shadow-[0_6px_20px_-6px_rgba(74,222,128,0.5)]"
-                    : "text-emerald-50/85 hover:text-white hover:bg-white/10"
+                    ? "bg-gradient-to-r from-[#A3E635] via-[#4ADE80] to-[#22C55E] text-[#041D0F] font-bold shadow-[0_4px_18px_-4px_rgba(74,222,128,0.55)]"
+                    : "text-emerald-50/85 hover:text-white hover:bg-white/[0.08]"
                 )}
               >
                 {labels[id]}

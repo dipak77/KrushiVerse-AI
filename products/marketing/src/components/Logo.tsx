@@ -26,14 +26,22 @@ export function BrandLogo({
       {/* ─── ICON EMBLEM ─── */}
       <div className="relative flex items-center justify-center shrink-0">
         {/* Soft Botanical Aura */}
-        <div className="absolute -inset-1.5 rounded-2xl bg-gradient-to-tr from-[#0B6B45]/20 via-emerald-400/20 to-teal-300/15 blur-md opacity-75 group-hover:opacity-100 transition-all duration-500" />
+        <div
+          className={`absolute -inset-1.5 rounded-2xl blur-md transition-all duration-500 ${
+            isDark
+              ? "bg-gradient-to-tr from-[#4ADE80]/30 via-[#22C55E]/20 to-[#A3E635]/20 opacity-80 group-hover:opacity-100"
+              : "bg-gradient-to-tr from-[#0B6B45]/20 via-emerald-400/20 to-teal-300/15 opacity-75 group-hover:opacity-100"
+          }`}
+        />
 
-        {/* Outer Ceramic Emerald Precision Shield */}
+        {/* Outer Emerald Precision Shield */}
         <div
           style={isResponsive ? undefined : { width: `${box}px`, height: `${box}px` }}
-          className={`relative flex items-center justify-center rounded-2xl border border-[#BBDAC8] bg-gradient-to-br from-[#FFFFFF] via-[#F3FAF6] to-[#E3F3EA] shadow-[0_6px_18px_-6px_rgba(11,107,69,0.22),inset_0_1px_0_rgba(255,255,255,0.95)] group-hover:border-[#0B6B45] group-hover:shadow-[0_10px_24px_-6px_rgba(11,107,69,0.3)] transition-all duration-300 ${
-            isResponsive ? "w-[36px] h-[36px] sm:w-[44px] sm:h-[44px]" : ""
-          }`}
+          className={`relative flex items-center justify-center rounded-2xl border transition-all duration-300 ${
+            isDark
+              ? "border-emerald-400/35 bg-gradient-to-br from-[#0F3F24] via-[#0A2D19] to-[#061D10] shadow-[0_6px_20px_-4px_rgba(74,222,128,0.28),inset_0_1px_0_rgba(255,255,255,0.14)] group-hover:border-[#4ADE80]/60 group-hover:shadow-[0_10px_26px_-4px_rgba(74,222,128,0.4)]"
+              : "border-[#BBDAC8] bg-gradient-to-br from-[#FFFFFF] via-[#F3FAF6] to-[#E3F3EA] shadow-[0_6px_18px_-6px_rgba(11,107,69,0.22),inset_0_1px_0_rgba(255,255,255,0.95)] group-hover:border-[#0B6B45] group-hover:shadow-[0_10px_24px_-6px_rgba(11,107,69,0.3)]"
+          } ${isResponsive ? "w-[36px] h-[36px] sm:w-[44px] sm:h-[44px]" : ""}`}
         >
           {/* Master Vector Neural-Leaf SVG */}
           <svg
