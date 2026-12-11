@@ -68,42 +68,42 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
   return (
     <div className="fixed top-0 inset-x-0 z-50 w-full max-w-[100vw]">
       {/* ═══ 1. LATEST PRICE ROTATING SLIDER (ABOVE HEADER) ═══ */}
-      <div className="border-b border-[#E2E7DC] bg-[#F4F6F0]/95 backdrop-blur-xl w-full max-w-[100vw] overflow-hidden">
+      <div className="border-b border-emerald-500/20 bg-[#041A0E]/95 backdrop-blur-xl w-full max-w-[100vw] overflow-hidden">
         <div className="mx-auto max-w-[1400px] px-2.5 sm:px-6 lg:px-8">
           <div className="marquee relative overflow-hidden py-1 sm:py-1.5 w-full !border-y-0 !bg-transparent">
             {/* Gradient masks */}
-            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 sm:w-16 bg-gradient-to-r from-[#F4F6F0] to-transparent" />
-            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 sm:w-16 bg-gradient-to-l from-[#F4F6F0] to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 sm:w-16 bg-gradient-to-r from-[#041A0E] to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 sm:w-16 bg-gradient-to-l from-[#041A0E] to-transparent" />
 
             <div className="marquee-track flex gap-5 sm:gap-10">
               {[...MANDI_TICKER_ITEMS, ...MANDI_TICKER_ITEMS, ...MANDI_TICKER_ITEMS].map((it: any, i: number) => (
                 <div key={i} className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
                   <div className="flex items-center gap-1 sm:gap-1.5">
                     <span className="relative flex h-1.5 w-1.5">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
-                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#0B6B45]" />
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#4ADE80] opacity-75" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#4ADE80] shadow-[0_0_8px_#4ADE80]" />
                     </span>
-                    <span className="font-mono text-[9px] sm:text-[9.5px] font-bold uppercase tracking-wider text-[#0B6B45]">
+                    <span className="font-mono text-[9px] sm:text-[9.5px] font-bold uppercase tracking-wider text-[#4ADE80]">
                       {liveLabel}
                     </span>
                   </div>
-                  <span className="font-semibold text-[11px] sm:text-[12px] text-[#0F1714]">
+                  <span className="font-semibold text-[11px] sm:text-[12px] text-white">
                     {it.crop[lKey]}
                   </span>
-                  <span className="font-mono text-[9.5px] sm:text-[10.5px] text-[#66756D]">
+                  <span className="font-mono text-[9.5px] sm:text-[10.5px] text-emerald-200/70">
                     ({it.location[lKey]})
                   </span>
-                  <span className="font-mono text-[11px] sm:text-[12px] font-bold text-[#0F1714]">
+                  <span className="font-mono text-[11px] sm:text-[12px] font-bold text-white">
                     {it.price}
                   </span>
                   <span
                     className={`flex items-center gap-0.5 font-mono text-[9.5px] sm:text-[10.5px] font-bold ${
-                      it.trend === "up" ? "text-[#0B6B45]" : "text-rose-600"
+                      it.trend === "up" ? "text-[#4ADE80]" : "text-rose-400"
                     }`}
                   >
                     {it.trend === "up" ? "↑" : "↓"} {it.change}
                   </span>
-                  <span className="text-[#CBD3C4] text-xs">·</span>
+                  <span className="text-emerald-400/30 text-xs">·</span>
                 </div>
               ))}
             </div>
@@ -113,10 +113,8 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
 
       {/* ═══ 2. MAIN FIXED NAVIGATION BAR ═══ */}
       <header className={cn(
-        "transition-all duration-300 w-full max-w-[100vw] pt-[env(safe-area-inset-top)]",
-        scrolled
-          ? "border-b border-[#E2E7DC] bg-[#FAFBF8]/95 backdrop-blur-2xl shadow-[0_8px_28px_-12px_rgba(15,23,20,0.10)]"
-          : "border-b border-[#E5EAE0] bg-[#FAFBF8]/88 backdrop-blur-xl"
+        "transition-all duration-300 w-full max-w-[100vw] pt-[env(safe-area-inset-top)] bg-[#062213]/92 backdrop-blur-2xl border-b border-emerald-400/15",
+        scrolled && "shadow-[0_12px_32px_-12px_rgba(4,26,14,0.55)]"
       )}>
         {/* Top Animated Aurora Hairline */}
         <div className="header-aurora-bar pointer-events-none absolute inset-x-0 top-0 h-[1.5px]" />
@@ -124,11 +122,11 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
         <div className="mx-auto flex h-[54px] max-w-[1280px] items-center justify-between gap-2 px-3 sm:h-[64px] sm:px-6 lg:px-8">
           {/* Logo with responsive scaling */}
           <button type="button" onClick={() => onNavigate("home")} className="group flex min-w-0 items-center gap-2 sm:gap-3 text-left">
-            <BrandLogo size="responsive" />
+            <BrandLogo size="responsive" variant="dark" />
           </button>
 
           {/* Desktop Nav */}
-          <nav className="hidden items-center gap-1 rounded-full border border-[#E2E7DC] bg-white/90 p-1 shadow-sm backdrop-blur-xl lg:flex">
+          <nav className="hidden items-center gap-1 rounded-full border border-white/15 bg-white/[0.07] p-1 shadow-sm backdrop-blur-xl lg:flex">
             {NAV_IDS.map((id) => (
               <button
                 key={id}
@@ -137,8 +135,8 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
                 className={cn(
                   "relative rounded-full px-4 py-1.5 text-[13px] font-semibold transition-all duration-300",
                   page === id
-                    ? "bg-gradient-to-r from-[#0F1714] via-[#132A20] to-[#0B6B45] text-white shadow-[0_6px_18px_-6px_rgba(11,107,69,0.45)]"
-                    : "text-[#415149] hover:text-[#0F1714] hover:bg-[#F2F5EE]"
+                    ? "bg-gradient-to-r from-[#84CC16] via-[#22C55E] to-[#10B981] text-[#041D0F] font-bold shadow-[0_6px_20px_-6px_rgba(74,222,128,0.5)]"
+                    : "text-emerald-50/85 hover:text-white hover:bg-white/10"
                 )}
               >
                 {labels[id]}
@@ -147,8 +145,8 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
                     className={cn(
                       "ml-1.5 inline-flex rounded-full px-1.5 py-0.5 text-[9px] font-bold tracking-wider",
                       page === id
-                        ? "bg-emerald-400/20 text-emerald-200 border border-emerald-300/25"
-                        : "bg-gradient-to-r from-[#E8F4ED] to-[#E3F4F1] text-[#0B6B45] border border-[#C6E0D0]/70"
+                        ? "bg-[#041D0F]/15 text-[#041D0F] border border-[#041D0F]/20"
+                        : "bg-[#4ADE80]/15 text-[#4ADE80] border border-[#4ADE80]/30"
                     )}
                   >
                     NEW
@@ -168,8 +166,8 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
                 className={cn(
                   "hidden sm:inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition backdrop-blur-md",
                   qrOpen
-                    ? "border-[#0B6B45] bg-[#E8F4ED] text-[#0B6B45]"
-                    : "border-[#DCE2D5] bg-white text-[#3E4D45] hover:border-[#0B6B45]/45 hover:text-[#0F1714]"
+                    ? "border-[#4ADE80]/50 bg-[#4ADE80]/15 text-[#4ADE80]"
+                    : "border-white/15 bg-white/[0.08] text-white hover:bg-white/15"
                 )}
                 title="Scan QR Code to Chat"
               >
@@ -234,14 +232,14 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
             </div>
 
             {/* Language Switch */}
-            <LangSwitch className="hidden md:inline-flex" />
+            <LangSwitch className="hidden md:inline-flex" variant="dark" />
 
             {/* Launch App CTA */}
             <a
               href={CHAT_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-primary-emerald flex items-center gap-1 !px-3 !py-1.5 !text-[12px] sm:!px-4 sm:!py-2 sm:!text-[13px] rounded-full shrink-0"
+              className="flex items-center gap-1 px-3 py-1.5 text-[12px] sm:px-4 sm:py-2 sm:text-[13px] rounded-full shrink-0 bg-gradient-to-r from-[#A3E635] via-[#4ADE80] to-[#10B981] text-[#041C0F] font-bold shadow-[0_8px_24px_-6px_rgba(74,222,128,0.45)] hover:brightness-105 transition-all"
               title={isMr ? "मोफत चॅट सुरू करा" : isHi ? "मुफ्त चैट शुरू करें" : "Open Chat"}
             >
               <span className="text-[13px]">💬</span>
@@ -255,10 +253,10 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
               type="button"
               onClick={() => setOpen((v) => !v)}
               className={cn(
-                "flex h-9 w-9 items-center justify-center rounded-xl border transition-all lg:hidden shrink-0",
+                "flex h-9 w-9 items-center justify-center rounded-xl border transition-all lg:hidden shrink-0 backdrop-blur-md",
                 open
-                  ? "border-[#0B6B45] bg-[#E8F4ED] text-[#0B6B45]"
-                  : "border-[#DCE2D5] bg-white text-[#3E4D45] hover:border-[#0B6B45]/45 hover:text-[#0F1714]"
+                  ? "border-[#4ADE80]/50 bg-[#4ADE80]/15 text-[#4ADE80]"
+                  : "border-white/15 bg-white/[0.08] text-white hover:bg-white/15"
               )}
               aria-label={open ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={open}

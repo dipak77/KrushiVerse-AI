@@ -2,11 +2,28 @@ import { useI18n } from "../i18n/context";
 import { LANGS, type Lang } from "../i18n/types";
 import { cn } from "../lib/cn";
 
-export function LangSwitch({ className = "" }: { className?: string }) {
+export function LangSwitch({
+  className = "",
+  variant = "light",
+}: {
+  className?: string;
+  variant?: "light" | "dark";
+}) {
   const { lang, setLang } = useI18n();
+  const isDark = variant === "dark";
 
   return (
-    <div className={cn("relative inline-flex items-center rounded-full border border-[#DCE2D5] bg-white p-1 shadow-sm", className)} role="group" aria-label="Language">
+    <div
+      className={cn(
+        "relative inline-flex items-center rounded-full border p-1 shadow-sm backdrop-blur-md",
+        isDark
+          ? "border-white/15 bg-white/[0.08]"
+          : "border-[#DCE2D5] bg-white",
+        className
+      )}
+      role="group"
+      aria-label="Language"
+    >
       {LANGS.map((l) => {
         const active = lang === l.id;
         return (
@@ -18,7 +35,11 @@ export function LangSwitch({ className = "" }: { className?: string }) {
             className={cn(
               "relative min-w-[2.6rem] rounded-full px-3 py-1.5 text-[12px] font-bold tracking-wide transition-all",
               active
-                ? "bg-[#0B6B45] text-white shadow-sm"
+                ? isDark
+                  ? "bg-gradient-to-r from-[#84CC16] via-[#22C55E] to-[#10B981] text-[#041D0F] shadow-[0_4px_12px_-3px_rgba(74,222,128,0.45)]"
+                  : "bg-[#0B6B45] text-white shadow-sm"
+                : isDark
+                ? "text-white/85 hover:text-white hover:bg-white/15"
                 : "text-[#4E5E56] hover:text-[#0F1714] hover:bg-[#F2F5EE]"
             )}
           >

@@ -2,13 +2,14 @@ export function BrandLogo({
   size = "md",
   showText = true,
   className = "",
-  variant = "default",
+  variant = "light",
 }: {
   size?: "sm" | "md" | "lg" | "xl" | "responsive";
   showText?: boolean;
   className?: string;
-  variant?: "default" | "minimal" | "hero";
+  variant?: "light" | "dark";
 }) {
+  const isDark = variant === "dark";
   const isResponsive = size === "responsive";
   const dimensionMap = {
     sm: { box: 36, icon: 22, textTitle: "text-[14px]", textSub: "text-[9.5px]" },
@@ -112,8 +113,12 @@ export function BrandLogo({
 
           {/* Corner Status Beacon */}
           <span className="absolute -top-1 -right-1 flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-[#0B6B45] border-2 border-[#FAFBF8]" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+            <span
+              className={`relative inline-flex rounded-full h-3 w-3 border-2 ${
+                isDark ? "bg-[#4ADE80] border-[#062213]" : "bg-[#0B6B45] border-[#FAFBF8]"
+              }`}
+            />
           </span>
         </div>
       </div>
@@ -122,18 +127,30 @@ export function BrandLogo({
       {showText && (
         <div className="flex flex-col text-left min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className={`font-display font-extrabold tracking-tight ${textTitle} bg-gradient-to-r from-[#0F1714] via-[#123828] to-[#0B6B45] bg-clip-text text-transparent group-hover:from-[#0B6B45] group-hover:via-[#059669] group-hover:to-[#0D9488] transition-all duration-300 truncate`}>
-              AI KRUSHI MITRA
-            </span>
-            <span className="hidden sm:inline-flex rounded-full bg-gradient-to-r from-[#0B6B45] via-[#059669] to-[#0D9488] px-1.5 py-0.5 text-[9px] font-bold text-white tracking-wider uppercase shadow-sm">
+            {isDark ? (
+              <span className={`font-display font-extrabold tracking-tight ${textTitle} text-white transition-all duration-300 truncate`}>
+                <span className="text-[#4ADE80]">AI</span> KRUSHI MITRA
+              </span>
+            ) : (
+              <span className={`font-display font-extrabold tracking-tight ${textTitle} bg-gradient-to-r from-[#0F1714] via-[#123828] to-[#0B6B45] bg-clip-text text-transparent group-hover:from-[#0B6B45] group-hover:via-[#059669] group-hover:to-[#0D9488] transition-all duration-300 truncate`}>
+                AI KRUSHI MITRA
+              </span>
+            )}
+            <span
+              className={`hidden sm:inline-flex rounded-full px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase shadow-sm ${
+                isDark
+                  ? "bg-[#4ADE80]/15 text-[#4ADE80] border border-[#4ADE80]/30"
+                  : "bg-gradient-to-r from-[#0B6B45] via-[#059669] to-[#0D9488] text-white"
+              }`}
+            >
               V2.0
             </span>
           </div>
 
-          <div className={`flex items-center gap-1.5 font-mono ${textSub} text-[#66756D] transition truncate`}>
-            <span className="font-semibold text-[#0B6B45] shrink-0">DipTech AI</span>
-            <span className="hidden sm:inline text-[#C8D1BE]">•</span>
-            <span className="hidden sm:inline text-[#4E5E56] truncate">18.12M Edge Intelligence</span>
+          <div className={`flex items-center gap-1.5 font-mono ${textSub} transition truncate ${isDark ? "text-emerald-200/75" : "text-[#66756D]"}`}>
+            <span className={`font-semibold shrink-0 ${isDark ? "text-[#4ADE80]" : "text-[#0B6B45]"}`}>DipTech AI</span>
+            <span className={`hidden sm:inline ${isDark ? "text-emerald-300/35" : "text-[#C8D1BE]"}`}>•</span>
+            <span className={`hidden sm:inline truncate ${isDark ? "text-emerald-200/75" : "text-[#4E5E56]"}`}>18.12M Edge Intelligence</span>
           </div>
         </div>
       )}
