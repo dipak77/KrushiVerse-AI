@@ -302,7 +302,7 @@ function ResponseHeader({
 
 function SafetyNotice({ safety, language }: { safety: NonNullable<ChatResponse["safety"]>; language: string }) {
   return (
-    <aside className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-amber-500/[0.07] p-4 shadow-sm backdrop-blur-xl" aria-label="Safety notice">
+    <aside className="kv-safety-banner relative overflow-hidden rounded-2xl border border-amber-500/30 bg-amber-500/[0.07] p-4 shadow-sm backdrop-blur-xl" aria-label="Safety notice">
       <h4 className="relative flex items-center gap-1.5 text-[12px] font-bold tracking-tight text-[var(--kv-ink)]"><span className="flex h-5 w-5 items-center justify-center rounded-full border border-amber-500/30 bg-amber-500/15 text-[11px]">⚠️</span>{language === "en" ? "Safety before application" : language === "hi" ? "उपयोग से पहले सुरक्षा" : "वापरापूर्वी सुरक्षा"}</h4>
       <ul className="relative mt-3 space-y-2">
         {safety.notices?.slice(0, 3).map((notice, index) => (
@@ -327,9 +327,9 @@ function ModuleView({ module, language }: { module: ResponseModule; language: st
       <ModuleShell module={module}>
         <ol className="grid gap-2 sm:grid-cols-3">
           {(module.items || []).map((item, index) => (
-            <li key={item.id} className="group/item relative overflow-hidden rounded-2xl border border-[var(--kv-menu-border)] bg-[var(--kv-panel-bg)] p-3.5 backdrop-blur-xl transition hover:border-[#D6FF3A]/20 hover:bg-[var(--kv-menu-bg)]">
+            <li key={item.id} className="group/item relative overflow-hidden rounded-2xl border border-[var(--kv-menu-border)] bg-[var(--kv-panel-bg)] p-3.5 backdrop-blur-xl transition hover:border-[var(--theme-primary)]/35 hover:bg-[var(--kv-menu-bg)]">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#D6FF3A]/20 bg-[#D6FF3A]/10 font-mono text-[10px] font-bold text-[var(--theme-primary)]">{String(index + 1).padStart(2, "0")}</span>
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[var(--theme-primary)]/25 bg-[var(--theme-primary)]/10 font-mono text-[10px] font-bold text-[var(--theme-primary)]">{String(index + 1).padStart(2, "0")}</span>
                 {item.timing && <span className="rounded-full border border-[var(--kv-menu-border)] bg-[var(--kv-menu-bg)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--kv-ink-soft)]">{item.timing}</span>}
               </div>
               <SafeText value={item.detail} className="mt-2.5 text-[12.5px] leading-relaxed text-[var(--kv-ink-soft)]" />
@@ -384,21 +384,29 @@ function ModuleView({ module, language }: { module: ResponseModule; language: st
   );
 }
 
+function moduleToneClass(module: ResponseModule): string {
+  const tone = (module.tone || "").toLowerCase();
+  if (module.type === "notice" || tone === "caution" || tone === "warning") return "kv-module-amber";
+  if (module.type === "forecast" || module.type === "checklist") return "kv-module-sky";
+  if (module.type === "action_plan" || module.type === "eligibility_steps" || module.type === "key_points") return "kv-module-violet";
+  return "kv-module-emerald";
+}
+
 function ModuleShell({ module, children }: { module: ResponseModule; children: React.ReactNode }) {
   const id = `section-${module.id || module.type}`;
   return (
-    <section id={id} className="premium-card grain-subtle group relative overflow-hidden p-5 sm:p-6 scroll-mt-20 transition-premium hover:border-[#059669]/30">
+    <section id={id} className={cn("premium-card grain-subtle group relative overflow-hidden p-5 sm:p-6 scroll-mt-20 transition-premium hover:border-[#059669]/30", moduleToneClass(module))}>
       <div className="pointer-events-none absolute inset-x-5 top-0 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#059669]/55 via-[#0D9488]/55 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0B6B45]/[0.035] via-transparent to-[#0D9488]/[0.045] opacity-0 transition duration-500 group-hover:opacity-100" />
+      <div className="kv-module-wash pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0B6B45]/[0.035] via-transparent to-[#0D9488]/[0.045] opacity-0 transition duration-500 group-hover:opacity-100" />
       <div className="relative mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h4 className="flex items-center gap-2 text-[13.5px] font-bold tracking-tight text-[var(--kv-ink)]">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[#0B6B45]/25 bg-gradient-to-br from-[#0B6B45]/12 via-[#059669]/10 to-[#0D9488]/12 text-[11px] text-[#0B6B45] shadow-sm transition-transform duration-300 group-hover:scale-105 group-hover:border-[#059669]/45">✦</span>
+            <span className="kv-module-icon flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[#0B6B45]/25 bg-gradient-to-br from-[#0B6B45]/12 via-[#059669]/10 to-[#0D9488]/12 text-[11px] text-[#0B6B45] shadow-sm transition-transform duration-300 group-hover:scale-105 group-hover:border-[#059669]/45">✦</span>
             <span className="truncate">{module.title}</span>
           </h4>
           {module.summary && <p className="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-[var(--kv-ink-soft)] line-clamp-3">{module.summary}</p>}
         </div>
-        <span className="hidden shrink-0 rounded-full border border-[#0B6B45]/20 bg-gradient-to-r from-[#0B6B45]/[0.06] to-[#0D9488]/[0.06] px-2.5 py-1 font-mono text-[10px] font-semibold text-[var(--kv-ink-soft)] backdrop-blur-xl sm:inline-block">{module.type}</span>
+        <span className="kv-module-badge hidden shrink-0 rounded-full border border-[#0B6B45]/20 bg-gradient-to-r from-[#0B6B45]/[0.06] to-[#0D9488]/[0.06] px-2.5 py-1 font-mono text-[10px] font-semibold text-[var(--kv-ink-soft)] backdrop-blur-xl sm:inline-block">{module.type}</span>
       </div>
       <div className="relative">{children}</div>
     </section>

@@ -524,6 +524,22 @@ const TRENDING_CHIPS = [
   },
 ];
 
+function iconWellClass(category: SuggestionItem["category"]) {
+  switch (category) {
+    case "crops":
+      return "kv-well-emerald";
+    case "weather":
+      return "kv-well-sky";
+    case "market":
+    case "schemes":
+      return "kv-well-amber";
+    case "soil":
+    case "general":
+    default:
+      return "kv-well-violet";
+  }
+}
+
 export function Overview({
   onPrompt,
   userName,
@@ -656,7 +672,9 @@ export function Overview({
                   />
                 </span>
               ) : (
-                <span>{chip.icon}</span>
+                <span className="kv-well-sky flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px]">
+                  {chip.icon}
+                </span>
               )}
               <span className="truncate">{chip.title[langKey]}</span>
               <span className="rounded-full bg-[var(--theme-raised)] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[var(--kv-ink-soft)] group-hover:bg-[var(--theme-primary)]/15 group-hover:text-[var(--theme-primary)]">
@@ -739,7 +757,7 @@ export function Overview({
                     }
                   }}
                 />
-                <div className="hidden absolute inset-0 items-center justify-center text-xl bg-[var(--kv-chip-bg)]">
+                <div className={cn("hidden absolute inset-0 items-center justify-center text-xl border", iconWellClass(s.category))}>
                   {s.icon}
                 </div>
                 <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
@@ -751,7 +769,7 @@ export function Overview({
                 </span>
               </div>
             ) : (
-              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-[var(--kv-chip-border)] bg-[var(--theme-raised)] text-xl shadow-sm transition-all duration-300 group-hover:scale-105 group-hover:border-[var(--theme-primary)]/40 sm:h-12 sm:w-12 sm:text-2xl">
+              <span className={cn("relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border text-xl shadow-sm transition-all duration-300 group-hover:scale-105 sm:h-12 sm:w-12 sm:text-2xl", iconWellClass(s.category))}>
                 {s.icon}
               </span>
             )}
