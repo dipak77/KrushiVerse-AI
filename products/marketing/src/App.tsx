@@ -48,7 +48,7 @@ function Shell() {
   return (
     <div className="site-bg flex min-h-screen flex-col text-[#0F1714] w-full max-w-[100vw] overflow-x-hidden">
       <Nav page={page} onNavigate={navigate} />
-      <main className="flex-1 relative z-10 w-full max-w-[100vw] overflow-x-hidden pt-[88px] sm:pt-[98px]">
+      <main className="flex-1 relative z-10 w-full max-w-[100vw] overflow-x-hidden pt-[56px] sm:pt-[66px]">
         {page === "home" && <Home onNavigate={navigate} />}
         {page === "product" && <Product />}
         {page === "blog" && <Blog slug={slug} onNavigate={navigate} />}

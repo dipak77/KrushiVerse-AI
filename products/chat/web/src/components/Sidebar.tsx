@@ -292,7 +292,7 @@ export function Sidebar({
             type="button"
             onClick={() => setUserMenuOpen((v) => !v)}
             className={cn(
-              "group flex w-full items-center gap-3 rounded-xl border border-[var(--sidebar-surface-border,var(--kv-chip-border))] bg-[var(--sidebar-surface,var(--theme-surface))] p-2.5 text-left shadow-sm transition-all hover:border-[var(--sidebar-accent,var(--theme-primary))]/50",
+              "group flex w-full items-center gap-3 rounded-xl border border-amber-300/30 bg-gradient-to-br from-amber-400/10 via-[var(--sidebar-surface,var(--theme-surface))] to-emerald-500/10 p-2.5 text-left shadow-sm transition-all hover:border-amber-300/55",
               collapsed && "justify-center p-2"
             )}
           >

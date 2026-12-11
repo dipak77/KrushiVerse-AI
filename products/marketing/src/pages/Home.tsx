@@ -343,35 +343,41 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
         />
       </div>
 
-      {/* ═══ 1. HERO SECTION (Deep Botanical Forest-Green Studio Backdrop) ═══ */}
-      <section className="relative z-10 overflow-hidden bg-gradient-to-br from-[#062113] via-[#0B3B21] to-[#11512E] text-white pt-3 pb-16 sm:pt-6 sm:pb-20 lg:pt-6 lg:pb-24 w-full max-w-[100vw]">
-        {/* Soft Radial Emerald & Lime Ambient Glows */}
+      {/* ═══ 1. HERO SECTION (Deep Botanical Forest-Green + Golden-Hour Farm Backdrop) ═══ */}
+      <section className="relative z-10 overflow-hidden bg-[#041A0E] text-white pt-4 pb-16 sm:pt-7 sm:pb-20 lg:pt-8 lg:pb-24 w-full max-w-[100vw]">
+        {/* Atmospheric Golden-Hour Crop Field Photography + Deep Forest Scrim */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <img
+            src="/assets/hero-farm.jpg"
+            alt=""
+            className="h-full w-full object-cover object-center opacity-45 scale-[1.02]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#041A0E]/96 via-[#072B17]/84 to-[#09381E]/62" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#051E10] via-transparent to-[#04190E]/55" />
           <div className="absolute -top-28 -left-24 h-[460px] w-[460px] rounded-full bg-[#4ADE80]/15 blur-[110px]" />
           <div className="absolute top-1/4 right-[-8%] h-[420px] w-[420px] rounded-full bg-[#84CC16]/12 blur-[120px]" />
           <div className="absolute bottom-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-emerald-400/25 to-transparent" />
         </div>
 
         <div className="relative mx-auto max-w-[1400px] px-3.5 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+          <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
             {/* Left: Hero Content */}
             <div className="relative z-20 lg:col-span-6">
-              {/* Studio badge */}
-              <div className="inline-flex items-center gap-2 sm:gap-3 rounded-full border border-emerald-400/25 bg-white/[0.08] px-3.5 py-1.5 shadow-[0_8px_24px_-6px_rgba(4,26,14,0.45)] backdrop-blur-md max-w-full">
-                <span className="relative flex h-2 w-2 shrink-0">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#4ADE80] opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#4ADE80] shadow-[0_0_8px_#4ADE80]" />
+              {/* Gold-crowned Platform Badge */}
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-[#082B18]/80 px-3.5 py-1.5 shadow-[0_8px_24px_-6px_rgba(4,26,14,0.45)] backdrop-blur-md max-w-full">
+                <svg className="h-3.5 w-3.5 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                  <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm0 2h14v2H5v-2z" />
+                </svg>
+                <span className="text-[11px] sm:text-[11.5px] font-semibold text-amber-100/95 truncate">
+                  {lKey === "hi"
+                    ? "भारत का सबसे उन्नत कृषि AI प्लेटफॉर्म"
+                    : lKey === "en"
+                    ? "Bharat's Most Advanced Agri AI Platform"
+                    : "भारतातील सर्वात प्रगत कृषी AI प्लॅटफॉर्म"}
                 </span>
-                <span className="font-mono text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-white shrink-0">
-                  {COMPANY.product} V2.0
-                </span>
-                <span className="h-3 w-px bg-emerald-300/25" />
-                <span className="font-mono text-[10.5px] sm:text-[11px] font-bold text-[#4ADE80] truncate">
-                  18.12M Edge SLM
-                </span>
-                <span className="hidden sm:inline-block h-3 w-px bg-emerald-300/25" />
-                <span className="hidden sm:inline-block text-[11px] font-medium text-emerald-100/85 shrink-0">
-                  {lKey === "hi" ? "बहुभाषी कृषि AI" : lKey === "en" ? "Vernacular AI" : "मराठी व बहुभाषिक कृषी AI"}
+                <span className="h-3 w-px bg-emerald-300/25 hidden sm:inline-block" />
+                <span className="hidden sm:inline-block font-mono text-[10.5px] font-bold text-[#4ADE80] shrink-0">
+                  18.12M SLM
                 </span>
               </div>
 
@@ -409,26 +415,95 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                     : "पिकावरील रोग ओळखणे, बाजारभाव, हवामान आणि अचूक फवारणी सल्ला — 100% मराठीत आणि थेट शेतावर ऑफलाइन.")}
               </p>
 
-              {/* Trust badge */}
-              <div className="mt-3.5 sm:mt-4 inline-flex items-center gap-2 rounded-lg border border-emerald-400/30 bg-emerald-950/60 px-3 py-1.5 shadow-sm backdrop-blur-md max-w-full">
-                <svg className="h-4 w-4 text-[#4ADE80] shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                </svg>
-                <span className="font-mono text-[11px] sm:text-[12px] font-semibold text-[#86EFAC] truncate">
-                  {lKey === "hi" ? "ICAR · CIBRC प्रमाणित · शून्य भ्रम" : lKey === "en" ? "ICAR · CIBRC Certified · Zero Hallucination" : "ICAR · CIBRC प्रमाणित · Zero Hallucination"}
-                </span>
+              {/* 5 Quick-Capability Glass Mini-Cards (Matching Reference Mockup) */}
+              <div className="mt-5 grid grid-cols-2 sm:grid-cols-5 gap-2">
+                {[
+                  {
+                    label: lKey === "hi" ? "पौध डॉक्टर" : lKey === "en" ? "Plant Doctor" : "पिक डॉक्टर",
+                    sub: lKey === "en" ? "Disease Scan" : "रोग निदान",
+                    accent: "text-[#4ADE80]",
+                    href: "#vision-demo",
+                    icon: (
+                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                        <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+                      </svg>
+                    ),
+                  },
+                  {
+                    label: lKey === "hi" ? "फसल सलाह" : lKey === "en" ? "Crop Advisory" : "पीक सल्ला",
+                    sub: lKey === "en" ? "Seed to Harvest" : "पेरा ते कापणी",
+                    accent: "text-lime-300",
+                    href: CHAT_URL,
+                    icon: (
+                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 22v-9" />
+                        <path d="M12 13a5 5 0 0 0 5-5V5h-3a5 5 0 0 0-5 5" />
+                        <path d="M12 13a5 5 0 0 1-5-5V5h3a5 5 0 0 1 5 5" />
+                      </svg>
+                    ),
+                  },
+                  {
+                    label: lKey === "hi" ? "लाइव मौसम" : lKey === "en" ? "Live Weather" : "हवामान अंदाज",
+                    sub: lKey === "en" ? "Farm Level" : "अचूक अंदाज",
+                    accent: "text-sky-300",
+                    href: CHAT_URL,
+                    icon: (
+                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+                      </svg>
+                    ),
+                  },
+                  {
+                    label: lKey === "hi" ? "मंडी भाव" : lKey === "en" ? "Mandi Prices" : "बाजारभाव",
+                    sub: lKey === "en" ? "Real-time APMC" : "थेट APMC दर",
+                    accent: "text-amber-300",
+                    href: CHAT_URL,
+                    icon: (
+                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 3v18h18" />
+                        <path d="m19 9-5 5-4-4-3 3" />
+                      </svg>
+                    ),
+                  },
+                  {
+                    label: lKey === "hi" ? "सरकारी योजना" : lKey === "en" ? "Schemes" : "शासकीय योजना",
+                    sub: lKey === "en" ? "Govt. Support" : "अनुदान व विमा",
+                    accent: "text-violet-300",
+                    href: CHAT_URL,
+                    icon: (
+                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6" />
+                      </svg>
+                    ),
+                  },
+                ].map((cap) => (
+                  <a
+                    key={cap.label}
+                    href={cap.href}
+                    target={cap.href.startsWith("http") ? "_blank" : undefined}
+                    rel={cap.href.startsWith("http") ? "noopener noreferrer" : undefined}
+                    className="group flex flex-col justify-between rounded-xl border border-white/15 bg-white/[0.07] p-2.5 backdrop-blur-md transition-all hover:border-[#4ADE80]/45 hover:bg-white/[0.12]"
+                  >
+                    <div className={`mb-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.08] ${cap.accent}`}>
+                      {cap.icon}
+                    </div>
+                    <div className="text-[11px] font-bold leading-tight text-white truncate">{cap.label}</div>
+                    <div className="text-[9.5px] text-emerald-100/70 truncate">{cap.sub}</div>
+                  </a>
+                ))}
               </div>
 
               {/* CTAs */}
-              <div className="mt-7 sm:mt-10 flex flex-col gap-3 sm:flex-row sm:items-center relative z-20 w-full">
+              <div className="mt-5 sm:mt-6 flex flex-col gap-3 sm:flex-row sm:items-center relative z-20 w-full">
                 <a
                   href={CHAT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-[#A3E635] via-[#4ADE80] to-[#10B981] px-6 sm:px-8 py-3.5 sm:py-4 text-[14.5px] sm:text-[15px] font-bold text-[#041C0F] shadow-[0_12px_32px_-8px_rgba(74,222,128,0.5)] transition-all hover:brightness-105 cursor-pointer w-full sm:w-auto"
+                  className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-[#A3E635] via-[#4ADE80] to-[#10B981] px-6 sm:px-8 py-3.5 sm:py-4 text-[14.5px] sm:text-[15px] font-bold !text-[#041C0F] shadow-[0_12px_32px_-8px_rgba(74,222,128,0.5)] transition-all hover:brightness-105 cursor-pointer w-full sm:w-auto"
                 >
                   <span className="relative z-10">
-                    {h.ctaChat || (lKey === "hi" ? "AI Krushi Mitra मुफ्त आज़माएँ" : lKey === "en" ? "Try AI Krushi Mitra Chat Free" : "AI Krushi Mitra मोफत वापरा")}
+                    {h.ctaChat || (lKey === "hi" ? "AI Krushi Mitra मुफ्त आज़माएँ" : lKey === "en" ? "Ask AI Krushi Mitra Now" : "AI Krushi Mitra मोफत वापरा")}
                   </span>
                   <svg className="relative z-10 h-5 w-5 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
@@ -439,33 +514,56 @@ export function Home({ onNavigate }: { onNavigate: (id: PageId, slug?: string) =
                   href="#vision-demo"
                   className="group inline-flex items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-6 sm:px-7 py-3.5 sm:py-4 text-[14.5px] sm:text-[15px] font-semibold text-white shadow-sm backdrop-blur-md transition-all hover:bg-white/15 w-full sm:w-auto"
                 >
-                  <span className="text-lg">🔬</span>
-                  <span>{lKey === "hi" ? "Vision AI V2 परीक्षण" : lKey === "en" ? "Test Vision AI V2" : "Vision AI V2 चाचणी"}</span>
+                  <svg className="h-4 w-4 text-[#4ADE80]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                    <circle cx="12" cy="13" r="4" />
+                  </svg>
+                  <span>{lKey === "hi" ? "Vision AI V2 परीक्षण" : lKey === "en" ? "Scan Plant & Detect" : "Vision AI V2 चाचणी"}</span>
                   <span className="ml-1 text-[#4ADE80] transition-transform group-hover:translate-y-0.5">↓</span>
                 </a>
               </div>
 
-              {/* Quick trust pills */}
-              <div className="mt-6 sm:mt-8 flex flex-wrap items-center gap-2 sm:gap-2.5">
-                {[
-                  { icon: "⚡", text: "20ms Edge SLM" },
-                  { icon: "🎙️", text: lKey === "hi" ? "मल्टीलिंगुअल वॉइस" : lKey === "en" ? "Marathi/Hindi/EN Voice" : "मराठी व्हॉईस" },
-                  { icon: "📱", text: lKey === "hi" ? "WhatsApp बॉट" : lKey === "en" ? "WhatsApp Bot" : "WhatsApp बॉट" },
-                  { icon: "📶", text: lKey === "hi" ? "ऑफलाइन मोड" : lKey === "en" ? "Offline Edge Mode" : "ऑफलाइन मोड" },
-                ].map((pill) => (
-                  <span
-                    key={pill.text}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.08] px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-[12px] font-medium text-emerald-50/95 shadow-sm backdrop-blur-sm"
-                  >
-                    <span>{pill.icon}</span>
-                    <span>{pill.text}</span>
+              {/* Clean bottom trust line */}
+              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] sm:text-[12px] font-medium text-emerald-100/85">
+                {["ICAR Verified", "CIBRC Certified", "18M+ Edge SLM", "Zero Hallucination"].map((item) => (
+                  <span key={item} className="inline-flex items-center gap-1.5">
+                    <span className="text-[#4ADE80] font-bold">✓</span>
+                    <span>{item}</span>
                   </span>
                 ))}
               </div>
             </div>
 
-            {/* Right: INTERACTIVE VISION V2 PLAYGROUND (Studio Framed Dark Specimen Viewport) */}
-            <div id="vision-demo" className="relative z-10 lg:col-span-6 w-full max-w-full">
+            {/* Right: INTERACTIVE VISION V2 PLAYGROUND + LIVE WEATHER GLASS STRIP */}
+            <div id="vision-demo" className="relative z-10 lg:col-span-6 w-full max-w-full space-y-3">
+              {/* Compact Live Farm Weather Glass Bar (Matching Reference Mockup) */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/15 bg-[#062414]/75 px-4 py-2.5 backdrop-blur-xl shadow-[0_12px_32px_-12px_rgba(4,26,14,0.5)]">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-400/15 text-amber-300 border border-sky-300/25">
+                    <svg className="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <circle cx="12" cy="12" r="4" />
+                      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-1.5 text-[12px] font-bold text-white">
+                      <span>{lKey === "en" ? "Pune, Maharashtra" : "पुणे, महाराष्ट्र"}</span>
+                      <span className="rounded-full bg-emerald-400/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#4ADE80]">LIVE</span>
+                    </div>
+                    <div className="text-[10px] text-emerald-100/70">
+                      {lKey === "en" ? "Partly Cloudy · Spray Window Optimal" : "अंशतः ढगाळ · फवारणीसाठी अनुकूल"}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4 font-mono text-[11px]">
+                  <span className="text-[18px] font-extrabold text-white">28°C</span>
+                  <div className="hidden sm:flex items-center gap-3 text-emerald-100/80 text-[10.5px]">
+                    <span>💧 76%</span>
+                    <span>🌧 20%</span>
+                    <span>💨 12 km/h</span>
+                  </div>
+                </div>
+              </div>
               {/* Decorative soft sage aura behind viewport */}
               <div
                 className="hidden sm:block pointer-events-none absolute -inset-6 rounded-[3rem] opacity-25 blur-3xl"

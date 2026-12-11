@@ -67,51 +67,7 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
 
   return (
     <div className="fixed top-0 inset-x-0 z-50 w-full max-w-[100vw]">
-      {/* ═══ 1. LATEST PRICE ROTATING SLIDER (ABOVE HEADER) ═══ */}
-      <div className="border-b border-emerald-400/12 bg-[#04170D]/95 backdrop-blur-xl w-full max-w-[100vw] overflow-hidden">
-        <div className="mx-auto max-w-[1400px] px-2.5 sm:px-6 lg:px-8">
-          <div className="marquee relative overflow-hidden py-1 w-full !border-y-0 !bg-transparent">
-            {/* Gradient masks */}
-            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 sm:w-16 bg-gradient-to-r from-[#04170D] to-transparent" />
-            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 sm:w-16 bg-gradient-to-l from-[#04170D] to-transparent" />
-
-            <div className="marquee-track flex gap-5 sm:gap-10">
-              {[...MANDI_TICKER_ITEMS, ...MANDI_TICKER_ITEMS, ...MANDI_TICKER_ITEMS].map((it: any, i: number) => (
-                <div key={i} className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-                  <div className="flex items-center gap-1 sm:gap-1.5">
-                    <span className="relative flex h-1.5 w-1.5">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#4ADE80] opacity-75" />
-                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#4ADE80] shadow-[0_0_8px_#4ADE80]" />
-                    </span>
-                    <span className="font-mono text-[9px] sm:text-[9.5px] font-bold uppercase tracking-wider text-[#4ADE80]">
-                      {liveLabel}
-                    </span>
-                  </div>
-                  <span className="font-semibold text-[11px] sm:text-[12px] text-white">
-                    {it.crop[lKey]}
-                  </span>
-                  <span className="font-mono text-[9.5px] sm:text-[10.5px] text-emerald-200/70">
-                    ({it.location[lKey]})
-                  </span>
-                  <span className="font-mono text-[11px] sm:text-[12px] font-bold text-white">
-                    {it.price}
-                  </span>
-                  <span
-                    className={`flex items-center gap-0.5 font-mono text-[9.5px] sm:text-[10.5px] font-bold ${
-                      it.trend === "up" ? "text-[#4ADE80]" : "text-rose-400"
-                    }`}
-                  >
-                    {it.trend === "up" ? "↑" : "↓"} {it.change}
-                  </span>
-                  <span className="text-emerald-400/30 text-xs">·</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ═══ 2. MAIN FIXED NAVIGATION BAR ═══ */}
+      {/* ═══ MAIN FIXED NAVIGATION BAR (Single-row Forest-Green Glass Header) ═══ */}
       <header className={cn(
         "transition-all duration-300 w-full max-w-[100vw] pt-[env(safe-area-inset-top)] backdrop-blur-2xl border-b",
         scrolled
