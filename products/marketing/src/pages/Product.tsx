@@ -72,9 +72,9 @@ export function Product() {
                 type="button"
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`rounded-full px-4 sm:px-5 py-2 text-[12px] sm:text-[13px] font-bold transition-all duration-300 shrink-0 whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? "bg-gradient-to-r from-[#0F1714] via-[#132A20] to-[#0B6B45] text-white shadow-[0_6px_18px_-6px_rgba(11,107,69,0.45)]"
-                    : "text-[#415149] hover:text-[#0F1714] hover:bg-[#F2F5EE]"
+                    activeTab === tab.id
+                      ? "bg-gradient-to-r from-[#062113] via-[#0B3B21] to-[#0B6B45] text-white shadow-[0_6px_18px_-6px_rgba(11,107,69,0.45)]"
+                      : "text-[#415149] hover:text-[#0F1714] hover:bg-[#F2F5EE]"
                 }`}
               >
                 {tab.label}
@@ -128,7 +128,7 @@ export function Product() {
                       { label: "Norm Type", val: "RMSNorm" },
                     ].map((st) => (
                       <div key={st.label} className="metric-stat-box">
-                        <div className="text-[10px] uppercase font-bold text-[#66756D]">{st.label}</div>
+                        <div className="text-[10px] uppercase font-bold text-[#4E5E56]">{st.label}</div>
                         <div className="mt-1 font-mono text-[14px] font-bold text-[#0F1714]">{st.val}</div>
                       </div>
                     ))}
@@ -268,7 +268,7 @@ export function Product() {
                     <p className="mt-2 text-[13px] leading-relaxed text-[#415149]">{ag.role}</p>
                   </div>
                   <div className="mt-6 pt-4 border-t border-[#E5EAE0] flex items-center justify-between">
-                    <span className="font-mono text-[11px] text-[#66756D]">{ag.tag}</span>
+                    <span className="font-mono text-[11px] text-[#4E5E56]">{ag.tag}</span>
                     <span className="text-[#0B6B45] font-bold text-[12px]">Active</span>
                   </div>
                 </div>
@@ -331,8 +331,8 @@ export function Product() {
                           <div className="font-mono text-xl font-bold text-[#0F1714]">{row.kv}</div>
                         </div>
                         <div className="rounded-xl bg-white border border-[#E2E7DC] p-2.5">
-                          <div className="text-[10px] uppercase font-bold text-[#66756D]">Generic Public LLM</div>
-                          <div className="font-mono text-xl font-bold text-[#66756D]">{row.generic}</div>
+                          <div className="text-[10px] uppercase font-bold text-[#4E5E56]">Generic Public LLM</div>
+                          <div className="font-mono text-xl font-bold text-[#4E5E56]">{row.generic}</div>
                         </div>
                       </div>
                     </div>
@@ -348,21 +348,21 @@ export function Product() {
                   <div className="mt-6 space-y-3">
                     <div className="metric-stat-box flex items-center justify-between text-left">
                       <div>
-                        <div className="text-[11px] text-[#66756D]">In-Memory Edge Cache</div>
+                        <div className="text-[11px] text-[#4E5E56]">In-Memory Edge Cache</div>
                         <div className="font-display text-[15px] font-bold text-[#0F1714]">LRU / Redis Layer</div>
                       </div>
                       <div className="font-mono text-xl font-bold text-[#0B6B45]">~8ms</div>
                     </div>
                     <div className="metric-stat-box flex items-center justify-between text-left">
                       <div>
-                        <div className="text-[11px] text-[#66756D]">Fast Specialist RAG</div>
+                        <div className="text-[11px] text-[#4E5E56]">Fast Specialist RAG</div>
                         <div className="font-display text-[15px] font-bold text-[#0F1714]">3.9k Verified Anchors</div>
                       </div>
-                      <div className="font-mono text-xl font-bold text-emerald-600">~20ms</div>
+                      <div className="font-mono text-xl font-bold text-[#047857]">~20ms</div>
                     </div>
                     <div className="metric-stat-box flex items-center justify-between text-left">
                       <div>
-                        <div className="text-[11px] text-[#66756D]">Dense Neural Inference</div>
+                        <div className="text-[11px] text-[#4E5E56]">Dense Neural Inference</div>
                         <div className="font-display text-[15px] font-bold text-[#0F1714]">18.12M Mini LLM</div>
                       </div>
                       <div className="font-mono text-xl font-bold text-amber-700">~180ms</div>
@@ -460,7 +460,7 @@ export function Product() {
               <PrimaryCTA label={t.home.ctaChat} />
               <SecondaryCTA label={isMr ? "रिलीझ नोट्स पहा" : isHi ? "रिलीज़ नोट्स देखें" : "View Release Notes"} href="/releases" />
             </div>
-            <div className="mt-4 text-[11px] font-mono text-[#66756D]">
+            <div className="mt-4 text-[11px] font-mono text-[#4E5E56]">
               chat.aikrushimitra.in · 100% Free Tier Available · Built in Pune
             </div>
           </div>

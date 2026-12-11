@@ -114,7 +114,7 @@ export function Blog({ slug, onNavigate }: { slug?: string | null; onNavigate: (
           <div className="mt-8 card-luxury p-6 sm:p-10">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="badge-pill-emerald text-[11px] font-bold">{post.tag}</span>
-              <span className="font-mono text-[12px] text-[#66756D]">{post.date}</span>
+              <span className="font-mono text-[12px] text-[#4E5E56]">{post.date}</span>
               <span className="text-[#C8D1BE]">·</span>
               <span className="font-mono text-[12px] text-[#4E5E56]">{estimateReadMins(post.body)} min read</span>
             </div>
@@ -181,7 +181,7 @@ export function Blog({ slug, onNavigate }: { slug?: string | null; onNavigate: (
                   onClick={() => setSelectedTag(tag)}
                   className={`rounded-full px-3.5 sm:px-4 py-1.5 text-[11.5px] sm:text-[12px] font-bold transition-all duration-300 shrink-0 whitespace-nowrap ${
                     selectedTag === tag
-                      ? "bg-gradient-to-r from-[#0F1714] via-[#132A20] to-[#0B6B45] text-white shadow-[0_6px_18px_-6px_rgba(11,107,69,0.45)]"
+                      ? "bg-gradient-to-r from-[#062113] via-[#0B3B21] to-[#0B6B45] text-white shadow-[0_6px_18px_-6px_rgba(11,107,69,0.45)]"
                       : "text-[#415149] hover:text-[#0F1714] hover:bg-[#F2F5EE]"
                   }`}
                 >
@@ -198,12 +198,12 @@ export function Blog({ slug, onNavigate }: { slug?: string | null; onNavigate: (
               placeholder={isMr ? "लेख शोधा..." : isHi ? "लेख खोजें..." : "Search articles..."}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-full border border-[#DCE2D5] bg-white px-4 py-2 text-[13px] text-[#0F1714] placeholder-[#66756D] shadow-sm focus:border-[#0B6B45] focus:outline-none"
+              className="w-full rounded-full border border-[#DCE2D5] bg-white px-4 py-2 text-[13px] text-[#0F1714] placeholder-[#4E5E56] shadow-sm focus:border-[#0B6B45] focus:outline-none"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-2.5 text-xs text-[#66756D] hover:text-[#0F1714]"
+                className="absolute right-3 top-2.5 text-xs text-[#4E5E56] hover:text-[#0F1714]"
               >
                 ✕
               </button>
@@ -223,7 +223,7 @@ export function Blog({ slug, onNavigate }: { slug?: string | null; onNavigate: (
                 <span className="badge-pill-lime text-[10px] uppercase tracking-wider">Featured</span>
                 <span className="badge-pill-emerald text-[11px] font-bold">{filteredPosts[0]!.tag}</span>
               </div>
-              <span className="font-mono text-[11.5px] text-[#66756D]">{filteredPosts[0]!.date} · {estimateReadMins(filteredPosts[0]!.body)} min read</span>
+              <span className="font-mono text-[11.5px] text-[#4E5E56]">{filteredPosts[0]!.date} · {estimateReadMins(filteredPosts[0]!.body)} min read</span>
             </div>
             <h2 className="mt-4 font-display text-2xl sm:text-3xl font-extrabold gradient-text-luxury transition leading-tight">
               {filteredPosts[0]!.title}
@@ -250,7 +250,7 @@ export function Blog({ slug, onNavigate }: { slug?: string | null; onNavigate: (
               <div>
                 <div className="flex items-center justify-between">
                   <span className="badge-pill-emerald text-[11px] font-bold">{p.tag}</span>
-                  <span className="font-mono text-[11px] text-[#66756D]">{p.date}</span>
+                  <span className="font-mono text-[11px] text-[#4E5E56]">{p.date}</span>
                 </div>
 
                 <h2 className="mt-4 font-display text-xl font-bold text-[#0F1714] group-hover:text-[#0B6B45] transition leading-snug">
@@ -267,7 +267,7 @@ export function Blog({ slug, onNavigate }: { slug?: string | null; onNavigate: (
                   {t.blogPage.read}
                   <span className="transition-transform group-hover:translate-x-1">→</span>
                 </span>
-                <span className="font-mono text-[11px] text-[#66756D]">{estimateReadMins(p.body)} min read</span>
+                <span className="font-mono text-[11px] text-[#4E5E56]">{estimateReadMins(p.body)} min read</span>
               </div>
             </button>
           ))}

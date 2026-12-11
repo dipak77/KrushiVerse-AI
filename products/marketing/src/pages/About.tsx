@@ -77,7 +77,7 @@ export function About() {
                 { k: a.location, v: COMPANY.city },
               ].map((row) => (
                 <div key={row.k} className="metric-stat-box text-left">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#66756D]">{row.k}</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#4E5E56]">{row.k}</div>
                   <div className="mt-1 font-display text-sm font-bold text-[#0F1714] truncate">{row.v}</div>
                 </div>
               ))}
@@ -178,7 +178,7 @@ export function About() {
                 <div>
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-[12px] font-bold text-[#0B6B45]">{m.period}</span>
-                    <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[9px] text-[#66756D] border border-[#E2E7DC]">
+                    <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[9px] text-[#4E5E56] border border-[#E2E7DC]">
                       Step 0{i+1}
                     </span>
                   </div>

@@ -71,13 +71,13 @@ export function Releases() {
                           </span>
                         )}
                         {rel.title.toLowerCase().includes("breaking") && (
-                          <span className="rounded-full bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-700">
+                          <span className="rounded-full bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-800">
                             Breaking Change
                           </span>
                         )}
                       </div>
 
-                      <span className="font-mono text-[11px] text-[#66756D]">
+                      <span className="font-mono text-[11px] text-[#4E5E56]">
                         Production Gate Passed
                       </span>
                     </div>
@@ -98,9 +98,9 @@ export function Releases() {
 
                     {/* Code Snippet Widget for Latest */}
                     {isLatest && (
-                      <div className="mt-6 rounded-2xl bg-[#0F1714] border border-[#1E2B24] p-4 font-mono text-[12px] text-zinc-200 shadow-sm">
+                      <div className="mt-6 rounded-2xl bg-gradient-to-br from-[#062113] via-[#0B3B21] to-[#11512E] border border-[#1B633C] p-4 sm:p-5 font-mono text-[12px] text-[#ECFDF5] shadow-[0_12px_32px_-12px_rgba(6,33,19,0.45)]">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-zinc-400">// KrushiVerseAI Production Deployment Target</span>
+                          <span className="text-[#A7F3D0]">// KrushiVerseAI Production Deployment Target</span>
                           <button
                             type="button"
                             onClick={() => {
@@ -108,15 +108,15 @@ export function Releases() {
                               setCopiedCurl(true);
                               setTimeout(() => setCopiedCurl(false), 1800);
                             }}
-                            className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-[10.5px] text-zinc-200 hover:bg-white/20 hover:text-white transition"
+                            className="rounded-lg border border-[#34D399]/30 bg-[#062113]/60 px-2.5 py-1 text-[10.5px] font-semibold text-[#ECFDF5] hover:bg-[#0B6B45] hover:border-[#6EE7B7]/50 hover:text-white transition"
                           >
                             {copiedCurl ? "✓ Copied" : "Copy"}
                           </button>
                         </div>
-                        <div className="mt-1.5 text-emerald-400 break-all">
+                        <div className="mt-2 text-[#6EE7B7] font-semibold break-all">
                           curl -X GET https://chat.aikrushimitra.in/health
                         </div>
-                        <div className="mt-1 text-lime-300 break-all">
+                        <div className="mt-1 text-[#D9F99D] break-all">
                           {`{"ok":true,"service":"krushi-api-node","version":"${rel.version}","gateway":"node"}`}
                         </div>
                       </div>
@@ -139,7 +139,7 @@ export function Releases() {
             </p>
             <div className="mt-6 flex flex-col items-center gap-3">
               <PrimaryCTA label={t.home.ctaChat} />
-              <span className="font-mono text-[11px] text-[#66756D]">
+              <span className="font-mono text-[11px] text-[#4E5E56]">
                 chat.aikrushimitra.in · Zero Configuration
               </span>
             </div>
