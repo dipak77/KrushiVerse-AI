@@ -78,7 +78,7 @@ export type HomeCopy = {
 
 export type Dict = {
   meta: { title: string; desc: string; keywords: string }; // NEW SEO
-  nav: { home: string; product: string; dashboard: string; blog: string; releases: string; about: string; mission: string; tryChat: string; tryChatLong: string; productLabel: string };
+  nav: { home: string; product: string; research: string; dashboard: string; blog: string; releases: string; about: string; mission: string; tryChat: string; tryChatLong: string; productLabel: string };
   footer: {
     product: string; overview: string; releases: string; blog: string; surfaces: string;
     marketing: string; live: string; soon: string; contact: string; about: string;
@@ -104,7 +104,7 @@ const en: Dict = {
     desc: "Marathi-first AI for Maharashtra farmers. Ask by voice, send crop photo, get instant weather, mandi price, disease cure. Built by DipTech AI Pune.",
     keywords: "AI Krushi Mitra, Marathi AI, farmer AI, mandi bhav, weather, crop disease"
   },
-  nav: { home: "Home", product: "Product", dashboard: "Dashboard", blog: "Blog", releases: "Releases", about: "About", mission: "Mission", tryChat: "Try Chat →", tryChatLong: "Try AI Krushi Mitra Chat →", productLabel: "Product" },
+  nav: { home: "Home", product: "Product", research: "Research & Docs", dashboard: "Dashboard", blog: "Blog", releases: "Releases", about: "About", mission: "Mission", tryChat: "Try Chat →", tryChatLong: "Try AI Krushi Mitra Chat →", productLabel: "Product" },
   footer: {
     product: "Product", overview: "Overview", releases: "Releases", blog: "Blog", surfaces: "Surfaces",
     marketing: "marketing", live: "live", soon: "soon", contact: "Contact", about: "About DipTech AI",
@@ -244,7 +244,7 @@ const mr: Dict = {
     desc: "महाराष्ट्रातील शेतकऱ्यांसाठी मराठी-प्रथम AI. आवाजाने विचारा, फोटो पाठवा, हवामान, बाजारभाव, रोग निदान तात्काळ मिळवा. DipTech AI पुणे निर्मित.",
     keywords: "AI कृषी मित्र, मराठी AI, शेतकरी AI, बाजारभाव, हवामान, पिक रोग"
   },
-  nav: { home: "मुख्य", product: "उत्पादन", dashboard: "डॅशबोर्ड", blog: "ब्लॉग", releases: "रिलीझ", about: "आमच्याबद्दल", mission: "ध्येय", tryChat: "चॅट वापरा →", tryChatLong: "AI कृषी मित्र चॅट वापरा →", productLabel: "उत्पादन" },
+  nav: { home: "मुख्य", product: "उत्पादन", research: "संशोधन व दस्तऐवज", dashboard: "डॅशबोर्ड", blog: "ब्लॉग", releases: "रिलीझ", about: "आमच्याबद्दल", mission: "ध्येय", tryChat: "चॅट वापरा →", tryChatLong: "AI कृषी मित्र चॅट वापरा →", productLabel: "उत्पादन" },
   footer: {
     product: "उत्पादन", overview: "ओव्हरव्ह्यू", releases: "रिलीझ", blog: "ब्लॉग", surfaces: "सतह",
     marketing: "मार्केटिंग", live: "लाइव्ह", soon: "लवकरच", contact: "संपर्क", about: "DipTech AI बद्दल",
@@ -382,7 +382,7 @@ const hi: Dict = {
     desc: "महाराष्ट्र के किसानों के लिए मराठी-प्रथम AI. आवाज से पूछें, फोटो भेजें, मौसम, मंडी भाव, रोग निदान तुरंत पाएं. DipTech AI पुणे द्वारा निर्मित.",
     keywords: "AI कृषि मित्र, किसान AI, मंडी भाव, मौसम, फसल रोग"
   },
-  nav: { home: "होम", product: "उत्पाद", dashboard: "डैशबोर्ड", blog: "ब्लॉग", releases: "रिलीज़", about: "हमारे बारे में", mission: "मिशन", tryChat: "चैट आज़माएँ →", tryChatLong: "AI कृषी मित्र चैट आज़माएँ →", productLabel: "उत्पाद" },
+  nav: { home: "होम", product: "उत्पाद", research: "रिसर्च व डॉक्स", dashboard: "डैशबोर्ड", blog: "ब्लॉग", releases: "रिलीज़", about: "हमारे बारे में", mission: "मिशन", tryChat: "चैट आज़माएँ →", tryChatLong: "AI कृषी मित्र चैट आज़माएँ →", productLabel: "उत्पाद" },
   footer: {
     product: "उत्पाद", overview: "ओवरव्यू", releases: "रिलीज़", blog: "ब्लॉग", surfaces: "सतहें",
     marketing: "मार्केटिंग", live: "लाइव", soon: "जल्द", contact: "संपर्क", about: "DipTech AI के बारे में",

@@ -70,6 +70,7 @@ export function Footer({ onNavigate }: { onNavigate: (id: PageId) => void }) {
             <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300/70">{t.footer.product}</div>
             <ul className="mt-4 space-y-2.5 text-[13px]">
               <li><button onClick={() => onNavigate("product")} className="text-emerald-100/80 hover:text-[#4ADE80] transition flex items-center gap-2 font-medium"><span>→</span> {t.footer.overview}</button></li>
+              <li><button onClick={() => onNavigate("research")} className="text-emerald-100/80 hover:text-[#4ADE80] transition flex items-center gap-2 font-medium"><span>→</span> Research &amp; Docs</button></li>
               <li><button onClick={() => onNavigate("releases")} className="text-emerald-100/80 hover:text-[#4ADE80] transition flex items-center gap-2 font-medium"><span>→</span> {t.footer.releases} <span className="rounded-full bg-[#4ADE80]/15 border border-[#4ADE80]/30 px-1.5 py-0.5 text-[9px] font-bold text-[#4ADE80]">{RELEASES.length}</span></button></li>
               <li><button onClick={() => onNavigate("blog")} className="text-emerald-100/80 hover:text-[#4ADE80] transition flex items-center gap-2 font-medium"><span>→</span> {t.footer.blog} <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-100">{BLOG_POSTS.length} posts</span></button></li>
               <li><button onClick={() => onNavigate("about")} className="text-emerald-100/80 hover:text-[#4ADE80] transition font-medium">About DipTech AI</button></li>

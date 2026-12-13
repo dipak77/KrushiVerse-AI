@@ -7,11 +7,12 @@ import { useI18n } from "../i18n/context";
 import { LangSwitch, MobileLangCards } from "./LangSwitch";
 import { BrandLogo } from "./Logo";
 
-const NAV_IDS: PageId[] = ["home", "product", "blog", "releases", "about"];
+const NAV_IDS: PageId[] = ["home", "product", "research", "blog", "releases", "about"];
 
 const NAV_ICONS: Record<PageId, string> = {
   home: "🏠",
   product: "⚡",
+  research: "📐",
   blog: "📰",
   releases: "🚀",
   about: "🏢",
@@ -33,6 +34,7 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
   const labels: Record<PageId, string> = {
     home: t.nav.home,
     product: t.nav.product,
+    research: t.nav.research,
     blog: t.nav.blog,
     releases: t.nav.releases,
     about: t.nav.about,

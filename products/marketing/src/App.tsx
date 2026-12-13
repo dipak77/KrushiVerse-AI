@@ -3,6 +3,7 @@ import { Nav } from "./components/Nav";
 import { Footer } from "./components/Footer";
 import { Home } from "./pages/Home";
 import { Product } from "./pages/Product";
+import { Research } from "./pages/Research";
 import { Blog } from "./pages/Blog";
 import { Releases } from "./pages/Releases";
 import { About } from "./pages/About";
@@ -14,6 +15,7 @@ function parseLocation(): { page: PageId; slug: string | null } {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   if (path === "/" || path === "") return { page: "home", slug: null };
   if (path === "/product") return { page: "product", slug: null };
+  if (path === "/research") return { page: "research", slug: null };
   if (path === "/releases") return { page: "releases", slug: null };
   if (path === "/about") return { page: "about", slug: null };
   if (path === "/blog") return { page: "blog", slug: null };
@@ -51,6 +53,7 @@ function Shell() {
       <main className="flex-1 relative z-10 w-full max-w-[100vw] overflow-x-hidden pt-[56px] sm:pt-[66px]">
         {page === "home" && <Home onNavigate={navigate} />}
         {page === "product" && <Product />}
+        {page === "research" && <Research />}
         {page === "blog" && <Blog slug={slug} onNavigate={navigate} />}
         {page === "releases" && <Releases />}
         {page === "about" && <About />}
