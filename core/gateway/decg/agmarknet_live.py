@@ -288,13 +288,7 @@ class AgmarknetLiveClient:
         if cache_key in self._cache and (now - self._cache[cache_key][0] < self.cache_ttl):
             return self._cache[cache_key][1]
 
-        # 1. Try official Agmarknet 2.0 API (direct endpoint)
-        records = self._fetch_via_official_api(cmdt_id, grp_id, state_id, crop, limit, max_retries)
-        if records:
-            self._cache[cache_key] = (now, records)
-            return records
-
-        # 2. Try live real-time Agmarknet daily price arrival feed
+        # Use CAPTCHA-free live daily Agmarknet APMC feed directly (no CAPTCHA solving)
         records = self._fetch_via_live_feed(slug, st_low, crop, limit)
         if records:
             self._cache[cache_key] = (now, records)

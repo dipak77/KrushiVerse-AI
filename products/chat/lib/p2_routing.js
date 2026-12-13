@@ -112,9 +112,19 @@ function buildMarketResponse({
   sourceMode = "guidance_only",
   fastPathMeta,
   cityHint = "महाराष्ट्र",
+  language = "mr",
 } = {}) {
+  const lang = language === "hi" ? "hi" : language === "en" ? "en" : "mr";
   const crop = extractMarketCrop(query);
-  const cropLabel = crop ? `${crop.mr} (${crop.en})` : "निवडक पिके";
+  const cropLabel = crop
+    ? lang === "en"
+      ? crop.en
+      : `${crop.mr} (${crop.en})`
+    : lang === "en"
+    ? "Selected Crops"
+    : lang === "hi"
+    ? "चयनित फसलें"
+    : "निवडक पिके";
   const rows = Array.isArray(records) ? records.slice(0, 8) : [];
 
   let direct;
@@ -122,33 +132,52 @@ function buildMarketResponse({
   let raw;
 
   if (rows.length > 0) {
+    const unitLabel = lang === "en" ? "quintal" : "क्विंटल";
     const lines = rows.map((r, i) => {
       const mandi = r.mandi || r.market || r.district || "APMC";
+      const dist = r.district && !String(mandi).toLowerCase().includes(String(r.district).toLowerCase()) ? ` (${r.district})` : "";
       const price = r.modal_price_rs_quintal ?? r.modal_price ?? r.price ?? "—";
+      const minP = r.min_price_rs_quintal ?? r.min_price;
+      const maxP = r.max_price_rs_quintal ?? r.max_price;
+      const range = minP && maxP ? ` [${minP}–${maxP}]` : "";
+      const dt = r.arrival_date || r.date ? ` · ${r.arrival_date || r.date}` : "";
       const cname = r.crop || r.commodity || cropLabel;
-      return `${i + 1}. ${cname} · ${mandi}: ₹${price}/क्विंटल`;
+      return `${i + 1}. ${cname} · ${mandi}${dist}: ₹${price}/${unitLabel}${range}${dt}`;
     });
-    direct = `${cropLabel} — उपलब्ध बाजारभाव नोंदी (${sourceMode}):\n${lines.join("\n")}`;
+    const heading =
+      lang === "en"
+        ? `${cropLabel} — Live APMC Mandi Rates (${sourceMode}):`
+        : lang === "hi"
+        ? `${cropLabel} — ताज़ा APMC मंडी भाव (${sourceMode}):`
+        : `${cropLabel} — उपलब्ध बाजारभाव नोंदी (${sourceMode}):`;
+    direct = `${heading}\n${lines.join("\n")}`;
     raw = direct;
     sections = [
       {
-        title: "📈 बाजारभाव नोंदी",
+        title: lang === "en" ? "📈 Live APMC Mandi Rates" : lang === "hi" ? "📈 ताज़ा APMC मंडी भाव" : "📈 बाजारभाव नोंदी",
         content: lines.join("\n"),
         color: "green",
         icon: "📊",
       },
       {
-        title: "⚠️ टीप",
+        title: lang === "en" ? "⚠️ Advisory" : lang === "hi" ? "⚠️ सुझाव" : "⚠️ टीप",
         content:
-          "दर दिवसा-दिवस बदलतात. खरेदी/विक्रीपूर्वी स्थानिक APMC / व्यापारी दर तपासा. ही मार्गदर्शक माहिती आहे.",
+          lang === "en"
+            ? "APMC rates update daily by arrival lot & grade. Confirm local mandi auction rate before transport."
+            : lang === "hi"
+            ? "मंडी भाव आवक और गुणवत्ता के अनुसार बदलते हैं। बिक्री से पहले स्थानीय APMC से पुष्टि करें।"
+            : "दर दिवसा-दिवस आवक व दर्जानुसार बदलतात. खरेदी/विक्रीपूर्वी स्थानिक APMC दर तपासा.",
         color: "amber",
         icon: "ℹ️",
       },
     ];
   } else {
     direct =
-      `${cropLabel} साठी या गेटवेवर लाइव्ह Agmarknet फीड जोडलेली नाही किंवा डेटा उपलब्ध नाही. ` +
-      `कृपया agmarknet.gov.in किंवा स्थानिक APMC वर आजचे भाव तपासा.`;
+      lang === "en"
+        ? `Live Agmarknet feed is currently unavailable for ${cropLabel}. Please check agmarknet.gov.in or your local APMC mandi.`
+        : lang === "hi"
+        ? `${cropLabel} के लिए अभी लाइव Agmarknet डेटा उपलब्ध नहीं है। कृपया agmarknet.gov.in या स्थानीय APMC मंडी देखें।`
+        : `${cropLabel} साठी या गेटवेवर लाइव्ह Agmarknet फीड जोडलेली नाही किंवा डेटा उपलब्ध नाही. कृपया agmarknet.gov.in किंवा स्थानिक APMC वर आजचे भाव तपासा.`;
     if (sourceMode === "guidance_only") {
       direct +=
         " (Node fast-path: guidance only — set FARMER_API_URL for live market proxy.)";
@@ -156,14 +185,18 @@ function buildMarketResponse({
     raw = direct;
     sections = [
       {
-        title: "📋 कुठे तपासावे",
+        title: lang === "en" ? "📋 Where to Check" : lang === "hi" ? "📋 कहाँ जांचें" : "📋 कुठे तपासावे",
         content:
-          "1. agmarknet.gov.in\n2. स्थानिक APMC / मंडी\n3. e-NAM / राज्य कृषी पोर्टल",
+          lang === "en"
+            ? "1. agmarknet.gov.in\n2. Local APMC Mandi\n3. e-NAM Portal"
+            : lang === "hi"
+            ? "1. agmarknet.gov.in\n2. स्थानीय APMC मंडी\n3. e-NAM पोर्टल"
+            : "1. agmarknet.gov.in\n2. स्थानिक APMC / मंडी\n3. e-NAM / राज्य कृषी पोर्टल",
         color: "blue",
         icon: "🔗",
       },
       {
-        title: "🌾 सामान्य पिके (संदर्भ)",
+        title: lang === "en" ? "🌾 Supported Crops" : lang === "hi" ? "🌾 समर्थित फसलें" : "🌾 सामान्य पिके (संदर्भ)",
         content: MARKET_CROPS.map((c) => `${c.mr} / ${c.en}`).join(" · "),
         color: "green",
         icon: "🌱",
@@ -197,13 +230,13 @@ function buildMarketResponse({
     answer: raw,
     answer_clean: raw,
     premium: {
-      title: `📈 बाजारभाव · ${cropLabel}`,
+      title: lang === "en" ? `📈 Mandi Rates · ${cropLabel}` : lang === "hi" ? `📈 मंडी भाव · ${cropLabel}` : `📈 बाजारभाव · ${cropLabel}`,
       direct_answer: direct,
       type: "market_price",
       sections,
       reference:
         sourceMode === "live"
-          ? "Farmer API / Agmarknet open data (via FARMER_API_URL)"
+          ? "Agmarknet 2.0 / data.gov.in APMC Live Feed"
           : "AI Krushi Mitra market guidance (not a live ticker guarantee)",
       raw_clean: raw,
       meta,

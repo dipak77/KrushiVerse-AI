@@ -321,6 +321,7 @@ const {
   normalizeMarketPayload,
   extractMarketCrop,
 } = require("./lib/p2_routing");
+const { fetchLiveAgmarknetPrices } = require("./lib/agmarknet_live");
 const {
   freeTierDocId,
   evaluateFreeTierUsage,
@@ -892,10 +893,26 @@ function classifyIntent(query) {
   return classifyIntentP2(query, classifyIntentBase);
 }
 
-/** P2: fetch market rows from farmer API when configured */
-async function fetchMarketFromFarmer(query) {
-  if (!FARMER_API_URL) return null;
+/** P2: fetch live market rows (direct Agmarknet/data.gov.in first, then farmer API proxy) */
+async function fetchMarketFromFarmer(query, district = null) {
   const crop = extractMarketCrop(query);
+  if (crop) {
+    try {
+      const directLive = await fetchLiveAgmarknetPrices({
+        cropKey: crop.key,
+        cropName: crop.en,
+        state: "Maharashtra",
+        district,
+        limit: 20,
+      });
+      if (directLive && directLive.records && directLive.records.length > 0) {
+        return directLive;
+      }
+    } catch {
+      // Fall through to farmer API proxy if configured
+    }
+  }
+  if (!FARMER_API_URL) return null;
   const cropQ = crop ? encodeURIComponent(crop.en) : "";
   const url = `${FARMER_API_URL}/api/live/market${cropQ ? `?crop=${cropQ}` : ""}`;
   try {
@@ -1491,11 +1508,12 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       queryCache.set(cacheKey, response);
       return respondOk(response, "Scheme fast-path", { latency_ms: response.latency_ms, model: "fast-path", tokens: 120 });
     }
-    if (intent === "market_price" && !needsGraph && responseLanguage === "mr") {
+    if (intent === "market_price" && !needsGraph) {
       let sourceMode = "guidance_only"; let records = null;
-      const live = await fetchMarketFromFarmer(query);
+      const locHint = sanitizeOptionalField(req.body?.location, 80);
+      const live = await fetchMarketFromFarmer(query, locHint);
       if (live && live.records && live.records.length) { records = live.records; sourceMode = live.sourceMode || "live"; }
-      const response = buildMarketResponse({ query, records, sourceMode, fastPathMeta });
+      const response = buildMarketResponse({ query, records, sourceMode, fastPathMeta, cityHint: locHint || "महाराष्ट्र", language: responseLanguage });
       queryCache.set(cacheKey, response);
       return respondOk(response, "Market fast-path", { latency_ms: response.latency_ms, model: "fast-path", source_mode: sourceMode, tokens: 90 });
     }
@@ -1901,6 +1919,45 @@ app.get("/health", (_req, res) => {
 
 app.get("/ready", (_req, res) => {
   res.json({ ok: true, service: "krushi-api-node", version: GATEWAY_VERSION, uptime: process.uptime(), gateway: "node" });
+});
+
+app.get("/api/live/market", hybridRateLimiter, async (req, res) => {
+  try {
+    const rawCrop = boundedText(String(req.query?.crop || "soybean"), 60);
+    const district = boundedText(String(req.query?.district || ""), 60) || null;
+    const state = boundedText(String(req.query?.state || "Maharashtra"), 60) || "Maharashtra";
+    const limit = Math.min(Math.max(Number(req.query?.limit || 20) || 20, 1), 50);
+    const cropInfo = extractMarketCrop(rawCrop) || { key: rawCrop.toLowerCase(), en: rawCrop };
+    const live = await fetchLiveAgmarknetPrices({
+      cropKey: cropInfo.key,
+      cropName: cropInfo.en,
+      state,
+      district,
+      limit,
+    });
+    if (live && live.records && live.records.length > 0) {
+      return res.json({
+        ok: true,
+        crop: cropInfo.en,
+        state,
+        district,
+        source_mode: live.sourceMode || "live",
+        count: live.records.length,
+        records: live.records,
+      });
+    }
+    return res.json({
+      ok: true,
+      crop: cropInfo.en,
+      state,
+      district,
+      source_mode: "unavailable",
+      count: 0,
+      records: [],
+    });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: "market_fetch_failed", detail: String(err?.message || err) });
+  }
 });
 
 // F13: single versioned session API. (A legacy duplicate GET /api/sessions

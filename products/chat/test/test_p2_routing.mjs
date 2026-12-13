@@ -114,4 +114,53 @@ describe("P2 farmer proxy mapping", () => {
     const b = normalizeMarketPayload({ records: [{ a: 1 }], source_mode: "live" });
     assert.equal(b.sourceMode, "live");
   });
+
+  it("parses Agmarknet daily feed HTML table and filters by district", () => {
+    const { parseDailyFeedHtml, filterByDistrict, normalizeDataGovRecords } = require(path.join(root, "lib", "agmarknet_live.js"));
+    const sampleHtml = `
+      <table>
+        <tr><th>Sl</th><th>State</th><th>District</th><th>Market</th><th>Commodity</th><th>Variety</th><th>Min</th><th>Max</th><th>Modal</th><th>Date</th></tr>
+        <tr><td>1</td><td>Maharashtra</td><td>Nagpur</td><td>APMC Umared</td><td>Soyabean</td><td>Yellow</td><td>6800</td><td>7310</td><td>7050</td><td>12 Dec</td></tr>
+        <tr><td>2</td><td>Maharashtra</td><td>Buldhana</td><td>APMC Malkapur</td><td>Soyabean</td><td>Yellow</td><td>5875</td><td>7360</td><td>7250</td><td>12 Dec</td></tr>
+      </table>
+    `;
+    const parsed = parseDailyFeedHtml(sampleHtml, "Soybean", 10);
+    assert.equal(parsed.length, 2);
+    assert.equal(parsed[0].mandi, "APMC Umared");
+    assert.equal(parsed[0].modal_price_rs_quintal, 7050);
+    assert.equal(parsed[0].source_mode, "live");
+
+    const nagpurOnly = filterByDistrict(parsed, "Nagpur");
+    assert.equal(nagpurOnly.length, 1);
+    assert.equal(nagpurOnly[0].district, "Nagpur");
+
+    const govRows = normalizeDataGovRecords([
+      { market: "Lasalgaon", district: "Nashik", state: "Maharashtra", commodity: "Onion", min_price: "1800", max_price: "2900", modal_price: "2450", arrival_date: "13/12/2026" },
+    ], "Onion");
+    assert.equal(govRows.length, 1);
+    assert.equal(govRows[0].modal_price_rs_quintal, 2450);
+    assert.equal(govRows[0].source, "data.gov.in Agmarknet");
+  });
+
+  it("localizes buildMarketResponse for English and Hindi", () => {
+    const enResp = buildMarketResponse({
+      query: "onion mandi price",
+      records: [{ mandi: "Lasalgaon", district: "Nashik", modal_price_rs_quintal: 2450, min_price_rs_quintal: 1800, max_price_rs_quintal: 2900, arrival_date: "12 Dec", crop: "Onion" }],
+      sourceMode: "live",
+      fastPathMeta,
+      language: "en",
+    });
+    assert.match(enResp.answer, /Live APMC Mandi Rates/);
+    assert.match(enResp.answer, /Lasalgaon/);
+    assert.match(enResp.answer, /2450/);
+
+    const hiResp = buildMarketResponse({
+      query: "प्याज मंडी भाव",
+      records: [{ mandi: "Lasalgaon", district: "Nashik", modal_price_rs_quintal: 2450, crop: "Onion" }],
+      sourceMode: "live",
+      fastPathMeta,
+      language: "hi",
+    });
+    assert.match(hiResp.answer, /ताज़ा APMC मंडी भाव/);
+  });
 });

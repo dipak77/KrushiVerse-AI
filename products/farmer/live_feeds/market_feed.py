@@ -21,7 +21,25 @@ class MarketFeedProvider:
         return self._prices_db
 
     def get_market_prices(self, crop: str | None = None, district: str | None = None) -> list[dict]:
-        # 1. Primary: Official Agmarknet 2.0 Live API
+        # 1. Primary: Official data.gov.in OpenData API (when DATA_GOV_IN_API_KEY is configured)
+        if opendata_client.configured:
+            live = opendata_client.fetch_commodity_prices(
+                state="Maharashtra",
+                district=district,
+                commodity=crop,
+                limit=40,
+            )
+            if live.get("mode") == "live" and live.get("records"):
+                labeled = []
+                for r in live["records"]:
+                    rr = dict(r)
+                    rr.setdefault("acquisition_mode", "live_api")
+                    rr.setdefault("disclaimer", None)
+                    rr.setdefault("source_mode", "live")
+                    labeled.append(rr)
+                return labeled
+
+        # 2. Secondary: Live Agmarknet 2.0 CAPTCHA-free daily APMC feed
         if crop:
             try:
                 live_agmark = agmarknet_live_client.fetch_mandi_prices(crop=crop, state="Maharashtra", limit=30)
@@ -46,24 +64,6 @@ class MarketFeedProvider:
                     return _label_live(live_agmark)
             except Exception:
                 pass
-
-        # 2. Secondary: data.gov.in OpenData client
-        live = opendata_client.fetch_commodity_prices(
-            state="Maharashtra",
-            district=district,
-            commodity=crop,
-            limit=40,
-        )
-        if live.get("mode") == "live" and live.get("records"):
-            # label live records explicitly
-            labeled = []
-            for r in live["records"]:
-                rr = dict(r)
-                rr.setdefault("acquisition_mode", "live_api")
-                rr.setdefault("disclaimer", None)
-                rr.setdefault("source_mode", "live")
-                labeled.append(rr)
-            return labeled
 
         # 3. Tertiary: Local curated market snapshot KB (labeled fallback, no random)
         results = []
