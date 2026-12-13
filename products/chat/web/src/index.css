@@ -89,6 +89,28 @@
   --kv-avatar-border: #B8D9C3;
   --kv-tab-active-bg: #ECFDF5;
   --kv-tab-active-fg: #0B6B45;
+
+  /* Weather UI tokens (Milk Bright White) */
+  --weather-card-bg: linear-gradient(155deg, #F0F9FF 0%, #E0F2FE 40%, #ECFDF5 80%, #FFFFFF 100%);
+  --weather-card-border: rgba(14, 116, 144, 0.18);
+  --weather-card-shadow: 0 18px 46px -16px rgba(14, 116, 144, 0.16), 0 2px 6px rgba(15, 23, 20, 0.04);
+  --weather-surface: rgba(255, 255, 255, 0.88);
+  --weather-surface-hover: #FFFFFF;
+  --weather-surface-border: rgba(14, 116, 144, 0.16);
+  --weather-pill-bg: rgba(255, 255, 255, 0.90);
+  --weather-ink: #0F1714;
+  --weather-ink-soft: #1E3A34;
+  --weather-ink-muted: #475569;
+  --weather-chart-grid: rgba(15, 23, 20, 0.08);
+  --weather-radar-bg: rgba(14, 165, 233, 0.12);
+  --weather-radar-border: rgba(14, 165, 233, 0.28);
+  --weather-radar-fg: #0369A1;
+  --weather-accent-high: #059669;
+  --weather-accent-low: #0284C7;
+  --weather-accent-rain: #0369A1;
+  --weather-accent-teal: #0F766E;
+  --weather-track-bg: rgba(14, 116, 144, 0.12);
+  --weather-dot-stroke: #FFFFFF;
 }
 
 [data-theme="dark"] {
@@ -964,6 +986,85 @@ body {
   background: rgba(255, 255, 255, 0.98);
   border: 1px solid #DCE2D5;
   box-shadow: 0 16px 40px -14px rgba(15, 23, 20, 0.14);
+}
+
+/* Weather UI: Dark / Emerald / OLED / Dim theme tokens */
+[data-theme="dark"],
+[data-theme="emerald"],
+[data-theme="oled"],
+[data-theme="dim"] {
+  --weather-card-bg: linear-gradient(180deg, rgba(14, 24, 18, 0.94) 0%, rgba(9, 15, 11, 0.96) 55%, rgba(5, 9, 7, 0.98) 100%);
+  --weather-card-border: rgba(255, 255, 255, 0.10);
+  --weather-card-shadow: 0 24px 72px -16px rgba(0, 0, 0, 0.82), inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+  --weather-surface: rgba(0, 0, 0, 0.36);
+  --weather-surface-hover: rgba(255, 255, 255, 0.06);
+  --weather-surface-border: rgba(255, 255, 255, 0.08);
+  --weather-pill-bg: rgba(0, 0, 0, 0.35);
+  --weather-ink: #FFFFFF;
+  --weather-ink-soft: #E4E4E7;
+  --weather-ink-muted: #A1A1AA;
+  --weather-chart-grid: rgba(255, 255, 255, 0.08);
+  --weather-radar-bg: rgba(16, 185, 129, 0.15);
+  --weather-radar-border: rgba(16, 185, 129, 0.30);
+  --weather-radar-fg: #6EE7B7;
+  --weather-accent-high: #D6FF3A;
+  --weather-accent-low: #38BDF8;
+  --weather-accent-rain: #67E8F9;
+  --weather-accent-teal: #5EEAD4;
+  --weather-track-bg: rgba(255, 255, 255, 0.08);
+  --weather-dot-stroke: #050C07;
+}
+
+/* Weather Card & Atmosphere Light-Mode Refinements */
+.weather-card,
+[data-theme="light"] .weather-card.premium-card {
+  background: var(--weather-card-bg);
+  border-color: var(--weather-card-border);
+  box-shadow: var(--weather-card-shadow);
+}
+[data-theme="light"] .weather-card.premium-card:hover {
+  border-color: rgba(14, 116, 144, 0.28);
+  box-shadow: 0 22px 52px -16px rgba(14, 116, 144, 0.20), 0 4px 10px rgba(15, 23, 20, 0.05);
+}
+[data-theme="light"] .weather-atmosphere {
+  opacity: 0.42;
+}
+[data-theme="light"] .weather-atmosphere-scrim {
+  opacity: 0;
+}
+[data-theme="light"] .weather-chart-card.premium-card {
+  background: var(--weather-surface);
+  border-color: var(--weather-surface-border);
+  box-shadow: 0 10px 30px -14px rgba(14, 116, 144, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+[data-theme="light"] .weather-spray-optimal {
+  background: rgba(236, 253, 245, 0.92);
+  border-color: rgba(16, 185, 129, 0.28);
+  color: #064E3B;
+  box-shadow: 0 4px 16px -6px rgba(11, 107, 69, 0.14);
+}
+[data-theme="light"] .weather-spray-rain {
+  background: rgba(240, 249, 255, 0.95);
+  border-color: rgba(14, 165, 233, 0.30);
+  color: #0C4A6E;
+  box-shadow: 0 4px 16px -6px rgba(14, 165, 233, 0.16);
+}
+[data-theme="light"] .weather-spray-wind {
+  background: rgba(255, 251, 235, 0.95);
+  border-color: rgba(245, 158, 11, 0.32);
+  color: #78350F;
+  box-shadow: 0 4px 16px -6px rgba(217, 119, 6, 0.16);
+}
+[data-theme="light"] .weather-farm-tip {
+  background: linear-gradient(135deg, rgba(236, 253, 245, 0.95) 0%, rgba(240, 253, 244, 0.92) 100%);
+  border-color: rgba(16, 185, 129, 0.28);
+  box-shadow: 0 8px 24px -10px rgba(11, 107, 69, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+[data-theme="light"] .weather-day-selected {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.16) 0%, rgba(236, 253, 245, 0.95) 100%);
+  border-color: rgba(5, 150, 105, 0.55);
+  box-shadow: 0 10px 24px -10px rgba(5, 150, 105, 0.28);
+  --tw-ring-color: rgba(5, 150, 105, 0.35);
 }
 
 /* Pastel Icon Wells (Light Mode default + Dark Theme translucent equivalents) */

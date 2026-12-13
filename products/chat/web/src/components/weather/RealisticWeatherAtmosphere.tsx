@@ -54,7 +54,7 @@ export function RealisticWeatherAtmosphere({
   return (
     <div
       className={cn(
-        "pointer-events-none absolute inset-0 overflow-hidden select-none transition-all duration-700",
+        "weather-atmosphere pointer-events-none absolute inset-0 overflow-hidden select-none transition-all duration-700",
         className
       )}
       aria-hidden="true"
@@ -62,7 +62,7 @@ export function RealisticWeatherAtmosphere({
       {/* 1. THUNDERSTORM BACKGROUND */}
       {state === "thunderstorm" && (
         <>
-          <div className="absolute inset-0 bg-gradient-to-br from-[#16102D]/95 via-[#0D1226]/90 to-[#060812]/98" />
+          <div className="weather-atmosphere-scrim absolute inset-0 bg-gradient-to-br from-[#16102D]/95 via-[#0D1226]/90 to-[#060812]/98" />
           <div className="absolute -top-16 -left-16 h-72 w-72 rounded-full bg-violet-600/20 blur-3xl" />
           <div className="absolute top-10 right-0 h-64 w-64 rounded-full bg-cyan-500/15 blur-3xl" />
           <div className="weather-animate-lightning absolute inset-0 bg-gradient-to-b from-indigo-300/25 via-sky-300/15 to-transparent mix-blend-screen" />
@@ -72,7 +72,7 @@ export function RealisticWeatherAtmosphere({
       {/* 2. HEAVY RAIN BACKGROUND */}
       {state === "heavy_rain" && (
         <>
-          <div className="absolute inset-0 bg-gradient-to-br from-[#06141D]/95 via-[#051119]/90 to-[#03090E]/98" />
+          <div className="weather-atmosphere-scrim absolute inset-0 bg-gradient-to-br from-[#06141D]/95 via-[#051119]/90 to-[#03090E]/98" />
           <div className="absolute -top-12 left-1/4 h-80 w-80 rounded-full bg-sky-600/20 blur-3xl" />
           <div className="absolute bottom-0 right-0 h-60 w-60 rounded-full bg-cyan-700/15 blur-3xl" />
         </>
@@ -81,7 +81,7 @@ export function RealisticWeatherAtmosphere({
       {/* 3. RAIN & SHOWERS BACKGROUND */}
       {state === "rain" && (
         <>
-          <div className="absolute inset-0 bg-gradient-to-br from-[#0A1A22]/90 via-[#08151D]/85 to-[#050D12]/95" />
+          <div className="weather-atmosphere-scrim absolute inset-0 bg-gradient-to-br from-[#0A1A22]/90 via-[#08151D]/85 to-[#050D12]/95" />
           <div className="absolute -top-20 right-1/4 h-80 w-80 rounded-full bg-sky-500/15 blur-3xl" />
           <div className="absolute bottom-0 left-0 h-56 w-56 rounded-full bg-teal-500/10 blur-3xl" />
         </>
@@ -90,7 +90,7 @@ export function RealisticWeatherAtmosphere({
       {/* 4. MIX OF SUN & RAIN (धूप-छांव व बौछारें / ऊन-पाऊस) */}
       {state === "mix_sun_rain" && (
         <>
-          <div className="absolute inset-0 bg-gradient-to-br from-[#1E190E]/90 via-[#0F181B]/85 to-[#060D10]/95" />
+          <div className="weather-atmosphere-scrim absolute inset-0 bg-gradient-to-br from-[#1E190E]/90 via-[#0F181B]/85 to-[#060D10]/95" />
           {/* Solar Glow on Top-Right */}
           <div className="weather-animate-sun-breathe absolute -top-12 right-0 h-72 w-72 rounded-full bg-gradient-to-br from-amber-400/20 via-yellow-500/10 to-transparent blur-3xl" />
           <div className="absolute bottom-0 left-4 h-64 w-64 rounded-full bg-sky-500/10 blur-3xl" />
@@ -102,7 +102,7 @@ export function RealisticWeatherAtmosphere({
       {/* 5. SUNNY & CLEAR SKY */}
       {state === "sunny" && (
         <>
-          <div className="absolute inset-0 bg-gradient-to-br from-[#241A06]/90 via-[#161408]/85 to-[#080B07]/95" />
+          <div className="weather-atmosphere-scrim absolute inset-0 bg-gradient-to-br from-[#241A06]/90 via-[#161408]/85 to-[#080B07]/95" />
           <div className="weather-animate-sun-breathe absolute -top-12 -left-12 h-80 w-80 rounded-full bg-gradient-to-br from-amber-400/20 via-orange-500/10 to-transparent blur-3xl" />
           <div className="absolute top-1/3 right-4 h-60 w-60 rounded-full bg-[#D6FF3A]/[0.06] blur-3xl" />
           <svg className="absolute inset-0 h-full w-full opacity-35" viewBox="0 0 600 300">
@@ -122,7 +122,7 @@ export function RealisticWeatherAtmosphere({
       {/* 6. PARTLY CLOUDY */}
       {state === "partly_cloudy" && (
         <>
-          <div className="absolute inset-0 bg-gradient-to-br from-[#141C1A]/90 via-[#0D1515]/85 to-[#070A0B]/95" />
+          <div className="weather-atmosphere-scrim absolute inset-0 bg-gradient-to-br from-[#141C1A]/90 via-[#0D1515]/85 to-[#070A0B]/95" />
           <div className="absolute -top-8 right-8 h-64 w-64 rounded-full bg-amber-400/10 blur-3xl" />
           <div className="absolute bottom-2 left-6 h-60 w-60 rounded-full bg-sky-500/[0.08] blur-3xl" />
           <div className="weather-animate-cloud-drift absolute -top-8 -left-16 h-40 w-[550px] opacity-20">
@@ -137,7 +137,7 @@ export function RealisticWeatherAtmosphere({
       {/* 7. OVERCAST */}
       {state === "overcast" && (
         <>
-          <div className="absolute inset-0 bg-gradient-to-br from-[#12181C]/95 via-[#0C1215]/90 to-[#07090C]/98" />
+          <div className="weather-atmosphere-scrim absolute inset-0 bg-gradient-to-br from-[#12181C]/95 via-[#0C1215]/90 to-[#07090C]/98" />
           <div className="absolute -top-12 left-10 h-72 w-80 rounded-full bg-slate-400/12 blur-3xl" />
           <div className="absolute bottom-4 right-6 h-60 w-60 rounded-full bg-zinc-600/10 blur-3xl" />
           <div className="weather-animate-cloud-drift absolute -top-6 -left-10 h-44 w-[600px] opacity-25">
@@ -152,7 +152,7 @@ export function RealisticWeatherAtmosphere({
       {/* 8. FOG / MIST */}
       {state === "fog" && (
         <>
-          <div className="absolute inset-0 bg-gradient-to-br from-[#13191B]/90 via-[#0D1315]/85 to-[#060A0C]/95" />
+          <div className="weather-atmosphere-scrim absolute inset-0 bg-gradient-to-br from-[#13191B]/90 via-[#0D1315]/85 to-[#060A0C]/95" />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-400/15 via-zinc-500/10 to-transparent" />
           <div className="weather-animate-cloud-drift absolute bottom-2 -left-10 h-32 w-[600px] opacity-30">
             <svg viewBox="0 0 600 120" className="h-full w-full">
@@ -166,7 +166,7 @@ export function RealisticWeatherAtmosphere({
       {/* 9. WINDY */}
       {state === "windy" && (
         <>
-          <div className="absolute inset-0 bg-gradient-to-br from-[#0C1914]/90 via-[#08120E]/85 to-[#050B08]/95" />
+          <div className="weather-atmosphere-scrim absolute inset-0 bg-gradient-to-br from-[#0C1914]/90 via-[#08120E]/85 to-[#050B08]/95" />
           <div className="absolute -top-10 left-10 h-64 w-64 rounded-full bg-emerald-500/15 blur-3xl" />
           <div className="absolute bottom-4 right-6 h-60 w-60 rounded-full bg-teal-500/10 blur-3xl" />
         </>

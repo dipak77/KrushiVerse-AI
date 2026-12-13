@@ -96,15 +96,15 @@ export function WeatherTelemetryGrid({
       {/* 4 Telemetry Metrics Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
         {/* 1. Wind Telemetry */}
-        <div className="group/metric relative overflow-hidden rounded-[18px] border border-white/[0.08] bg-white/[0.025] p-3 backdrop-blur-xl transition-all duration-300 hover:border-sky-500/30 hover:bg-sky-500/[0.04]">
+        <div className="group/metric relative overflow-hidden rounded-[18px] border border-[var(--weather-surface-border)] bg-[var(--weather-surface)] p-3 backdrop-blur-xl transition-all duration-300 hover:border-sky-500/30 hover:bg-[var(--weather-surface-hover)]">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold tracking-wider uppercase text-zinc-400">
+            <span className="text-[10px] font-semibold tracking-wider uppercase text-[var(--weather-ink-muted)]">
               {t.wind}
             </span>
             {/* Animated Micro Wind Turbine */}
             <svg
               viewBox="0 0 24 24"
-              className="weather-animate-wind-spin h-3.5 w-3.5 text-sky-400 drop-shadow-[0_0_6px_rgba(56,189,248,0.5)]"
+              className="weather-animate-wind-spin h-3.5 w-3.5 text-[var(--weather-accent-low)]"
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
@@ -116,46 +116,46 @@ export function WeatherTelemetryGrid({
             </svg>
           </div>
           <div className="mt-2 flex items-baseline gap-1">
-            <span className="text-lg sm:text-xl font-bold font-mono tracking-tight text-white">
+            <span className="text-lg sm:text-xl font-bold font-mono tracking-tight text-[var(--weather-ink)]">
               {wind}
             </span>
-            <span className="text-[11px] font-medium text-zinc-400">km/h</span>
+            <span className="text-[11px] font-medium text-[var(--weather-ink-muted)]">km/h</span>
           </div>
-          <p className="mt-0.5 truncate text-[10px] font-medium text-sky-300/80">
+          <p className="mt-0.5 truncate text-[10px] font-medium text-[var(--weather-accent-low)]">
             {windDesc}
           </p>
         </div>
 
         {/* 2. Precipitation Probability */}
-        <div className="group/metric relative overflow-hidden rounded-[18px] border border-white/[0.08] bg-white/[0.025] p-3 backdrop-blur-xl transition-all duration-300 hover:border-cyan-500/30 hover:bg-cyan-500/[0.04]">
+        <div className="group/metric relative overflow-hidden rounded-[18px] border border-[var(--weather-surface-border)] bg-[var(--weather-surface)] p-3 backdrop-blur-xl transition-all duration-300 hover:border-cyan-500/30 hover:bg-[var(--weather-surface-hover)]">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold tracking-wider uppercase text-zinc-400">
+            <span className="text-[10px] font-semibold tracking-wider uppercase text-[var(--weather-ink-muted)]">
               {t.precip}
             </span>
             <span className="text-xs">💧</span>
           </div>
           <div className="mt-2 flex items-baseline gap-1">
-            <span className="text-lg sm:text-xl font-bold font-mono tracking-tight text-white">
+            <span className="text-lg sm:text-xl font-bold font-mono tracking-tight text-[var(--weather-ink)]">
               {rainP}%
             </span>
             {rainAmount > 0 ? (
-              <span className="text-[10.5px] font-semibold text-cyan-300">
+              <span className="text-[10.5px] font-semibold text-[var(--weather-accent-rain)]">
                 {rainAmount}mm
               </span>
             ) : (
-              <span className="text-[10.5px] font-medium text-zinc-500">
+              <span className="text-[10.5px] font-medium text-[var(--weather-ink-muted)]">
                 0mm
               </span>
             )}
           </div>
           {/* Visual Mini Progress Bar */}
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--weather-track-bg)]">
             <div
               className={cn(
                 "h-full rounded-full transition-all duration-500",
                 rainP > 50
-                  ? "bg-gradient-to-r from-sky-400 to-cyan-300 shadow-[0_0_8px_rgba(56,189,248,0.7)]"
-                  : "bg-sky-500/50"
+                  ? "bg-gradient-to-r from-sky-500 to-cyan-400 shadow-[0_0_8px_rgba(56,189,248,0.5)]"
+                  : "bg-sky-500/60"
               )}
               style={{ width: `${Math.min(Math.max(rainP, 6), 100)}%` }}
             />
@@ -163,38 +163,38 @@ export function WeatherTelemetryGrid({
         </div>
 
         {/* 3. Humidity (Relative Moisture) */}
-        <div className="group/metric relative overflow-hidden rounded-[18px] border border-white/[0.08] bg-white/[0.025] p-3 backdrop-blur-xl transition-all duration-300 hover:border-teal-500/30 hover:bg-teal-500/[0.04]">
+        <div className="group/metric relative overflow-hidden rounded-[18px] border border-[var(--weather-surface-border)] bg-[var(--weather-surface)] p-3 backdrop-blur-xl transition-all duration-300 hover:border-teal-500/30 hover:bg-[var(--weather-surface-hover)]">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold tracking-wider uppercase text-zinc-400">
+            <span className="text-[10px] font-semibold tracking-wider uppercase text-[var(--weather-ink-muted)]">
               {t.humidity}
             </span>
             <span className="text-xs">💦</span>
           </div>
           <div className="mt-2 flex items-baseline gap-1">
-            <span className="text-lg sm:text-xl font-bold font-mono tracking-tight text-teal-300">
+            <span className="text-lg sm:text-xl font-bold font-mono tracking-tight text-[var(--weather-accent-teal)]">
               {hum}%
             </span>
           </div>
-          <p className="mt-0.5 truncate text-[10px] font-medium text-zinc-400">
+          <p className="mt-0.5 truncate text-[10px] font-medium text-[var(--weather-ink-muted)]">
             {t.humidityDesc}
           </p>
         </div>
 
         {/* 4. RealFeel & Range */}
-        <div className="group/metric relative overflow-hidden rounded-[18px] border border-white/[0.08] bg-white/[0.025] p-3 backdrop-blur-xl transition-all duration-300 hover:border-amber-500/30 hover:bg-amber-500/[0.04]">
+        <div className="group/metric relative overflow-hidden rounded-[18px] border border-[var(--weather-surface-border)] bg-[var(--weather-surface)] p-3 backdrop-blur-xl transition-all duration-300 hover:border-amber-500/30 hover:bg-[var(--weather-surface-hover)]">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold tracking-wider uppercase text-zinc-400">
+            <span className="text-[10px] font-semibold tracking-wider uppercase text-[var(--weather-ink-muted)]">
               {t.feels}
             </span>
             <span className="text-xs">🌡️</span>
           </div>
           <div className="mt-2 flex items-baseline gap-1">
-            <span className="text-lg sm:text-xl font-bold font-mono tracking-tight text-white">
+            <span className="text-lg sm:text-xl font-bold font-mono tracking-tight text-[var(--weather-ink)]">
               {feelsLike}°
             </span>
-            <span className="text-[11px] text-zinc-400">C</span>
+            <span className="text-[11px] text-[var(--weather-ink-muted)]">C</span>
           </div>
-          <p className="mt-0.5 text-[10px] font-medium text-zinc-400">
+          <p className="mt-0.5 text-[10px] font-medium text-[var(--weather-ink-muted)]">
             {high != null && `${Math.round(Number(high))}°`}
             {low != null && ` / ${Math.round(Number(low))}°`}
           </p>
@@ -206,14 +206,14 @@ export function WeatherTelemetryGrid({
         className={cn(
           "flex items-center justify-between gap-3 rounded-[16px] border px-3.5 py-2.5 backdrop-blur-xl transition-all duration-300",
           isOptimal
-            ? "border-emerald-500/25 bg-emerald-950/25 text-emerald-200 shadow-[0_0_16px_-6px_rgba(16,185,129,0.3)]"
+            ? "weather-spray-optimal border-emerald-500/25 bg-emerald-950/25 text-emerald-200 shadow-[0_0_16px_-6px_rgba(16,185,129,0.3)]"
             : isRainRisk
-            ? "border-sky-500/30 bg-sky-950/30 text-sky-200 shadow-[0_0_16px_-6px_rgba(56,189,248,0.3)]"
-            : "border-amber-500/30 bg-amber-950/30 text-amber-200 shadow-[0_0_16px_-6px_rgba(245,158,11,0.3)]"
+            ? "weather-spray-rain border-sky-500/30 bg-sky-950/30 text-sky-200 shadow-[0_0_16px_-6px_rgba(56,189,248,0.3)]"
+            : "weather-spray-wind border-amber-500/30 bg-amber-950/30 text-amber-200 shadow-[0_0_16px_-6px_rgba(245,158,11,0.3)]"
         )}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white/10 text-[11px]">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[var(--weather-pill-bg)] text-[11px]">
             {isOptimal ? "🌱" : isRainRisk ? "🌧️" : "💨"}
           </span>
           <span className="truncate text-[11.5px] font-semibold sm:text-[12px]">

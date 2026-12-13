@@ -181,28 +181,28 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
   const activeDay = selectedIdx != null ? days[selectedIdx] : null;
 
   return (
-    <div className="premium-card grain-subtle mx-5 mt-4 overflow-hidden rounded-[24px] border border-white/[0.06] bg-gradient-to-br from-[rgba(10,18,12,0.92)] via-[rgba(6,11,8,0.95)] to-[rgba(3,6,4,0.98)] p-4 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.8),inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-2xl sm:mx-6 sm:p-5">
+    <div className="weather-chart-card premium-card grain-subtle mx-5 mt-4 overflow-hidden rounded-[24px] border border-[var(--weather-surface-border)] bg-[var(--weather-surface)] p-4 shadow-sm backdrop-blur-2xl sm:mx-6 sm:p-5">
       {/* Chart Header & Mode Toggles */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3.5 border-b border-white/[0.06]">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3.5 border-b border-[var(--weather-surface-border)]">
         <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-500/15 text-xs text-emerald-400 border border-emerald-500/30">
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--weather-radar-bg)] text-xs text-[var(--weather-radar-fg)] border border-[var(--weather-radar-border)]">
             📊
           </span>
-          <h4 className="text-[12px] font-bold uppercase tracking-wider text-zinc-200">
+          <h4 className="text-[12px] font-bold uppercase tracking-wider text-[var(--weather-ink-soft)]">
             {t.title}
           </h4>
         </div>
 
         {/* View Mode Buttons */}
-        <div className="flex items-center gap-1 rounded-xl bg-white/[0.03] p-1 border border-white/[0.06]">
+        <div className="flex items-center gap-1 rounded-xl bg-[var(--weather-pill-bg)] p-1 border border-[var(--weather-surface-border)]">
           <button
             type="button"
             onClick={() => setActiveMode("combined")}
             className={cn(
               "rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all",
               activeMode === "combined"
-                ? "bg-[#D6FF3A]/20 text-[var(--theme-primary)] border border-[#D6FF3A]/30 shadow-sm"
-                : "text-zinc-400 hover:text-zinc-200"
+                ? "bg-[var(--weather-radar-bg)] text-[var(--weather-radar-fg)] border border-[var(--weather-radar-border)] shadow-sm"
+                : "text-[var(--weather-ink-muted)] hover:text-[var(--weather-ink)]"
             )}
           >
             {t.combined}
@@ -213,8 +213,8 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
             className={cn(
               "rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all",
               activeMode === "temp"
-                ? "bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm"
-                : "text-zinc-400 hover:text-zinc-200"
+                ? "bg-amber-500/15 text-[var(--amber)] border border-amber-500/30 shadow-sm"
+                : "text-[var(--weather-ink-muted)] hover:text-[var(--weather-ink)]"
             )}
           >
             {t.temp}
@@ -225,8 +225,8 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
             className={cn(
               "rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all",
               activeMode === "rain"
-                ? "bg-sky-500/20 text-sky-300 border border-sky-500/30 shadow-sm"
-                : "text-zinc-400 hover:text-zinc-200"
+                ? "bg-[var(--weather-radar-bg)] text-[var(--weather-accent-low)] border border-[var(--weather-radar-border)] shadow-sm"
+                : "text-[var(--weather-ink-muted)] hover:text-[var(--weather-ink)]"
             )}
           >
             {t.rain}
@@ -236,36 +236,36 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
 
       {/* Active Day Inspection Banner */}
       {activeDay && selectedIdx != null ? (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-500/25 bg-sky-950/30 px-3.5 py-2 text-xs backdrop-blur-md animate-fadeIn">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--weather-radar-border)] bg-[var(--weather-radar-bg)] px-3.5 py-2 text-xs backdrop-blur-md animate-fadeIn">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-sky-300">
+            <span className="font-bold text-[var(--weather-radar-fg)]">
               {weekdayLabel(activeDay.date, lang)}, {shortDateLabel(activeDay.date)}
             </span>
-            <span className="text-zinc-400">•</span>
-            <span className="text-zinc-200">{activeDay.condition || "⛅"}</span>
+            <span className="text-[var(--weather-ink-muted)]">•</span>
+            <span className="text-[var(--weather-ink-soft)]">{activeDay.condition || "⛅"}</span>
           </div>
-          <div className="flex items-center gap-3 font-medium text-zinc-300">
-            <span className="text-[var(--theme-primary)] font-bold">
+          <div className="flex items-center gap-3 font-medium text-[var(--weather-ink-soft)]">
+            <span className="text-[var(--weather-accent-high)] font-bold">
               {t.high}: {activeDay.max_temp != null ? `${Math.round(activeDay.max_temp)}°C` : "—"}
             </span>
-            <span className="text-sky-300">
+            <span className="text-[var(--weather-accent-low)]">
               {t.low}: {activeDay.min_temp != null ? `${Math.round(activeDay.min_temp)}°C` : "—"}
             </span>
             {activeDay.precipitation != null && (
-              <span className="text-cyan-300 font-semibold">
+              <span className="text-[var(--weather-accent-rain)] font-semibold">
                 🌧️ {activeDay.precipitation} mm ({activeDay.precip_prob ?? 0}%)
               </span>
             )}
           </div>
         </div>
       ) : (
-        <div className="mt-2.5 flex items-center justify-between text-[11px] text-zinc-500">
+        <div className="mt-2.5 flex items-center justify-between text-[11px] text-[var(--weather-ink-muted)]">
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-2 w-2 rounded-full bg-[#D6FF3A]" /> {t.high}
-            <span className="ml-2 inline-block h-2 w-2 rounded-full bg-sky-400" /> {t.low}
-            <span className="ml-2 inline-block h-2 w-2 rounded-full bg-cyan-400" /> {t.rain}
+            <span className="inline-block h-2 w-2 rounded-full bg-[var(--weather-accent-high)]" /> {t.high}
+            <span className="ml-2 inline-block h-2 w-2 rounded-full bg-[var(--weather-accent-low)]" /> {t.low}
+            <span className="ml-2 inline-block h-2 w-2 rounded-full bg-cyan-500" /> {t.rain}
           </span>
-          <span className="hidden sm:inline italic text-zinc-500">{t.tapTip}</span>
+          <span className="hidden sm:inline italic text-[var(--weather-ink-muted)] opacity-80">{t.tapTip}</span>
         </div>
       )}
 
@@ -303,7 +303,7 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
             y1={paddingTop + 10}
             x2={svgWidth - paddingRight}
             y2={paddingTop + 10}
-            stroke="rgba(255,255,255,0.05)"
+            stroke="var(--weather-chart-grid)"
             strokeDasharray="3 3"
           />
           <line
@@ -311,7 +311,7 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
             y1={tempBaseY}
             x2={svgWidth - paddingRight}
             y2={tempBaseY}
-            stroke="rgba(255,255,255,0.05)"
+            stroke="var(--weather-chart-grid)"
             strokeDasharray="3 3"
           />
           {activeMode !== "temp" && (
@@ -320,7 +320,7 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
               y1={rainBaseY}
               x2={svgWidth - paddingRight}
               y2={rainBaseY}
-              stroke="rgba(255,255,255,0.08)"
+              stroke="var(--weather-chart-grid)"
             />
           )}
 
@@ -340,8 +340,8 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
                   y={0}
                   width={stepX}
                   height={svgHeight}
-                  fill={isSelected ? "rgba(56,189,248,0.06)" : "transparent"}
-                  className="hover:fill-white/[0.04] transition-colors"
+                  fill={isSelected ? "rgba(56,189,248,0.08)" : "transparent"}
+                  className="hover:fill-sky-500/[0.05] transition-colors"
                 />
 
                 {/* Vertical active guideline */}
@@ -365,8 +365,8 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
                   className={cn(
                     "text-[11px] font-bold tracking-tight transition-colors",
                     isSelected
-                      ? "fill-sky-300 font-extrabold"
-                      : "fill-zinc-400 group-hover/col:fill-zinc-200"
+                      ? "fill-[var(--weather-radar-fg)] font-extrabold"
+                      : "fill-[var(--weather-ink-muted)] group-hover/col:fill-[var(--weather-ink)]"
                   )}
                 >
                   {weekdayLabel(d.date, lang)}
@@ -375,7 +375,7 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
                   x={x}
                   y={svgHeight - 2}
                   textAnchor="middle"
-                  className="text-[9.5px] fill-zinc-600 font-mono"
+                  className="text-[9.5px] fill-[var(--weather-ink-muted)] opacity-75 font-mono"
                 >
                   {shortDateLabel(d.date)}
                 </text>
@@ -414,7 +414,7 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
                     textAnchor="middle"
                     className={cn(
                       "text-[10px] font-bold font-mono tracking-tight",
-                      isSelected ? "fill-cyan-300 font-extrabold" : "fill-sky-400"
+                      isSelected ? "fill-[var(--weather-radar-fg)] font-extrabold" : "fill-[var(--weather-accent-low)]"
                     )}
                   >
                     {r >= 1 ? `${r.toFixed(1)}m` : `${r.toFixed(1)}`}
@@ -433,11 +433,10 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
               <path
                 d={highLinePath}
                 fill="none"
-                stroke="#D6FF3A"
+                stroke="var(--weather-accent-high)"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="drop-shadow-[0_2px_8px_rgba(214,255,58,0.4)]"
                 pointerEvents="none"
               />
 
@@ -445,12 +444,11 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
               <path
                 d={lowLinePath}
                 fill="none"
-                stroke="#38BDF8"
+                stroke="var(--weather-accent-low)"
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 strokeDasharray="4 2"
-                className="drop-shadow-[0_2px_6px_rgba(56,189,248,0.3)]"
                 pointerEvents="none"
               />
 
@@ -463,8 +461,8 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
                       cx={pt.x}
                       cy={pt.y}
                       r={isSelected ? "5.5" : "3.5"}
-                      fill="#D6FF3A"
-                      stroke="#050C07"
+                      fill="var(--weather-accent-high)"
+                      stroke="var(--weather-dot-stroke)"
                       strokeWidth="2"
                       className="transition-all duration-200"
                     />
@@ -474,7 +472,7 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
                       textAnchor="middle"
                       className={cn(
                         "text-[11.5px] font-bold font-mono tracking-tight",
-                        isSelected ? "fill-[#D6FF3A] font-extrabold text-[12.5px]" : "fill-zinc-100"
+                        isSelected ? "fill-[var(--weather-accent-high)] font-extrabold text-[12.5px]" : "fill-[var(--weather-ink)]"
                       )}
                     >
                       {Math.round(pt.val)}°
@@ -492,8 +490,8 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
                       cx={pt.x}
                       cy={pt.y}
                       r={isSelected ? "4.5" : "3"}
-                      fill="#38BDF8"
-                      stroke="#050C07"
+                      fill="var(--weather-accent-low)"
+                      stroke="var(--weather-dot-stroke)"
                       strokeWidth="1.5"
                       className="transition-all duration-200"
                     />
@@ -503,7 +501,7 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
                       textAnchor="middle"
                       className={cn(
                         "text-[10px] font-medium font-mono",
-                        isSelected ? "fill-sky-300 font-bold" : "fill-zinc-400"
+                        isSelected ? "fill-[var(--weather-accent-low)] font-bold" : "fill-[var(--weather-ink-muted)]"
                       )}
                     >
                       {Math.round(pt.val)}°
@@ -517,7 +515,7 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
       </div>
 
       {/* Summary Footer Pill */}
-      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/[0.03] px-3.5 py-2 text-[12px] text-zinc-300 border border-white/[0.05]">
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--weather-pill-bg)] px-3.5 py-2 text-[12px] text-[var(--weather-ink-soft)] border border-[var(--weather-surface-border)]">
         <div className="flex items-center gap-2">
           <span className="text-sm">🌾</span>
           <span>
@@ -529,7 +527,7 @@ export function WeatherChart({ days, lang = "en", totalRain }: WeatherChartProps
           </span>
         </div>
         {peakRainDay && (
-          <div className="flex items-center gap-1 text-[11px] text-sky-400 font-medium">
+          <div className="flex items-center gap-1 text-[11px] text-[var(--weather-radar-fg)] font-medium">
             <span>🌧️</span>
             <span>
               {t.peakRain}: {weekdayLabel(peakRainDay.date, lang)} ({peakRainDay.rain} mm)

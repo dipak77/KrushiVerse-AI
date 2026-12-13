@@ -139,7 +139,7 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
         <div className="art-placeholder pointer-events-none absolute inset-0 opacity-[0.08]" />
         <div className="relative flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-amber-500/20 bg-amber-500/10 text-lg backdrop-blur-xl">🌱</span>
-          <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-zinc-200">{data.summary?.answer || data.answer || t.city}</p>
+          <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-[var(--kv-ink)]">{data.summary?.answer || data.answer || t.city}</p>
         </div>
       </div>
     );
@@ -234,7 +234,7 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
   const askCity = Boolean(meta.ask_city_hint);
 
   return (
-    <div className="weather-card premium-card grain-subtle group relative overflow-hidden rounded-[28px] border border-white/[0.10] bg-gradient-to-b from-[rgba(14,24,18,0.94)] via-[rgba(9,15,11,0.96)] to-[rgba(5,9,7,0.98)] backdrop-blur-[32px] shadow-[0_24px_72px_-16px_rgba(0,0,0,0.82),inset_0_1px_0_0_rgba(255,255,255,0.07)]">
+    <div className="weather-card premium-card grain-subtle group relative overflow-hidden rounded-[28px] border border-[var(--weather-card-border)] bg-[image:var(--weather-card-bg)] backdrop-blur-[32px] shadow-[var(--weather-card-shadow)]">
       {/* 1. Realistic Animated Weather Atmosphere Engine (Synced with Real State) */}
       <RealisticWeatherAtmosphere
         code={activeCode}
@@ -246,8 +246,8 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
 
       {/* 2. Top Header & Live Telemetry Radar Pills */}
       <div className="relative z-10 flex items-center justify-between gap-2 px-5 pt-5 sm:px-6">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300 shadow-[0_0_16px_-4px_rgba(16,185,129,0.5)] backdrop-blur-xl">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399]" />
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--weather-radar-border)] bg-[var(--weather-radar-bg)] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--weather-radar-fg)] backdrop-blur-xl">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--weather-radar-fg)]" />
           {t.forecast}
         </span>
 
@@ -256,12 +256,12 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
             <button
               type="button"
               onClick={() => setSelectedDayIdx(0)}
-              className="rounded-full border border-[#D6FF3A]/30 bg-[#D6FF3A]/10 px-2.5 py-1 text-[10px] font-bold tracking-tight text-[var(--theme-primary)] hover:bg-[#D6FF3A]/20 transition-all backdrop-blur-xl"
+              className="rounded-full border border-[var(--weather-surface-border)] bg-[var(--weather-pill-bg)] px-2.5 py-1 text-[10px] font-bold tracking-tight text-[var(--theme-primary)] hover:bg-[var(--weather-surface-hover)] transition-all backdrop-blur-xl"
             >
               ⟲ {t.backToToday}
             </button>
           )}
-          <span className="rounded-full border border-white/[0.1] bg-black/30 px-3.5 py-1.5 text-[11px] font-semibold tracking-tight text-zinc-200 backdrop-blur-xl shadow-sm">
+          <span className="rounded-full border border-[var(--weather-surface-border)] bg-[var(--weather-pill-bg)] px-3.5 py-1.5 text-[11px] font-semibold tracking-tight text-[var(--weather-ink-soft)] backdrop-blur-xl shadow-sm">
             📍 {city} {t.weather}
           </span>
         </div>
@@ -270,13 +270,13 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
       {/* 3. Hero Section: 3D Animated Realistic Weather & Giant Temperature */}
       <div className="relative z-10 px-6 pb-2 pt-5 sm:px-7 sm:pt-6">
         <div className="flex items-center justify-between">
-          <p className="text-[12px] font-semibold tracking-wide text-zinc-400">
+          <p className="text-[12px] font-semibold tracking-wide text-[var(--weather-ink-muted)]">
             {longDayLabel(activeDay?.date || d0?.date, lang)}
-            <span className="mx-1.5 text-zinc-600">•</span>
-            <span className="text-zinc-300">{city}{region ? `, ${region}` : ""}</span>
+            <span className="mx-1.5 opacity-50">•</span>
+            <span className="text-[var(--weather-ink-soft)]">{city}{region ? `, ${region}` : ""}</span>
           </p>
           {isViewingFuture && (
-            <span className="rounded-md border border-sky-500/30 bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-300">
+            <span className="rounded-md border border-[var(--weather-radar-border)] bg-[var(--weather-radar-bg)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--weather-radar-fg)]">
               {t.nowViewing}
             </span>
           )}
@@ -297,14 +297,14 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
             {/* Giant Dynamic Temperature & Realistic Condition */}
             <div className="flex flex-col">
               <div className="flex items-start">
-                <span className="font-display text-6xl sm:text-7xl font-extrabold tracking-tight text-white drop-shadow-[0_4px_24px_rgba(255,255,255,0.2)]">
+                <span className="font-display text-6xl sm:text-7xl font-extrabold tracking-tight text-[var(--weather-ink)]">
                   {n(currentTemp as number)}
                 </span>
-                <span className="ml-1 text-2xl sm:text-3xl font-medium text-zinc-400">
+                <span className="ml-1 text-2xl sm:text-3xl font-medium text-[var(--weather-ink-muted)]">
                   °C
                 </span>
               </div>
-              <p className="text-[17px] sm:text-[19px] font-bold tracking-tight text-zinc-100 drop-shadow-sm">
+              <p className="text-[17px] sm:text-[19px] font-bold tracking-tight text-[var(--weather-ink-soft)]">
                 {displayCondition}
               </p>
             </div>
@@ -312,13 +312,13 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
 
           {/* High / Low Quick Badges */}
           <div className="flex items-center gap-2">
-            <div className="rounded-2xl border border-white/[0.08] bg-black/35 px-3 py-2 text-center backdrop-blur-xl">
-              <span className="text-[10px] font-semibold uppercase text-zinc-500 block">{t.high}</span>
-              <span className="text-sm font-bold text-[var(--theme-primary)] font-mono">{n(activeHigh as number)}°</span>
+            <div className="rounded-2xl border border-[var(--weather-surface-border)] bg-[var(--weather-pill-bg)] px-3 py-2 text-center backdrop-blur-xl">
+              <span className="text-[10px] font-semibold uppercase text-[var(--weather-ink-muted)] block">{t.high}</span>
+              <span className="text-sm font-bold text-[var(--weather-accent-high)] font-mono">{n(activeHigh as number)}°</span>
             </div>
-            <div className="rounded-2xl border border-white/[0.08] bg-black/35 px-3 py-2 text-center backdrop-blur-xl">
-              <span className="text-[10px] font-semibold uppercase text-zinc-500 block">{t.low}</span>
-              <span className="text-sm font-bold text-sky-400 font-mono">{n(activeLow as number)}°</span>
+            <div className="rounded-2xl border border-[var(--weather-surface-border)] bg-[var(--weather-pill-bg)] px-3 py-2 text-center backdrop-blur-xl">
+              <span className="text-[10px] font-semibold uppercase text-[var(--weather-ink-muted)] block">{t.low}</span>
+              <span className="text-sm font-bold text-[var(--weather-accent-low)] font-mono">{n(activeLow as number)}°</span>
             </div>
           </div>
         </div>
@@ -340,17 +340,17 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
       {/* 4.5. Google Weather-Style Hourly Forecast Strip (Next 8 Hours) */}
       {Array.isArray(forecast?.hours) && forecast.hours.length > 0 && !isViewingFuture && (
         <div className="relative z-10 mx-5 mt-4 sm:mx-6">
-          <div className="flex items-center justify-between pb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+          <div className="flex items-center justify-between pb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--weather-ink-muted)]">
             <span className="flex items-center gap-1.5">
-              <span className="text-sky-400">⏱️</span>
+              <span className="text-[var(--weather-accent-low)]">⏱️</span>
               {lang === "mr" ? "ताशी हवामान अंदाज" : lang === "hi" ? "घंटेवार मौसम पूर्वानुमान" : "Hourly Forecast"}
             </span>
-            <span className="text-[10px] text-zinc-500 font-normal">
+            <span className="text-[10px] text-[var(--weather-ink-muted)] font-normal opacity-80">
               {lang === "mr" ? "पुढील काही तास" : lang === "hi" ? "अगले कुछ घंटे" : "Next 8 Hours"}
             </span>
           </div>
 
-          <div className="no-scrollbar flex gap-2 overflow-x-auto rounded-[20px] border border-white/[0.07] bg-black/25 p-2.5 backdrop-blur-xl shadow-inner">
+          <div className="no-scrollbar flex gap-2 overflow-x-auto rounded-[20px] border border-[var(--weather-surface-border)] bg-[var(--weather-surface)] p-2.5 backdrop-blur-xl shadow-inner">
             {forecast.hours.map((h, idx) => {
               const timeLabel = (() => {
                 if (!h.time) return idx === 0 ? "Now" : `+${idx}h`;
@@ -373,13 +373,13 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
                   className={cn(
                     "flex w-[4.4rem] shrink-0 flex-col items-center gap-1 rounded-[14px] px-1.5 py-2 transition-all",
                     idx === 0
-                      ? "bg-white/[0.08] border border-white/[0.12] shadow-sm"
-                      : "hover:bg-white/[0.04]"
+                      ? "bg-[var(--weather-surface-hover)] border border-[var(--weather-surface-border)] shadow-sm"
+                      : "hover:bg-[var(--weather-surface-hover)]"
                   )}
                 >
                   <span className={cn(
                     "text-[10px] font-bold tracking-tight",
-                    idx === 0 ? "text-[var(--theme-primary)]" : "text-zinc-400"
+                    idx === 0 ? "text-[var(--weather-accent-high)]" : "text-[var(--weather-ink-muted)]"
                   )}>
                     {timeLabel}
                   </span>
@@ -396,15 +396,15 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
                   {hProb > 0 ? (
                     <span className={cn(
                       "text-[9.5px] font-bold",
-                      hProb >= 40 ? "text-sky-300" : "text-zinc-500"
+                      hProb >= 40 ? "text-[var(--weather-accent-rain)]" : "text-[var(--weather-ink-muted)]"
                     )}>
                       {hProb}%
                     </span>
                   ) : (
-                    <span className="text-[9.5px] text-zinc-600 font-medium">0%</span>
+                    <span className="text-[9.5px] text-[var(--weather-ink-muted)] opacity-60 font-medium">0%</span>
                   )}
 
-                  <span className="text-[12px] font-bold font-mono text-zinc-200">
+                  <span className="text-[12px] font-bold font-mono text-[var(--weather-ink)]">
                     {hTemp != null ? `${hTemp}°` : "—"}
                   </span>
                 </div>
@@ -416,9 +416,9 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
 
       {/* 5. Synchronized Interactive 7-Day Forecast Strip */}
       <div className="relative z-10 mt-5">
-        <div className="flex items-center justify-between px-6 pb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+        <div className="flex items-center justify-between px-6 pb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--weather-ink-muted)]">
           <span>{lang === "mr" ? "साप्ताहिक दिवस निवड" : lang === "hi" ? "साप्ताहिक दिन चयन" : "7-Day Forecast Strip"}</span>
-          <span className="text-[10px] text-zinc-500 normal-case font-medium">
+          <span className="text-[10px] text-[var(--weather-ink-muted)] opacity-80 normal-case font-medium">
             {lang === "mr" ? "कोणत्याही दिवसावर स्पर्श करून पाहणी करा" : lang === "hi" ? "दिन पर टैप कर मौसम देखें" : "Tap any day to inspect"}
           </span>
         </div>
@@ -436,19 +436,19 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
                 className={cn(
                   "group/day relative flex w-[5.1rem] shrink-0 cursor-pointer flex-col items-center gap-1.5 rounded-[18px] border px-2 py-3 backdrop-blur-xl transition-all duration-300 sm:w-[5.4rem]",
                   isSelected
-                    ? "border-[#D6FF3A]/60 bg-gradient-to-b from-[#D6FF3A]/20 via-emerald-500/10 to-transparent shadow-[0_0_24px_-6px_rgba(214,255,58,0.45)] ring-2 ring-[#D6FF3A]/50 scale-[1.03]"
-                    : "border-white/[0.06] bg-white/[0.03] hover:border-white/[0.14] hover:bg-white/[0.06]"
+                    ? "weather-day-selected border-[#D6FF3A]/60 bg-gradient-to-b from-[#D6FF3A]/20 via-emerald-500/10 to-transparent shadow-[0_0_24px_-6px_rgba(214,255,58,0.45)] ring-2 ring-[#D6FF3A]/50 scale-[1.03]"
+                    : "border-[var(--weather-surface-border)] bg-[var(--weather-surface)] hover:border-[var(--weather-radar-border)] hover:bg-[var(--weather-surface-hover)]"
                 )}
               >
                 {/* Active Indicator Dot */}
                 {isSelected && (
-                  <span className="absolute -top-1 right-2 h-2 w-2 rounded-full bg-[#D6FF3A] shadow-[0_0_8px_#D6FF3A]" />
+                  <span className="absolute -top-1 right-2 h-2 w-2 rounded-full bg-[var(--weather-accent-high)] shadow-[0_0_8px_var(--weather-accent-high)]" />
                 )}
 
                 <span
                   className={cn(
                     "text-[11px] font-bold uppercase tracking-wider transition-colors",
-                    isSelected ? "text-[var(--theme-primary)]" : "text-zinc-400 group-hover/day:text-zinc-200"
+                    isSelected ? "text-[var(--weather-accent-high)]" : "text-[var(--weather-ink-muted)] group-hover/day:text-[var(--weather-ink)]"
                   )}
                 >
                   {weekdayLabel(d.date, lang)}
@@ -470,20 +470,20 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
                   <span
                     className={cn(
                       "rounded-full px-1.5 py-0.5 text-[10px] font-bold",
-                      wet ? "bg-sky-500/20 text-sky-300 border border-sky-500/30" : "text-zinc-500"
+                      wet ? "bg-[var(--weather-radar-bg)] text-[var(--weather-radar-fg)] border border-[var(--weather-radar-border)]" : "text-[var(--weather-ink-muted)]"
                     )}
                   >
                     {n(d.precip_prob, 0)}%
                   </span>
                 )}
 
-                <div className="flex items-baseline gap-1 text-[13px] font-bold tracking-tight text-zinc-100">
+                <div className="flex items-baseline gap-1 text-[13px] font-bold tracking-tight text-[var(--weather-ink)]">
                   <span>{n(d.max_temp as number)}°</span>
-                  <span className="text-[10.5px] font-normal text-zinc-500">{n(d.min_temp as number)}°</span>
+                  <span className="text-[10.5px] font-normal text-[var(--weather-ink-muted)]">{n(d.min_temp as number)}°</span>
                 </div>
 
                 {d.precipitation != null && Number(d.precipitation) > 0 && (
-                  <span className="rounded-full bg-sky-500/15 border border-sky-500/25 px-1.5 py-0.5 text-[9.5px] font-bold font-mono text-cyan-300">
+                  <span className="rounded-full bg-[var(--weather-radar-bg)] border border-[var(--weather-radar-border)] px-1.5 py-0.5 text-[9.5px] font-bold font-mono text-[var(--weather-radar-fg)]">
                     {n(d.precipitation as number, 1)}mm
                   </span>
                 )}
@@ -493,7 +493,7 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
         </div>
       </div>
 
-      <p className="relative z-10 px-6 pt-1 text-[10px] font-medium tracking-wide text-zinc-500 sm:px-7">
+      <p className="relative z-10 px-6 pt-1 text-[10px] font-medium tracking-wide text-[var(--weather-ink-muted)] sm:px-7">
         {forecast?.provider || "Open-Meteo"} • {days.length} {t.days} • Asia/Kolkata
         {meta.total_rain_mm != null && (
           <span> • Total ~{String(meta.total_rain_mm)}mm • {String(meta.rainy_days ?? "—")} wet</span>
@@ -516,9 +516,9 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
         const adv = getAdvisoryNarrative(narrative);
         if (!adv) return null;
         return (
-          <div className="relative z-10 mx-5 mt-3 rounded-[18px] border border-white/[0.08] bg-black/35 px-4 py-3 backdrop-blur-xl sm:mx-6 shadow-inner">
+          <div className="relative z-10 mx-5 mt-3 rounded-[18px] border border-[var(--weather-surface-border)] bg-[var(--weather-surface)] px-4 py-3 backdrop-blur-xl sm:mx-6 shadow-inner">
             <div
-              className="text-[12.5px] leading-relaxed text-zinc-300 sm:text-[13px]"
+              className="text-[12.5px] leading-relaxed text-[var(--weather-ink-soft)] sm:text-[13px]"
               dangerouslySetInnerHTML={{ __html: safeSanitize(renderSafeInline(adv)) }}
             />
           </div>
@@ -527,16 +527,16 @@ export function WeatherCard({ data }: { data?: ChatResponse | null }) {
 
       {/* 8. Farm Tip Box */}
       {tip && (
-        <div className="relative z-10 mx-5 mt-3 rounded-[18px] border border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.1] to-emerald-600/[0.04] px-5 py-4 backdrop-blur-xl shadow-[0_0_24px_-8px_rgba(16,185,129,0.25),inset_0_1px_0_0_rgba(255,255,255,0.06)] sm:mx-6">
+        <div className="weather-farm-tip relative z-10 mx-5 mt-3 rounded-[18px] border border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.1] to-emerald-600/[0.04] px-5 py-4 backdrop-blur-xl shadow-[0_0_24px_-8px_rgba(16,185,129,0.25),inset_0_1px_0_0_rgba(255,255,255,0.06)] sm:mx-6">
           <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
             <span>🌾</span> {t.tip}
           </p>
-          <p className="mt-2 text-[13px] leading-relaxed text-zinc-200">{tip}</p>
+          <p className="mt-2 text-[13px] leading-relaxed text-[var(--weather-ink-soft)]">{tip}</p>
         </div>
       )}
 
       {askCity && (
-        <p className="relative z-10 px-6 pb-2 pt-4 text-[11px] font-medium text-amber-300/80 sm:px-7">{t.city}</p>
+        <p className="relative z-10 px-6 pb-2 pt-4 text-[11px] font-medium text-[var(--amber)] sm:px-7">{t.city}</p>
       )}
 
       <div className="h-5" />
