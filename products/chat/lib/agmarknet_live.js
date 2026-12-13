@@ -20,10 +20,10 @@ const COMMODITY_SLUGS = {
   grape: "grapes",
   sugarcane: "sugarcane",
   tur: "arhar",
-  gram: "bengal-gram",
+  gram: "bengal-gram-gram-whole",
   maize: "maize",
   rice: "rice",
-  chilli: "chilli",
+  chilli: "green-chilli",
   garlic: "garlic",
   ginger: "ginger",
 };

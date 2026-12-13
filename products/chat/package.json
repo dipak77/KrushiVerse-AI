@@ -15,6 +15,7 @@
     "test:feedback": "node --test test/test_feedback_api.mjs",
     "test:admin": "node --test test/test_admin_observability.mjs",
     "test:strict": "node --test test/test_strict_context.mjs test/test_strict_routing.mjs test/test_assets_truth.mjs",
+    "test:live-market": "node --test test/test_agmarknet_real_api.mjs",
     "check:assets": "node scripts/check-assets.js",
     "check": "node scripts/check-assets.js && node --test test/test_p0_guards.mjs test/test_p1_chat.mjs test/test_p2_routing.mjs test/test_p3_freetier.mjs test/test_p4_anchors.mjs test/test_p5_sessions.mjs test/test_response_schema.mjs test/test_strict_context.mjs test/test_strict_routing.mjs test/test_assets_truth.mjs test/test_vision_engine.mjs test/test_vision_upload.mjs test/test_language_grounding.mjs test/test_admin_observability.mjs test/test_feedback_api.mjs",
     "build:ui:vite": "npm --prefix web run build",
