@@ -73,8 +73,8 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
       <header className={cn(
         "transition-all duration-300 w-full max-w-[100vw] pt-[env(safe-area-inset-top)] backdrop-blur-2xl border-b",
         scrolled
-          ? "bg-gradient-to-r from-[#051F11]/96 via-[#072B17]/96 to-[#062213]/96 border-emerald-400/20 shadow-[0_14px_36px_-12px_rgba(4,26,14,0.65)]"
-          : "bg-gradient-to-r from-[#062113]/90 via-[#08301B]/88 to-[#062213]/90 border-emerald-400/12"
+          ? "bg-[#04190E]/95 bg-gradient-to-r from-[#04190E]/95 via-[#072B17]/95 to-[#051F11]/95 border-emerald-400/25 shadow-[0_14px_36px_-12px_rgba(4,26,14,0.65)]"
+          : "bg-[#062113] bg-gradient-to-r from-[#062113] via-[#08301B] to-[#062213] border-emerald-400/15"
       )}>
         {/* Top Animated Aurora Hairline */}
         <div className="header-aurora-bar pointer-events-none absolute inset-x-0 top-0 h-[1.5px] opacity-80" />
@@ -86,17 +86,17 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
           </button>
 
           {/* Desktop Nav — clean open links with glowing lime-emerald active pill */}
-          <nav className="hidden items-center gap-1 lg:flex">
+          <nav className="hidden items-center gap-0.5 xl:gap-1 lg:flex">
             {NAV_IDS.map((id) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => onNavigate(id)}
                 className={cn(
-                  "relative rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-all duration-300",
+                  "relative whitespace-nowrap rounded-full px-2.5 xl:px-3.5 py-1.5 text-[12.5px] xl:text-[13px] font-semibold transition-all duration-300",
                   page === id
                     ? "bg-gradient-to-r from-[#A3E635] via-[#4ADE80] to-[#22C55E] text-[#041D0F] font-bold shadow-[0_4px_18px_-4px_rgba(74,222,128,0.55)]"
-                    : "text-emerald-50/85 hover:text-white hover:bg-white/[0.08]"
+                    : "text-emerald-50/90 hover:text-white hover:bg-white/[0.10]"
                 )}
               >
                 {labels[id]}

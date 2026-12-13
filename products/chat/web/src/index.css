@@ -64,7 +64,7 @@
   --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 
   /* KV chat component tokens (Milk White Studio) */
-  --kv-veil: rgba(250, 251, 248, 0.94);
+  --kv-veil: rgba(255, 255, 255, 0.96);
   --kv-veil-line: rgba(15, 23, 20, 0.08);
   --kv-ai-1: #FFFFFF;
   --kv-ai-2: #FCFDFB;
