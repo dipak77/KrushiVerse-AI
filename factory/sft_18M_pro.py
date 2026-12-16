@@ -129,6 +129,8 @@ class SFTDataset(Dataset):
         *,
         require_canonical_sp: bool = True,
         enforce_eval_holdout: bool = True,
+        include_think: bool = False,
+        stage: str = "instruct",
     ) -> None:
         self.block_size = block_size
         self.records: list[dict[str, Any]] = []
@@ -157,6 +159,9 @@ class SFTDataset(Dataset):
         self.bos_id = 2
         self.pad_id = 0
         self.unk_id = 1
+        self.eos_id = 3
+        self.include_think = bool(include_think)
+        self.stage = str(stage or "instruct")
         self.vocab: dict[str, int] = {}
         if self.sp is None:
             vocab_path = REPO_ROOT / "mini" / "tokenizer" / "v3-8k-pro" / "vocab.json"
@@ -168,6 +173,7 @@ class SFTDataset(Dataset):
             self.bos_id = int(self.vocab.get("<bos>", self.vocab.get("<s>", 2)))
             self.pad_id = int(self.vocab.get("<pad>", 0))
             self.unk_id = int(self.vocab.get("<unk>", 1))
+            self.eos_id = int(self.vocab.get("<eos>", self.vocab.get("</s>", 3)))
 
         if jsonl_path.exists():
             with jsonl_path.open(encoding="utf-8", errors="ignore") as f:
@@ -226,14 +232,28 @@ class SFTDataset(Dataset):
         rec = self.records[idx % len(self.records)]
         q = rec.get("question") or rec.get("instruction") or rec.get("prompt") or ""
         ans = rec.get("answer") or rec.get("response") or rec.get("content_mr") or ""
-        prompt = f"<|user|>\n{q}\n<|assistant|>\n"
-        completion = f"<answer>\n{ans}\n</answer>"
+        ctx = rec.get("context") or rec.get("rag_context") or rec.get("excerpts") or ""
+        think = rec.get("think") or rec.get("thought") or ""
+        if ctx and str(ctx).strip():
+            prompt = (
+                f"<|user|>\n{q}\n"
+                f"External source excerpts:\n{str(ctx).strip()}\n"
+                f"<|assistant|>\n"
+            )
+        else:
+            prompt = f"<|user|>\n{q}\n<|assistant|>\n"
+        if (self.include_think or self.stage in ("reasoning", "cot")) and str(think).strip():
+            completion = f"<think>\n{str(think).strip()}\n</think>\n<answer>\n{ans}\n</answer>"
+        else:
+            completion = f"<answer>\n{ans}\n</answer>"
         prompt_ids = self._encode(prompt)
-        completion_ids = self._encode(completion, add_bos=False)
+        completion_ids = self._encode(completion, add_bos=False) + [self.eos_id]
 
         # Keep enough prompt context while ensuring the supervised answer is
         # never truncated away. Hidden chain-of-thought fields are not trained.
-        completion_ids = completion_ids[: max(8, (self.block_size * 2) // 3)]
+        max_comp = max(8, (self.block_size * 2) // 3)
+        if len(completion_ids) > max_comp:
+            completion_ids = completion_ids[: max_comp - 1] + [self.eos_id]
         prompt_budget = max(2, self.block_size - len(completion_ids))
         if len(prompt_ids) > prompt_budget:
             prompt_ids = [self.bos_id] + prompt_ids[-(prompt_budget - 1) :]
@@ -261,6 +281,7 @@ class SFTTrainer18MPro:
         prefer_sft_base: bool = True,
         lr: float | None = None,
         allow_unaudited_legacy: bool = False,
+        base_ckpt_path: str | Path | None = None,
     ) -> None:
         self.target_vram_mb = target_vram_mb
         self.config_path = Path(config_path or DEFAULT_CONFIG)
@@ -269,10 +290,17 @@ class SFTTrainer18MPro:
 
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         # Force 8192 to match pretrain checkpoints / config_v3_18M_pro
-        self.model = build_18M_pro_model(vocab_size=8192).to(self.device)
+        use_gc = False
+        try:
+            if self.config_path.exists():
+                cfg = json.loads(self.config_path.read_text(encoding="utf-8"))
+                use_gc = bool(cfg.get("sft", {}).get("gradient_checkpointing", cfg.get("gradient_checkpointing", False)))
+        except Exception:
+            use_gc = False
+        self.model = build_18M_pro_model(vocab_size=8192, gradient_checkpointing=use_gc).to(self.device)
         self.arch_hash = _arch_fingerprint(self.model)
 
-        base_ckpt = _pick_base_ckpt(prefer_sft=prefer_sft_base)
+        base_ckpt = Path(base_ckpt_path) if base_ckpt_path else _pick_base_ckpt(prefer_sft=prefer_sft_base)
         if base_ckpt is not None:
             try:
                 state = torch.load(base_ckpt, map_location=self.device, weights_only=True)
@@ -387,6 +415,8 @@ class SFTTrainer18MPro:
         val_data_path: str | Path | None = None,
         val_every: int = 0,
         seed: int = 42,
+        include_think: bool = False,
+        stage: str = "instruct",
     ) -> dict[str, Any]:
         """Runs SFT instruction tuning loop with VRAM budget monitoring.
 
@@ -404,7 +434,13 @@ class SFTTrainer18MPro:
         jsonl = _resolve_sft_jsonl(prefer=data_path)
         logger.info("Starting SFT 18M Pro | steps=%s batch=%s data=%s ckpt_dir=%s", total_steps, batch_size, jsonl, ckpt_dir)
 
-        dataset = SFTDataset(jsonl, block_size=1024, require_canonical_sp=True)
+        dataset = SFTDataset(
+            jsonl,
+            block_size=1024,
+            require_canonical_sp=True,
+            include_think=include_think,
+            stage=stage,
+        )
         if isinstance(dataset, SFTDataset):
             dataset_lineage = getattr(dataset, "tokenizer_lineage", "verified")
             dataset_digest = getattr(dataset, "tokenizer_digest", getattr(self, "tokenizer_digest", None))
@@ -435,6 +471,8 @@ class SFTTrainer18MPro:
             block_size=1024,
             require_canonical_sp=True,
             enforce_eval_holdout=False,
+            include_think=include_think,
+            stage=stage,
         ) if val_data_path else None
         if val_data_path and not len(val_dataset.records):
             raise ValueError(f"validation data empty: {val_data_path}")
@@ -660,7 +698,7 @@ class SFTTrainer18MPro:
                     write_checkpoint_manifest(
                         step_ckpt_path,
                         stage="sft",
-                        config_path=DEFAULT_CONFIG,
+                        config_path=self.config_path,
                         metrics={"step": opt_steps, "micro_steps": micro_steps, "loss": loss_val, "total_steps": total_steps, "val_loss": best_val_loss},
                     )
                 except Exception as exc:
@@ -692,6 +730,17 @@ class SFTTrainer18MPro:
             atomic_write_json(ckpt_dir / "sft_summary.json", summary)
             raise RuntimeError(summary["failure_reason"]) from exc
         selected_path = best_ckpt_path if best_ckpt_path else final_path
+        slim_path = ckpt_dir / "checkpoint_sft_model_only.pt"
+        try:
+            sel_payload = torch.load(str(selected_path), map_location="cpu", weights_only=False)
+            if isinstance(sel_payload, dict) and "model_state_dict" in sel_payload:
+                slim_payload = {
+                    k: v for k, v in sel_payload.items()
+                    if k not in ("optimizer_state_dict", "scaler_state_dict", "rng_state", "cuda_rng_state")
+                }
+                _atomic_torch_save(slim_path, slim_payload)
+        except Exception as exc:
+            logger.warning("Slim SFT export skipped: %s", exc)
         summary = {
             "timestamp": utc_now(),
             "status": "COMPLETED",
@@ -720,7 +769,7 @@ class SFTTrainer18MPro:
             write_checkpoint_manifest(
                 selected_path,
                 stage="sft",
-                config_path=DEFAULT_CONFIG,
+                config_path=self.config_path,
                 metrics={
                     "sft_steps": opt_steps,
                     "final_sft_loss": summary.get("final_sft_loss"),
@@ -741,6 +790,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--data", default=None, help="JSONL path (default: train gold; release-eval gapmix is never training data)")
     parser.add_argument("--lr", type=float, default=None)
     parser.add_argument("--from-pretrain", action="store_true", help="Load pretrain base instead of SFT final")
+    parser.add_argument("--ckpt-dir", default=None, help="Override SFT checkpoint directory")
+    parser.add_argument("--val-data", default=None, help="Optional validation JSONL path")
+    parser.add_argument("--val-every", type=int, default=0, help="Validation cadence in optimizer steps")
+    parser.add_argument("--stage", default="instruct", help="SFT stage (instruct, reasoning, cot, safety)")
+    parser.add_argument("--include-think", action="store_true", help="Supervise explicit <think> traces when present")
     parser.add_argument("--smoke", action="store_true", help="100-step smoke run")
     parser.add_argument("--allow-unaudited-legacy", action="store_true", help="non-production override for audited tokenizer lineage checks")
     args = parser.parse_args(argv)
@@ -753,7 +807,19 @@ def main(argv: list[str] | None = None) -> int:
         allow_unaudited_legacy=args.allow_unaudited_legacy,
     )
     steps = 100 if args.smoke else (args.steps or 9000)
-    summary = trainer.run_sft_training(total_steps=steps, batch_size=args.batch, data_path=args.data)
+    ckpt_dir = args.ckpt_dir
+    if args.smoke and not ckpt_dir:
+        ckpt_dir = str(REPO_ROOT / "factory" / "checkpoints" / "_smoke_v3_18M_pro_sft")
+    summary = trainer.run_sft_training(
+        total_steps=steps,
+        batch_size=args.batch,
+        data_path=args.data,
+        ckpt_dir=ckpt_dir,
+        val_data_path=args.val_data,
+        val_every=args.val_every,
+        include_think=args.include_think,
+        stage=args.stage,
+    )
     print(json.dumps(summary, indent=2))
     return 0 if summary.get("status") == "COMPLETED" else 1
 

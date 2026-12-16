@@ -23,8 +23,8 @@ def test_minilm_pro_model_architecture():
     assert torch.isnan(loss).sum() == 0
 
 
-def test_pretrainer_cuda_safe_execution():
-    trainer = Pretrainer18MPro(target_vram_mb=3600.0)
+def test_pretrainer_cuda_safe_execution(tmp_path):
+    trainer = Pretrainer18MPro(target_vram_mb=3600.0, ckpt_dir=tmp_path / "ckpt")
     trainer.hparams["resume"] = False
     summary = trainer.run_pretraining(total_steps=10, batch_size=2)
 

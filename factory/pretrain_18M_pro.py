@@ -131,9 +131,14 @@ class Pretrainer18MPro:
         config_path: str | Path | None = None,
         target_vram_mb: float = 3600.0,
         progress_cb: Callable[..., None] | None = None,
+        ckpt_dir: str | Path | None = None,
     ) -> None:
         self.config_path = Path(config_path or DEFAULT_CONFIG)
         self.hparams = load_pretrain_hparams(self.config_path)
+        self.ckpt_dir = Path(ckpt_dir) if ckpt_dir else CHECKPOINT_DIR
+        self.ckpt_dir.mkdir(parents=True, exist_ok=True)
+        self.progress_path = self.ckpt_dir / "PROGRESS.json"
+        self.latest_ckpt = self.ckpt_dir / "checkpoint_latest.pt"
         # Prefer explicit target; fall back to config estimate (~3.6GB)
         self.target_vram_mb = target_vram_mb or float(self.hparams.get("vram_budget_mb") or 3600.0)
         self.health_monitor = HealthMonitor(target_vram_budget_mb=int(self.target_vram_mb))
@@ -141,7 +146,7 @@ class Pretrainer18MPro:
         self.progress_cb = progress_cb
 
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        self.model = build_18M_pro_model(vocab_size=int(self.hparams["vocab_size"])).to(self.device)
+        self.model = build_18M_pro_model(vocab_size=int(self.hparams["vocab_size"]), gradient_checkpointing=bool(self.hparams.get("gradient_checkpointing"))).to(self.device)
         self.arch_hash = _arch_fingerprint(self.model)
 
         # Soft gradient checkpointing via activation recompute if available
@@ -212,7 +217,7 @@ class Pretrainer18MPro:
             "updated_at": utc_now(),
             "config_path": self.hparams["config_path"],
         }
-        atomic_write_json(PROGRESS_PATH, payload)
+        atomic_write_json(self.progress_path, payload)
         if self.progress_cb:
             try:
                 self.progress_cb(step=step, loss=loss, tokens_sec=tokens_per_sec, eta=payload["eta_human"], pct=pct)
@@ -247,23 +252,28 @@ class Pretrainer18MPro:
             "timestamp": utc_now(),
         }
         # Always refresh latest (resume). Named step files only on milestones to save disk.
-        out_path = LATEST_CKPT
-        _atomic_torch_save(LATEST_CKPT, payload)
+        out_path = self.latest_ckpt
+        _atomic_torch_save(self.latest_ckpt, payload)
         if write_step_file or final:
-            step_path = CHECKPOINT_DIR / f"checkpoint_step_{step}.pt"
+            step_path = self.ckpt_dir / f"checkpoint_step_{step}.pt"
             _atomic_torch_save(step_path, payload)
             out_path = step_path
         # Canonical main mirror (replaces wasteful legacy checkpoint_step_10000.pt)
         if final or write_step_file or step == int(self.hparams["steps"]):
-            _atomic_torch_save(CHECKPOINT_DIR / "checkpoint_main.pt", payload)
+            _atomic_torch_save(self.ckpt_dir / "checkpoint_main.pt", payload)
         if final:
-            _atomic_torch_save(CHECKPOINT_DIR / "checkpoint_early_stop.pt", payload)
+            _atomic_torch_save(self.ckpt_dir / "checkpoint_early_stop.pt", payload)
+            slim_payload = {
+                k: v for k, v in payload.items()
+                if k not in ("optimizer_state_dict", "scaler_state_dict")
+            }
+            _atomic_torch_save(self.ckpt_dir / "checkpoint_model_only.pt", slim_payload)
         if self.config_path.exists():
-            (CHECKPOINT_DIR / "config.json").write_text(
+            (self.ckpt_dir / "config.json").write_text(
                 self.config_path.read_text(encoding="utf-8"), encoding="utf-8"
             )
         atomic_write_json(
-            CHECKPOINT_DIR / "loss_history.json",
+            self.ckpt_dir / "loss_history.json",
             {
                 "steps": step,
                 "total_steps": total_steps,
@@ -286,7 +296,7 @@ class Pretrainer18MPro:
             except Exception as exc:
                 logger.warning("Manifest write skipped: %s", exc)
         # Trim intermediates: main + last 3 step files only
-        if run_gc and (write_step_file or final):
+        if run_gc and (write_step_file or final) and self.ckpt_dir == CHECKPOINT_DIR:
             try:
                 from factory.data_ops.checkpoint_gc import run_checkpoint_gc
 
@@ -303,9 +313,9 @@ class Pretrainer18MPro:
     def _try_resume(self, total_steps: int) -> tuple[int, list[dict[str, Any]]]:
         if not self.hparams.get("resume"):
             return 0, []
-        candidates = [LATEST_CKPT]
+        candidates = [self.latest_ckpt]
         # Prefer highest step checkpoint if latest missing
-        step_ckpts = sorted(CHECKPOINT_DIR.glob("checkpoint_step_*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
+        step_ckpts = sorted(self.ckpt_dir.glob("checkpoint_step_*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
         candidates.extend(step_ckpts)
         resume_errors: list[str] = []
         for ckpt in candidates:
@@ -354,7 +364,7 @@ class Pretrainer18MPro:
                 if start >= total_steps:
                     logger.info("Checkpoint already at/above target steps (%s).", start)
                     return start, []
-                hist_path = CHECKPOINT_DIR / "loss_history.json"
+                hist_path = self.ckpt_dir / "loss_history.json"
                 history: list[dict[str, Any]] = []
                 if hist_path.exists():
                     try:
@@ -505,7 +515,7 @@ class Pretrainer18MPro:
         self.model.train()
         t0 = time.time()
         tokens_seen = 0
-        last_ckpt_path = LATEST_CKPT if LATEST_CKPT.exists() else None
+        last_ckpt_path = self.latest_ckpt if self.latest_ckpt.exists() else None
         # Health telemetry every N steps only (no auto batch-cut that stalls ETA)
         health = {"gpu": {"vram_used_mb": 0}, "vram_budget_safe": True}
         risk = {"risk_level": "LOW"}
@@ -704,7 +714,7 @@ class Pretrainer18MPro:
                     write_step_file=False,  # only latest — avoids 186MB step spam
                     run_gc=False,
                 )
-                logger.info("Resume checkpoint refreshed: %s (step %s)", LATEST_CKPT.name, step)
+                logger.info("Resume checkpoint refreshed: %s (step %s)", self.latest_ckpt.name, step)
 
 
         final_loss = loss_history[-1]["loss"] if loss_history and "loss" in loss_history[-1] else (
@@ -726,7 +736,7 @@ class Pretrainer18MPro:
             "final_loss": final_loss,
             "best_val_loss": None if best_val == float("inf") else round(best_val, 4),
             "vram_budget_safe": bool(health.get("vram_budget_safe", True)),
-            "checkpoint_path": str(last_ckpt_path or LATEST_CKPT),
+            "checkpoint_path": str(last_ckpt_path or self.latest_ckpt),
             "params": self.model.get_num_params(),
             "config_path": self.hparams["config_path"],
             "batch": batch_size,
@@ -736,7 +746,7 @@ class Pretrainer18MPro:
             "val_blocks": data_info.get("val_blocks"),
             "chunk_id": chunk_id,
         }
-        atomic_write_json(CHECKPOINT_DIR / "pretrain_summary.json", summary)
+        atomic_write_json(self.ckpt_dir / "pretrain_summary.json", summary)
         return summary
 
 
@@ -754,6 +764,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--vram-budget-mb", type=float, default=3600.0)
     parser.add_argument("--chunk-id", default=None)
     parser.add_argument("--log-file", default=None, help="Chunk-specific log file path")
+    parser.add_argument("--ckpt-dir", default=None, help="Override checkpoint directory")
     parser.add_argument("--smoke", action="store_true", help="Short smoke run (50 steps) for CI")
     args = parser.parse_args(argv)
 
@@ -764,7 +775,12 @@ def main(argv: list[str] | None = None) -> int:
         chunk_fh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
         logger.addHandler(chunk_fh)
 
-    trainer = Pretrainer18MPro(config_path=args.config, target_vram_mb=args.vram_budget_mb)
+    ckpt_dir = args.ckpt_dir
+    if args.smoke and not ckpt_dir:
+        ckpt_dir = str(REPO_ROOT / "factory" / "checkpoints" / "_smoke_v3_18M_pro")
+    trainer = Pretrainer18MPro(config_path=args.config, target_vram_mb=args.vram_budget_mb, ckpt_dir=ckpt_dir)
+    if args.smoke:
+        trainer.hparams["resume"] = False
     # Resolve absolute end step
     if args.smoke:
         end_steps = 50
@@ -772,9 +788,9 @@ def main(argv: list[str] | None = None) -> int:
         import torch as _torch
 
         cur = 0
-        if LATEST_CKPT.exists():
+        if trainer.latest_ckpt.exists():
             try:
-                cur = int(_torch.load(LATEST_CKPT, map_location="cpu", weights_only=False).get("step") or 0)
+                cur = int(_torch.load(trainer.latest_ckpt, map_location="cpu", weights_only=False).get("step") or 0)
             except Exception:
                 cur = 0
         end_steps = cur + int(args.chunk_steps)

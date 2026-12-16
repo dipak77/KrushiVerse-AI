@@ -33,11 +33,19 @@ class RMSNorm(nn.Module):
 
 
 class RotaryPositionalEmbedding(nn.Module):
-    """Rotary Position Embedding (RoPE) with theta 50,000 for block sizes up to 2048."""
+    """Rotary Position Embedding (RoPE) with theta 50,000 and optional linear scaling."""
 
-    def __init__(self, dim: int, max_seq_len: int = 2048, theta: float = 50000.0) -> None:
+    def __init__(
+        self,
+        dim: int,
+        max_seq_len: int = 2048,
+        theta: float = 50000.0,
+        scaling_factor: float = 1.0,
+    ) -> None:
         super().__init__()
         inv_freq = 1.0 / (theta ** (torch.arange(0, dim, 2).float() / dim))
+        if scaling_factor > 1.0:
+            inv_freq = inv_freq / float(scaling_factor)
         self.register_buffer("inv_freq", inv_freq, persistent=False)
 
         t = torch.arange(max_seq_len, dtype=torch.float32)
@@ -65,17 +73,27 @@ def apply_rope(x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.T
 class GroupedQueryAttention(nn.Module):
     """Grouped-Query Attention (GQA) with 8 Query heads & 4 KV heads (2:1 ratio) and KV caching."""
 
-    def __init__(self, n_embd: int = 320, n_head: int = 8, n_kv_head: int = 4, head_dim: int = 40, qk_norm: bool = True) -> None:
+    def __init__(
+        self,
+        n_embd: int = 320,
+        n_head: int = 8,
+        n_kv_head: int = 4,
+        head_dim: int = 40,
+        qk_norm: bool = True,
+        dropout: float = 0.0,
+    ) -> None:
         super().__init__()
         self.n_head = n_head
         self.n_kv_head = n_kv_head
         self.head_dim = head_dim
         self.num_queries_per_kv = n_head // n_kv_head
+        self.dropout = float(dropout or 0.0)
 
         self.q_proj = nn.Linear(n_embd, n_head * head_dim, bias=False)
         self.k_proj = nn.Linear(n_embd, n_kv_head * head_dim, bias=False)
         self.v_proj = nn.Linear(n_embd, n_kv_head * head_dim, bias=False)
         self.out_proj = nn.Linear(n_head * head_dim, n_embd, bias=False)
+        self.resid_drop = nn.Dropout(self.dropout)
 
         self.qk_norm = qk_norm
         if qk_norm:
@@ -121,9 +139,10 @@ class GroupedQueryAttention(nn.Module):
 
         # SDPA (Causal Attention when full sequence, unmasked when single-token decoding with cache)
         is_causal = (T > 1 and kv_cache is None)
-        out = F.scaled_dot_product_attention(q_t, k_t, v_t, is_causal=is_causal)
+        drop_p = self.dropout if (self.training and self.dropout > 0.0) else 0.0
+        out = F.scaled_dot_product_attention(q_t, k_t, v_t, dropout_p=drop_p, is_causal=is_causal)
         out = out.transpose(1, 2).contiguous().view(B, T, -1)
-        return self.out_proj(out), new_kv_cache
+        return self.resid_drop(self.out_proj(out)), new_kv_cache
 
 
 class SwiGLUFFN(nn.Module):
@@ -142,12 +161,22 @@ class SwiGLUFFN(nn.Module):
 class TransformerBlock(nn.Module):
     """Single Transformer Block with RMSNorm, GQA, and SwiGLU FFN."""
 
-    def __init__(self, n_embd: int = 320, n_head: int = 8, n_kv_head: int = 4, head_dim: int = 40, n_hidden: int = 864) -> None:
+    def __init__(
+        self,
+        n_embd: int = 320,
+        n_head: int = 8,
+        n_kv_head: int = 4,
+        head_dim: int = 40,
+        n_hidden: int = 864,
+        dropout: float = 0.0,
+    ) -> None:
         super().__init__()
         self.ln_1 = RMSNorm(n_embd)
-        self.attn = GroupedQueryAttention(n_embd, n_head, n_kv_head, head_dim)
+        self.attn = GroupedQueryAttention(n_embd, n_head, n_kv_head, head_dim, dropout=dropout)
         self.ln_2 = RMSNorm(n_embd)
         self.ffn = SwiGLUFFN(n_embd, n_hidden)
+        self.ffn_drop = nn.Dropout(float(dropout or 0.0))
+        self._use_checkpoint = False
 
     def forward(
         self,
@@ -159,8 +188,48 @@ class TransformerBlock(nn.Module):
     ) -> tuple[torch.Tensor, tuple[torch.Tensor, torch.Tensor] | None]:
         attn_out, new_kv = self.attn(self.ln_1(x), cos, sin, kv_cache=kv_cache, use_cache=use_cache)
         x = x + attn_out
-        x = x + self.ffn(self.ln_2(x))
+        x = x + self.ffn_drop(self.ffn(self.ln_2(x)))
         return x, new_kv
+
+
+def _sample_next_token(
+    logits: torch.Tensor,
+    generated_ids: torch.Tensor,
+    *,
+    temperature: float,
+    top_k: int | None,
+    top_p: float | None,
+    repetition_penalty: float,
+) -> torch.Tensor:
+    """Sample next token ID with optional repetition penalty, top-k, and top-p filtering."""
+    step_logits = logits.clone()
+    if repetition_penalty and repetition_penalty > 1.0 and generated_ids.numel() > 0:
+        for b in range(step_logits.size(0)):
+            seen = torch.unique(generated_ids[b])
+            scores = step_logits[b, seen]
+            step_logits[b, seen] = torch.where(
+                scores < 0, scores * repetition_penalty, scores / repetition_penalty
+            )
+
+    step_logits = step_logits / max(temperature, 1e-5)
+    if top_k is not None and top_k > 0:
+        v, _ = torch.topk(step_logits, min(top_k, step_logits.size(-1)))
+        step_logits[step_logits < v[:, [-1]]] = -float("Inf")
+
+    if top_p is not None and 0.0 < top_p < 1.0:
+        sorted_logits, sorted_indices = torch.sort(step_logits, descending=True, dim=-1)
+        sorted_probs = F.softmax(sorted_logits, dim=-1)
+        cumsum = torch.cumsum(sorted_probs, dim=-1)
+        sorted_mask = cumsum > top_p
+        sorted_mask[..., 1:] = sorted_mask[..., :-1].clone()
+        sorted_mask[..., 0] = False
+        sorted_logits = sorted_logits.masked_fill(sorted_mask, float("-inf"))
+        filtered_probs = F.softmax(sorted_logits, dim=-1)
+        next_sorted = torch.multinomial(filtered_probs, num_samples=1)
+        return torch.gather(sorted_indices, -1, next_sorted)
+
+    probs = F.softmax(step_logits, dim=-1)
+    return torch.multinomial(probs, num_samples=1)
 
 
 class MiniLMPro(nn.Module):
@@ -177,17 +246,28 @@ class MiniLMPro(nn.Module):
         n_hidden: int = 864,
         block_size: int = 1024,
         rope_theta: float = 50000.0,
+        dropout: float = 0.0,
+        rope_scaling_factor: float = 1.0,
+        gradient_checkpointing: bool = False,
+        max_seq_len: int = 2048,
     ) -> None:
         super().__init__()
         self.vocab_size = vocab_size
         self.block_size = block_size
         self.n_embd = n_embd
+        self.gradient_checkpointing = bool(gradient_checkpointing)
 
         self.tok_embeddings = nn.Embedding(vocab_size, n_embd)
-        self.rope = RotaryPositionalEmbedding(head_dim, max_seq_len=2048, theta=rope_theta)
+        self.emb_drop = nn.Dropout(float(dropout or 0.0))
+        self.rope = RotaryPositionalEmbedding(
+            head_dim,
+            max_seq_len=max(max_seq_len, block_size),
+            theta=rope_theta,
+            scaling_factor=rope_scaling_factor,
+        )
 
         self.layers = nn.ModuleList([
-            TransformerBlock(n_embd, n_head, n_kv_head, head_dim, n_hidden)
+            TransformerBlock(n_embd, n_head, n_kv_head, head_dim, n_hidden, dropout=dropout)
             for _ in range(n_layer)
         ])
 
@@ -218,13 +298,27 @@ class MiniLMPro(nn.Module):
         start_pos: int = 0,
     ) -> tuple[torch.Tensor, torch.Tensor | None, list[tuple[torch.Tensor, torch.Tensor] | None] | None]:
         B, T = idx.shape
-        x = self.tok_embeddings(idx)
+        x = self.emb_drop(self.tok_embeddings(idx))
         cos, sin = self.rope(x, T, start_pos=start_pos)
 
         new_kv_caches = [] if use_cache else None
         for i, layer in enumerate(self.layers):
             layer_cache = kv_caches[i] if kv_caches is not None else None
-            x, new_kv = layer(x, cos, sin, kv_cache=layer_cache, use_cache=use_cache)
+            use_ckpt = (
+                (self.gradient_checkpointing or getattr(layer, "_use_checkpoint", False))
+                and self.training
+                and not use_cache
+                and layer_cache is None
+            )
+            if use_ckpt:
+                x = torch.utils.checkpoint.checkpoint(
+                    lambda hidden, _layer=layer: _layer(hidden, cos, sin, kv_cache=None, use_cache=False)[0],
+                    x,
+                    use_reentrant=False,
+                )
+                new_kv = None
+            else:
+                x, new_kv = layer(x, cos, sin, kv_cache=layer_cache, use_cache=use_cache)
             if use_cache:
                 new_kv_caches.append(new_kv)
 
@@ -250,7 +344,9 @@ class MiniLMPro(nn.Module):
         idx: torch.Tensor,
         max_new_tokens: int = 250,
         temperature: float = 0.7,
-        top_k: int = 40,
+        top_k: int | None = 40,
+        top_p: float | None = None,
+        repetition_penalty: float = 1.0,
         eos_token_id: int | None = 3,
         stop_token_ids: list[int] | None = None,
         use_cache: bool = True,
@@ -264,12 +360,14 @@ class MiniLMPro(nn.Module):
             for _ in range(max_new_tokens):
                 idx_cond = idx if idx.size(1) <= self.block_size else idx[:, -self.block_size :]
                 logits, _ = self(idx_cond)
-                logits = logits[:, -1, :] / max(temperature, 1e-5)
-                if top_k is not None and top_k > 0:
-                    v, _ = torch.topk(logits, min(top_k, logits.size(-1)))
-                    logits[logits < v[:, [-1]]] = -float("Inf")
-                probs = F.softmax(logits, dim=-1)
-                idx_next = torch.multinomial(probs, num_samples=1)
+                idx_next = _sample_next_token(
+                    logits[:, -1, :],
+                    idx_cond,
+                    temperature=temperature,
+                    top_k=top_k,
+                    top_p=top_p,
+                    repetition_penalty=repetition_penalty,
+                )
                 idx = torch.cat((idx, idx_next), dim=1)
                 if stops and int(idx_next.item()) in stops:
                     break
@@ -277,16 +375,19 @@ class MiniLMPro(nn.Module):
 
         # Fast KV-cached generation
         B, prompt_len = idx.shape
+        if prompt_len > self.block_size:
+            idx = idx[:, -self.block_size :]
+            prompt_len = idx.size(1)
         # 1. Prefill step
         logits, _, kv_caches = self(idx, use_cache=True, start_pos=0)
-        last_logits = logits[:, -1, :] / max(temperature, 1e-5)
-
-        if top_k is not None and top_k > 0:
-            v, _ = torch.topk(last_logits, min(top_k, last_logits.size(-1)))
-            last_logits[last_logits < v[:, [-1]]] = -float("Inf")
-
-        probs = F.softmax(last_logits, dim=-1)
-        curr_token = torch.multinomial(probs, num_samples=1)
+        curr_token = _sample_next_token(
+            logits[:, -1, :],
+            idx,
+            temperature=temperature,
+            top_k=top_k,
+            top_p=top_p,
+            repetition_penalty=repetition_penalty,
+        )
         idx = torch.cat((idx, curr_token), dim=1)
 
         if stops and int(curr_token.item()) in stops:
@@ -304,14 +405,14 @@ class MiniLMPro(nn.Module):
                 use_cache=True,
                 start_pos=curr_pos,
             )
-            last_logits = logits[:, -1, :] / max(temperature, 1e-5)
-
-            if top_k is not None and top_k > 0:
-                v, _ = torch.topk(last_logits, min(top_k, last_logits.size(-1)))
-                last_logits[last_logits < v[:, [-1]]] = -float("Inf")
-
-            probs = F.softmax(last_logits, dim=-1)
-            curr_token = torch.multinomial(probs, num_samples=1)
+            curr_token = _sample_next_token(
+                logits[:, -1, :],
+                idx,
+                temperature=temperature,
+                top_k=top_k,
+                top_p=top_p,
+                repetition_penalty=repetition_penalty,
+            )
             idx = torch.cat((idx, curr_token), dim=1)
             curr_pos += 1
 
@@ -358,32 +459,62 @@ def _arch_fingerprint(model: "MiniLMPro") -> str:
         return "unknown"
 
 
-def build_18M_pro_model(vocab_size: int | None = None) -> MiniLMPro:
+def build_18M_pro_model(
+    vocab_size: int | None = None,
+    *,
+    config_path: str | Path | None = None,
+    gradient_checkpointing: bool = False,
+) -> MiniLMPro:
     """Instantiates MiniLMPro according to config_v3_18M_pro.json.
 
-    Default vocab_size is always 8192 (config). Do not infer from partial
-    vocab.json files — that breaks checkpoint load vs pretrain.
+    When ``config_path`` is omitted, preserves the canonical 3.0.0 architecture
+    shape (320 embd, 12 layers, 8Q/4KV, head_dim=40, 864 FFN, block=1024,
+    theta=50000) so existing checkpoints match ``_arch_fingerprint``. Pass
+    ``config_path`` to construct an updated config-driven variant (e.g. 3.1.0).
     """
-    if vocab_size is None:
-        cfg_path = Path(__file__).resolve().parent.parent.parent / "configs" / "config_v3_18M_pro.json"
-        vocab_size = 8192
-        if cfg_path.exists():
-            try:
-                hp = json.loads(cfg_path.read_text(encoding="utf-8")).get("hyperparameters") or {}
-                vocab_size = int(hp.get("vocab_size") or 8192)
-            except Exception:
-                vocab_size = 8192
+    default_cfg = Path(__file__).resolve().parent.parent.parent / "configs" / "config_v3_18M_pro.json"
+    cfg_file = Path(config_path) if config_path else default_cfg
+    hp: dict[str, Any] = {}
+    if cfg_file.exists():
+        try:
+            hp = json.loads(cfg_file.read_text(encoding="utf-8")).get("hyperparameters") or {}
+        except Exception:
+            hp = {}
 
+    resolved_vocab = int(vocab_size if vocab_size is not None else (hp.get("vocab_size") or 8192))
+    if config_path is None:
+        return MiniLMPro(
+            vocab_size=resolved_vocab,
+            n_embd=320,
+            n_layer=12,
+            n_head=8,
+            n_kv_head=4,
+            head_dim=40,
+            n_hidden=864,
+            block_size=1024,
+            rope_theta=50000.0,
+            dropout=float(hp.get("dropout") or 0.0),
+            gradient_checkpointing=gradient_checkpointing,
+        )
+
+    n_embd = int(hp.get("n_embd") or 320)
+    n_head = int(hp.get("n_head") or 8)
+    head_dim = int(hp.get("head_dim") or (n_embd // n_head))
+    rope_scaling = hp.get("rope_scaling") if isinstance(hp.get("rope_scaling"), dict) else {}
     return MiniLMPro(
-        vocab_size=int(vocab_size),
-        n_embd=320,
-        n_layer=12,
-        n_head=8,
-        n_kv_head=4,
-        head_dim=40,
-        n_hidden=864,
-        block_size=1024,
-        rope_theta=50000.0,
+        vocab_size=resolved_vocab,
+        n_embd=n_embd,
+        n_layer=int(hp.get("n_layer") or 12),
+        n_head=n_head,
+        n_kv_head=int(hp.get("n_kv_head") or 4),
+        head_dim=head_dim,
+        n_hidden=int(hp.get("n_hidden") or 864),
+        block_size=int(hp.get("block_size") or 1024),
+        rope_theta=float(hp.get("rope_theta") or 50000.0),
+        dropout=float(hp.get("dropout") or 0.0),
+        rope_scaling_factor=float(rope_scaling.get("factor") or 1.0),
+        gradient_checkpointing=gradient_checkpointing,
+        max_seq_len=int(hp.get("block_size_ext") or 2048),
     )
 
 

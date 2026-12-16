@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
-from collections import Counter
+from collections import Counter, deque
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +38,8 @@ def run_quality_audit(
     thin = 0
     en_only = 0
     examples: list[dict[str, Any]] = []
+    seen_hashes: set[str] = set()
+    recent_texts: deque[str] = deque(maxlen=64)
 
     if not path.exists():
         report = {"timestamp": utc_now(), "error": f"missing {path}", "ready_for_training": False}
@@ -74,7 +77,17 @@ def run_quality_audit(
             else:
                 len_hist["800+"] += 1
 
-            ok, results, reasons = gate.evaluate_8_gates(rec, existing_corpus=[])
+            norm_hash = hashlib.sha1(" ".join(text.lower().split()).encode("utf-8", errors="ignore")).hexdigest()
+            is_exact_dup = norm_hash in seen_hashes
+            if text:
+                seen_hashes.add(norm_hash)
+            ok, results, reasons = gate.evaluate_8_gates(rec, existing_corpus=list(recent_texts))
+            if is_exact_dup and results.get("gate5_dedup", True):
+                ok = False
+                results["gate5_dedup"] = False
+                reasons.append("Gate 5 Failed: Exact duplicate text detected.")
+            if text:
+                recent_texts.append(text)
             if ok:
                 pass_n += 1
             else:
@@ -142,7 +155,7 @@ def run_quality_audit(
     report = {
         "timestamp": utc_now(),
         "phase": "SQ-0-audit",
-        "path": str(path.relative_to(REPO_ROOT)),
+        "path": str(path.resolve().relative_to(REPO_ROOT.resolve())) if path.resolve().is_relative_to(REPO_ROOT.resolve()) else str(path),
         "sampled": total,
         "gate_pass_count": pass_n,
         "gate_pass_rate": pass_rate,

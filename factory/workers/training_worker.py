@@ -108,12 +108,14 @@ class TrainingWorker(FactoryWorker):
                     config_path=config_path,
                     target_vram_mb=vram_budget,
                     progress_cb=progress_cb,
+                    ckpt_dir=self.task_args.get("ckpt_dir"),
                 )
                 result = trainer.run_pretraining(
                     total_steps=max_steps,
                     batch_size=batch_size,
                     grad_accum=grad_accum,
                     seed=seed,
+                    lr=self.task_args.get("lr"),
                 )
                 ok = result.get("status") == "COMPLETED"
                 artifacts = [result.get("checkpoint_path")]
@@ -133,10 +135,26 @@ class TrainingWorker(FactoryWorker):
                     or self.task_args.get("steps")
                     or 9000
                 )
-                trainer = SFTTrainer18MPro(target_vram_mb=vram_budget, config_path=config_path)
-                result = trainer.run_sft_training(total_steps=sft_steps, batch_size=max(1, batch_size // 2 or 4))
+                trainer = SFTTrainer18MPro(
+                    target_vram_mb=vram_budget,
+                    config_path=config_path,
+                    prefer_sft_base=bool(self.task_args.get("prefer_sft_base", False)),
+                    lr=self.task_args.get("lr"),
+                    allow_unaudited_legacy=bool(self.task_args.get("allow_unaudited_legacy", False)),
+                    base_ckpt_path=self.task_args.get("base_ckpt_path"),
+                )
+                result = trainer.run_sft_training(
+                    total_steps=sft_steps,
+                    batch_size=max(1, batch_size // 2 or 4),
+                    data_path=self.task_args.get("data_path"),
+                    ckpt_dir=self.task_args.get("ckpt_dir"),
+                    val_data_path=self.task_args.get("val_data_path"),
+                    val_every=int(self.task_args.get("val_every") or 0),
+                    include_think=bool(self.task_args.get("include_think", False)),
+                    stage=str(self.task_args.get("stage") or "instruct"),
+                )
                 ok = result.get("status") == "COMPLETED"
-                artifacts = [result.get("sft_checkpoint_path")]
+                artifacts = [result.get("selected_checkpoint_path") or result.get("sft_checkpoint_path")]
                 artifacts = [a for a in artifacts if a]
                 msg = f"18M Pro SFT completed steps={result.get('sft_steps')} loss={result.get('final_sft_loss')}"
                 return ok, artifacts, result, msg

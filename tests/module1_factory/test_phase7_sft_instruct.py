@@ -11,9 +11,9 @@ from factory.eval_app.eval_sft_reasoning import SFTReasoningEvaluator
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
-def test_sft_trainer_execution():
+def test_sft_trainer_execution(tmp_path):
     trainer = SFTTrainer18MPro(target_vram_mb=3600.0, allow_unaudited_legacy=True)
-    summary = trainer.run_sft_training(total_steps=5, batch_size=2)
+    summary = trainer.run_sft_training(total_steps=5, batch_size=2, ckpt_dir=tmp_path / "sft_ckpt")
 
     assert summary["status"] == "COMPLETED"
     assert summary["sft_steps"] == 5

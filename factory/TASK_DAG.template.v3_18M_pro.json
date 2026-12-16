@@ -141,6 +141,8 @@
       "task_args": {
         "stage": "sft",
         "engine": "18m_pro",
+        "prefer_sft_base": false,
+        "ckpt_dir": "factory/checkpoints/v3_18M_pro_sft",
         "config_path": "configs/config_v3_18M_pro.json",
         "steps": 9000,
         "sft_steps": 9000,
@@ -177,6 +179,7 @@
       "priority": 50,
       "max_attempts": 2,
       "task_args": {
+        "engine": "18m_pro",
         "profile": "strict",
         "config_path": "configs/config_v3_18M_pro.json",
         "latency_target_ms": 900
@@ -191,7 +194,10 @@
       "gpu": false,
       "priority": 40,
       "max_attempts": 2,
-      "task_args": {},
+      "task_args": {
+        "engine": "18m_pro",
+        "require_model": true
+      },
       "progress": 0.0
     },
     {
@@ -203,7 +209,10 @@
       "priority": 30,
       "max_attempts": 2,
       "task_args": {
-        "format": "int8"
+        "engine": "18m_pro",
+        "version": "3.1.0",
+        "format": "int8",
+        "include_int4": true
       },
       "progress": 0.0
     },

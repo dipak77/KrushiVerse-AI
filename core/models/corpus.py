@@ -143,7 +143,7 @@ def _cluster_families(
     }
 
 
-def _iter_agri_text_docs(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[tuple[str, str]]:
+def _iter_agri_text_docs(*, max_qa: int = 40_000, max_kb: int = 20_000, max_corpus_lines: int = 1_500_000) -> list[tuple[str, str]]:
     """Yield (source_id, text) pairs. Same order/dedup as iter_agri_text_lines."""
     docs: list[tuple[str, str]] = []
     seen: set[str] = set()
@@ -171,7 +171,7 @@ def _iter_agri_text_docs(*, max_qa: int = 40_000, max_kb: int = 20_000) -> list[
             with open(p, encoding="utf-8", errors="ignore") as f:
                 for i, line in enumerate(f):
                     _push("corpus:" + p.stem, line)
-                    if i >= 400_000:
+                    if i >= max_corpus_lines:
                         break
         except Exception:
             pass
@@ -637,7 +637,9 @@ try:
         (avoids per-step Python list → tensor conversion on the hot path).
         """
 
-        def __init__(self, blocks: list[list[int]], block_size: int = 1024) -> None:
+        def __init__(self, blocks: list[list[int]], block_size: int = 1024, pad_id: int = 0, ignore_index: int = -100) -> None:
+            self.pad_id = int(pad_id)
+            self.ignore_index = int(ignore_index)
             self.block_size = block_size
             if not blocks:
                 self.data = torch.zeros((0, block_size), dtype=torch.long)
@@ -656,7 +658,7 @@ try:
 
         def __getitem__(self, idx: int) -> tuple[torch.Tensor, torch.Tensor]:
             chunk = self.data[idx]
-            return chunk[:-1], chunk[1:]
+            return chunk[:-1], chunk[1:].masked_fill(chunk[1:] == getattr(self, "pad_id", 0), getattr(self, "ignore_index", -100))
 except ImportError:
     pass
 

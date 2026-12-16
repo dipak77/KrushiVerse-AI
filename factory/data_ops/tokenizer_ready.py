@@ -11,7 +11,7 @@ from factory.state import atomic_write_json, utc_now
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 GOLD_CORPUS = REPO_ROOT / "data" / "lake" / "gold" / "pretrain_corpus.txt"
-OUT_DIR = REPO_ROOT / "mini" / "tokenizer" / "v3-8k-gold"
+OUT_DIR = REPO_ROOT / "core" / "tokenizer" / "v3-8k-gold"
 ARTIFACTS_DIR = REPO_ROOT / "artifacts"
 READY_PATH = REPO_ROOT / "data" / "lake" / "gold" / "TOKENIZER_READY.json"
 STATE_PATH = REPO_ROOT / "factory" / "state" / "tokenizer_ready.json"
@@ -44,7 +44,7 @@ def _train_sp(corpus: Path, out_dir: Path, vocab: int = 8192) -> dict[str, Any]:
         "input_sentence_size": 2_000_000,
         "shuffle_input_sentence": True,
         "max_sentencepiece_length": 16,
-        "user_defined_symbols": ["<think>", "</think>", "<answer>", "</answer>"],
+        "user_defined_symbols": ["<think>", "</think>", "<answer>", "</answer>", "<|user|>", "<|assistant|>", "<|system|>"],
         "normalization_rule_name": "nmt_nfkc",
     }
     try:
