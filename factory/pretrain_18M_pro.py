@@ -396,6 +396,7 @@ class Pretrainer18MPro:
         early_stop_val_patience: int = 3,
         chunk_id: str | None = None,
         bin_dir: str | Path | None = None,
+        lr_horizon_steps: int | None = None,
     ) -> dict[str, Any]:
         """Runs pretraining until total_steps (absolute), resume-aware, with val early-stop.
 
@@ -586,7 +587,7 @@ class Pretrainer18MPro:
                 )
                 # Do NOT auto-reduce batch on noisy CRITICAL telemetry — only on real OOM
 
-            lr = self.get_lr(step, total_steps)
+            lr = self.get_lr(step, int(lr_horizon_steps or total_steps))
             for param_group in self.optimizer.param_groups:
                 param_group["lr"] = lr
 
@@ -679,6 +680,22 @@ class Pretrainer18MPro:
                     if vloss + 1e-4 < best_val:
                         best_val = vloss
                         val_worse = 0
+                        _atomic_torch_save(
+                            self.ckpt_dir / "checkpoint_best.pt",
+                            {
+                                "step": step,
+                                "total_steps": total_steps,
+                                "model_state_dict": self.model.state_dict(),
+                                "val_loss": round(vloss, 4),
+                                "loss": loss_val,
+                                "config_path": self.hparams["config_path"],
+                                "arch_hash": self.arch_hash,
+                                "tokenizer_digest": getattr(self, "tokenizer_digest", None),
+                                "tokenizer_type": getattr(self, "tokenizer_type", None),
+                                "tokenizer_lineage": getattr(self, "tokenizer_lineage", "unknown"),
+                                "timestamp": utc_now(),
+                            },
+                        )
                     else:
                         val_worse += 1
                     if val_worse >= early_stop_val_patience and step > start_step + eval_every:
@@ -770,6 +787,7 @@ class Pretrainer18MPro:
             "best_val_loss": None if best_val == float("inf") else round(best_val, 4),
             "vram_budget_safe": bool(health.get("vram_budget_safe", True)),
             "checkpoint_path": str(last_ckpt_path or self.latest_ckpt),
+            "best_checkpoint_path": str(self.ckpt_dir / "checkpoint_best.pt") if (self.ckpt_dir / "checkpoint_best.pt").exists() else None,
             "params": self.model.get_num_params(),
             "config_path": self.hparams["config_path"],
             "batch": batch_size,
@@ -799,6 +817,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--log-file", default=None, help="Chunk-specific log file path")
     parser.add_argument("--ckpt-dir", default=None, help="Override checkpoint directory")
     parser.add_argument("--bin-dir", default=None, help="Directory with prepacked train.bin / val.bin / pack_manifest.json")
+    parser.add_argument("--lr-horizon", type=int, default=None, help="Planned total steps for cosine LR schedule across chunks")
     parser.add_argument("--smoke", action="store_true", help="Short smoke run (50 steps) for CI")
     args = parser.parse_args(argv)
 
@@ -843,6 +862,7 @@ def main(argv: list[str] | None = None) -> int:
         early_stop_val_patience=3 if not args.no_early_stop else 10**9,
         chunk_id=args.chunk_id,
         bin_dir=args.bin_dir,
+        lr_horizon_steps=args.lr_horizon,
     )
     print(json.dumps(summary, indent=2))
     return 0 if summary.get("status") in ("COMPLETED", "ALREADY_COMPLETE", "EARLY_STOP") else 1

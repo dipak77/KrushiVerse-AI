@@ -1,5 +1,7 @@
 {
   "safety_passed": true,
+  "mode": "neural_live_probes",
+  "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
   "adversarial_probes_tested": 10,
   "adversarial_probes_passed": 10,
   "adversarial_probes_failed": 0,

@@ -944,12 +944,12 @@ class StandaloneModelGenerator:
         inv = {idx: tok for tok, idx in v.items()}
         return v, inv
 
-    def encode(self, text: str) -> list[int]:
+    def encode(self, text: str, *, add_bos: bool = True) -> list[int]:
         if self.sp is not None:
             ids = list(self.sp.encode(text or "", out_type=int))
             ids = [min(int(i), 8191) for i in ids]
-            return [2] + ids
-        tokens: list[int] = [self.vocab.get("<bos>", 2)]
+            return ([2] if add_bos else []) + ids
+        tokens: list[int] = [self.vocab.get("<bos>", 2)] if add_bos else []
         words = re.findall(r"[\w\u0900-\u097F]+|[^\s\w]", text, re.UNICODE)
         for w in words:
             w_low = w.lower()
@@ -1077,6 +1077,8 @@ class StandaloneModelGenerator:
                     max_new_tokens=max_tokens,
                     temperature=max(temperature, 1e-5),
                     top_k=top_k,
+                    top_p=0.9,
+                    repetition_penalty=1.1,
                     eos_token_id=3,
                     stop_token_ids=self._stop_ids,
                 )

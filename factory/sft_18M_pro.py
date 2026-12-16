@@ -175,6 +175,7 @@ class SFTDataset(Dataset):
             self.unk_id = int(self.vocab.get("<unk>", 1))
             self.eos_id = int(self.vocab.get("<eos>", self.vocab.get("</s>", 3)))
 
+        jsonl_path = Path(jsonl_path)
         if jsonl_path.exists():
             with jsonl_path.open(encoding="utf-8", errors="ignore") as f:
                 for line in f:
@@ -234,19 +235,18 @@ class SFTDataset(Dataset):
         ans = rec.get("answer") or rec.get("response") or rec.get("content_mr") or ""
         ctx = rec.get("context") or rec.get("rag_context") or rec.get("excerpts") or ""
         think = rec.get("think") or rec.get("thought") or ""
-        if ctx and str(ctx).strip():
-            prompt = (
-                f"<|user|>\n{q}\n"
-                f"External source excerpts:\n{str(ctx).strip()}\n"
-                f"<|assistant|>\n"
-            )
-        else:
-            prompt = f"<|user|>\n{q}\n<|assistant|>\n"
+        from core.inference.language_policy import grounded_prompt_ids, resolve_response_language
+
+        try:
+            lang = resolve_response_language(str(q), rec.get("language"))
+        except Exception:
+            lang = resolve_response_language(str(q), "auto")
+        prompt_ids = grounded_prompt_ids(self._encode, str(q), lang, str(ctx).strip() if ctx else "", budget=max(64, self.block_size // 2))
         if (self.include_think or self.stage in ("reasoning", "cot")) and str(think).strip():
             completion = f"<think>\n{str(think).strip()}\n</think>\n<answer>\n{ans}\n</answer>"
         else:
             completion = f"<answer>\n{ans}\n</answer>"
-        prompt_ids = self._encode(prompt)
+        # prompt_ids built via grounded_prompt_ids above
         completion_ids = self._encode(completion, add_bos=False) + [self.eos_id]
 
         # Keep enough prompt context while ensuring the supervised answer is
@@ -417,6 +417,7 @@ class SFTTrainer18MPro:
         seed: int = 42,
         include_think: bool = False,
         stage: str = "instruct",
+        grad_accum: int = 1,
     ) -> dict[str, Any]:
         """Runs SFT instruction tuning loop with VRAM budget monitoring.
 
@@ -460,9 +461,9 @@ class SFTTrainer18MPro:
         # the micro-batch, DOUBLE accumulation, and REBUILD the loader — the
         # old code only changed the variable while the loader kept yielding
         # the original batch size (fake OOM mitigation).
-        target_effective = batch_size
         micro_batch = batch_size
-        accum_steps = 1
+        accum_steps = max(1, int(grad_accum))
+        target_effective = micro_batch * accum_steps
         dataloader = _make_loader(micro_batch)
         data_iter = iter(dataloader)
 
@@ -786,10 +787,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", default=str(DEFAULT_CONFIG))
     parser.add_argument("--steps", type=int, default=None)
     parser.add_argument("--batch", type=int, default=4)
+    parser.add_argument("--grad-accum", type=int, default=1)
     parser.add_argument("--vram-budget-mb", type=float, default=3600.0)
     parser.add_argument("--data", default=None, help="JSONL path (default: train gold; release-eval gapmix is never training data)")
     parser.add_argument("--lr", type=float, default=None)
     parser.add_argument("--from-pretrain", action="store_true", help="Load pretrain base instead of SFT final")
+    parser.add_argument("--base-ckpt", default=None, help="Explicit base/init checkpoint path")
     parser.add_argument("--ckpt-dir", default=None, help="Override SFT checkpoint directory")
     parser.add_argument("--val-data", default=None, help="Optional validation JSONL path")
     parser.add_argument("--val-every", type=int, default=0, help="Validation cadence in optimizer steps")
@@ -805,6 +808,7 @@ def main(argv: list[str] | None = None) -> int:
         prefer_sft_base=not args.from_pretrain,
         lr=args.lr,
         allow_unaudited_legacy=args.allow_unaudited_legacy,
+        base_ckpt_path=args.base_ckpt,
     )
     steps = 100 if args.smoke else (args.steps or 9000)
     ckpt_dir = args.ckpt_dir
@@ -819,6 +823,7 @@ def main(argv: list[str] | None = None) -> int:
         val_every=args.val_every,
         include_think=args.include_think,
         stage=args.stage,
+        grad_accum=args.grad_accum,
     )
     print(json.dumps(summary, indent=2))
     return 0 if summary.get("status") == "COMPLETED" else 1

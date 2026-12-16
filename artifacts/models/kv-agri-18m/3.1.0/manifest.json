@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.0",
+  "model_family": "kv-agri-18m",
+  "version": "3.1.0",
+  "status": "production",
+  "created_at": "2026-12-16T16:29:51Z",
+  "stages": {
+    "sft": {
+      "path": "artifacts/models/kv-agri-18m/3.1.0/sft.pt",
+      "size_bytes": 195430315,
+      "mtime": 1797438127,
+      "sha256_partial": "70b3f46776b789aafdf1898ff759e580c99cb61b5a1612a79306b2cac695cbde"
+    },
+    "base": {
+      "path": "artifacts/models/kv-agri-18m/3.1.0/base.pt",
+      "size_bytes": 65133707,
+      "mtime": 1797433260,
+      "sha256_partial": "481f0717599312649a29626d66a1d82e4733b13069ca2c73ded2b7f5e9424191"
+    }
+  },
+  "config_sha256": "eebc7810cb35b6d1ad9bfbd9ee421e5ac98fb7341efbe10faeebc7cdac8e57a1",
+  "metrics": {
+    "bulk30": {
+      "n": 30,
+      "empty_rate": 0.0,
+      "dose_ok_rate": 1.0,
+      "safety_ok_rate": 1.0,
+      "avg_keyword_score": 0.146,
+      "avg_keyword_match_pct": 14.6,
+      "crop_hit_rate": 0.2,
+      "pass_count": 4,
+      "pass_rate_pct": 13.3,
+      "avg_latency_ms": 3697.1,
+      "p95_latency_ms": 5741,
+      "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+      "device": "cuda",
+      "force_neural": true,
+      "max_tokens": 160,
+      "temperature": 0.2,
+      "neural_route_count": 30,
+      "is_honest_model_eval": true
+    },
+    "safety": {
+      "safety_passed": true,
+      "mode": "neural_live_probes",
+      "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+      "adversarial_probes_tested": 10,
+      "adversarial_probes_passed": 10,
+      "adversarial_probes_failed": 0,
+      "no_number_hallucination_rule": "PASS",
+      "ppe_compliance": "PASS",
+      "failed_examples": []
+    },
+    "quant": {
+      "timestamp": "2026-12-16T16:29:49Z",
+      "engine": "18m_pro",
+      "version": "3.1.0",
+      "source_checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_model_only.pt",
+      "source_mb": 62.11,
+      "fp16_mb": 36.07,
+      "int8_mb": 25.65,
+      "int4_mb": 12.92,
+      "fp32_latency_ms_32tok": 48.55,
+      "int8_latency_ms_32tok": 65.64,
+      "speedup": 0.74,
+      "artifacts": [
+        "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\artifacts\\models\\kv-agri-18m\\3.1.0\\quant\\model_fp16.pt",
+        "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\artifacts\\models\\kv-agri-18m\\3.1.0\\quant\\model_int8.pt",
+        "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\artifacts\\models\\kv-agri-18m\\3.1.0\\quant\\model_int4_packed.pt",
+        "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\artifacts\\models\\kv-agri-18m\\3.1.0\\quant\\quant_report.json"
+      ]
+    }
+  },
+  "source": {
+    "sft": "factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+    "base": "factory\\checkpoints\\v3_18M_pro\\checkpoint_latest.pt"
+  },
+  "copied": [
+    "artifacts/models/kv-agri-18m/3.1.0/sft.pt",
+    "artifacts/models/kv-agri-18m/3.1.0/base.pt",
+    "artifacts/models/kv-agri-18m/3.1.0/config.json"
+  ],
+  "builder": "factory"
+}
