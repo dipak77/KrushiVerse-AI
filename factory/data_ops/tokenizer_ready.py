@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import time
 from pathlib import Path
@@ -18,7 +19,7 @@ STATE_PATH = REPO_ROOT / "factory" / "state" / "tokenizer_ready.json"
 READINESS_PATH = REPO_ROOT / "factory" / "state" / "data_readiness.json"
 
 
-def _train_sp(corpus: Path, out_dir: Path, vocab: int = 8192) -> dict[str, Any]:
+def _train_sp(corpus: Path, out_dir: Path, vocab: int = 8192, *, mirror_artifacts: bool = True) -> dict[str, Any]:
     import sentencepiece as spm
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -39,7 +40,7 @@ def _train_sp(corpus: Path, out_dir: Path, vocab: int = 8192) -> dict[str, Any]:
         "unk_id": 1,
         "bos_id": 2,
         "eos_id": 3,
-        "hard_vocab_limit": False,
+        "hard_vocab_limit": True,
         "num_threads": 4,
         "input_sentence_size": 2_000_000,
         "shuffle_input_sentence": True,
@@ -50,19 +51,24 @@ def _train_sp(corpus: Path, out_dir: Path, vocab: int = 8192) -> dict[str, Any]:
     try:
         spm.SentencePieceTrainer.train(**kwargs)
     except RuntimeError:
-        kwargs.pop("user_defined_symbols", None)
-        kwargs["vocab_size"] = min(vocab, 8000)
-        spm.SentencePieceTrainer.train(**kwargs)
+        kwargs["hard_vocab_limit"] = False
+        try:
+            spm.SentencePieceTrainer.train(**kwargs)
+        except RuntimeError:
+            kwargs.pop("user_defined_symbols", None)
+            kwargs["vocab_size"] = min(vocab, 8000)
+            spm.SentencePieceTrainer.train(**kwargs)
 
     model_path = Path(str(prefix) + ".model")
     vocab_path = Path(str(prefix) + ".vocab")
     # Mirror to artifacts for mini.workers.tokenizer default path
     art_model = ARTIFACTS_DIR / "tok_8k_unigram.model"
     art_vocab = ARTIFACTS_DIR / "tok_8k_unigram.vocab"
-    if model_path.exists():
-        art_model.write_bytes(model_path.read_bytes())
-    if vocab_path.exists():
-        art_vocab.write_bytes(vocab_path.read_bytes())
+    if mirror_artifacts:
+        if model_path.exists():
+            art_model.write_bytes(model_path.read_bytes())
+        if vocab_path.exists():
+            art_vocab.write_bytes(vocab_path.read_bytes())
 
     sp = spm.SentencePieceProcessor(model_file=str(model_path))
     sample = "सोयाबीनला खत व्यवस्थापन cotton pink bollworm irrigation per acre"
@@ -70,11 +76,16 @@ def _train_sp(corpus: Path, out_dir: Path, vocab: int = 8192) -> dict[str, Any]:
     decoded = sp.decode(ids)
 
     actual_vocab = sp.vocab_size()
+    special_ok = all(
+        sp.piece_to_id(sym) != sp.unk_id()
+        for sym in ("<think>", "</think>", "<answer>", "</answer>", "<|user|>", "<|assistant|>", "<|system|>")
+    )
     return {
-        "model_path": str(model_path.relative_to(REPO_ROOT)),
-        "vocab_path": str(vocab_path.relative_to(REPO_ROOT)) if vocab_path.exists() else None,
-        "artifacts_model": str(art_model.relative_to(REPO_ROOT)),
+        "model_path": str(model_path.resolve().relative_to(REPO_ROOT.resolve())) if model_path.resolve().is_relative_to(REPO_ROOT.resolve()) else str(model_path),
+        "vocab_path": (str(vocab_path.resolve().relative_to(REPO_ROOT.resolve())) if vocab_path.resolve().is_relative_to(REPO_ROOT.resolve()) else str(vocab_path)) if vocab_path.exists() else None,
+        "artifacts_model": str(art_model.relative_to(REPO_ROOT)) if mirror_artifacts else None,
         "vocab_size": actual_vocab,
+        "special_tokens_ok": special_ok,
         "train_seconds": round(time.time() - t0, 2),
         "sample_encode_len": len(ids),
         "sample_decode_ok": bool(decoded),
@@ -140,21 +151,26 @@ def _pack_report(model_path: Path, corpus: Path, block_size: int = 1024, max_lin
 def run_tokenizer_ready(
     *,
     corpus_path: str | Path | None = None,
+    out_dir: str | Path | None = None,
     vocab_size: int = 8192,
     block_size: int = 1024,
+    write_state: bool = True,
 ) -> dict[str, Any]:
-    corpus = Path(corpus_path or GOLD_CORPUS)
+    corpus = Path(corpus_path or GOLD_CORPUS).resolve()
+    target_dir = (Path(out_dir) if out_dir else OUT_DIR).resolve()
     if not corpus.exists():
         raise FileNotFoundError(f"Gold corpus missing: {corpus}. Run enhance-gold first.")
 
-    train_info = _train_sp(corpus, OUT_DIR, vocab=vocab_size)
-    model_path = REPO_ROOT / train_info["model_path"]
+    train_info = _train_sp(corpus, target_dir, vocab=vocab_size, mirror_artifacts=(target_dir.resolve() == OUT_DIR.resolve()))
+    model_path = Path(train_info["model_path"])
+    if not model_path.is_absolute():
+        model_path = REPO_ROOT / model_path
     pack = _pack_report(model_path, corpus, block_size=block_size)
 
     report = {
         "timestamp": utc_now(),
         "phase": "SQ-4-tokenizer-ready",
-        "corpus": str(corpus.relative_to(REPO_ROOT)),
+        "corpus": str(corpus.relative_to(REPO_ROOT.resolve())) if corpus.is_relative_to(REPO_ROOT.resolve()) else str(corpus),
         "corpus_mb": round(corpus.stat().st_size / (1024 * 1024), 2),
         "tokenizer": train_info,
         "packing": pack,
@@ -171,8 +187,9 @@ def run_tokenizer_ready(
             "Safe: unused emb rows if model vocab_size=8192; or set model vocab to actual SP size."
         ),
     }
-    atomic_write_json(READY_PATH, report)
-    atomic_write_json(STATE_PATH, report)
+    if write_state:
+        atomic_write_json(READY_PATH, report)
+        atomic_write_json(STATE_PATH, report)
 
     # Merge into data_readiness
     readiness = {
@@ -197,9 +214,29 @@ def run_tokenizer_ready(
             if cond
         ],
     }
-    atomic_write_json(READINESS_PATH, readiness)
+    if write_state:
+        atomic_write_json(READINESS_PATH, readiness)
     return report
 
 
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Train SentencePiece Unigram tokenizer on clean gold corpus")
+    ap.add_argument("--input", default=None, help="Corpus path (default: pretrain_corpus.txt)")
+    ap.add_argument("--out-dir", default=None, help="Output tokenizer dir (default: core/tokenizer/v3-8k-gold)")
+    ap.add_argument("--vocab-size", type=int, default=8192)
+    ap.add_argument("--block-size", type=int, default=1024)
+    ap.add_argument("--no-state", action="store_true", help="Do not overwrite shared TOKENIZER_READY/data_readiness state files")
+    args = ap.parse_args(argv)
+    rep = run_tokenizer_ready(
+        corpus_path=args.input,
+        out_dir=args.out_dir,
+        vocab_size=args.vocab_size,
+        block_size=args.block_size,
+        write_state=not args.no_state,
+    )
+    print(json.dumps(rep, indent=2, ensure_ascii=False))
+    return 0 if rep.get("ready_for_smoke_pretrain") else 1
+
+
 if __name__ == "__main__":
-    print(json.dumps(run_tokenizer_ready(), indent=2, ensure_ascii=False))
+    raise SystemExit(main())

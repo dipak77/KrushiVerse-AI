@@ -659,6 +659,145 @@ try:
         def __getitem__(self, idx: int) -> tuple[torch.Tensor, torch.Tensor]:
             chunk = self.data[idx]
             return chunk[:-1], chunk[1:].masked_fill(chunk[1:] == getattr(self, "pad_id", 0), getattr(self, "ignore_index", -100))
+
+    class MmapBinDataset(Dataset):
+        """Memory-mapped uint16 block dataset for large pretraining corpora (zero RAM spike)."""
+
+        def __init__(self, bin_path: str | Path, block_size: int = 1024, pad_id: int = 0, ignore_index: int = -100) -> None:
+            import numpy as np
+
+            self.bin_path = Path(bin_path)
+            self.block_size = int(block_size)
+            self.pad_id = int(pad_id)
+            self.ignore_index = int(ignore_index)
+            if not self.bin_path.exists():
+                raise FileNotFoundError(f"Mmap bin file not found: {self.bin_path}")
+            n_bytes = self.bin_path.stat().st_size
+            n_elems = n_bytes // 2  # uint16 = 2 bytes
+            self.n_blocks = n_elems // self.block_size
+            if self.n_blocks <= 0:
+                self._mm = None
+            else:
+                self._mm = np.memmap(str(self.bin_path), dtype=np.uint16, mode="r", shape=(self.n_blocks, self.block_size))
+
+        def __len__(self) -> int:
+            return self.n_blocks
+
+        def __getitem__(self, idx: int) -> tuple[torch.Tensor, torch.Tensor]:
+            import numpy as np
+
+            if self._mm is None:
+                raise IndexError("Empty MmapBinDataset")
+            row = torch.from_numpy(self._mm[idx].astype(np.int64))
+            return row[:-1], row[1:].masked_fill(row[1:] == self.pad_id, self.ignore_index)
 except ImportError:
     pass
+
+
+def pack_to_memmap_bins(
+    docs: list[tuple[str, str]],
+    sp_model_path: str | Path,
+    out_dir: str | Path,
+    *,
+    block_size: int = 1024,
+    val_frac: float = 0.05,
+    seed: int = 42,
+    holdout_eval_file: str | Path | None = "default",
+) -> dict[str, Any]:
+    """Encode docs with SentencePiece, drop holdout overlap, family-split, and write uint16 train/val .bin."""
+    import numpy as np
+    from core.tokenizer.canonical import tokenizer_digest
+    from factory.learning.eval_holdout import is_eval_overlap, require_holdout
+
+    out_path = Path(out_dir)
+    out_path.mkdir(parents=True, exist_ok=True)
+    sp_p = Path(sp_model_path)
+    tok = SentencePieceDomainTokenizer(sp_p)
+    tok_dig = tokenizer_digest(sp_p)
+
+    hold = None
+    if holdout_eval_file == "default":
+        hold = require_holdout()
+    elif holdout_eval_file:
+        hold = require_holdout(str(holdout_eval_file))
+
+    held_out_dropped = 0
+    encoded: list[list[int]] = []
+    enc_sources: list[str] = []
+    enc_texts: list[str] = []
+    for src, text in docs:
+        if hold is not None and is_eval_overlap(text, "", holdout=hold):
+            held_out_dropped += 1
+            continue
+        ids = tok.encode(text)
+        if len(ids) >= 6:
+            encoded.append(ids)
+            enc_sources.append(src)
+            enc_texts.append(text)
+
+    if len(encoded) < 20:
+        raise RuntimeError(f"Too few clean docs ({len(encoded)}) to pack memmap bins")
+
+    # Fast exact-SHA + family split for large corpora (>30k docs skip quadratic shingle check by exact-sha grouping)
+    if len(encoded) <= 30_000:
+        fam_ids, fam_info = _cluster_families(enc_sources, enc_texts)
+    else:
+        by_sha: dict[str, int] = {}
+        fam_ids = []
+        for t in enc_texts:
+            h = hashlib.sha256(_norm_full(t).encode("utf-8")).hexdigest()
+            if h not in by_sha:
+                by_sha[h] = len(by_sha)
+            fam_ids.append(by_sha[h])
+        fam_info = {"method": "exact_full_sha_fast", "n_families": len(by_sha), "n_docs": len(encoded)}
+
+    groups: dict[int, list[int]] = {}
+    for i, fam in enumerate(fam_ids):
+        groups.setdefault(fam, []).append(i)
+    rng = random.Random(seed)
+    group_keys = list(groups.keys())
+    rng.shuffle(group_keys)
+    n_val_docs = max(1, int(len(encoded) * val_frac))
+    val_idx: set[int] = set()
+    acc = 0
+    for gk in group_keys:
+        if acc >= n_val_docs:
+            break
+        if len(val_idx) + len(groups[gk]) >= len(encoded):
+            continue
+        val_idx.update(groups[gk])
+        acc += len(groups[gk])
+
+    def _write_bin(ids_list: list[list[int]], dest: Path) -> int:
+        blocks = pack_token_ids(ids_list, block_size=block_size, pad_id=tok.pad_id, bos_id=tok.bos_id, eos_id=tok.eos_id)
+        if not blocks:
+            dest.write_bytes(b"")
+            return 0
+        arr = np.asarray(blocks, dtype=np.uint16)
+        arr.tofile(str(dest))
+        return int(arr.shape[0])
+
+    train_ids = [encoded[i] for i in range(len(encoded)) if i not in val_idx]
+    val_ids = [encoded[i] for i in sorted(val_idx)]
+    train_blocks = _write_bin(train_ids, out_path / "train.bin")
+    val_blocks = _write_bin(val_ids, out_path / "val.bin")
+
+    manifest = {
+        "block_size": int(block_size),
+        "vocab_size": int(tok.vocab_size),
+        "sp_model": str(sp_p),
+        "tokenizer_digest": tok_dig,
+        "tokenizer_type": "sentencepiece",
+        "seed": int(seed),
+        "val_frac": float(val_frac),
+        "n_docs": len(encoded),
+        "held_out_dropped": held_out_dropped,
+        "train_blocks": train_blocks,
+        "val_blocks": val_blocks,
+        "blocks": train_blocks + val_blocks,
+        "family_clustering": fam_info,
+    }
+    (out_path / "pack_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return manifest
+
 

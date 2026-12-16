@@ -30,7 +30,7 @@ if str(REPO_ROOT) not in sys.path:
 from factory.health_monitor import HealthMonitor
 from factory.risk_manager import RiskManager
 from factory.state import atomic_write_json, utc_now
-from core.models.corpus import AgriCorpusDataset, prepare_pretrain_data
+from core.models.corpus import AgriCorpusDataset, MmapBinDataset, prepare_pretrain_data
 from core.models.v3_18M_pro import _arch_fingerprint, build_18M_pro_model
 
 CHECKPOINT_DIR = REPO_ROOT / "factory" / "checkpoints" / "v3_18M_pro"
@@ -395,6 +395,7 @@ class Pretrainer18MPro:
         early_stop_train_loss: float | None = 0.35,
         early_stop_val_patience: int = 3,
         chunk_id: str | None = None,
+        bin_dir: str | Path | None = None,
     ) -> dict[str, Any]:
         """Runs pretraining until total_steps (absolute), resume-aware, with val early-stop.
 
@@ -441,17 +442,53 @@ class Pretrainer18MPro:
             block_size,
         )
 
-        data_info = prepare_pretrain_data(vocab_size=vocab_size, block_size=block_size, seed=seed)
-        train_blocks = data_info["train"]
-        if not train_blocks:
-            raise RuntimeError("No pretrain blocks prepared — corpus empty or packing failed")
-        # F01: the tokenizer identity that produced these blocks travels with
-        # every checkpoint from this run; resume and SFT verify continuity.
-        self.tokenizer_digest = data_info.get("tokenizer_digest")
-        self.tokenizer_type = data_info.get("tokenizer_type")
-        if not self.tokenizer_digest or data_info.get("tokenizer_type") != "sentencepiece":
-            raise RuntimeError("Pretraining requires a verified canonical SentencePiece tokenizer")
-        self.tokenizer_lineage = "verified"
+        if bin_dir is not None:
+            from core.tokenizer.canonical import assert_tokenizer_compatible, resolve_canonical_sp_model
+
+            bp = Path(bin_dir)
+            man_path = bp / "pack_manifest.json"
+            if not man_path.exists():
+                raise FileNotFoundError(f"pack_manifest.json missing in bin_dir: {bp}")
+            man = json.loads(man_path.read_text(encoding="utf-8"))
+            if int(man.get("block_size") or 0) != block_size:
+                raise ValueError(f"bin_dir block_size {man.get('block_size')} != {block_size}")
+            if int(man.get("vocab_size") or 0) > vocab_size:
+                raise ValueError(f"bin_dir vocab_size {man.get('vocab_size')} > model {vocab_size}")
+            canonical_sp = resolve_canonical_sp_model(strict=True)
+            verified_dig = assert_tokenizer_compatible(
+                man.get("tokenizer_digest"), actual_path=canonical_sp, context=f"bin_dir {bp}"
+            )
+            dataset = MmapBinDataset(bp / "train.bin", block_size=block_size)
+            if not len(dataset):
+                raise RuntimeError(f"Mmap train.bin empty in {bp}")
+            val_bin_path = bp / "val.bin"
+            val_ds = MmapBinDataset(val_bin_path, block_size=block_size) if val_bin_path.exists() and val_bin_path.stat().st_size >= block_size * 2 else None
+            self.tokenizer_digest = verified_dig
+            self.tokenizer_type = "sentencepiece"
+            self.tokenizer_lineage = "verified"
+            data_info = {
+                "lines": man.get("n_docs"),
+                "docs": man.get("n_docs"),
+                "blocks": man.get("blocks"),
+                "train_blocks": len(dataset),
+                "val_blocks": len(val_ds) if val_ds else 0,
+                "tokenizer_digest": verified_dig,
+                "tokenizer_type": "sentencepiece",
+            }
+        else:
+            data_info = prepare_pretrain_data(vocab_size=vocab_size, block_size=block_size, seed=seed)
+            train_blocks = data_info["train"]
+            if not train_blocks:
+                raise RuntimeError("No pretrain blocks prepared — corpus empty or packing failed")
+            self.tokenizer_digest = data_info.get("tokenizer_digest")
+            self.tokenizer_type = data_info.get("tokenizer_type")
+            if not self.tokenizer_digest or data_info.get("tokenizer_type") != "sentencepiece":
+                raise RuntimeError("Pretraining requires a verified canonical SentencePiece tokenizer")
+            self.tokenizer_lineage = "verified"
+            dataset = AgriCorpusDataset(train_blocks, block_size=block_size)
+            val_blocks = data_info.get("val") or []
+            val_ds = AgriCorpusDataset(val_blocks, block_size=block_size) if val_blocks else None
+
         logger.info(
             "Corpus: lines=%s docs=%s blocks=%s train=%s val=%s",
             data_info.get("lines"),
@@ -466,8 +503,6 @@ class Pretrainer18MPro:
                 data_info.get("train_blocks"),
                 block_size,
             )
-
-        dataset = AgriCorpusDataset(train_blocks, block_size=block_size)
         # pin_memory + persistent_workers=false; num_workers=0 is correct on Windows
         dataloader = DataLoader(
             dataset,
@@ -478,10 +513,8 @@ class Pretrainer18MPro:
             drop_last=True,
         )
         data_iter = iter(dataloader)
-        val_blocks = data_info.get("val") or []
         val_loader = None
-        if val_blocks:
-            val_ds = AgriCorpusDataset(val_blocks, block_size=block_size)
+        if val_ds is not None and len(val_ds) > 0:
             val_loader = DataLoader(
                 val_ds,
                 batch_size=max(1, min(batch_size, 4)),
@@ -765,6 +798,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--chunk-id", default=None)
     parser.add_argument("--log-file", default=None, help="Chunk-specific log file path")
     parser.add_argument("--ckpt-dir", default=None, help="Override checkpoint directory")
+    parser.add_argument("--bin-dir", default=None, help="Directory with prepacked train.bin / val.bin / pack_manifest.json")
     parser.add_argument("--smoke", action="store_true", help="Short smoke run (50 steps) for CI")
     args = parser.parse_args(argv)
 
@@ -808,6 +842,7 @@ def main(argv: list[str] | None = None) -> int:
         early_stop_train_loss=None if args.no_early_stop else 0.35,
         early_stop_val_patience=3 if not args.no_early_stop else 10**9,
         chunk_id=args.chunk_id,
+        bin_dir=args.bin_dir,
     )
     print(json.dumps(summary, indent=2))
     return 0 if summary.get("status") in ("COMPLETED", "ALREADY_COMPLETE", "EARLY_STOP") else 1
