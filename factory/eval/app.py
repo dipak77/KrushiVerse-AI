@@ -26,7 +26,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -906,9 +906,12 @@ def single_query_chat(payload: SingleChatRequest):
     kw_ratio = round((len(kw_hits) / len(exp_kws) * 100), 1) if exp_kws else None
     crop_hit = check_crop_hit(payload.expected_crop or "", ans_text) if payload.expected_crop else None
 
+    from core.inference.voice_bridge import format_for_tts
+
     return {
         "query": q,
         "answer": ans_text,
+        "tts_text": format_for_tts(ans_text),
         "think": think_text,
         "latency_ms": latency_ms,
         "engine_mode": engine_mode,
@@ -928,6 +931,38 @@ def single_query_chat(payload: SingleChatRequest):
         "crop_hit": crop_hit,
         "timestamp": utc_now(),
     }
+
+
+@app.post("/api/eval/chat/stream")
+def single_query_chat_stream(payload: SingleChatRequest):
+    """SSE streaming wrapper over `single_query_chat` emitting agent trace, chunks, and completion."""
+    result = single_query_chat(payload)
+
+    def _event_gen():
+        meta = {
+            "route_used": result.get("route_used"),
+            "agent_trace": result.get("agent_trace") or [],
+            "citations": result.get("citations") or [],
+            "tools_used": result.get("tools_used") or [],
+            "memory_context": result.get("memory_context") or "",
+        }
+        yield f"event: meta\ndata: {json.dumps(meta, ensure_ascii=False)}\n\n"
+        text = str(result.get("answer") or "")
+        step = 24
+        for idx_c in range(0, len(text), step):
+            chunk = text[idx_c : idx_c + step]
+            yield f"event: token\ndata: {json.dumps({'delta': chunk}, ensure_ascii=False)}\n\n"
+        yield f"event: done\ndata: {json.dumps(result, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(_event_gen(), media_type="text/event-stream")
+
+
+@app.get("/api/eval/voice/status")
+def eval_voice_status():
+    """Return bilingual ASR/TTS voice capability flags."""
+    from core.inference.voice_bridge import voice_capabilities
+
+    return voice_capabilities()
 
 
 @app.post("/api/eval/feedback")
@@ -1136,6 +1171,7 @@ def get_vision_classes():
 async def eval_vision_diagnose(
     crop_sample: Optional[str] = Form(None),
     disease_id: Optional[str] = Form(None),
+    session_id: Optional[str] = Form("qa_portal_default"),
     image: Optional[UploadFile] = File(None),
 ):
     import torch
@@ -1171,13 +1207,34 @@ async def eval_vision_diagnose(
         res = res[0]
 
     detected_disease = res.get("disease_id")
+    conf_pct = res.get("confidence_pct", 0)
+    uncertainty = float(res.get("evidential_uncertainty") or 0.0)
+    is_ood = bool(res.get("is_out_of_distribution") or uncertainty >= 0.45)
     advice = DISEASE_POP_TIPS.get(detected_disease, "नजीकच्या कृषी विज्ञान केंद्राशी संपर्क साधा आणि तज्ञांच्या सल्ल्यानेच उपाययोजना करा.")
+    if is_ood:
+        advice = "⚠️ अनिश्चित पानांचे स्कॅन (High Uncertainty/OOD): कृपया स्पष्ट जवळचा फोटो काढा किंवा केव्हीके (KVK) तज्ञांचा सल्ला घ्या. प्राथमिक टीप: " + advice
     latency_ms = round((time.time() - t0) * 1000, 1)
 
+    sid = (session_id or "qa_portal_default").strip() or "qa_portal_default"
+    vision_saved = False
+    try:
+        from products.farmer.llm.memory_store import user_memory_store
+
+        diag_note = f"{detected_disease} (conf={conf_pct}%, u={round(uncertainty, 3)}, ood={is_ood})"
+        user_memory_store.update_vision_diagnosis(sid, diag_note)
+        vision_saved = True
+    except Exception:
+        pass
+
+    disease_label = str(detected_disease or "crop disease").replace("_", " ")
     return {
         **res,
         "latency_ms": latency_ms,
         "input_type": input_type,
+        "session_id": sid,
+        "vision_memory_saved": vision_saved,
+        "ood_warning": is_ood,
+        "suggested_chat_query": f"{disease_label} नियंत्रण व अचूक फवारणी डोस सांगा",
         "checkpoint_used": str(TRAINED_VISION_CKPT.name) if TRAINED_VISION_CKPT.exists() else "untrained",
         "agronomic_advisory": advice,
     }
@@ -1505,6 +1562,7 @@ def get_eval_dashboard():
                 <!-- Chat Input Box -->
                 <div class="flex gap-3">
                     <input type="text" id="chat-input" placeholder="तुमचा प्रश्न येथे टाइप करा (उदा: टोमॅटो लागवड अंतर किती ठेवावे?)..." onkeydown="if(event.key==='Enter') sendChatMessage()" class="flex-1 rounded-xl border border-white/10 bg-black/60 px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-[#D6FF3A]/50 focus:outline-none">
+                    <button onclick="toggleVoiceInput()" id="chat-mic-btn" title="Speak Marathi / Hindi / English query" class="rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm font-bold text-zinc-200 hover:border-[#D6FF3A]/50 transition">🎙️</button>
                     <button onclick="sendChatMessage()" id="chat-send-btn" class="glass-btn rounded-xl px-6 py-3 text-sm font-bold text-[#D6FF3A] hover:opacity-90 transition flex items-center gap-2">
                         <span>Send</span> <span>🚀</span>
                     </button>
@@ -1753,7 +1811,7 @@ def get_eval_dashboard():
         let currentQueries = [];
 
         function switchTab(tab) {
-            ['chat', 'bulk', 'matrix', 'gaps'].forEach(t => {
+            ['chat', 'vision', 'bulk', 'matrix', 'gaps'].forEach(t => {
                 const el = document.getElementById('section-' + t);
                 const btn = document.getElementById('tab-' + t);
                 if (el) el.classList.add('hidden');
@@ -1837,7 +1895,7 @@ def get_eval_dashboard():
                     window._lastAgriAnswer = data.answer || '';
                 }
                 window._chatTurns = window._chatTurns || [];
-                const turnIdx = window._chatTurns.push({ query: q, answer: data.answer || '' }) - 1;
+                const turnIdx = window._chatTurns.push({ query: q, answer: data.answer || '', tts_text: data.tts_text || data.answer || '' }) - 1;
                 
                 // Remove loading
                 const temp = document.getElementById('loading-temp-bubble');
@@ -1888,6 +1946,7 @@ def get_eval_dashboard():
                         <div class="flex flex-wrap items-center gap-2 border-t border-white/5 pt-2 text-[11px]">
                             <button onclick="submitChatFeedback(${turnIdx}, 5, this)" class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-emerald-300 hover:bg-emerald-500/20 transition">👍 Accurate</button>
                             <button onclick="promptCorrectionFeedback(${turnIdx}, this)" class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-amber-300 hover:bg-amber-500/20 transition">👎 Save Correction</button>
+                            <button onclick="speakChatTurn(${turnIdx})" class="rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-sky-300 hover:bg-sky-500/20 transition">🔊 Listen</button>
                             <span id="fb-status-${turnIdx}" class="font-mono text-[10px] text-zinc-400"></span>
                         </div>
                     </div>
@@ -2155,6 +2214,110 @@ def get_eval_dashboard():
             const corr = window.prompt('Enter corrected verified answer (saved for weekly autonomous SFT):', '');
             if (corr === null) return;
             submitChatFeedback(turnIdx, 1, btnEl, corr.trim() || null);
+        }
+
+        function speakChatTurn(turnIdx) {
+            const turn = (window._chatTurns || [])[turnIdx];
+            if (!turn || !('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const txt = turn.tts_text || turn.answer || '';
+            const utt = new SpeechSynthesisUtterance(txt);
+            utt.lang = /[\\u0900-\\u097F]/.test(txt) ? 'mr-IN' : 'en-IN';
+            window.speechSynthesis.speak(utt);
+        }
+
+        let _activeRec = null;
+        function toggleVoiceInput() {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const micBtn = document.getElementById('chat-mic-btn');
+            if (!SR) { alert('Web Speech API not supported in this browser.'); return; }
+            if (_activeRec) { _activeRec.stop(); _activeRec = null; micBtn.innerText = '🎙️'; return; }
+            const rec = new SR();
+            rec.lang = 'mr-IN';
+            rec.interimResults = false;
+            _activeRec = rec;
+            micBtn.innerText = '⏹️';
+            rec.onresult = (ev) => {
+                const tr = ev.results?.[0]?.[0]?.transcript || '';
+                if (tr) { document.getElementById('chat-input').value = tr; }
+            };
+            rec.onend = () => { _activeRec = null; micBtn.innerText = '🎙️'; };
+            rec.onerror = () => { _activeRec = null; micBtn.innerText = '🎙️'; };
+            rec.start();
+        }
+
+        function renderVisionDiagnosis(data) {
+            const card = document.getElementById('vision-result-card');
+            if (!card) return;
+            window._lastVisionSuggestedQuery = data.suggested_chat_query || '';
+            const oodBadge = data.ood_warning
+                ? '<span class="rounded px-2 py-0.5 bg-red-500/20 text-red-300 border border-red-500/30 text-[10px]">⚠️ High Uncertainty / OOD</span>'
+                : '<span class="rounded px-2 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px]">✓ Calibrated Scan</span>';
+            card.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+                    <span class="font-bold text-white text-sm">${escapeHtml(data.disease_id || 'Unknown')}</span>
+                    <div class="flex items-center gap-1.5 font-mono text-[10px]">
+                        ${oodBadge}
+                        <span class="rounded bg-white/5 px-2 py-0.5 border border-white/10 text-[#D6FF3A]">Conf ${escapeHtml(data.confidence_pct || 0)}%</span>
+                        <span class="rounded bg-white/5 px-2 py-0.5 border border-white/10 text-sky-300">u=${escapeHtml(data.evidential_uncertainty ?? '-')}</span>
+                    </div>
+                </div>
+                <div class="text-xs text-zinc-200 leading-relaxed whitespace-pre-wrap">${escapeHtml(data.agronomic_advisory || '')}</div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10 text-[11px]">
+                    <span class="font-mono text-zinc-400">Saved to session memory: ${data.vision_memory_saved ? '✅' : '—'}</span>
+                    <button onclick="askAboutVisionDiagnosis()" class="glass-btn rounded-lg px-3 py-1.5 font-bold text-[#D6FF3A]">💬 Ask AI Krushi Mitra</button>
+                </div>
+            `;
+        }
+
+        function askAboutVisionDiagnosis() {
+            const sq = window._lastVisionSuggestedQuery || 'या पानांच्या रोगावर अचूक उपाय व फवारणी सांगा';
+            switchTab('chat');
+            document.getElementById('chat-input').value = sq;
+            sendChatMessage();
+        }
+
+        async function diagnoseVisionSample(cropSample) {
+            const fd = new FormData();
+            fd.append('crop_sample', cropSample);
+            fd.append('session_id', 'qa_portal_default');
+            const res = await fetch('/api/eval/vision/diagnose', { method: 'POST', body: fd });
+            if (res.ok) renderVisionDiagnosis(await res.json());
+        }
+
+        async function diagnoseVisionUpload() {
+            const inp = document.getElementById('vision-file-input');
+            if (!inp || !inp.files || !inp.files[0]) { alert('Select a leaf image file first.'); return; }
+            const fd = new FormData();
+            fd.append('image', inp.files[0]);
+            fd.append('session_id', 'qa_portal_default');
+            const res = await fetch('/api/eval/vision/diagnose', { method: 'POST', body: fd });
+            if (res.ok) renderVisionDiagnosis(await res.json());
+        }
+
+        async function runVisionBenchmark() {
+            const btn = document.getElementById('btn-vision-benchmark');
+            if (btn) btn.disabled = true;
+            try {
+                const res = await fetch('/api/eval/vision/benchmark', { method: 'POST' });
+                if (!res.ok) return;
+                const d = await res.json();
+                document.getElementById('vision-benchmark-panel').classList.remove('hidden');
+                document.getElementById('vision-benchmark-meta').innerText = `${d.total_classes_benchmarked} classes · avg lat=${d.avg_latency_ms}ms · avg conf=${d.avg_confidence_pct}%`;
+                document.getElementById('vision-benchmark-tbody').innerHTML = (d.results || []).map(r => `
+                    <tr>
+                        <td class="p-2.5">${escapeHtml(r.target_crop)}</td>
+                        <td class="p-2.5">${escapeHtml(r.disease_en)}</td>
+                        <td class="p-2.5">${escapeHtml(r.disease_mr)}</td>
+                        <td class="p-2.5 text-[#D6FF3A]">${escapeHtml(r.predicted_disease)}</td>
+                        <td class="p-2.5">${escapeHtml(r.confidence_pct)}%</td>
+                        <td class="p-2.5">${escapeHtml(r.evidential_uncertainty)}</td>
+                        <td class="p-2.5 text-sky-300">${escapeHtml(r.latency_ms)}ms</td>
+                    </tr>
+                `).join('');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
         }
     </script>
 </body>

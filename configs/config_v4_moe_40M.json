@@ -1,0 +1,38 @@
+{
+  "model_name": "KrushiVerseAI v4 Frontier - 36M Sparse MoE Pro",
+  "version": "4.0.0-moe-pro",
+  "architecture": {
+    "class_name": "MiniMoEPro",
+    "model_type": "decoder-only sparse MoE transformer GQA",
+    "approx_total_params": 36000000,
+    "approx_active_params": 21000000,
+    "num_experts": 4,
+    "top_k": 2,
+    "expert_domains": [
+      "agronomy_sowing",
+      "disease_pest_ipm",
+      "soil_fertilizer_math",
+      "schemes_market_policy"
+    ]
+  },
+  "hyperparameters": {
+    "vocab_size": 8192,
+    "n_embd": 320,
+    "n_layer": 12,
+    "n_head": 8,
+    "n_kv_head": 4,
+    "head_dim": 40,
+    "n_hidden": 640,
+    "block_size": 1024,
+    "rope_theta": 50000.0,
+    "aux_loss_coef": 0.01,
+    "weight_tying": true,
+    "qk_norm": true
+  },
+  "training": {
+    "hardware_target": "RTX 2050 4GB + 16GB RAM",
+    "vram_optimizations": ["fp16", "gradient_checkpointing", "GQA_kv4", "sparse_upcycling_from_3.3.0"],
+    "orpo_beta": 0.15,
+    "lora_rank": 8
+  }
+}

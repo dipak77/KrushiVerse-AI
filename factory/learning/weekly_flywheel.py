@@ -31,6 +31,8 @@ from core.paths import REPO_ROOT
 from factory.learning.delta import quality_gate_row
 from factory.learning.eval_holdout import is_eval_overlap, require_holdout
 from factory.learning.feedback import feedback_stats, list_feedback, mark_used
+from factory.learning.gap_enricher import load_enriched_gap_rows, run_gap_enrichment
+from factory.learning.orpo_trainer import collect_preference_pairs_from_feedback, run_orpo_alignment
 from factory.registry import load_registry, promote, register_version, resolve_production_sft
 from factory.state import atomic_write_json, utc_now
 
@@ -120,7 +122,8 @@ def _collect_harvest(min_feedback_rating: int = 3) -> dict[str, Any]:
             if gq and qn not in eval_norms and not is_eval_overlap(gq, "", holdout=holdout):
                 gap_queries.append(g)
 
-    # Mix clean SFT replay so light continual tuning never forgets core bilingual RAG formatting
+    # Enriched gap rows (verified safe offline) + Clean SFT replay
+    gap_enriched_rows = load_enriched_gap_rows(limit=300)
     replay_path = REPO_ROOT / "data" / "lake" / "gold_v3" / "sft_v35_train.jsonl"
     replay_val = REPO_ROOT / "data" / "lake" / "gold_v3" / "sft_v35_val.jsonl"
     replay_rows: list[dict[str, Any]] = []
@@ -138,6 +141,8 @@ def _collect_harvest(min_feedback_rating: int = 3) -> dict[str, Any]:
         "fb_admitted_ids": used_ids,
         "fb_rejected": rejected_count,
         "user_gaps_pending": len(gap_queries),
+        "gap_enriched_ready": len(gap_enriched_rows),
+        "gap_enriched_rows": gap_enriched_rows,
         "sample_gaps": gap_queries[:10],
         "replay_rows": replay_rows,
         "val_source": str(replay_val) if replay_val.exists() else None,
@@ -150,10 +155,13 @@ def run_weekly_flywheel(
     steps: int = 350,
     retrain_retrievers: bool = True,
     auto_promote: bool = True,
+    run_orpo: bool = True,
 ) -> dict[str, Any]:
     """Run dry-run plan or full gated weekly self-improvement cycle."""
     prod_info = resolve_production_sft()
     stats = feedback_stats()
+    gap_enrich_rep = run_gap_enrichment(dry_run=not execute)
+    pref_pairs_ready = len(collect_preference_pairs_from_feedback())
     harvest = _collect_harvest()
 
     plan: dict[str, Any] = {
@@ -165,6 +173,9 @@ def run_weekly_flywheel(
         "feedback_admitted_count": len(harvest["fb_admitted"]),
         "feedback_rejected_count": harvest["fb_rejected"],
         "user_gaps_pending": harvest["user_gaps_pending"],
+        "gap_enrichment": gap_enrich_rep,
+        "gap_enriched_ready": harvest["gap_enriched_ready"],
+        "orpo_preference_pairs_ready": pref_pairs_ready,
         "sample_user_gaps": harvest["sample_gaps"],
         "replay_count": len(harvest["replay_rows"]),
         "vram_budget_mb": 3600,
@@ -177,8 +188,8 @@ def run_weekly_flywheel(
         atomic_write_json(STATE_PATH, plan)
         return plan
 
-    # 1. Write combined feedback + replay JSONL (if at least replay exists; feedback boosted 4x)
-    train_mix = (harvest["fb_admitted"] * 4) + harvest["replay_rows"]
+    # 1. Write combined feedback + enriched gaps + replay JSONL (feedback & enriched gaps boosted 4x)
+    train_mix = (harvest["fb_admitted"] * 4) + (harvest["gap_enriched_rows"] * 3) + harvest["replay_rows"]
     if not train_mix:
         plan["status"] = "SKIPPED_NO_TRAINING_DATA"
         atomic_write_json(STATE_PATH, plan)
@@ -248,6 +259,19 @@ def run_weekly_flywheel(
     if not cand_ckpt.exists():
         cand_ckpt = (CANDIDATE_CKPT_DIR / "checkpoint_sft_final.pt").resolve()
 
+    # 4.5 Optional LoRA-merged ORPO Preference Alignment on user 👍/👎 feedback pairs
+    orpo_report: dict[str, Any] = {"status": "SKIPPED_DISABLED"}
+    if run_orpo:
+        orpo_ckpt = (CANDIDATE_CKPT_DIR / "checkpoint_orpo_merged.pt").resolve()
+        orpo_report = run_orpo_alignment(
+            base_ckpt=cand_ckpt,
+            output_ckpt=orpo_ckpt,
+            steps=40,
+            use_lora=True,
+        )
+        if orpo_report.get("status") == "COMPLETED" and orpo_ckpt.exists():
+            cand_ckpt = orpo_ckpt
+
     # 5. Mandatory Safety + Accuracy Verification Gates
     from factory.workers.safety_worker import SafetyWorker
     from factory.state import TaskStore
@@ -305,6 +329,7 @@ def run_weekly_flywheel(
         "baseline": {"bulk30": base_b30, "gap72": base_gap},
         "candidate": {"bulk30": cand_b30, "gap72": cand_gap},
         "non_regression_passed": non_regression,
+        "orpo_report": orpo_report,
     })
     atomic_write_json(STATE_PATH, plan)
     return plan

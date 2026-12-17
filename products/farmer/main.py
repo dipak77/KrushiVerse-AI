@@ -5,7 +5,7 @@ import sys
 
 from fastapi import Body, Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from typing import Any, Optional, Literal
@@ -548,6 +548,48 @@ def v3_chat_endpoint(request: V3ChatRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.post("/api/v3/chat/stream")
+def v3_chat_stream_endpoint(request: V3ChatRequest):
+    """SSE streaming endpoint for progressive v3 grounded chat rendering."""
+    import json as _json
+
+    payload = v3_chat_endpoint(request)
+    from core.inference.voice_bridge import format_for_tts
+
+    payload["tts_text"] = format_for_tts(str(payload.get("answer") or ""))
+
+    def _stream():
+        meta = {
+            "mode": payload.get("mode"),
+            "citations": payload.get("citations") or [],
+            "tools_used": payload.get("tools_used") or [],
+            "language": payload.get("language"),
+        }
+        yield f"event: meta\ndata: {_json.dumps(meta, ensure_ascii=False)}\n\n"
+        txt = str(payload.get("answer") or "")
+        for idx_c in range(0, len(txt), 24):
+            yield f"event: token\ndata: {_json.dumps({'delta': txt[idx_c : idx_c + 24]}, ensure_ascii=False)}\n\n"
+        yield f"event: done\ndata: {_json.dumps(payload, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(_stream(), media_type="text/event-stream")
+
+
+@app.get("/api/voice/status")
+def voice_status():
+    """Return bilingual voice/ASR/TTS capability flags."""
+    from core.inference.voice_bridge import voice_capabilities
+
+    return voice_capabilities()
+
+
+@app.post("/api/voice/normalize")
+def normalize_voice_transcript(transcript: str = Body(..., embed=True)):
+    """Normalize speech transcript and detect Indian agricultural language locale."""
+    from core.inference.voice_bridge import prepare_voice_query
+
+    return prepare_voice_query(transcript)
+
+
 @app.get("/api/mini/release", dependencies=[Depends(require_admin_auth)])
 def mini_release_status():
     """Latest Mini v1.0 release gate report (Sprint 17)."""
@@ -1067,6 +1109,7 @@ async def diagnose_leaf_image(
     language: Optional[str] = Form("mr"),
     temperature: Optional[float] = Form(None),
     humidity: Optional[float] = Form(None),
+    session_id: Optional[str] = Form("default_user"),
 ):
     """Vision AI endpoint for plant disease classification from uploaded leaf images."""
     filename = file.filename if file else "leaf_sample.jpg"
@@ -1092,6 +1135,18 @@ async def diagnose_leaf_image(
         environmental_context=env_context,
         language=language or "mr",
     )
+    sid = (session_id or "default_user").strip() or "default_user"
+    try:
+        from products.farmer.llm.memory_store import user_memory_store
+
+        disease_name = result.get("disease") or result.get("disease_id") or crop_hint or filename
+        conf = result.get("confidence", result.get("confidence_pct", "-"))
+        user_memory_store.update_vision_diagnosis(sid, f"{disease_name} (conf={conf})")
+        if isinstance(result, dict):
+            result["session_id"] = sid
+            result["vision_memory_saved"] = True
+    except Exception:
+        pass
     return result
 
 @app.post("/api/soil/ocr")

@@ -90,6 +90,13 @@ def run_multi_agent_chat(
         "cache_hit": False,
     }
     force_neural = not (use_rag and chat_intent in ("greeting", "thanks", "identity", "weather"))
+    # If farmer asks about symptoms/spray/leaf scan without naming the crop, anchor using recent Vision diagnosis
+    retrieval_q = effective_q
+    if mem.last_vision_diagnosis and any(k in effective_q.lower() for k in ("रोग", "फवारणी", "औषध", "उपाय", "पाना", "फोटो", "leaf", "disease", "spray", "treatment", "scan")):
+        diag_crop = mem.last_vision_diagnosis.split("(")[0].replace("_", " ").strip()
+        if diag_crop and diag_crop.lower() not in effective_q.lower():
+            retrieval_q = f"{diag_crop} {effective_q}".strip()
+
     session_profile = {
         "location": mem.location,
         "acres": mem.acres,
@@ -99,7 +106,7 @@ def run_multi_agent_chat(
     if use_rag and force_neural:
         pref = lang_override if lang_override in ("en", "hi", "mr") else None
         rag_res = build_grounded_context(
-            effective_q,
+            retrieval_q,
             top_k=3,
             prefer_lang=pref,
             log_gaps=True,
@@ -145,7 +152,7 @@ def run_multi_agent_chat(
         "neural_used": bool(gen_res.get("neural_used")),
     })
 
-    # 4. VerifierGapAgent — Safety check + persistent session update + missing-gap capture
+    # 4. VerifierGapAgent — Safety check + Smart Abstain Clarification + session update + missing-gap capture
     dose_ok = True
     dose_note = "ok"
     try:
@@ -154,6 +161,21 @@ def run_multi_agent_chat(
         dose_ok, dose_note = DataQualityGate().gate3_dose_range(ans_text)
     except Exception:
         pass
+
+    abstained_or_clarified = False
+    if (
+        use_rag
+        and force_neural
+        and rag_res.get("low_confidence")
+        and float(rag_res.get("confidence") or 0.0) < 0.28
+        and not (rag_res.get("tools_used") or [])
+        and "KVK" not in ans_text
+    ):
+        ans_text = (
+            ans_text.rstrip()
+            + "\n\n⚠️ **स्पष्टता सूचना (Low Confidence):** अचूक सल्ल्यासाठी कृपया पिकाचे नाव, जिल्हा व रोगाची लक्षणे स्पष्ट लिहा किंवा जवळच्या कृषी विज्ञान केंद्राशी (KVK) संपर्क साधा."
+        )
+        abstained_or_clarified = True
 
     gap_logged = False
     if use_rag and force_neural and (not rag_res.get("has_evidence") or rag_res.get("low_confidence") or not dose_ok or "could not generate" in ans_text.lower()):
@@ -176,6 +198,7 @@ def run_multi_agent_chat(
         "agent": "VerifierGapAgent",
         "dose_ok": dose_ok,
         "dose_note": dose_note,
+        "abstained_or_clarified": abstained_or_clarified,
         "gap_logged": gap_logged,
     })
 
