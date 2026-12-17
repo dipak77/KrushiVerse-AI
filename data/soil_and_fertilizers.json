@@ -352,10 +352,40 @@
       "top_dressing_mr": "फुलोरा अवस्थेपूर्वी ताण असल्यास 19:19:19 (5 ग्रॅम/लिटर) फवारा.",
       "micronutrients": "Sulphur 8 kg/acre improves protein & nodulation.",
       "source": "ICAR-IIPR Pulses PoP"
+    },
+    {
+      "crop_en": "Onion (Micronutrient)",
+      "crop_mr": "कांदा",
+      "recommended_npk_kg_per_acre": {
+        "N": 45,
+        "P": 20,
+        "K": 20
+      },
+      "basal_dose": "Apply Zinc Sulphate 10 kg/acre + Sulphur 15 kg/acre along with NPK basal dose.",
+      "basal_dose_mr": "कांदा पिकाला लागवडीनंतर झिंक कमतरता (पानांवर पिवळ्या रेषा, वाढ खुंटणे) टाळण्यासाठी एकरी 10 किलो झिंक सल्फेट व 15 किलो गंधक बेसल डोसमध्ये द्यावे.",
+      "top_dressing": "Foliar spray Chelated Zinc EDTA @ 1 g/L (or 19:19:19 @ 5 g/L + ZnSO4) at 30 and 45 DAT.",
+      "top_dressing_mr": "झिंक कमतरतेची लक्षणे दिसल्यास चिलेटेड झिंक EDTA 1 ग्रॅम/लिटर किंवा झिंक सल्फेट 5 ग्रॅम/लिटर फवारावे.",
+      "micronutrients": "Zinc Sulphate 10 kg/acre + Boron 1-2 kg/acre",
+      "source": "ICAR-DOGR Onion Nutrition Advisory"
+    },
+    {
+      "crop_en": "Mustard",
+      "crop_mr": "मोहरी",
+      "recommended_npk_kg_per_acre": {
+        "N": 30,
+        "P": 15,
+        "K": 8
+      },
+      "basal_dose": "Apply Sulphur 8-10 kg/acre (or SSP/Gypsum) with NPK basal dose at sowing to increase oil content.",
+      "basal_dose_mr": "मोहरी (Mustard) पिकात तेलाचे प्रमाण वाढवण्यासाठी पेरणीच्या वेळी प्रति एकर 8 ते 10 किलो गंधक (Sulfur) किंवा सिंगल सुपर फॉस्फेट + युरिया बेसल डोस द्यावा.",
+      "top_dressing": "Top dress remaining 15 kg Urea at first irrigation (25-30 DAS).",
+      "top_dressing_mr": "पहिले पाणी देताना (25-30 दिवसांनी) उर्वरित 15 किलो युरिया द्यावा.",
+      "micronutrients": "Sulphur 8-10 kg/acre critical for mustard oil synthesis; Borax 1 g/L foliar spray if boron deficient.",
+      "source": "ICAR-DRMR Mustard PoP"
     }
   ],
   "meta": {
     "soils": 6,
-    "fert_recs": 16
+    "fert_recs": 18
   }
 }

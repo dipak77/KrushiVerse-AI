@@ -1605,7 +1605,7 @@ def get_eval_dashboard():
             </div>
             <div class="flex items-center gap-3">
                 <select id="engine-select" class="rounded-xl border border-[#D6FF3A]/30 bg-black/60 px-3 py-1.5 font-mono text-xs text-[#D6FF3A] focus:outline-none" onchange="onEngineChange()">
-                    <option value="rag_neural" selected>🚀 RAG + Neural 3.2.0 — Bi-Encoder + CrossReranker + Tools + MiniLMPro</option>
+                    <option value="rag_neural" selected>🚀 RAG + Neural 3.3.0 (2026-12-17) — Bi-Encoder 89.1% + CrossReranker + Tools + MiniLMPro</option>
                     <option value="raw_neural">🧠 Raw Neural ONLY — checkpoint_sft_final.pt (closed-book model eval)</option>
                     <option value="hybrid">⚠️ Hybrid production stack (scripted + RAG — NOT pure model)</option>
                     <option value="edge_rag">⚡ Flagship RAG only (no neural, no scripted)</option>
@@ -2088,7 +2088,7 @@ def get_eval_dashboard():
             const banner = document.getElementById('honesty-banner');
             if (mode === 'rag_neural') {
                 banner.classList.remove('hidden');
-                banner.innerHTML = '<span class="text-emerald-400 font-bold">Honest RAG + Neural 3.2.0 eval:</span> Bi-Encoder + CrossReranker + Symbolic Agri Tools + autoregressive <code class="text-[#D6FF3A]">checkpoint_sft_final.pt</code> (zero scripted templates).';
+                banner.innerHTML = '<span class="text-emerald-400 font-bold">Honest RAG + Neural 3.3.0 (2026-12-17) eval:</span> Bi-Encoder (89.1% R@1) + CrossReranker + Expanded Agri Tools + autoregressive <code class="text-[#D6FF3A]">checkpoint_sft_final.pt</code> (zero scripted templates).';
             } else if (mode === 'raw_neural' || mode === 'neural') {
                 banner.classList.remove('hidden');
                 banner.innerHTML = '<span class="text-emerald-400 font-bold">Honest model eval:</span> answers come only from local <code class="text-[#D6FF3A]">checkpoint_sft_final.pt</code>. Expect ~1–3s latency/query on GPU — 0ms means something is wrong.';
@@ -2113,7 +2113,7 @@ def get_eval_dashboard():
             const runBtn = document.getElementById('run-btn');
             const engineMode = document.getElementById('engine-select').value;
             const labels = {
-                rag_neural: 'RAG + Neural 3.2.0 (checkpoint_sft_final.pt)',
+                rag_neural: 'RAG + Neural 3.3.0 (checkpoint_sft_final.pt)',
                 raw_neural: 'Raw Neural (checkpoint_sft_final.pt)',
                 neural: 'Raw Neural',
                 hybrid: 'Hybrid production stack',

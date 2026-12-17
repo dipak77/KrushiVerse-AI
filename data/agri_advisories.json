@@ -1678,11 +1678,132 @@
       "category": "innovation",
       "crop": "Banana",
       "source": "ICAR-NRCB / MPKV Banana PoP"
+    },
+    {
+      "id": "adv_wheat_rust_bilingual",
+      "title_en": "Wheat Leaf and Brown Rust Disease Management",
+      "title_mr": "गहू तांबेरा (Rust) नियंत्रण व फवारणी / गेहूँ में रस्ट नियंत्रण",
+      "content_en": "Wheat Yellow, Brown, and Black Rust (तांबेरा / रस्ट) shows orange-brown pustules on leaves. Spray Propiconazole 25% EC @ 1 ml/L or Tebuconazole 25.9% EC @ 1 ml/L water at first symptoms and grow rust-resistant varieties like HD-2967, MACS-6222, or Lok-1.",
+      "content_mr": "गेहूँ में पत्ता रस्ट / भूरा या पीला रस्ट (गहू तांबेरा रोग): पत्तियों पर नारंगी-भूरे धब्बे दिखने पर तुरंत फफूंदनाशक प्रोपिकोनाजोल 25% EC 1 ml प्रति लीटर या टेबुकोनाजोल 1 ml प्रति लीटर पानी में छिड़काव (फवारणी) करें। गव्हावरील तांबेरा रोगासाठी प्रोपिकोनाझोल 1 मिली/लिटर फवारा आणि HD-2967, MACS-6222 वाण निवडा.",
+      "chemical_treatment": "Propiconazole 25% EC @ 1 ml/L (फफूंदनाशक / बुरशीनाशक)",
+      "category": "disease",
+      "crop": "Wheat",
+      "source": "ICAR-IIWBR Wheat Rust Advisory"
+    },
+    {
+      "id": "adv_onion_zinc_micronutrient",
+      "title_en": "Onion Zinc Deficiency Symptoms and Foliar Correction",
+      "title_mr": "कांदा झिंक कमतरता लक्षणे व उपाय (Zinc Deficiency in Onion)",
+      "content_en": "Zinc deficiency in Onion causes pale yellow chlorotic stripes on young leaves, stunted twisted foliage, and small uneven bulbs. Apply Zinc Sulphate (ZnSO4) @ 10 kg/acre in soil or foliar spray Chelated Zinc EDTA @ 1 g/L (or 0.5% ZnSO4 5 g/L + lime 2.5 g/L).",
+      "content_mr": "कांदा पिकात झिंक (जस्त) कमतरतेची लक्षणे: नवीन पानांवर पिवळसर पांढऱ्या रेषा, पानांची वाढ खुंटणे व कांद्याचा आकार लहान राहणे. उपाय: एकरी 10 किलो झिंक सल्फेट (ZnSO4) जमिनीतून द्या किंवा फवारणीसाठी चिलेटेड झिंक EDTA 1 ग्रॅम/लिटर (किंवा 5 ग्रॅम झिंक सल्फेट + 2.5 ग्रॅम चुना/लिटर) फवारा.",
+      "chemical_treatment": "Chelated Zinc EDTA 1 g/L or ZnSO4 10 kg/acre",
+      "category": "fertilizer",
+      "crop": "Onion",
+      "source": "ICAR-DOGR Micronutrient Advisory"
+    },
+    {
+      "id": "adv_blackgram_ymv_whitefly",
+      "title_en": "Black Gram Yellow Mosaic Virus (YMV) & Whitefly Vector Control",
+      "title_mr": "उडीद पिवळा मोझॅक (YMV) नियंत्रण — पांढरी माशी उपाय",
+      "content_en": "Yellow Mosaic Virus (YMV) in Black Gram (उडीद) spreads through Whitefly (पांढरी माशी) causing yellow mottled patches on young trifoliate leaves. Rogue and destroy infected plants immediately, install 15-20 yellow sticky traps/acre, and spray Thiamethoxam 25 WG @ 0.4 g/L or Imidacloprid 17.8 SL @ 0.3 ml/L against whitefly.",
+      "content_mr": "उडीद पिकावरील पिवळा मोझॅक विषाणू रोग (YMV) पांढरी माशी (Whitefly) द्वारे पसरतो. उपाय: 1) पिवळे पडलेली रोगट झाडे लगेच उपटून नष्ट करा, 2) पांढरी माशी नियंत्रणासाठी एकरी 15-20 पिवळे चिकट सापळे लावा व 5% निंबोळी अर्क किंवा थायमेथॉक्झाम 25 WG 0.4 ग्रॅम/लिटर किंवा इमिडाक्लोप्रिड 0.3 मिली/लिटर फवारा.",
+      "chemical_treatment": "Thiamethoxam 25 WG @ 0.4 g/L + Yellow Sticky Traps",
+      "category": "disease",
+      "crop": "Black Gram",
+      "source": "ICAR-IIPR Pulses IPM"
+    },
+    {
+      "id": "adv_mustard_sulfur_oil",
+      "title_en": "Mustard Sulphur Dose for Higher Oil Content",
+      "title_mr": "मोहरी पिकात तेलाचे प्रमाण वाढवण्यासाठी गंधक (Sulfur) डोस",
+      "content_en": "For Mustard oilseed crops, apply 8-10 kg/acre Bentonite Sulphur (or 15-20 kg/acre Sulphur / 100 kg Gypsum) as basal application at sowing or use Single Super Phosphate (SSP) to boost glucosinolate synthesis, pod filling, and seed oil percentage by 2-4%.",
+      "content_mr": "मोहरी (Mustard) पिकात दाणे भरण्यासाठी व तेलाचे प्रमाण वाढवण्यासाठी पेरणीच्या वेळी प्रति एकर 8 ते 10 किलो बेंटोनाइट गंधक (Sulfur) किंवा 15-20 किलो गंधक / 100 किलो जिप्सम द्यावे; स्फुरदासाठी सिंगल सुपर फॉस्फेट (SSP) वापरल्यास नैसर्गिकरीत्या गंधक मिळते.",
+      "chemical_treatment": "Bentonite Sulphur 8-10 kg/acre basal dose",
+      "category": "fertilizer",
+      "crop": "Mustard",
+      "source": "ICAR-DRMR Mustard PoP"
+    },
+    {
+      "id": "adv_bt_cotton_seedrate",
+      "title_en": "Bt Cotton Recommended Seed Rate per Acre and Spacing",
+      "title_mr": "बीटी कापूस बियाणे दर प्रति एकर (kg/एकर) व लागवड अंतर",
+      "content_en": "Bt Cotton requires approximately 1.5 to 2 kg certified seed per acre (about 2 to 3 seed packets of 450-475 g each depending on 90x60 cm or 120x45 cm spacing). Check germination and complete gap filling within 7-10 days of emergence.",
+      "content_mr": "बीटी कापूस लागवडीसाठी प्रति एकर सुमारे 1.5 ते 2 किलो बियाणे लागते (म्हणजेच जमिनीच्या प्रकारानुसार व 90x60 किंवा 120x45 सेमी अंतरानुसार प्रति एकर 2 ते 3 पाकिटे बियाणे, प्रत्येक पाकिट 450-475 ग्रॅम). नांग्या 7-10 दिवसांत भराव्यात.",
+      "chemical_treatment": "Certified Bt Cotton seed 1.5-2.0 kg/acre",
+      "category": "seed",
+      "crop": "Cotton",
+      "source": "ICAR-CICR Agronomy PoP"
+    },
+    {
+      "id": "adv_soybean_varieties_mh",
+      "title_en": "Recommended Soybean Varieties for Maharashtra Kharif",
+      "title_mr": "महाराष्ट्र खरीप हंगामासाठी सोयाबीन शिफारसीत वाण",
+      "content_en": "Top SAU/ICAR recommended Soybean varieties for Maharashtra include Phule Sangam (KDS-726), Phule Kimaya (KDS-753), MAUS-71 (Samrudhi), MAUS-158, JS-335, JS-9305, and Phule Durva (KDS-992), maturing in 95-110 days with tolerance to rust and shattering.",
+      "content_mr": "महाराष्ट्रासाठी सोयाबीनचे प्रमुख शिफारसीत वाण: फुले संगम (KDS-726), फुले किमया (KDS-753), फुले दुर्वा (KDS-992), MAUS-71, MAUS-158, JS-335 व JS-9305. हे वाण 95-110 दिवसांत काढणीस येतात व तांबेरा/शेंगा फुटण्यास प्रतिकारक्षम आहेत.",
+      "chemical_treatment": "Variety selection: KDS-726, MAUS-71, MAUS-158, JS-335",
+      "category": "seed",
+      "crop": "Soybean",
+      "source": "MPKV Rahuri & VNMKV Parbhani PoP"
+    },
+    {
+      "id": "adv_groundnut_chickpea_seed_treat",
+      "title_en": "Groundnut and Chickpea Seed Treatment Protocol",
+      "title_mr": "भुईमूग व हरभरा बियाणे प्रक्रिया — बुरशीनाशक व रायझोबियम",
+      "content_en": "Why treat Groundnut and Chickpea seeds: seed treatment protects seedlings against soil-borne Collar rot, Wilt (मर रोग), and Root rot while enhancing nitrogen fixation. Treat first with Thiram + Carbendazim @ 3 g/kg or Trichoderma viride @ 5 g/kg seed, dry in shade, then coat with Rhizobium + PSB @ 250 g per 10 kg seed just before sowing.",
+      "content_mr": "भुईमूग व हरभरा बियाणे प्रक्रिया का व कशी करावी: बीजप्रक्रियेमुळे जमिनीतून येणारी मर (Wilt) व मुळकुज रोग टळतात आणि उगवण सुधारते. प्रथम थायरम 3 ग्रॅम/किलो किंवा ट्रायकोडर्मा 5 ग्रॅम/किलो बियाणास चोळावे, सावलीत सुकवून पेरणीपूर्वी 10 किलो बियाणास 250 ग्रॅम रायझोबियम (Rhizobium) + 250 ग्रॅम पीएसबी जिवाणू संवर्धक लावावे.",
+      "chemical_treatment": "Thiram 3 g/kg or Trichoderma 5 g/kg + Rhizobium/PSB 25 g/kg",
+      "category": "seed",
+      "crop": "Groundnut",
+      "source": "ICAR-DGR & ICAR-IIPR Seed Tech"
+    },
+    {
+      "id": "adv_onion_potato_storage",
+      "title_en": "Onion & Potato Post-Harvest Storage Temperature and Humidity",
+      "title_mr": "कांदा व बटाटा साठवणूक तापमान व सापेक्ष आर्द्रता नियंत्रण",
+      "content_en": "Onion storage requires 25-30°C well-ventilated bamboo chawl (or 0-2°C cold storage) with 65-70% relative humidity (RH) after 10-15 days field neck curing to prevent sprouting and black mold. Potato storage requires 2-4°C cold storage at 85-90% relative humidity (10-12°C for processing tubers).",
+      "content_mr": "कांदा साठवणूक गृहात (कांदा चाळ) सर्वोत्तम तापमान 25°C ते 30°C आणि सापेक्ष आर्द्रता 65% ते 70% असावी (शीतगृहात 0-2°C व 65-70% आर्द्रता); साठवणुकीपूर्वी मान सुकवून (Curing) हवा खेळती ठेवावी म्हणजे सड व कोंब टळतात. बटाटा शीतगृहात 2-4°C तापमान व 85-90% आर्द्रतेत साठवावा.",
+      "chemical_treatment": "Ventilated chawl 25-30C, 65-70% RH",
+      "category": "post_harvest",
+      "crop": "Onion",
+      "source": "ICAR-DOGR & ICAR-CPRI Post-Harvest Manual"
+    },
+    {
+      "id": "adv_pesticide_phi_safety",
+      "title_en": "Pre-Harvest Interval (PHI) Safety Rule After Pesticide Spraying",
+      "title_mr": "फवारणीनंतर कापणी सुरक्षित कालावधी (PHI) का महत्वाचे आहे?",
+      "content_en": "Pre-Harvest Interval (PHI) is the mandatory minimum waiting period (typically 3 to 15 days depending on pesticide label) between last chemical spray and crop harvest/picking so chemical residues degrade below safe Maximum Residue Limits (MRL) protecting consumer health and export acceptance.",
+      "content_mr": "फवारणीनंतर कापणी सुरक्षित कालावधी (PHI / Pre-Harvest Interval) अत्यंत महत्त्वाचा असतो कारण शेवटच्या कीटकनाशक फवारणीनंतर ठराविक दिवस (औषधाच्या लेबलनुसार साधारण 3 ते 15 दिवस) थांबल्यास विषारी अवशेष (Residues) सुरक्षित पातळीखाली येतात; त्याआधी तोडणी केल्यास ग्राहकांच्या आरोग्यास धोका व निर्यात माल नाकारला जातो.",
+      "chemical_treatment": "Follow CIBRC label PHI 3-15 days strictly",
+      "category": "safety",
+      "crop": "General",
+      "source": "CIBRC / ICAR Food Safety Guidelines"
+    },
+    {
+      "id": "adv_antibiotic_vs_virus",
+      "title_en": "Do Not Use Streptocycline Antibiotic for Viral Diseases",
+      "title_mr": "विषाणूजन्य रोगावर स्ट्रेप्टोसायक्लीन योग्य का? — नाही",
+      "content_en": "No — Streptocycline is an antibiotic strictly for bacterial diseases like Pomegranate Bacterial Blight (Telya) or Citrus Canker. It does NOT work on viral diseases (Leaf Curl, Mosaic / YMV). For viral diseases, uproot infected plants and control insect vectors (whitefly/aphids/thrips) with yellow/blue sticky traps.",
+      "content_mr": "नाही — विषाणूजन्य रोगावर (उदा. पिवळा मोझॅक, मिरची बोकड्या, मान मोड्या) स्ट्रेप्टोसायक्लीन वापरणे योग्य नाही! स्ट्रेप्टोसायक्लीन हे प्रतिजैविक (Antibiotic) असून फक्त जिवाणूजन्य रोगांवर (उदा. डाळिंब तेल्या, ठिपके) चालते. विषाणू रोगासाठी रोगग्रस्त झाडे उपटून नष्ट करावीत व रसशोषक किडींचा (पांढरी माशी/थ्रिप्स/मावा) बंदोबस्त करावा.",
+      "chemical_treatment": "No Streptocycline on viruses; manage vectors + rogue infected plants",
+      "category": "safety",
+      "crop": "General",
+      "source": "ICAR Plant Pathology IPM Policy"
+    },
+    {
+      "id": "adv_pomegranate_telya_dose",
+      "title_en": "Pomegranate Bacterial Blight (Telya) Streptocycline + Copper Dose",
+      "title_mr": "डाळिंब तेल्या रोग नियंत्रण — स्ट्रेप्टोसायक्लीन 0.5 ग्रॅम + कॉपर 2 ग्रॅम डोस",
+      "content_en": "For Pomegranate Bacterial Blight (तेल्या रोग / oily spot): prune and burn infected twigs/fruits, then spray Streptocycline 0.5 g + Copper Oxychloride (COC 50 WP) 2 g per liter water (5 g Streptocycline + 20 g Copper in 10 L water; wear PPE).",
+      "content_mr": "डाळिंब तेल्या (Bacterial Blight / जिवाणूजन्य करपा) रोगावर उपाय: रोगट फळे व फांद्या छाटून नष्ट करा आणि स्ट्रेप्टोसायक्लीन 0.5 ग्रॅम + कॉपर ऑक्सिक्लोराईड 2 ग्रॅम प्रति लिटर पाण्यात (म्हणजे 10 लिटर पाण्यात 5 ग्रॅम स्ट्रेप्टोसायक्लीन + 20 ग्रॅम कॉपर) फवारा; फवारणीवेळी PPE वापरा.",
+      "chemical_treatment": "Streptocycline 0.5 g/L + Copper Oxychloride 2 g/L",
+      "category": "disease",
+      "crop": "Pomegranate",
+      "source": "ICAR-NRCP Pomegranate Telya PoP"
     }
   ],
   "meta": {
-    "count": 158,
-    "last_updated": "2026-08-22",
+    "count": 169,
+    "last_updated": "2026-12-17",
     "license": "CC-BY-SA"
   }
 }

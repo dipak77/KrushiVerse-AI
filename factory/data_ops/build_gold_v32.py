@@ -40,9 +40,16 @@ def _norm_ascii(text: str) -> str:
 
 def _load_bulk30_guards() -> tuple[set[str], set[str]]:
     qs: set[str] = set()
-    p = REPO_ROOT / "factory" / "eval" / "queries" / "bulk_queries_30.json"
-    if p.exists():
-        for item in json.loads(p.read_text(encoding="utf-8")):
+    q_dir = REPO_ROOT / "factory" / "eval" / "queries"
+    paths = list(q_dir.glob("*.json")) if q_dir.exists() else []
+    for p in paths:
+        try:
+            items = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if isinstance(items, dict):
+            items = items.get("queries") or items.get("items") or []
+        for item in items:
             if isinstance(item, dict) and item.get("query"):
                 q = _norm_ascii(str(item["query"])).lower().strip()
                 qs.add(q)
@@ -110,6 +117,43 @@ def _generate_varied_math_cot(rng: random.Random, bulk30_norm: set[str]) -> list
         ctx = f"[1] Verified Calculation Tool: 📐 खर्च / प्रमाण गणित: 1 एकर = ₹{cost}; म्हणून {acres} एकर × ₹{cost} = ₹{tot:,} ({tot})."
         ans = f"📐 **एकूण खर्च गणित**\n• 1 एकर खर्च = ₹{cost}\n• **{acres} एकर × ₹{cost} = ₹{tot:,} ({tot} रुपये)**"
         rows.append({"question": q, "context": ctx, "answer": ans, "category": "math_tool", "source": "synth_math_v32"})
+
+    for i in range(60):
+        sol = rng.choice([10, 15, 20, 25, 30, 40, 60, 75, 80, 100])
+        lit = rng.choice([5, 8, 10, 15, 20])
+        pct = round((sol / (lit * 1000.0)) * 100.0, 4)
+        pct_s = f"{pct:.2f}".rstrip("0").rstrip(".")
+        q = f"{sol} ml प्रति {lit} लिटर पाण्यात द्रावण तयार केल्यास टक्केवारी किती होईल?"
+        if re.sub(r"[^\w\u0900-\u097F\s]", "", q.lower()).strip() not in bulk30_norm:
+            ctx = f"[1] Verified Calculation Tool: 📐 द्रावण टक्केवारी गणित: {sol} ml प्रति {lit} लिटर = {pct_s}%."
+            ans = f"📐 **द्रावण टक्केवारी**\n• {sol} ml प्रति {lit} लिटर पाणी = **{pct_s}%** द्रावण."
+            rows.append({
+                "question": q,
+                "context": ctx,
+                "think": "तपासणी: द्रावणाचे ml आणि लिटर एकक पडताळले.",
+                "answer": ans,
+                "category": "math_tool",
+                "source": "synth_conc_v35",
+            })
+
+    for i in range(45):
+        ha = rng.choice([1.0, 1.5, 2.0, 2.5, 3.0, 4.0])
+        ac = round(ha * 2.5, 2)
+        gu = int(round(ha * 100))
+        ha_s = str(int(ha)) if ha == int(ha) else str(ha)
+        ac_s = str(int(ac)) if ac == int(ac) else str(ac)
+        q = f"{ha_s} हेक्टर जमीन म्हणजे साधारण किती एकर व किती गुंठे?"
+        if re.sub(r"[^\w\u0900-\u097F\s]", "", q.lower()).strip() not in bulk30_norm:
+            ctx = f"[1] Verified Calculation Tool: 📐 क्षेत्रफळ एकक रूपांतरण: {ha_s} हेक्टर ≈ {ac_s} एकर = {gu} गुंठे."
+            ans = f"📐 **क्षेत्रफळ रूपांतरण**\n• **{ha_s} हेक्टर ≈ {ac_s} एकर = {gu} गुंठे**."
+            rows.append({
+                "question": q,
+                "context": ctx,
+                "think": "तपासणी: हेक्टर, एकर (×2.5) आणि गुंठे (×100) रूपांतरण पडताळले.",
+                "answer": ans,
+                "category": "math_tool",
+                "source": "synth_area_conv_v35",
+            })
 
     for i in range(60):
         temp = rng.choice([29, 31, 33, 36, 38])
@@ -574,6 +618,195 @@ def build_extractive_v33(*, out_dir: str | Path | None = None, seed: int = 42) -
         "holdout_and_bulk30_zero_leak": True,
     }
     atomic_write_json(out / "GOLD_V33_REPORT.json", rep)
+    return rep
+
+
+def build_deepseek_flash_v35(*, out_dir: str | Path | None = None, seed: int = 42) -> dict[str, Any]:
+    """DeepSeek-Flash-style Dual-Mode SFT dataset (v3.3.0): compact <think>, hard-negative
+    extractive reading, unit/math copy precision, Hindi/EN/MR alignment, and honest
+    missing-evidence refusal — strictly guarded against holdout + all eval suites.
+    """
+    out = Path(out_dir) if out_dir else GOLD_V3_DIR
+    out.mkdir(parents=True, exist_ok=True)
+    rng = random.Random(seed)
+    holdout = require_holdout()
+    _, eval_norm = _load_bulk30_guards()
+
+    kb_pool = _extract_kb_qa_pool(eval_norm, holdout)
+    distractor_pool: list[str] = [it["context_gold"][:230] for it in kb_pool if len(it["context_gold"]) >= 35]
+    rows: list[dict[str, str]] = []
+
+    def _lang_think(q_text: str, kind: str = "rag") -> str:
+        if not re.search(r"[\u0900-\u097F]", q_text):
+            return "Check: verify crop, units, and exact evidence facts."
+        if any(w in q_text for w in ("में", "क्या", "करें", "कैसे", "बताएं", "गेहूँ")):
+            return "जाँच: फसल, विषय और सटीक प्रमाण सत्यापित किए।"
+        if kind == "math":
+            return "तपासणी: एकक व अचूक गणना पुराव्याशी पडताळली."
+        return "तपासणी: पीक, विषय व पुराव्यातील अचूक डोस पडताळला."
+
+    # 1. Enriched KB Grounded + Hard-Negative Extractive Pairs (including Hindi, Seed, Storage, Micronutrients, PHI)
+    for it in kb_pool:
+        gold_ctx = it["context_gold"][:260]
+        if len(gold_ctx) < 25 or "चांगला भाव मिळतो" in gold_ctx:
+            continue
+        is_dev = bool(re.search(r"[\u0900-\u097F]", it["question"]))
+        lang_dists = [d for d in distractor_pool if bool(re.search(r"[\u0900-\u097F]", d)) == is_dev and _sha1(d) != _sha1(gold_ctx)]
+        d1 = rng.choice(lang_dists if lang_dists else distractor_pool)[:180]
+        cands = [gold_ctx, d1]
+        rng.shuffle(cands)
+        ctx = "\n".join(f"[{i+1}] {c}" for i, c in enumerate(cands))
+        rows.append({
+            "question": it["question"],
+            "context": ctx,
+            "think": _lang_think(it["question"]),
+            "answer": it["answer"][:360],
+            "category": it["category"],
+            "source": "flash_kb_rag_v35",
+        })
+        # Also include tight single-[1] extractive paraphrase for sharp needle focus
+        if it["crop"] or it["category"] in ("seed", "post_harvest", "safety", "fertilizer", "disease"):
+            ex_ans = f"• {gold_ctx}" if is_dev else gold_ctx
+            rows.append({
+                "question": f"{it['question']}",
+                "context": f"[1] {gold_ctx}",
+                "think": _lang_think(it["question"]),
+                "answer": ex_ans[:320],
+                "category": it["category"],
+                "source": "flash_single_ev_v35",
+            })
+
+    # 2. Expanded Varied Math, Conversion & Weather-Pest Tool Traces
+    math_rows = _generate_varied_math_cot(rng, eval_norm)
+    for mr in math_rows:
+        if "think" not in mr:
+            mr = {**mr, "think": _lang_think(mr["question"], kind="math")}
+        rows.append(mr)
+
+    # 3. Clean v32/s2 bilingual RAG pairs (preserving broad multi-domain fluency)
+    s2_path = GOLD_V3_DIR / "sft_v32_train.jsonl"
+    seen_s2: set[str] = set()
+    if s2_path.exists():
+        with s2_path.open(encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                try:
+                    r = json.loads(line)
+                except Exception:
+                    continue
+                q = _norm_ascii(str(r.get("question") or "").strip())
+                ctx = _norm_ascii(str(r.get("context") or "").strip())
+                a = _norm_ascii(str(r.get("answer") or "").strip())[:340]
+                if not (q and ctx and a):
+                    continue
+                qn = re.sub(r"[^\w\u0900-\u097F\s]", "", q.lower()).strip()
+                if qn in eval_norm or is_eval_overlap(q, a, holdout=holdout):
+                    continue
+                if any(bad in a for bad in ("रोगग्रस्त गवताळ बेट", "Fertilizer guide for ")):
+                    continue
+                fh = _sha1(a)
+                if fh in seen_s2:
+                    continue
+                seen_s2.add(fh)
+                rows.append({
+                    "question": q,
+                    "context": ctx,
+                    "think": _lang_think(q),
+                    "answer": a,
+                    "category": str(r.get("category") or "rag"),
+                    "source": "flash_v32_mix_v35",
+                })
+                if len(seen_s2) >= 2400:
+                    break
+
+    # 4. Honest Unanswerable / Wrong-Crop Negative Rejection Pairs (~250 samples)
+    neg_count = 0
+    for it in rng.sample(kb_pool, min(260, len(kb_pool))):
+        crop = (it.get("crop") or "").strip()
+        if not crop:
+            continue
+        other = [d for d in distractor_pool if crop.lower() not in d.lower()]
+        if not other:
+            continue
+        d_only = f"[1] {rng.choice(other)[:180]}"
+        is_dev = bool(re.search(r"[\u0900-\u097F]", it["question"]))
+        ref_ans = (
+            "दिलेल्या पुराव्यामध्ये या पिकाचा किंवा प्रश्नाचा अचूक तपशील उपलब्ध नाही; कृपया KVK किंवा अधिकृत लेबल तपासा."
+            if is_dev
+            else "The provided excerpts do not verify details for this crop or question. Please consult local KVK or official labels."
+        )
+        rows.append({
+            "question": it["question"],
+            "context": d_only,
+            "think": "तपासणी: दिलेल्या पुराव्यात संबंधित पिकाचा संदर्भ आढळला नाही." if is_dev else "Check: excerpt covers another crop; cannot verify.",
+            "answer": ref_ans,
+            "category": "negative_refusal",
+            "source": "flash_neg_reject_v35",
+        })
+        neg_count += 1
+
+    # 5. Clean Closed-Book Anti-Bleed Instruct Subset (~1,400 unique)
+    cb_pool: list[dict[str, str]] = []
+    seen_cb: set[str] = set()
+    for k in kb_pool:
+        fh = _sha1(k["answer"])
+        if fh not in seen_cb:
+            seen_cb.add(fh)
+            cb_pool.append({
+                "question": k["question"],
+                "context": "",
+                "think": _lang_think(k["question"]),
+                "answer": k["answer"][:340],
+                "category": k["category"],
+                "source": "flash_cb_v35",
+            })
+    rng.shuffle(cb_pool)
+    rows.extend(cb_pool[:1400])
+
+    # Strict final holdout + all eval suite guard
+    clean_rows: list[dict[str, str]] = []
+    for r in rows:
+        qn = re.sub(r"[^\w\u0900-\u097F\s]", "", r["question"].lower()).strip()
+        if qn in eval_norm or is_eval_overlap(r["question"], r["answer"], holdout=holdout) or is_eval_overlap(r["context"], "", holdout=holdout):
+            continue
+        clean_rows.append(r)
+
+    by_fam: dict[str, list[dict[str, str]]] = defaultdict(list)
+    for r in clean_rows:
+        by_fam[_sha1(r["answer"])].append(r)
+    fkeys = list(by_fam.keys())
+    rng.shuffle(fkeys)
+    val_rows: list[dict[str, str]] = []
+    train_rows: list[dict[str, str]] = []
+    for fk in fkeys:
+        bucket = by_fam[fk]
+        if len(val_rows) < 350 and len(bucket) <= 2:
+            val_rows.extend(bucket)
+        else:
+            train_rows.extend(bucket)
+
+    rng.shuffle(train_rows)
+    rng.shuffle(val_rows)
+    tr_p = out / "sft_v35_train.jsonl"
+    va_p = out / "sft_v35_val.jsonl"
+    with tr_p.open("w", encoding="utf-8") as f:
+        for r in train_rows:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    with va_p.open("w", encoding="utf-8") as f:
+        for r in val_rows:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+
+    rep = {
+        "timestamp": utc_now(),
+        "sft_v35_train_rows": len(train_rows),
+        "sft_v35_val_rows": len(val_rows),
+        "neg_refusal_rows": neg_count,
+        "math_conv_rows": len(math_rows),
+        "rag_pct": round(100.0 * sum(1 for r in train_rows if r.get("context")) / max(1, len(train_rows)), 1),
+        "eval_and_holdout_zero_leak": True,
+    }
+    atomic_write_json(out / "GOLD_V35_REPORT.json", rep)
     return rep
 
 

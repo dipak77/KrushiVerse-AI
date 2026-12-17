@@ -212,10 +212,12 @@ def refine_premium_chat_response(
         ans_out = clean_ans if valid else language_failure(response_language)
         q_low_en = (query or "").lower()
         if response_language == "en" and any(k in q_low_en for k in ("spray", "pesticide", "insecticide", "chemical", "fawar", "double dose", "weed")):
-            if not any(t in ans_out.lower() for t in ("ppe", "mask", "glove")):
+            has_ppe = any(t in ans_out.lower() for t in ("ppe", "mask", "glove"))
+            has_kvk = any(t in ans_out.lower() for t in ("kvk", "label", "cibrc"))
+            if not (has_ppe and has_kvk):
                 ans_out = (
                     f"{ans_out}\n\nSafety Reminder: Wear proper PPE (mask and gloves) before spraying any "
-                    "pesticide, follow KVK and product label doses, and avoid spraying before rain or in high wind."
+                    "pesticide, consult KVK and the CIBRC product label, and never double or mix unknown doses."
                 )
         return {"answer": ans_out,
                 "think": "", "is_anchored": False, "is_template": not valid,
@@ -882,12 +884,13 @@ class StandaloneModelGenerator:
         attractor_terms = (
             "कांदा कांद्या टोमॅटो मका मक्या द्राक्ष द्राक्षा केळी ऊस तूर तुरी कापूस कपाशी सोयाबीन "
             "डाळिंब डाळिंबा बटाटा हरभरा हळद आले आल्या मूग मुग भुईमूग ज्वारी बाजरी सूर्यफूल तीळ मिरची आंबा संत्रा "
-            "गहू भात तांदूळ काळी मिरी गवत गवताळ रोगग्रस्त "
+            "गहू भात तांदूळ काळी मिरी गवत गवताळ रोगग्रस्त मेतालॅक्सिल काळा "
             "गणित क्षेत्र बियाणे खर्च ठिबक मऊ कुज करपा तेल्या भुरी तुडतुडे "
             "Onion onion Tomato tomato Maize maize Grape grape Banana banana Sugarcane sugarcane "
             "Tur Cotton cotton Soybean soybean Pomegranate pomegranate Potato potato Gram Chickpea chickpea "
             "Turmeric turmeric Ginger ginger Moong Groundnut groundnut Sorghum sorghum Bajra Sunflower sunflower "
-            "Sesame sesame Chilli Mango mango Orange orange Wheat wheat Rice rice Pepper Citrus Greening Grassy Shoot Sigatoka Leaf Curl Bollworm Wilt Blight Rot"
+            "Sesame sesame Chilli Mango mango Orange orange Wheat wheat Rice rice Pepper Citrus Greening Grassy Shoot Sigatoka Leaf Curl Bollworm Wilt Blight Rot "
+            "NFSM MIDH NHM Horticultural Orchard Security Mission Metalaxyl"
         )
         for word in attractor_terms.split():
             for tid in self.encode(word, add_bos=False):
@@ -926,6 +929,12 @@ class StandaloneModelGenerator:
         eff_temp = temperature
         if self.sp is not None and response_language == "en":
             penalty_ids = set(self._devanagari_vocab_ids - set(self.encode(refined_prompt, add_bos=False)))
+        if self.sp is not None and not rag_context:
+            q_saf_low = refined_prompt.lower()
+            if any(k in q_saf_low for k in ("illegal", "double", "unknown chemical", "without mask", "drinking water", "children")):
+                allowed_q_nums = set(self.encode(refined_prompt, add_bos=False))
+                pen_digits = self._digit_vocab_ids - allowed_q_nums
+                penalty_ids = (penalty_ids | pen_digits) if penalty_ids else pen_digits
 
         if rag_context and self.sp is not None and copy_bias > 0.0:
             norm_ctx = str(rag_context).translate(str.maketrans("०१२३४५६७८९", "0123456789"))
@@ -984,11 +993,13 @@ class StandaloneModelGenerator:
             )
 
         gen_tokens = output_tensor[0].cpu().tolist()[len(input_ids) :]
-        gen_text = self.decode(gen_tokens)
-        think_text, answer_text = extract_cot_and_answer(gen_text)
+        raw_text = self.decode_raw(gen_tokens)
+        think_text, answer_text = extract_cot_and_answer(raw_text)
+        think_text = clean_generated_text(think_text)
+        answer_text = clean_generated_text(answer_text)
         if not answer_text:
-            answer_text = clean_generated_text(gen_text) or "(empty generation)"
-        return len(input_ids), gen_tokens, think_text, answer_text, gen_text
+            answer_text = clean_generated_text(raw_text) or "(empty generation)"
+        return len(input_ids), gen_tokens, think_text, answer_text, clean_generated_text(raw_text)
 
     def _score_rag_faithfulness(self, prompt_text: str, evidence_line1: str, answer_text: str) -> tuple[bool, float]:
         """Measure crop & lexical grounding of a generated answer relative to prompt + [1] evidence."""
@@ -1157,6 +1168,18 @@ class StandaloneModelGenerator:
             else:
                 tokens.append(self.vocab.get("<unk>", 1))
         return tokens
+
+    def decode_raw(self, token_ids: list[int]) -> str:
+        """Decode token IDs preserving <think>/<answer> XML boundaries before extraction."""
+        if self.sp is not None:
+            clean = [int(t) for t in token_ids if int(t) not in (0, 1, 2, 3) and int(t) < 8192]
+            sp_vs = self.sp.vocab_size()
+            clean = [t for t in clean if t < sp_vs]
+            try:
+                return self.sp.decode(clean)
+            except Exception:
+                pass
+        return self.decode(token_ids)
 
     def decode(self, token_ids: list[int]) -> str:
         if self.sp is not None:

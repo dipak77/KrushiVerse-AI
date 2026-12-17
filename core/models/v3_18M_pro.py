@@ -227,42 +227,53 @@ def _sample_next_token(
     # Pointer-Continuation + Selective Evidence-Copy Prior (neural kNN-style evidence grounding)
     if copy_bias > 0.0 and (copy_bias_ids or evidence_seq or top1_anchor_ids):
         tail_list: list[int] = completion_tail[0].tolist() if (completion_tail is not None and completion_tail.numel() > 0) else []
-        comp_counts: dict[int, int] = {}
-        for tid in tail_list:
-            comp_counts[tid] = comp_counts.get(tid, 0) + 1
+        in_think = (4 in tail_list) and (5 not in tail_list) and (6 not in tail_list)
+        if not in_think:
+            if 6 in tail_list:
+                ans_start = len(tail_list) - 1 - tail_list[::-1].index(6) + 1
+                ans_tail = tail_list[ans_start:]
+            elif 5 in tail_list:
+                ans_start = len(tail_list) - 1 - tail_list[::-1].index(5) + 1
+                ans_tail = tail_list[ans_start:]
+            else:
+                ans_tail = tail_list
 
-        if copy_bias_ids:
-            for tid in copy_bias_ids:
-                if 5 < tid < vocab_n:
-                    cnt = comp_counts.get(tid, 0)
-                    if cnt == 0:
-                        step_logits[:, tid] += copy_bias * 0.85
-                    elif cnt == 1:
-                        step_logits[:, tid] += copy_bias * 0.25
+            comp_counts: dict[int, int] = {}
+            for tid in ans_tail:
+                comp_counts[tid] = comp_counts.get(tid, 0) + 1
 
-        # Stronger opening anchor onto top-1 ranked evidence terms so first tokens lock cleanly on-topic
-        if top1_anchor_ids and len(tail_list) < 6:
-            for tid in top1_anchor_ids:
-                if 5 < tid < vocab_n and comp_counts.get(tid, 0) == 0:
-                    step_logits[:, tid] += copy_bias * 1.15
+            if copy_bias_ids:
+                for tid in copy_bias_ids:
+                    if 6 < tid < vocab_n:
+                        cnt = comp_counts.get(tid, 0)
+                        if cnt == 0:
+                            step_logits[:, tid] += copy_bias * 0.85
+                        elif cnt == 1:
+                            step_logits[:, tid] += copy_bias * 0.25
 
-        # Sequence continuation boost when recent 1-2 generated tokens align inside retrieved evidence
-        if evidence_seq and tail_list:
-            next_boosts: dict[int, float] = {}
-            last1 = tail_list[-1]
-            last2 = tail_list[-2] if len(tail_list) >= 2 else None
-            n_ev = len(evidence_seq)
-            for idx_e in range(n_ev - 1):
-                nxt = evidence_seq[idx_e + 1]
-                if nxt <= 5 or nxt >= vocab_n:
-                    continue
-                if last2 is not None and idx_e >= 1 and evidence_seq[idx_e - 1] == last2 and evidence_seq[idx_e] == last1:
-                    next_boosts[nxt] = max(next_boosts.get(nxt, 0.0), copy_bias * 2.4)
-                elif evidence_seq[idx_e] == last1 and last1 > 5:
-                    next_boosts[nxt] = max(next_boosts.get(nxt, 0.0), copy_bias * 1.35)
-            for tid, boost in next_boosts.items():
-                if comp_counts.get(tid, 0) < 2:
-                    step_logits[:, tid] += boost
+            # Stronger opening anchor onto top-1 ranked evidence terms at the start of <answer>
+            if top1_anchor_ids and len(ans_tail) < 8:
+                for tid in top1_anchor_ids:
+                    if 6 < tid < vocab_n and comp_counts.get(tid, 0) == 0:
+                        step_logits[:, tid] += copy_bias * 1.25
+
+            # Sequence continuation boost when recent 1-2 generated answer tokens align inside retrieved evidence
+            if evidence_seq and ans_tail:
+                next_boosts: dict[int, float] = {}
+                last1 = ans_tail[-1]
+                last2 = ans_tail[-2] if len(ans_tail) >= 2 else None
+                n_ev = len(evidence_seq)
+                for idx_e in range(n_ev - 1):
+                    nxt = evidence_seq[idx_e + 1]
+                    if nxt <= 6 or nxt >= vocab_n:
+                        continue
+                    if last2 is not None and idx_e >= 1 and evidence_seq[idx_e - 1] == last2 and evidence_seq[idx_e] == last1:
+                        next_boosts[nxt] = max(next_boosts.get(nxt, 0.0), copy_bias * 2.4)
+                    elif evidence_seq[idx_e] == last1 and last1 > 6:
+                        next_boosts[nxt] = max(next_boosts.get(nxt, 0.0), copy_bias * 1.35)
+                for tid, boost in next_boosts.items():
+                    if comp_counts.get(tid, 0) < 2:
+                        step_logits[:, tid] += boost
 
     step_logits = step_logits / max(temperature, 1e-5)
     if top_k is not None and top_k > 0:

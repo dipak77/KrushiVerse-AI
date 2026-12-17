@@ -52,6 +52,12 @@ def _split_atomic_facts(title: str, content: str) -> list[str]:
         # Skip thin title-only lead lines when the doc contains richer prose facts
         if len(parts) > 1 and len(p) < 75 and re.match(r"^(?:disease/pest|government scheme|crop guide|fertilizer guide|irrigation guide):", pl):
             continue
+        if len(parts) > 1 and not _QUANT_RE.search(p):
+            title_norm = re.sub(r"^(?:Disease & Pest|Crop Guide|Fertilizer Guide|Government Scheme|Irrigation Guide):\s*", "", _clean_text(title)).lower()
+            if p.lower().rstrip(".?!") == _clean_text(title).lower().rstrip(".?!") or (title_norm and title_norm in pl and len(p) < len(title_norm) + 45):
+                continue
+            if " / " in p and len(p) < 165 and not any(v in p for v in ("करा", "द्या", "ठेवा", "वापरा", "असतात", "होतो", "अत्यंत महत्त्वाचा", "is ", "are ", "apply", "spray", "avoid")):
+                continue
         key = pl[:80]
         if key in seen:
             continue
@@ -68,10 +74,16 @@ def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentenc
     from products.farmer.knowledge.embeddings import embedding_provider
 
     q_clean = _clean_text(query)
-    if prefer_lang in ("en", "mr"):
-        q_has_dev = prefer_lang == "mr"
+    if prefer_lang in ("en", "hi", "mr"):
+        q_target_lang = prefer_lang
     else:
-        q_has_dev = bool(_DEV_CHAR_RE.search(q_clean))
+        try:
+            from core.gateway.decg.lang_detect import resolve_content_language
+
+            q_target_lang = resolve_content_language(q_clean)
+        except Exception:
+            q_target_lang = "mr" if _DEV_CHAR_RE.search(q_clean) else "en"
+    q_has_dev = q_target_lang in ("mr", "hi")
     q_crops = set(resolve_crops_smart(q_clean))
     q_toks = {stem_mr_token(t) for t in re.findall(r"[\w\u0900-\u097F]+", q_clean.lower()) if len(t) >= 2}
 
@@ -97,6 +109,8 @@ def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentenc
             lat_cnt = len(re.findall(r"[A-Za-z]", sent))
             if q_has_dev:
                 lang_bonus = 0.75 if dev_cnt >= 6 else -0.55
+                if q_target_lang == "hi" and any(w in sent for w in (" में ", " का ", " करें", " नहीं", " क्या", " लिए", " पत्तियों")):
+                    lang_bonus += 0.55
             else:
                 lang_bonus = 0.75 if lat_cnt >= max(10, dev_cnt) else -0.55
 

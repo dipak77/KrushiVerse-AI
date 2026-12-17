@@ -58,9 +58,56 @@ def solve_agri_math(query: str) -> dict[str, Any] | None:
     ql = q.lower()
 
     # Check if this actually asks a calculation / quantity / cost question
-    has_op = bool(re.search(r"[\+\*/×=÷]|किती|खर्च|गणित|लागेल|एकूण|total|calculate|cost|ter|तर|rate", ql))
+    has_op = bool(re.search(r"[\+\*/×=÷]|किती|खर्च|गणित|लागेल|एकूण|हेक्टर|गुंठे|टक्के|%|total|calculate|cost|ter|तर|rate", ql))
     nums = [float(m.group(0)) for m in re.finditer(r"(?<![:\d])\d+(?:\.\d+)?(?![:\d])", q)]
-    if not has_op or len(nums) < 2:
+    if not has_op or not nums:
+        return None
+
+    # Pattern 0: Area Unit Conversion (Hectare <-> Acre <-> Guntha)
+    ha_m = re.search(r"(\d+(?:\.\d+)?)\s*(?:हेक्टर|ha|hectare)\b", ql)
+    if ha_m and any(k in ql for k in ("एकर", "acre", "गुंठे", "guntha")):
+        ha = float(ha_m.group(1))
+        acres = round(ha * 2.5, 2)
+        acres_exact = round(ha * 2.47, 2)
+        guntha = round(ha * 100.0, 2)
+        step = f"{_fmt_num(ha)} हेक्टर ≈ {_fmt_num(acres)} एकर (अचूक {_fmt_num(acres_exact)} एकर) = {_fmt_num(guntha)} गुंठे"
+        return {
+            "kind": "unit_conversion_area",
+            "steps": [step],
+            "values": [acres, acres_exact, guntha],
+            "evidence_text": f"📐 क्षेत्रफळ एकक रूपांतरण: {step}.",
+        }
+    ac_gun = re.search(r"(\d+(?:\.\d+)?)\s*(?:एकर|acre)\b.*?(?:गुंठे|guntha)", ql)
+    if ac_gun:
+        ac = float(ac_gun.group(1))
+        guntha = round(ac * 40.0, 2)
+        step = f"{_fmt_num(ac)} एकर × 40 = {_fmt_num(guntha)} गुंठे"
+        return {
+            "kind": "unit_conversion_area",
+            "steps": [step],
+            "values": [guntha],
+            "evidence_text": f"📐 क्षेत्रफळ एकक रूपांतरण: {step}.",
+        }
+
+    # Pattern 0b: Solution Concentration % (e.g. "50 ml प्रति 10 L म्हणजे किती %")
+    conc_m = re.search(
+        r"(\d+(?:\.\d+)?)\s*(ml|मिली|gm|g|ग्रॅम)\s*(?:/|प्रति|in|per|मध्ये)\s*(\d+(?:\.\d+)?)\s*(l|लिटर|liter|litre)",
+        ql,
+    )
+    if conc_m and any(k in ql for k in ("%", "टक्के", "percent", "द्रावण", "म्हणजे")):
+        solute = float(conc_m.group(1))
+        liters = float(conc_m.group(3))
+        if liters > 0:
+            pct_val = round((solute / (liters * 1000.0)) * 100.0, 4)
+            step = f"({_fmt_num(solute)} / ({_fmt_num(liters)} × 1000)) × 100 = {_fmt_num(pct_val)}%"
+            return {
+                "kind": "concentration_percent",
+                "steps": [step],
+                "values": [pct_val],
+                "evidence_text": f"📐 द्रावण टक्केवारी गणित: {_fmt_num(solute)} {conc_m.group(2)} प्रति {_fmt_num(liters)} लिटर = {_fmt_num(pct_val)}% ({step}).",
+            }
+
+    if len(nums) < 2:
         return None
 
     # Pattern 1: Area addition followed by per-unit rate -> (a + b) * rate
@@ -156,6 +203,25 @@ def solve_agri_math(query: str) -> dict[str, Any] | None:
             "steps": [step],
             "values": [tot],
             "evidence_text": f"📐 फवारणी प्रमाण गणित: {step}.",
+        }
+
+    # Pattern 4: Direct multiplication ("10 एकर × 2 किलो बियाणे/एकर = किती?" or "a * b")
+    mul_m = re.search(
+        r"(\d+(?:\.\d+)?)\s*([^\d×\*=÷\n]{0,20}?)\s*[×\*]\s*(\d+(?:\.\d+)?)\s*([A-Za-z\u0900-\u097F]+)?",
+        q,
+    )
+    if mul_m:
+        a = float(mul_m.group(1))
+        b = float(mul_m.group(3))
+        unit = (mul_m.group(4) or mul_m.group(2) or "").strip()
+        prod = a * b
+        is_money = b >= 100 or a >= 100 or any(k in ql for k in ("खर्च", "रुपये", "₹", "cost", "rs"))
+        res_str = f"₹{_fmt_indian_currency(prod)} ({_fmt_num(prod)})" if is_money else f"{_fmt_num(prod)} {unit}".strip()
+        return {
+            "kind": "direct_multiply",
+            "steps": [f"{_fmt_num(a)} × {_fmt_num(b)} = {res_str}"],
+            "values": [prod],
+            "evidence_text": f"📐 गुणाकार गणित: {_fmt_num(a)} × {_fmt_num(b)} = {res_str}.",
         }
 
     return None
