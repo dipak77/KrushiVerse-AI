@@ -1,0 +1,18 @@
+{
+  "timestamp": "2026-12-17T11:23:54Z",
+  "engine": "18m_pro",
+  "version": "3.4.0",
+  "source_checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_model_only.pt",
+  "source_mb": 62.11,
+  "fp16_mb": 36.07,
+  "int8_mb": 25.65,
+  "int4_mb": 12.92,
+  "fp32_latency_ms_32tok": 18.81,
+  "int8_latency_ms_32tok": 23.1,
+  "speedup": 0.81,
+  "artifacts": [
+    "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\artifacts\\models\\kv-agri-18m\\3.4.0\\quant\\model_fp16.pt",
+    "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\artifacts\\models\\kv-agri-18m\\3.4.0\\quant\\model_int8.pt",
+    "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\artifacts\\models\\kv-agri-18m\\3.4.0\\quant\\model_int4_packed.pt"
+  ]
+}

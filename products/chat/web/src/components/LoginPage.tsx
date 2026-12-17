@@ -66,7 +66,7 @@ export function LoginPage({
           <div>
             <div className="brand-text text-[15px] font-bold tracking-tight">AI Krushi Mitra</div>
             <div className="flex items-center gap-1.5 font-mono text-[10px] text-[var(--kv-ink-soft)]">
-              <div className="live-dot h-1.5 w-1.5 rounded-full bg-[var(--theme-primary)]" /> DipTech AI Pune • 18.12M Edge
+              <div className="live-dot h-1.5 w-1.5 rounded-full bg-[var(--theme-primary)]" /> DipTech AI Pune • v3.4 · 18.12M Edge
             </div>
           </div>
         </div>

@@ -300,7 +300,7 @@ export function MessageList({
                   <div className="flex items-center gap-2">
                     <span className="inline-flex items-center gap-1 rounded-md bg-[var(--kv-menu-bg)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--kv-ink-soft)] border border-[var(--kv-menu-border)] shadow-sm">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      18.12M Neural Pro
+                      {m.data?.model_variant || "v3.4 · 18.12M Neural Pro"}
                     </span>
                     {msgTime && <span>{msgTime}</span>}
                   </div>

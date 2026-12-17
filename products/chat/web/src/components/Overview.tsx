@@ -628,7 +628,7 @@ export function Overview({
         {/* Live Multi-Agent Telemetry Ribbon */}
         <div className="mx-auto mt-4 flex flex-wrap items-center justify-center gap-2">
           <span className="kv-chip--lime tabular inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider shadow-sm">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--theme-primary)] status-ripple" /> 18.12M Edge SLM Live
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--theme-primary)] status-ripple" /> v3.4 · 18.12M Edge SLM Live
           </span>
           <span className="overview-badge-emerald inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider shadow-sm">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> APMC Mandis Synced

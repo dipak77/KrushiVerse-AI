@@ -167,8 +167,8 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
                     {isMr
                       ? "मोबाईल कॅमेऱ्याने स्कॅन करा आणि चॅट सुरू करा."
                       : isHi
-                      ? "मोबाइल कैमरे से स्कैन करें और तुरंत चैट करें।"
-                      : "Scan with your phone camera to start instant chat."}
+                        ? "मोबाइल कैमरे से स्कैन करें और तुरंत चैट करें।"
+                        : "Scan with your phone camera to start instant chat."}
                   </p>
 
                   <div className="mt-3 pt-3 border-t border-[#E5EAE0] flex items-center justify-between gap-2 text-[11px] font-mono text-[#66756D]">
@@ -317,8 +317,8 @@ export function Nav({ page, onNavigate }: { page: PageId; onNavigate: (id: PageI
                       {isMr
                         ? "दुसऱ्या मोबाईलने स्कॅन करा किंवा थेट लिंक उघडा."
                         : isHi
-                        ? "दूसरे मोबाइल से स्कैन करें या सीधा लिंक खोलें।"
-                        : "Scan with another phone or tap Open below."}
+                          ? "दूसरे मोबाइल से स्कैन करें या सीधा लिंक खोलें।"
+                          : "Scan with another phone or tap Open below."}
                     </p>
                     <a
                       href={CHAT_URL}

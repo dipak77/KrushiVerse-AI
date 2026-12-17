@@ -141,7 +141,7 @@ export async function postChat(
         "Content-Type": "application/json",
         "X-Request-ID": `web-${Date.now().toString(36)}-${newId().slice(0,6)}`,
         "X-Client-Lang": language,
-        "X-Client-Version": "hyper-premium-ultra",
+        "X-Client-Version": "3.4.0",
       },
       body: JSON.stringify({
         query: q,

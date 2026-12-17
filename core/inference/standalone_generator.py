@@ -41,7 +41,7 @@ def resolve_active_model_variant() -> str:
                 return f"{fam}@{prod}"
         except Exception:
             pass
-    return "kv-agri-18m@3.3.0"
+    return "kv-agri-18m@3.4.0"
 
 
 # Runtime paths come from deployment configuration. Local factory paths remain

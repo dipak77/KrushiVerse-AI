@@ -1912,13 +1912,15 @@ function freeTierSnapshot(uid, isAdmin) {
   return freeTierSnapshotFromState(uid, isAdmin, { usage: uidDailyUsage.get(uid) || 0, backend: "memory" });
 }
 
+const ACTIVE_MODEL_VARIANT = process.env.MODEL_VARIANT || "kv-agri-18m@3.4.0";
+
 // ─── ROUTES ─────────────────────────────────────────────────────────
 app.get("/health", (_req, res) => {
-  res.json({ ok: true, service: "krushi-api-node", version: GATEWAY_VERSION, gateway: "node", neural_default: NEURAL_DEFAULT, farmer_proxy: FARMER_PROXY_ENABLED, circuit_state: inferBreaker.state });
+  res.json({ ok: true, service: "krushi-api-node", version: GATEWAY_VERSION, model_variant: ACTIVE_MODEL_VARIANT, gateway: "node", neural_default: NEURAL_DEFAULT, farmer_proxy: FARMER_PROXY_ENABLED, circuit_state: inferBreaker.state });
 });
 
 app.get("/ready", (_req, res) => {
-  res.json({ ok: true, service: "krushi-api-node", version: GATEWAY_VERSION, uptime: process.uptime(), gateway: "node" });
+  res.json({ ok: true, service: "krushi-api-node", version: GATEWAY_VERSION, model_variant: ACTIVE_MODEL_VARIANT, uptime: process.uptime(), gateway: "node" });
 });
 
 app.get("/api/live/market", hybridRateLimiter, async (req, res) => {

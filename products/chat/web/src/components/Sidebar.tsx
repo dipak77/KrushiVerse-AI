@@ -126,7 +126,7 @@ export function Sidebar({
                 <div className="brand-text truncate text-[14px] font-bold tracking-tight">AI Krushi Mitra</div>
                 <div className="flex items-center gap-1.5">
                   <div className="live-dot h-1.5 w-1.5 rounded-full bg-[var(--sidebar-accent,#059669)]" />
-                  <span className="font-mono text-[9px] tracking-widest text-[var(--sidebar-muted,var(--kv-ink-dim))]">DipTech AI • 18.12M</span>
+                  <span className="font-mono text-[9px] tracking-widest text-[var(--sidebar-muted,var(--kv-ink-dim))]">DipTech AI • v3.4 · 18.12M</span>
                 </div>
               </div>
             </button>
@@ -268,7 +268,7 @@ export function Sidebar({
             <div className="mb-2.5 flex items-center gap-2 px-2.5 font-mono text-[10px]">
               <span className={cn("h-1.5 w-1.5 rounded-full", healthOk === null ? "bg-zinc-400 animate-pulse" : healthOk ? "bg-emerald-400 live-dot" : "bg-amber-400")} />
               <span className={cn(healthOk ? "text-[var(--sidebar-accent,var(--theme-primary))] font-semibold" : "text-[var(--sidebar-muted,var(--kv-ink-dim))]")}>{healthOk === null ? t.connecting[langKey] : healthOk ? t.live[langKey] : t.offline[langKey]}</span>
-              <span className="ml-auto text-[9px] text-[var(--sidebar-muted,var(--kv-ink-dim))]">18.12M</span>
+              <span className="ml-auto text-[9px] text-[var(--sidebar-muted,var(--kv-ink-dim))]">v3.4 · 18M</span>
             </div>
           )}
           {isAdmin && onAdminObservability && (

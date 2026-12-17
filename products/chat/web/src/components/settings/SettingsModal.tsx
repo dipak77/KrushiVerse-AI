@@ -612,6 +612,8 @@ export function SettingsModal({
                           <span className="text-[var(--kv-ink)]">{rt.mode}</span>
                           <span>Version:</span>
                           <span className="font-semibold text-[var(--theme-primary)]">{rt.version}</span>
+                          <span>Model:</span>
+                          <span className="text-[var(--kv-ink)]">{rt.modelVariant}</span>
                           <span>Active Theme:</span>
                           <span className="font-bold text-[var(--theme-primary)]">{settings.theme}</span>
                           <span>Language:</span>

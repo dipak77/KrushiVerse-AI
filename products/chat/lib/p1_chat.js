@@ -243,7 +243,7 @@ function buildIdentityResponse({ query = "", language = "auto", fastPathMeta = n
       name: "दीपक हरणे (Dipak Harane)",
       role: "संस्थापक आणि मुख्य कार्यकारी अधिकारी (Founder & CEO), DipTech AI Pune",
       company: "DipTech AI (पिंपरी-चिंचवड, पुणे - ४११००३, महाराष्ट्र)",
-      version: "AI Krushi Mitra (KrushiVerseAI Mini v3 18.12M Pro / Hybrid RAG Engine)",
+      version: "AI Krushi Mitra v3.4 (KrushiVerseAI kv-agri-18m@3.4.0 · 18.12M Pro / Grounded Hybrid RAG Engine)",
       ecosystem: ["AI Krushi Mitra (Agri Chat)", "MagicTunes Kids AI"],
       vision: "भारतीय शेतकरी बांधवांना त्यांच्या स्थानिक भाषेत जलद, विश्वासार्ह व विनामूल्य कृषी AI मार्गदर्शन पुरवणे.",
     };
@@ -262,7 +262,7 @@ function buildIdentityResponse({ query = "", language = "auto", fastPathMeta = n
       },
       {
         title: "🧠 AI तंत्रज्ञान व आर्किटेक्चर",
-        content: "• **मॉडेल:** KrushiVerseAI Mini v3 (18.12M Pro)\n• **इंजिन:** हायब्रिड RAG (ICAR व राज्य कृषी विद्यापीठ शिफारशींवर आधारित)\n• **वैशिष्ट्य:** मराठी, हिंदी व इंग्रजी भाषेमध्ये जलद व विश्वासार्ह प्रतिसाद",
+        content: "• **मॉडेल:** KrushiVerseAI kv-agri-18m@3.4.0 (18.12M Pro)\n• **इंजिन:** ग्राउंडेड हायब्रिड RAG + वर्किंग मेमरी (ICAR व राज्य कृषी विद्यापीठ शिफारशी)\n• **वैशिष्ट्य:** मराठी, हिंदी व इंग्रजी भाषेमध्ये जलद व अचूक प्रतिसाद",
         color: "amber",
         icon: "⚡",
       },
@@ -278,7 +278,7 @@ function buildIdentityResponse({ query = "", language = "auto", fastPathMeta = n
       name: "दीपक हरणे (Dipak Harane)",
       role: "संस्थापक और सीईओ (Founder & CEO), DipTech AI Pune",
       company: "DipTech AI (पिंपरी-चिंचवड़, पुणे - 411003)",
-      version: "AI Krushi Mitra (KrushiVerseAI Mini v3 18.12M Pro / Hybrid RAG Engine)",
+      version: "AI Krushi Mitra v3.4 (KrushiVerseAI kv-agri-18m@3.4.0 · 18.12M Pro / Grounded Hybrid RAG Engine)",
       ecosystem: ["AI Krushi Mitra (Agri Chat)", "MagicTunes Kids AI"],
       vision: "भारतीय किसानों को अपनी स्थानीय भाषा में त्वरित, सटीक और विश्वसनीय कृषि AI सहायता प्रदान करना।",
     };
@@ -297,7 +297,7 @@ function buildIdentityResponse({ query = "", language = "auto", fastPathMeta = n
       },
       {
         title: "🧠 AI मॉडल और तकनीक",
-        content: "• **मॉडल:** KrushiVerseAI Mini v3 (18.12M Pro)\n• **तकनीक:** हाइब्रिड RAG (ICAR व कृषि विश्वविद्यालय अनुसंधान आधारित)\n• **भाषाएं:** मराठी, हिंदी और अंग्रेजी",
+        content: "• **मॉडल:** KrushiVerseAI kv-agri-18m@3.4.0 (18.12M Pro)\n• **तकनीक:** ग्राउंडेड हाइब्रिड RAG + वर्किंग मेमोरी (ICAR व कृषि विश्वविद्यालय आधारित)\n• **भाषाएं:** मराठी, हिंदी और अंग्रेजी",
         color: "amber",
         icon: "⚡",
       },
@@ -314,7 +314,7 @@ function buildIdentityResponse({ query = "", language = "auto", fastPathMeta = n
       name: "Dipak Harane",
       role: "Founder & CEO, DipTech AI Pune",
       company: "DipTech AI (Pimpri-Chinchwad, Pune - 411003, Maharashtra)",
-      version: "AI Krushi Mitra (KrushiVerseAI Mini v3 18.12M Pro / Hybrid RAG Engine)",
+      version: "AI Krushi Mitra v3.4 (KrushiVerseAI kv-agri-18m@3.4.0 · 18.12M Pro / Grounded Hybrid RAG Engine)",
       ecosystem: ["AI Krushi Mitra (Agri Chat)", "MagicTunes Kids AI"],
       vision: "Empower Indian farmers with fast, reliable, privacy-first AI in regional languages.",
     };
@@ -333,7 +333,7 @@ function buildIdentityResponse({ query = "", language = "auto", fastPathMeta = n
       },
       {
         title: "🧠 Model Architecture & Ecosystem",
-        content: "• **SLM:** KrushiVerseAI Mini v3 (18.12M Pro Fine-tuned Model)\n• **Engine:** Hybrid RAG Grounded on ICAR & State Agricultural Universities\n• **Languages:** Native Marathi, Hindi, and English",
+        content: "• **SLM:** KrushiVerseAI kv-agri-18m@3.4.0 (18.12M Pro Fine-tuned Model)\n• **Engine:** Grounded Hybrid RAG + Working Memory (ICAR & SAU Research)\n• **Languages:** Native Marathi, Hindi, and English",
         color: "amber",
         icon: "⚡",
       },

@@ -75,7 +75,8 @@ export function getRuntimeInfo() {
     localReview: isLocalReviewMode(),
     appCheck: isAppCheckEnabled(),
     siteUrl: getSiteUrl(),
-    version: "hyper-premium-ultra-v1",
+    version: "3.4.0",
+    modelVariant: "kv-agri-18m@3.4.0",
     buildTime: (import.meta.env.VITE_BUILD_TIME as string) || new Date().toISOString(),
   };
 }

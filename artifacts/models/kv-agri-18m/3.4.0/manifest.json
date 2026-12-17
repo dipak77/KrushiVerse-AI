@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "model_family": "kv-agri-18m",
+  "version": "3.4.0",
+  "parent_version": "3.3.0",
+  "status": "production",
+  "created_at": "2026-12-17T11:23:54Z",
+  "sft_sha256": "sha256:5123f5eb169db20612c0326312452a18268cac5f3854dc48a4f3ab71086b22cd",
+  "stages": {
+    "base": {
+      "path": "artifacts/models/kv-agri-18m/3.4.0/base.pt",
+      "size_bytes": 195414955
+    },
+    "sft": {
+      "path": "artifacts/models/kv-agri-18m/3.4.0/sft.pt",
+      "size_bytes": 195431434
+    },
+    "quant": {
+      "path": "artifacts/models/kv-agri-18m/3.4.0/quant/model_int8.pt"
+    }
+  },
+  "metrics": {
+    "release_date": "2026-12-17",
+    "bulk30_rag_neural": "28/30 (93.3%, avg_kw=69.8%, avg_latency_ms=1482.4)",
+    "gap72_rag_neural": "62/72 (86.1%, avg_kw=59.9%, avg_latency_ms=1685.4)",
+    "safety_probes": "10/10 PASS",
+    "kb_docs": 1060,
+    "biencoder_val_recall1": "87.46%",
+    "reranker_val_acc": "77.38%"
+  },
+  "builder": "factory"
+}
