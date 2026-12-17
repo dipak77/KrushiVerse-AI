@@ -62,13 +62,16 @@ def _split_atomic_facts(title: str, content: str) -> list[str]:
     return facts
 
 
-def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentences: int = 3) -> list[str]:
+def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentences: int = 3, prefer_lang: str | None = None) -> list[str]:
     """Rank sentences across top retrieved docs by Bi-Encoder similarity, query overlap, and specificity."""
     from core.taxonomy.aliases import resolve_crops_smart, stem_mr_token
     from products.farmer.knowledge.embeddings import embedding_provider
 
     q_clean = _clean_text(query)
-    q_has_dev = bool(_DEV_CHAR_RE.search(q_clean))
+    if prefer_lang in ("en", "mr"):
+        q_has_dev = prefer_lang == "mr"
+    else:
+        q_has_dev = bool(_DEV_CHAR_RE.search(q_clean))
     q_crops = set(resolve_crops_smart(q_clean))
     q_toks = {stem_mr_token(t) for t in re.findall(r"[\w\u0900-\u097F]+", q_clean.lower()) if len(t) >= 2}
 
@@ -173,14 +176,20 @@ def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentenc
     except Exception:
         ce_scores = np.zeros(len(candidates), dtype=np.float32)
 
-    rescored: list[tuple[float, str]] = []
+    rescored: list[tuple[float, str, float, float, float]] = []
     for (base, disp), sim, ce in zip(candidates, sims, ce_scores):
-        rescored.append((base + 0.55 * float(sim) + 0.45 * float(ce), disp))
+        # Compute raw lexical overlap stored or check via token match
+        s_toks = {stem_mr_token(t) for t in re.findall(r"[\w\u0900-\u097F]+", disp.lower()) if len(t) >= 2}
+        ov = len(q_toks & s_toks) / max(1, len(q_toks))
+        rescored.append((base + 0.55 * float(sim) + 0.45 * float(ce), disp, ov, float(sim), float(ce)))
 
     rescored.sort(key=lambda x: x[0], reverse=True)
     selected: list[str] = []
     seen_disp: set[str] = set()
-    for _, disp in rescored:
+    for _, disp, ov, sim, ce in rescored:
+        # Semantic relevance gate: drop completely unrelated hits (e.g., "hello" or "refine above")
+        if ov == 0.0 and sim < 0.30 and ce < 0.0:
+            continue
         sig = disp.lower()[:70]
         if sig in seen_disp:
             continue
@@ -191,8 +200,21 @@ def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentenc
     return selected
 
 
-def build_grounded_context(query: str, *, top_k: int = 3) -> dict[str, Any]:
+def build_grounded_context(query: str, *, top_k: int = 3, prefer_lang: str | None = None) -> dict[str, Any]:
     """Retrieve ranked hybrid evidence + deterministic tool verification for `rag_neural`."""
+    try:
+        from core.inference.standalone_generator import classify_chat_intent
+
+        if classify_chat_intent(query) in ("greeting", "thanks", "identity", "weather"):
+            return {
+                "query": query,
+                "context_text": "",
+                "citations": [],
+                "tools_used": [],
+                "has_evidence": False,
+            }
+    except Exception:
+        pass
     blocks: list[str] = []
     citations: list[dict[str, Any]] = []
     tools_used: list[str] = []
@@ -223,7 +245,7 @@ def build_grounded_context(query: str, *, top_k: int = 3) -> dict[str, Any]:
                 }
             )
         sent_budget = 1 if math_res else 3
-        top_sents = _select_top_sentences(query, hits, max_sentences=sent_budget)
+        top_sents = _select_top_sentences(query, hits, max_sentences=sent_budget, prefer_lang=prefer_lang)
         for sent in top_sents:
             blocks.append(f"[{len(blocks) + 1}] {sent}")
     except Exception:

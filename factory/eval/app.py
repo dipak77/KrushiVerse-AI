@@ -765,6 +765,8 @@ class SingleChatRequest(BaseModel):
     temperature: Optional[float] = 0.25
     expected_keywords: Optional[List[str]] = None
     expected_crop: Optional[str] = None
+    previous_query: Optional[str] = None
+    previous_answer: Optional[str] = None
 
 
 @app.post("/api/eval/chat")
@@ -801,25 +803,61 @@ def single_query_chat(payload: SingleChatRequest):
     # 1. Neural Model Path (Raw or Grounded-RAG local PyTorch SFT checkpoint)
     if is_neural and neural_engine is not None:
         try:
-            rag_ctx = None
-            if use_grounded_rag:
-                from core.inference.grounded_rag import build_grounded_context
+            from core.inference.standalone_generator import classify_chat_intent
 
-                rag_ctx = build_grounded_context(q, top_k=3).get("context_text") or None
-            res = neural_engine.generate_chat_response(
-                q,
-                max_tokens=int(payload.max_tokens or 350),
-                temperature=float(payload.temperature or 0.25),
-                force_neural=True,
-                rag_context=rag_ctx,
+            effective_q = q
+            lang_override = "auto"
+            q_low = q.lower()
+            is_followup = bool(
+                payload.previous_query
+                and len(q.split()) <= 12
+                and any(k in q_low for k in ("above", "refine", "english", "marathi", "hindi", "explain", "translate", "यावर", "इंग्रजी", "मराठी"))
             )
-            ans_text = res.get("answer") or ""
-            think_text = res.get("think") or ""
-            ckpt_name = Path(res.get("checkpoint_loaded") or ckpt_loaded or "checkpoint_sft_final.pt").name
-            route_prefix = "rag-neural-pt" if use_grounded_rag else "raw-neural-pt"
-            route_used = f"{route_prefix} ({ckpt_name})"
-            neural_used = bool(res.get("neural_used", True))
-            gen_tokens = int(res.get("gen_tokens") or 0)
+            if is_followup:
+                effective_q = payload.previous_query.strip()
+                if any(k in q_low for k in ("english", "इंग्रजी")):
+                    lang_override = "en"
+                elif any(k in q_low for k in ("marathi", "मराठी")):
+                    lang_override = "mr"
+                elif any(k in q_low for k in ("hindi", "हिंदी")):
+                    lang_override = "hi"
+
+            chat_intent = classify_chat_intent(effective_q)
+            if use_grounded_rag and chat_intent in ("greeting", "thanks", "identity", "weather"):
+                res = neural_engine.generate_chat_response(
+                    effective_q,
+                    max_tokens=int(payload.max_tokens or 350),
+                    temperature=float(payload.temperature or 0.25),
+                    force_neural=False,
+                    language=lang_override,
+                )
+                ans_text = res.get("answer") or ""
+                think_text = res.get("think") or ""
+                route_used = str(res.get("mode") or f"chat_router:{chat_intent}")
+                neural_used = bool(res.get("neural_used", False))
+                gen_tokens = int(res.get("gen_tokens") or 0)
+            else:
+                rag_ctx = None
+                if use_grounded_rag:
+                    from core.inference.grounded_rag import build_grounded_context
+
+                    pref = lang_override if lang_override in ("en", "mr") else None
+                    rag_ctx = build_grounded_context(effective_q, top_k=3, prefer_lang=pref).get("context_text") or None
+                res = neural_engine.generate_chat_response(
+                    effective_q,
+                    max_tokens=int(payload.max_tokens or 350),
+                    temperature=float(payload.temperature or 0.25),
+                    force_neural=True,
+                    language=lang_override,
+                    rag_context=rag_ctx,
+                )
+                ans_text = res.get("answer") or ""
+                think_text = res.get("think") or ""
+                ckpt_name = Path(res.get("checkpoint_loaded") or ckpt_loaded or "checkpoint_sft_final.pt").name
+                route_prefix = "rag-neural-pt" if use_grounded_rag else "raw-neural-pt"
+                route_used = f"{route_prefix} ({ckpt_name})"
+                neural_used = bool(res.get("neural_used", True))
+                gen_tokens = int(res.get("gen_tokens") or 0)
         except Exception as e:
             ans_text = f"Neural Engine Error: {e}"
             route_used = f"neural-error: {e}"
@@ -989,25 +1027,61 @@ def get_sft_latest():
     # 1. Neural Model Path (Raw or Grounded-RAG local PyTorch SFT checkpoint)
     if is_neural and neural_engine is not None:
         try:
-            rag_ctx = None
-            if use_grounded_rag:
-                from core.inference.grounded_rag import build_grounded_context
+            from core.inference.standalone_generator import classify_chat_intent
 
-                rag_ctx = build_grounded_context(q, top_k=3).get("context_text") or None
-            res = neural_engine.generate_chat_response(
-                q,
-                max_tokens=int(payload.max_tokens or 350),
-                temperature=float(payload.temperature or 0.25),
-                force_neural=True,
-                rag_context=rag_ctx,
+            effective_q = q
+            lang_override = "auto"
+            q_low = q.lower()
+            is_followup = bool(
+                payload.previous_query
+                and len(q.split()) <= 12
+                and any(k in q_low for k in ("above", "refine", "english", "marathi", "hindi", "explain", "translate", "यावर", "इंग्रजी", "मराठी"))
             )
-            ans_text = res.get("answer") or ""
-            think_text = res.get("think") or ""
-            ckpt_name = Path(res.get("checkpoint_loaded") or ckpt_loaded or "checkpoint_sft_final.pt").name
-            route_prefix = "rag-neural-pt" if use_grounded_rag else "raw-neural-pt"
-            route_used = f"{route_prefix} ({ckpt_name})"
-            neural_used = bool(res.get("neural_used", True))
-            gen_tokens = int(res.get("gen_tokens") or 0)
+            if is_followup:
+                effective_q = payload.previous_query.strip()
+                if any(k in q_low for k in ("english", "इंग्रजी")):
+                    lang_override = "en"
+                elif any(k in q_low for k in ("marathi", "मराठी")):
+                    lang_override = "mr"
+                elif any(k in q_low for k in ("hindi", "हिंदी")):
+                    lang_override = "hi"
+
+            chat_intent = classify_chat_intent(effective_q)
+            if use_grounded_rag and chat_intent in ("greeting", "thanks", "identity", "weather"):
+                res = neural_engine.generate_chat_response(
+                    effective_q,
+                    max_tokens=int(payload.max_tokens or 350),
+                    temperature=float(payload.temperature or 0.25),
+                    force_neural=False,
+                    language=lang_override,
+                )
+                ans_text = res.get("answer") or ""
+                think_text = res.get("think") or ""
+                route_used = str(res.get("mode") or f"chat_router:{chat_intent}")
+                neural_used = bool(res.get("neural_used", False))
+                gen_tokens = int(res.get("gen_tokens") or 0)
+            else:
+                rag_ctx = None
+                if use_grounded_rag:
+                    from core.inference.grounded_rag import build_grounded_context
+
+                    pref = lang_override if lang_override in ("en", "mr") else None
+                    rag_ctx = build_grounded_context(effective_q, top_k=3, prefer_lang=pref).get("context_text") or None
+                res = neural_engine.generate_chat_response(
+                    effective_q,
+                    max_tokens=int(payload.max_tokens or 350),
+                    temperature=float(payload.temperature or 0.25),
+                    force_neural=True,
+                    language=lang_override,
+                    rag_context=rag_ctx,
+                )
+                ans_text = res.get("answer") or ""
+                think_text = res.get("think") or ""
+                ckpt_name = Path(res.get("checkpoint_loaded") or ckpt_loaded or "checkpoint_sft_final.pt").name
+                route_prefix = "rag-neural-pt" if use_grounded_rag else "raw-neural-pt"
+                route_used = f"{route_prefix} ({ckpt_name})"
+                neural_used = bool(res.get("neural_used", True))
+                gen_tokens = int(res.get("gen_tokens") or 0)
         except Exception as e:
             ans_text = f"Neural Engine Error: {e}"
             route_used = f"neural-error: {e}"
@@ -1908,13 +1982,23 @@ def get_eval_dashboard():
                 const res = await fetch('/api/eval/chat', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ query: q, engine_mode: engineMode, max_tokens: maxTokens })
+                    body: JSON.stringify({
+                        query: q,
+                        engine_mode: engineMode,
+                        max_tokens: maxTokens,
+                        previous_query: window._lastAgriQuery || null,
+                        previous_answer: window._lastAgriAnswer || null
+                    })
                 });
                 if (!res.ok) {
                     const err = await res.json().catch(() => ({ detail: res.statusText }));
                     throw new Error(err.detail || 'HTTP ' + res.status);
                 }
                 const data = await res.json();
+                if (!/\b(above|refine|english|marathi|hindi|translate)\b/i.test(q)) {
+                    window._lastAgriQuery = q;
+                    window._lastAgriAnswer = data.answer || '';
+                }
                 
                 // Remove loading
                 const temp = document.getElementById('loading-temp-bubble');

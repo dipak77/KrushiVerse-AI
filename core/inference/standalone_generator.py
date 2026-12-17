@@ -93,7 +93,8 @@ def clean_generated_text(text: str) -> str:
     out = re.sub(r"</?(?:think|answer|user|assistant|system)\|?>", " ", out, flags=re.I)
     out = re.sub(r"<\|/?[^>]+\|>", " ", out)
     out = re.sub(r"\s+</?answer>\s*", " ", out, flags=re.I)
-    out = re.sub(r"(.{8,}?)(\s*\1){2,}", r"\1", out)
+    out = re.sub(r"📌\s*संदर्भ:\s*ICAR\s*/\s*SAU\s*कृषी मार्गदर्शन\s*\([^)]*\)\.?", "", out)
+    out = re.sub(r"(.{10,}?)(\s*\1)+", r"\1", out)
     out = re.sub(r"(?:EVerseAI|KrushiVerseAI){2,}", "KrushiVerseAI", out)
     out = re.sub(r"(?:\d+%\s*){3,}", " ", out)
     out = re.sub(r"(?:N at \d+%\s*){2,}", " ", out)
@@ -971,7 +972,7 @@ class StandaloneModelGenerator:
                 temperature=max(eff_temp, 1e-5),
                 top_k=top_k,
                 top_p=0.9,
-                repetition_penalty=1.1,
+                repetition_penalty=1.18,
                 eos_token_id=3,
                 stop_token_ids=self._stop_ids,
                 copy_bias_ids=copy_ids,
@@ -1007,15 +1008,20 @@ class StandaloneModelGenerator:
         overlap = len(ref_toks & ans_toks) / max(1, min(8, len(ref_toks)))
 
         l1_flat = re.sub(r"(?<=\d),(?=\d)", "", evidence_line1)
+        ref_flat = re.sub(r"(?<=\d),(?=\d)", "", f"{prompt_text} {evidence_line1}")
         ans_flat = re.sub(r"(?<=\d),(?=\d)", "", ans_clean)
         l1_nums = set(re.findall(r"\d+(?:\.\d+)?", l1_flat))
+        ref_nums = set(re.findall(r"\d+(?:\.\d+)?", ref_flat))
         ans_nums = set(re.findall(r"\d+(?:\.\d+)?", ans_flat))
         # Ignore trivial single-digit list indices when checking quantitative agreement
         sig_l1_nums = {n for n in l1_nums if len(n) >= 2 or "." in n} or l1_nums
+        off_ev_nums = {n for n in (ans_nums - ref_nums) if len(n) >= 2 or n not in {"1", "2", "3", "4"}}
         num_cov = (len(sig_l1_nums & ans_nums) / len(sig_l1_nums)) if sig_l1_nums else 1.0
         num_score = 0.0
         if sig_l1_nums:
             num_score = 1.2 * num_cov if (sig_l1_nums & ans_nums) else (-1.2 if ans_nums else -0.4)
+        if off_ev_nums:
+            num_score -= 2.0
 
         ce_bonus = 0.0
         try:
@@ -1041,7 +1047,7 @@ class StandaloneModelGenerator:
             pass
 
         total = crop_score + 2.2 * overlap + num_score + ce_bonus + dose_penalty
-        nums_ok = (not sig_l1_nums) or (num_cov >= 0.45)
+        nums_ok = ((not sig_l1_nums) or (num_cov >= 0.45)) and (not off_ev_nums)
         is_ok = dose_ok and (not crop_mismatch) and nums_ok and overlap >= 0.38 and len(ans_clean) >= 30
         return is_ok, total
 
