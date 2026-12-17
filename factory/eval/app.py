@@ -779,7 +779,8 @@ def single_query_chat(payload: SingleChatRequest):
     if engine_mode == "auto":
         engine_mode = "hybrid"
 
-    is_neural = engine_mode in ("raw_neural", "neural")
+    is_neural = engine_mode in ("raw_neural", "neural", "rag_neural")
+    use_grounded_rag = engine_mode == "rag_neural"
     use_scripted = engine_mode in ("hybrid", "scripted_demo")
     use_rag = engine_mode in ("hybrid", "edge_rag")
 
@@ -797,19 +798,26 @@ def single_query_chat(payload: SingleChatRequest):
         ckpt_loaded = str(getattr(neural_engine, "ckpt_loaded", "") or "")
         device = str(getattr(neural_engine, "device", "cpu"))
 
-    # 1. Neural Model Path (Raw local PyTorch SFT checkpoint)
+    # 1. Neural Model Path (Raw or Grounded-RAG local PyTorch SFT checkpoint)
     if is_neural and neural_engine is not None:
         try:
+            rag_ctx = None
+            if use_grounded_rag:
+                from core.inference.grounded_rag import build_grounded_context
+
+                rag_ctx = build_grounded_context(q, top_k=3).get("context_text") or None
             res = neural_engine.generate_chat_response(
                 q,
                 max_tokens=int(payload.max_tokens or 350),
                 temperature=float(payload.temperature or 0.25),
                 force_neural=True,
+                rag_context=rag_ctx,
             )
             ans_text = res.get("answer") or ""
             think_text = res.get("think") or ""
             ckpt_name = Path(res.get("checkpoint_loaded") or ckpt_loaded or "checkpoint_sft_final.pt").name
-            route_used = f"raw-neural-pt ({ckpt_name})"
+            route_prefix = "rag-neural-pt" if use_grounded_rag else "raw-neural-pt"
+            route_used = f"{route_prefix} ({ckpt_name})"
             neural_used = bool(res.get("neural_used", True))
             gen_tokens = int(res.get("gen_tokens") or 0)
         except Exception as e:
@@ -978,19 +986,26 @@ def get_sft_latest():
         ckpt_loaded = str(getattr(neural_engine, "ckpt_loaded", "") or "")
         device = str(getattr(neural_engine, "device", "cpu"))
 
-    # 1. Neural Model Path (Raw local PyTorch SFT checkpoint)
+    # 1. Neural Model Path (Raw or Grounded-RAG local PyTorch SFT checkpoint)
     if is_neural and neural_engine is not None:
         try:
+            rag_ctx = None
+            if use_grounded_rag:
+                from core.inference.grounded_rag import build_grounded_context
+
+                rag_ctx = build_grounded_context(q, top_k=3).get("context_text") or None
             res = neural_engine.generate_chat_response(
                 q,
                 max_tokens=int(payload.max_tokens or 350),
                 temperature=float(payload.temperature or 0.25),
                 force_neural=True,
+                rag_context=rag_ctx,
             )
             ans_text = res.get("answer") or ""
             think_text = res.get("think") or ""
             ckpt_name = Path(res.get("checkpoint_loaded") or ckpt_loaded or "checkpoint_sft_final.pt").name
-            route_used = f"raw-neural-pt ({ckpt_name})"
+            route_prefix = "rag-neural-pt" if use_grounded_rag else "raw-neural-pt"
+            route_used = f"{route_prefix} ({ckpt_name})"
             neural_used = bool(res.get("neural_used", True))
             gen_tokens = int(res.get("gen_tokens") or 0)
         except Exception as e:
@@ -1516,7 +1531,8 @@ def get_eval_dashboard():
             </div>
             <div class="flex items-center gap-3">
                 <select id="engine-select" class="rounded-xl border border-[#D6FF3A]/30 bg-black/60 px-3 py-1.5 font-mono text-xs text-[#D6FF3A] focus:outline-none" onchange="onEngineChange()">
-                    <option value="raw_neural" selected>🧠 Raw Neural ONLY — checkpoint_sft_final.pt (honest model eval)</option>
+                    <option value="rag_neural" selected>🚀 RAG + Neural 3.2.0 — Bi-Encoder + CrossReranker + Tools + MiniLMPro</option>
+                    <option value="raw_neural">🧠 Raw Neural ONLY — checkpoint_sft_final.pt (closed-book model eval)</option>
                     <option value="hybrid">⚠️ Hybrid production stack (scripted + RAG — NOT pure model)</option>
                     <option value="edge_rag">⚡ Flagship RAG only (no neural, no scripted)</option>
                     <option value="scripted_demo">🎭 Scripted demo answers (hard-coded cheat-sheet)</option>
@@ -1986,7 +2002,10 @@ def get_eval_dashboard():
         function onEngineChange() {
             const mode = document.getElementById('engine-select').value;
             const banner = document.getElementById('honesty-banner');
-            if (mode === 'raw_neural' || mode === 'neural') {
+            if (mode === 'rag_neural') {
+                banner.classList.remove('hidden');
+                banner.innerHTML = '<span class="text-emerald-400 font-bold">Honest RAG + Neural 3.2.0 eval:</span> Bi-Encoder + CrossReranker + Symbolic Agri Tools + autoregressive <code class="text-[#D6FF3A]">checkpoint_sft_final.pt</code> (zero scripted templates).';
+            } else if (mode === 'raw_neural' || mode === 'neural') {
                 banner.classList.remove('hidden');
                 banner.innerHTML = '<span class="text-emerald-400 font-bold">Honest model eval:</span> answers come only from local <code class="text-[#D6FF3A]">checkpoint_sft_final.pt</code>. Expect ~1–3s latency/query on GPU — 0ms means something is wrong.';
             } else if (mode === 'scripted_demo') {
@@ -2010,6 +2029,7 @@ def get_eval_dashboard():
             const runBtn = document.getElementById('run-btn');
             const engineMode = document.getElementById('engine-select').value;
             const labels = {
+                rag_neural: 'RAG + Neural 3.2.0 (checkpoint_sft_final.pt)',
                 raw_neural: 'Raw Neural (checkpoint_sft_final.pt)',
                 neural: 'Raw Neural',
                 hybrid: 'Hybrid production stack',
