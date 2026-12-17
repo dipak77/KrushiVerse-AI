@@ -108,8 +108,8 @@
       },
       "basal_dose": "100% NPK at sowing.",
       "basal_dose_mr": "पेरणीवेळी पूर्ण NPK.",
-      "top_dressing": "19:19:19 foliar @ 10g/L at flowering.",
-      "top_dressing_mr": "फुलोऱ्यात १९:१९:१९.",
+      "top_dressing": "19:19:19 water-soluble foliar spray @ 5 g/L water (50-75 g per 15 L pump) at flowering initiation / branching stage when moisture is adequate.",
+      "top_dressing_mr": "सोयाबीनला फुले येताना व शेंगा भरताना पाण्याची कमतरता नसल्यास 19:19:19 विद्राव्य खत 5 ग्रॅम प्रति लिटर (15 लिटर पंपासाठी 75 ग्रॅम किंवा 50-75 ग्रॅम) फवारणी करावी.",
       "micronutrients": "Sulphur @ 8 kg/acre.",
       "source": "SAU soybean PoP"
     },
@@ -243,8 +243,8 @@
       },
       "basal_dose": "Full NPK + gypsum at pegging.",
       "basal_dose_mr": "बेसल+जिप्सम.",
-      "top_dressing": "Gypsum 200 kg/acre at pegging.",
-      "top_dressing_mr": "पेगिंगवेळी जिप्सम.",
+      "top_dressing": "Apply Gypsum 200 kg/acre at 40-45 days after sowing (DAS / pegging/flowering stage) near root zone for healthy pod filling.",
+      "top_dressing_mr": "भुईमूग शेंगा पोसण्यासाठी पेरणीनंतर 40-45 दिवसांनी (आऱ्या सुटताना / फुलोरा व पेगिंग अवस्थेत) प्रति एकर 200 किलो जिप्सम मातीत मिसळून द्यावे.",
       "micronutrients": "Calcium critical for pods.",
       "source": "DGR PoP"
     },
@@ -322,6 +322,36 @@
       "top_dressing_mr": "लागवडीनंतर ४५ आणि ९० दिवसांनी ३० किलो नत्र दोन हप्त्यांत द्या.",
       "micronutrients": "Zinc sulfate @ 5 kg/acre + Trichoderma for rhizome rot prevention.",
       "source": "SAU PoP Ginger Advisory"
+    },
+    {
+      "crop_en": "Bajra (Pearl Millet)",
+      "crop_mr": "बाजरी",
+      "recommended_npk_kg_per_acre": {
+        "N": 25,
+        "P": 12,
+        "K": 12
+      },
+      "basal_dose": "Apply 25 kg DAP (gives ~11.5 kg P2O5 + 4.5 kg N) + 20 kg Urea + 20 kg MOP per acre at sowing.",
+      "basal_dose_mr": "बाजरी पिकाला पेरणीच्या वेळी प्रति एकर सुमारे 25 ते 30 किलो DAP, 20 किलो युरिया व 20 किलो पोटॅश बेसल डोस द्यावा (संकरित वाणांसाठी माती परीक्षणानुसार समायोजित करा).",
+      "top_dressing": "Apply remaining ~20 kg Urea/acre at 25-30 days after sowing when soil has moisture.",
+      "top_dressing_mr": "पेरणीपासून 25-30 दिवसांनी कोळपणीनंतर उर्वरित 20 किलो युरिया द्यावा.",
+      "micronutrients": "Zinc Sulphate 8 kg/acre if soil test shows Zn deficiency.",
+      "source": "SAU Dryland Pearl Millet PoP"
+    },
+    {
+      "crop_en": "Green Gram (Moong)",
+      "crop_mr": "मूग",
+      "recommended_npk_kg_per_acre": {
+        "N": 8,
+        "P": 16,
+        "K": 0
+      },
+      "basal_dose": "Apply 35 kg DAP per acre at sowing + Rhizobium & PSB seed treatment.",
+      "basal_dose_mr": "पेरणीवेळी प्रति एकर 35 किलो DAP व रायझोबियम + पीएसबी बीजप्रक्रिया करावी; जून दुसरा पंधरवडा ते जुलै पहिला आठवडा पेरणी वेळ योग्य.",
+      "top_dressing": "19:19:19 foliar @ 5 g/L at pre-flowering if stress noticed.",
+      "top_dressing_mr": "फुलोरा अवस्थेपूर्वी ताण असल्यास 19:19:19 (5 ग्रॅम/लिटर) फवारा.",
+      "micronutrients": "Sulphur 8 kg/acre improves protein & nodulation.",
+      "source": "ICAR-IIPR Pulses PoP"
     }
   ],
   "meta": {

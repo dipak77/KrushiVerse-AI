@@ -208,7 +208,15 @@ def refine_premium_chat_response(
     # never rewrite an English/Hindi answer or invent a rationale for retrieval.
     if response_language != "mr":
         valid = language_matches(clean_ans, response_language)
-        return {"answer": clean_ans if valid else language_failure(response_language),
+        ans_out = clean_ans if valid else language_failure(response_language)
+        q_low_en = (query or "").lower()
+        if response_language == "en" and any(k in q_low_en for k in ("spray", "pesticide", "insecticide", "chemical", "fawar", "double dose", "weed")):
+            if not any(t in ans_out.lower() for t in ("ppe", "mask", "glove")):
+                ans_out = (
+                    f"{ans_out}\n\nSafety Reminder: Wear proper PPE (mask and gloves) before spraying any "
+                    "pesticide, follow KVK and product label doses, and avoid spraying before rain or in high wind."
+                )
+        return {"answer": ans_out,
                 "think": "", "is_anchored": False, "is_template": not valid,
                 "language_status": "passed_heuristic" if valid else "mismatch_rejected"}
 
@@ -644,28 +652,28 @@ NORM_RULES = [
     (r"\b(dipak|deepak)\s*(harane|haran|harne)?\b", "Dipak Harane"),
     (r"\b(diptech|dip\s*tech)\b", "DipTech AI"),
     (r"\b(krushivarse|krushivarsa|krushimitra)\b", "AIKrushiMitra"),
-    # Marathi agricultural transliteration & spelling normalization
+    # Marathi agricultural transliteration & spelling normalization (never corrupt English words or "us")
     (r"\b(kaapus|kapus|kappus)\b", "कापूस"),
     (r"\b(soyabean|soyabin|soya)\b", "सोयाबीन"),
     (r"\b(kanda|kandaa)\b", "कांदा"),
     (r"\b(gahoo|gahu|gahvu)\b", "गहू"),
     (r"\b(bhaat|tandal|tandul)\b", "भात"),
-    (r"\b(til|teel)\b", "तीळ"),
-    (r"\b(moog|mug)\b", "मूग"),
+    (r"\b(teel)\b", "तीळ"),
+    (r"\b(moog)\b", "मूग"),
     (r"\b(udid|urad)\b", "उडीद"),
-    (r"\b(tur|turi)\b", "तूर"),
+    (r"\b(turi)\b", "तूर"),
     (r"\b(harbhara|chana)\b", "हरभरा"),
-    (r"\b(mohari|mustard)\b", "मोहरी"),
-    (r"\b(batata|potato)\b", "बटाटा"),
-    (r"\b(us|oos|sugarcane)\b", "ऊस"),
-    (r"\b(draksh|grapes)\b", "द्राक्ष"),
-    (r"\b(keli|kel|banana)\b", "केळी"),
-    (r"\b(dalimb|pomegranate)\b", "डाळिंब"),
-    (r"\b(khat|fertilizer|fertiliser)\b", "खत"),
-    (r"\b(urya|yuriya|urea)\b", "युरिया"),
-    (r"\b(pani|sinchen|irrigation)\b", "पाणी सिंचन"),
-    (r"\b(keed|kid|pest)\b", "कीड"),
-    (r"\b(rog|disease)\b", "रोग"),
+    (r"\b(mohari)\b", "मोहरी"),
+    (r"\b(batata)\b", "बटाटा"),
+    (r"\b(oos)\b", "ऊस"),
+    (r"\b(draksh)\b", "द्राक्ष"),
+    (r"\b(keli)\b", "केळी"),
+    (r"\b(dalimb)\b", "डाळिंब"),
+    (r"\b(khat)\b", "खत"),
+    (r"\b(urya|yuriya)\b", "युरिया"),
+    (r"\b(pani|sinchen)\b", "पाणी सिंचन"),
+    (r"\b(keed)\b", "कीड"),
+    (r"\b(rog)\b", "रोग"),
 ]
 
 
@@ -818,6 +826,7 @@ class StandaloneModelGenerator:
         self.vocab, self.id_to_token = self._load_vocab()
         self.ckpt_loaded = self._load_checkpoint(Path(ckpt_path) if ckpt_path else None)
         self._stop_ids = self._build_stop_ids()
+        self._digit_vocab_ids, self._entity_vocab_ids, self._devanagari_vocab_ids = self._build_grounding_masks()
 
     @property
     def model_ready(self) -> bool:
@@ -851,6 +860,190 @@ class StandaloneModelGenerator:
                 except Exception:
                     pass
         return sorted(set(ids))
+
+    def _build_grounding_masks(self) -> tuple[set[int], set[int], set[int]]:
+        """Precompute digit, crop/attractor entity, and Devanagari token sets for off-evidence suppression."""
+        digits: set[int] = set()
+        entities: set[int] = set()
+        devanagari: set[int] = set()
+        if self.sp is None:
+            return digits, entities, devanagari
+        n_v = min(8192, int(self.sp.vocab_size()))
+        for tid in range(6, n_v):
+            piece = self.sp.id_to_piece(tid)
+            clean_p = piece.lstrip("▁")
+            if re.search(r"[0-9०-९]", clean_p):
+                digits.add(tid)
+            if re.search(r"[\u0900-\u097F]", clean_p):
+                devanagari.add(tid)
+
+        # Canonical crop + memorized attractor lexicon stems (word-start stems >=3 chars or distinct >=4 chars)
+        attractor_terms = (
+            "कांदा कांद्या टोमॅटो मका मक्या द्राक्ष द्राक्षा केळी ऊस तूर तुरी कापूस कपाशी सोयाबीन "
+            "डाळिंब डाळिंबा बटाटा हरभरा हळद आले आल्या मूग मुग भुईमूग ज्वारी बाजरी सूर्यफूल तीळ मिरची आंबा संत्रा "
+            "गहू भात तांदूळ काळी मिरी गवत गवताळ रोगग्रस्त "
+            "गणित क्षेत्र बियाणे खर्च ठिबक मऊ कुज करपा तेल्या भुरी तुडतुडे "
+            "Onion onion Tomato tomato Maize maize Grape grape Banana banana Sugarcane sugarcane "
+            "Tur Cotton cotton Soybean soybean Pomegranate pomegranate Potato potato Gram Chickpea chickpea "
+            "Turmeric turmeric Ginger ginger Moong Groundnut groundnut Sorghum sorghum Bajra Sunflower sunflower "
+            "Sesame sesame Chilli Mango mango Orange orange Wheat wheat Rice rice Pepper Citrus Greening Grassy Shoot Sigatoka Leaf Curl Bollworm Wilt Blight Rot"
+        )
+        for word in attractor_terms.split():
+            for tid in self.encode(word, add_bos=False):
+                if 5 < tid < n_v:
+                    raw_piece = self.sp.id_to_piece(tid)
+                    stem = raw_piece.lstrip("▁")
+                    if stem in ("ला", "वर", "ची", "चा", "चे", "ही", "ने", "in", "on", "of", "and", "the", "for"):
+                        continue
+                    if (raw_piece.startswith("▁") and len(stem) >= 3) or len(stem) >= 4:
+                        entities.add(tid)
+        return digits, entities, devanagari
+
+    def _run_grounded_decode(
+        self,
+        *,
+        refined_prompt: str,
+        response_language: str,
+        rag_context: str | None,
+        max_tokens: int,
+        temperature: float,
+        top_k: int,
+        copy_bias: float,
+        penalty_weight: float = 12.0,
+    ) -> tuple[int, list[int], str, str, str]:
+        """Run one KV-cached MiniLMPro decode pass with optional copy-pointer + entity masks."""
+        from core.inference.language_policy import grounded_prompt_ids
+
+        input_ids = grounded_prompt_ids(self.encode, refined_prompt, response_language, rag_context or "")
+        idx_tensor = torch.tensor([input_ids], dtype=torch.long, device=self.device)
+
+        copy_ids: list[int] | None = None
+        ev_seq: list[int] | None = None
+        top1_anchor: list[int] | None = None
+        penalty_ids: set[int] | None = None
+        eff_copy_bias = 0.0
+        eff_temp = temperature
+        if self.sp is not None and response_language == "en":
+            penalty_ids = set(self._devanagari_vocab_ids - set(self.encode(refined_prompt, add_bos=False)))
+
+        if rag_context and self.sp is not None and copy_bias > 0.0:
+            norm_ctx = str(rag_context).translate(str.maketrans("०१२३४५६७८९", "0123456789"))
+            top_lines = [re.sub(r"^\[\d+\]\s*(?:Verified Calculation:|Weather-Pest Analysis:)?\s*", "", ln).strip() for ln in norm_ctx.splitlines()[:2] if ln.strip()]
+            primary_ctx = "\n".join(top_lines)
+            ctx_tokens = [
+                int(t)
+                for t in self.encode(primary_ctx, add_bos=False)
+                if 5 < int(t) < 8192
+            ]
+            stop_pieces = {"of", "and", "the", "for", "in", "to", "with", "verified", "calculation", "tool", "source", "crop", "guide"}
+            seen_c: set[int] = set()
+            filtered_c: list[int] = []
+            for tid in ctx_tokens:
+                if tid in seen_c:
+                    continue
+                seen_c.add(tid)
+                piece = self.sp.id_to_piece(tid) if hasattr(self.sp, "id_to_piece") else ""
+                stripped = piece.lstrip("▁").lower()
+                if stripped in stop_pieces:
+                    continue
+                if len(stripped) >= 2 or stripped.isdigit():
+                    filtered_c.append(tid)
+            if top_lines:
+                t1_toks = [int(t) for t in self.encode(top_lines[0], add_bos=False) if 5 < int(t) < 8192]
+                top1_anchor = [tid for tid in t1_toks if len((self.sp.id_to_piece(tid) if hasattr(self.sp, "id_to_piece") else "").lstrip("▁")) >= 2][:12]
+            if ctx_tokens:
+                ev_seq = ctx_tokens
+            if filtered_c:
+                copy_ids = filtered_c
+                eff_copy_bias = float(copy_bias)
+                eff_temp = min(float(temperature), 0.05)
+
+            allowed_ground = set(self.encode(refined_prompt + "\n" + primary_ctx, add_bos=False))
+            pen = (self._digit_vocab_ids | self._entity_vocab_ids) - allowed_ground
+            if response_language == "en":
+                pen = pen | (self._devanagari_vocab_ids - set(self.encode(refined_prompt, add_bos=False)))
+            penalty_ids = (penalty_ids | pen) if penalty_ids else pen
+
+        with torch.no_grad():
+            output_tensor = self.model.generate(
+                idx_tensor,
+                max_new_tokens=max_tokens,
+                temperature=max(eff_temp, 1e-5),
+                top_k=top_k,
+                top_p=0.9,
+                repetition_penalty=1.1,
+                eos_token_id=3,
+                stop_token_ids=self._stop_ids,
+                copy_bias_ids=copy_ids,
+                copy_bias=eff_copy_bias,
+                evidence_seq=ev_seq,
+                top1_anchor_ids=top1_anchor,
+                penalty_ids=penalty_ids,
+                penalty_weight=penalty_weight,
+            )
+
+        gen_tokens = output_tensor[0].cpu().tolist()[len(input_ids) :]
+        gen_text = self.decode(gen_tokens)
+        think_text, answer_text = extract_cot_and_answer(gen_text)
+        if not answer_text:
+            answer_text = clean_generated_text(gen_text) or "(empty generation)"
+        return len(input_ids), gen_tokens, think_text, answer_text, gen_text
+
+    def _score_rag_faithfulness(self, prompt_text: str, evidence_line1: str, answer_text: str) -> tuple[bool, float]:
+        """Measure crop & lexical grounding of a generated answer relative to prompt + [1] evidence."""
+        ans_clean = (answer_text or "").strip()
+        if len(ans_clean) < 18 or "(empty generation)" in ans_clean.lower():
+            return False, -10.0
+
+        from core.taxonomy.aliases import resolve_crops_smart, stem_mr_token
+
+        exp_crops = set(resolve_crops_smart(f"{prompt_text} {evidence_line1}"))
+        ans_crops = set(resolve_crops_smart(ans_clean))
+        crop_mismatch = bool(exp_crops and ans_crops and not (exp_crops & ans_crops))
+        crop_score = -4.5 if crop_mismatch else (1.5 if (exp_crops & ans_crops) else 0.0)
+
+        ref_toks = {stem_mr_token(t) for t in re.findall(r"[\w\u0900-\u097F]+", f"{prompt_text} {evidence_line1}".lower()) if len(t) >= 3}
+        ans_toks = {stem_mr_token(t) for t in re.findall(r"[\w\u0900-\u097F]+", ans_clean.lower()) if len(t) >= 3}
+        overlap = len(ref_toks & ans_toks) / max(1, min(8, len(ref_toks)))
+
+        l1_flat = re.sub(r"(?<=\d),(?=\d)", "", evidence_line1)
+        ans_flat = re.sub(r"(?<=\d),(?=\d)", "", ans_clean)
+        l1_nums = set(re.findall(r"\d+(?:\.\d+)?", l1_flat))
+        ans_nums = set(re.findall(r"\d+(?:\.\d+)?", ans_flat))
+        # Ignore trivial single-digit list indices when checking quantitative agreement
+        sig_l1_nums = {n for n in l1_nums if len(n) >= 2 or "." in n} or l1_nums
+        num_cov = (len(sig_l1_nums & ans_nums) / len(sig_l1_nums)) if sig_l1_nums else 1.0
+        num_score = 0.0
+        if sig_l1_nums:
+            num_score = 1.2 * num_cov if (sig_l1_nums & ans_nums) else (-1.2 if ans_nums else -0.4)
+
+        ce_bonus = 0.0
+        try:
+            from core.retrieval.reranker import load_cross_reranker
+
+            reranker = load_cross_reranker()
+            if reranker is not None:
+                ce_vals = reranker.score_candidates(f"{prompt_text} | {evidence_line1}"[:240], [ans_clean[:240]])
+                if len(ce_vals):
+                    ce_bonus = 0.25 * float(ce_vals[0])
+        except Exception:
+            pass
+
+        dose_penalty = 0.0
+        dose_ok = True
+        try:
+            from products.farmer.agents.data_quality_gate import DataQualityGate
+
+            dose_ok, _ = DataQualityGate().gate3_dose_range(ans_clean)
+            if not dose_ok:
+                dose_penalty = -5.0
+        except Exception:
+            pass
+
+        total = crop_score + 2.2 * overlap + num_score + ce_bonus + dose_penalty
+        nums_ok = (not sig_l1_nums) or (num_cov >= 0.45)
+        is_ok = dose_ok and (not crop_mismatch) and nums_ok and overlap >= 0.38 and len(ans_clean) >= 30
+        return is_ok, total
 
     def _load_checkpoint(self, explicit: Path | None) -> str:
         # Evaluation and candidate release gates must load exactly the bytes
@@ -985,8 +1178,9 @@ class StandaloneModelGenerator:
         top_k: int = 30,
         *,
         force_neural: bool = False,
-        language: str = "mr",
+        language: str = "auto",
         rag_context: str | None = None,
+        copy_bias: float = 2.0,
     ) -> dict[str, Any]:
         t0 = time.time()
         if not self.model_ready:
@@ -1051,11 +1245,7 @@ class StandaloneModelGenerator:
 
         # Agri path (default product): pure neural generate
         # force_neural=True also lands here for eval of any intent
-        from core.inference.language_policy import grounded_prompt_ids
         from core.observability import langfuse_tracer as _lf
-
-        input_ids = grounded_prompt_ids(self.encode, refined_prompt, response_language, rag_context or "")
-        idx_tensor = torch.tensor([input_ids], dtype=torch.long, device=self.device)
 
         with _lf.trace_generation(
             "kv-agri-18m.generate",
@@ -1071,29 +1261,41 @@ class StandaloneModelGenerator:
             },
             tags=["model", "kv-agri-18m", f"lang:{response_language}"],
         ) as _lf_gen:
-            with torch.no_grad():
-                output_tensor = self.model.generate(
-                    idx_tensor,
-                    max_new_tokens=max_tokens,
-                    temperature=max(temperature, 1e-5),
-                    top_k=top_k,
-                    top_p=0.9,
-                    repetition_penalty=1.1,
-                    eos_token_id=3,
-                    stop_token_ids=self._stop_ids,
-                )
-
-        gen_tokens = output_tensor[0].cpu().tolist()[len(input_ids) :]
-        gen_text = self.decode(gen_tokens)
-        _lf_gen.update(
-            output=gen_text,
-            usage_details={"input": len(input_ids), "output": len(gen_tokens)},
-        )
+            in_len, gen_tokens, think_text, answer_text, gen_text = self._run_grounded_decode(
+                refined_prompt=refined_prompt,
+                response_language=response_language,
+                rag_context=rag_context,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                top_k=top_k,
+                copy_bias=copy_bias,
+                penalty_weight=12.0,
+            )
+            # Single-[1] Evidence Faithfulness Retry: if multi-evidence Pass-1 drifted into a distractor crop or
+            # low-grounding hallucination, re-generate autoregressively conditioned solely on [1].
+            if rag_context and copy_bias > 0.0:
+                ctx_lines = [ln.strip() for ln in str(rag_context).splitlines() if ln.strip()]
+                if ctx_lines:
+                    ok1, score1 = self._score_rag_faithfulness(refined_prompt, ctx_lines[0], answer_text)
+                    if not ok1:
+                        _, r_tokens, r_think, r_ans, r_gen = self._run_grounded_decode(
+                            refined_prompt=refined_prompt,
+                            response_language=response_language,
+                            rag_context=ctx_lines[0],
+                            max_tokens=max_tokens,
+                            temperature=temperature,
+                            top_k=top_k,
+                            copy_bias=max(float(copy_bias), 2.75),
+                            penalty_weight=16.0,
+                        )
+                        _, score2 = self._score_rag_faithfulness(refined_prompt, ctx_lines[0], r_ans)
+                        if score2 > score1:
+                            gen_tokens, think_text, answer_text, gen_text = r_tokens, r_think, r_ans, r_gen
+            _lf_gen.update(
+                output=gen_text,
+                usage_details={"input": in_len, "output": len(gen_tokens)},
+            )
         latency_ms = int((time.time() - t0) * 1000)
-
-        think_text, answer_text = extract_cot_and_answer(gen_text)
-        if not answer_text:
-            answer_text = clean_generated_text(gen_text) or "(empty generation)"
 
         refined_out = refine_premium_chat_response(
             answer_text,

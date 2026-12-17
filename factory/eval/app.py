@@ -455,10 +455,11 @@ def evaluate_query_list(
     if mode == "auto":
         mode = "hybrid"
 
-    is_model_eval = mode in ("raw_neural", "neural")
+    is_model_eval = mode in ("raw_neural", "neural", "rag_neural")
     use_scripted = mode in ("hybrid", "scripted_demo")
     use_rag = mode in ("hybrid", "edge_rag")
-    use_neural = mode in ("raw_neural", "neural")
+    use_neural = mode in ("raw_neural", "neural", "rag_neural")
+    use_grounded_rag = mode == "rag_neural"
 
     # Normalize all items once
     norm_items = [normalize_eval_item(it if isinstance(it, dict) else {}, i) for i, it in enumerate(items)]
@@ -491,16 +492,24 @@ def evaluate_query_list(
         neural_used = False
         gen_tokens = 0
 
-        # --- Pure local model path (default honest capability eval) ---
+        # --- Pure local model or RAG-conditioned neural model path ---
         if use_neural and neural_engine is not None:
             try:
+                rag_ctx = None
+                if use_grounded_rag:
+                    from core.inference.grounded_rag import build_grounded_context
+
+                    rag_ctx = build_grounded_context(query, top_k=3).get("context_text") or None
                 res = neural_engine.generate_chat_response(
-                    query, max_tokens=max_tokens, force_neural=True
+                    query,
+                    max_tokens=max_tokens,
+                    force_neural=True,
+                    rag_context=rag_ctx,
                 )
                 ans_text = res.get("answer") or ""
                 elapsed_ms = int(res.get("latency_ms") or (time.time() - t0) * 1000)
                 ckpt_name = Path(res.get("checkpoint_loaded") or ckpt_loaded or "checkpoint_sft_final.pt").name
-                route_used = f"raw-neural-pt ({ckpt_name})"
+                route_used = f"{'rag' if use_grounded_rag else 'raw'}-neural-pt ({ckpt_name})"
                 neural_used = bool(res.get("neural_used", True))
                 gen_tokens = int(res.get("gen_tokens") or 0)
                 if res.get("checkpoint_loaded"):
@@ -665,7 +674,7 @@ def evaluate_query_list(
     accuracy_pct = round((passed_count / n) * 100, 1)
     avg_kw_pct = round((total_kw_score / n) * 100, 1)
     scripted_n = sum(c for r, c in route_counts.items() if "scripted" in r or "knowledge-engine" in r)
-    neural_n = sum(c for r, c in route_counts.items() if "raw-neural" in r)
+    neural_n = sum(c for r, c in route_counts.items() if ("raw-neural" in r or "rag-neural" in r))
     neural_used_n = sum(1 for row in results if row.get("neural_used"))
     is_honest_model_eval = bool(
         is_model_eval
@@ -681,11 +690,12 @@ def evaluate_query_list(
     by_crop = _agg_group(results, "expected_crop")
     missing_skills = [s for s in by_skill if s["pass_rate"] < 0.35 or s["avg_kw_pct"] < 20]
 
-    honesty_note = (
-        "HONEST_MODEL_EVAL: answers from local checkpoint only (qa_eval_app/app.py single path)"
-        if is_honest_model_eval
-        else "WARNING: NOT pure model eval — scripted/RAG routes may inflate accuracy"
-    )
+    if is_honest_model_eval and mode == "rag_neural":
+        honesty_note = "HONEST_RAG_NEURAL_EVAL: autoregressive local checkpoint conditioned on retrieved evidence + deterministic tools (zero scripted templates)"
+    elif is_honest_model_eval:
+        honesty_note = "HONEST_MODEL_EVAL: answers from local checkpoint only (qa_eval_app/app.py single path)"
+    else:
+        honesty_note = "WARNING: NOT pure model eval — scripted/RAG routes may inflate accuracy"
     if scripted_n:
         honesty_note = (
             f"FAKE_IF_MODEL_CLAIM: {scripted_n}/{len(norm_items)} answers from hard-coded "
@@ -2156,7 +2166,7 @@ if __name__ == "__main__":
         description="qa_eval_app bulk evaluation — apps/qa_eval_app/app.py only"
     )
     ap.add_argument("--suite", default="bulk30", help="bulk30 | gap | all")
-    ap.add_argument("--engine", default="raw_neural", help="raw_neural | hybrid | scripted_demo | edge_rag")
+    ap.add_argument("--engine", default="raw_neural", help="raw_neural | rag_neural | hybrid | scripted_demo | edge_rag")
     ap.add_argument("--max-tokens", type=int, default=200)
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--serve", action="store_true", help="Start uvicorn on :8002 instead of CLI eval")

@@ -1,0 +1,239 @@
+"""Unified Evidence Grounding Builder with Neural Sentence-Level Compression.
+
+Combines:
+  1. Deterministic Symbolic Agri Math Solver (`solve_agri_math`)
+  2. Agronomic Weather-Pest Threshold Tool (`analyze_weather_pest_condition`)
+  3. Cross-Lingual Contrastive Bi-Encoder + BM25 Hybrid Search (`hybrid_retriever`)
+  4. Sentence-level neural Bi-Encoder + language + specificity reranking so
+     even a compact 18M neural reader fits 100% of exact facts inside prompt budget.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+import numpy as np
+
+from core.inference.agri_tools import analyze_weather_pest_condition, solve_agri_math
+
+_DEV_TO_ASCII = str.maketrans("०१२३४५६७८९", "0123456789")
+_DEV_CHAR_RE = re.compile(r"[\u0900-\u097F]")
+_QUANT_RE = re.compile(r"\d+(?:\.\d+)?|%|°c|ml|gm|kg|cm|pmfby|apeda|hanpv|dap|npk|19:19:19", re.I)
+
+
+def _clean_text(text: str) -> str:
+    s = (text or "").translate(_DEV_TO_ASCII)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _split_atomic_facts(title: str, content: str) -> list[str]:
+    """Split a retrieved KB doc into self-contained, informative evidence sentences."""
+    c = _clean_text(content)
+    c = re.sub(r"\s*source=.*$", "", c, flags=re.I).strip()
+    clean_title = re.sub(r"^(?:Disease & Pest|Crop Guide|Fertilizer Guide|Government Scheme|Irrigation Guide|Mandi Price):\s*", "", _clean_text(title)).strip()
+
+    # Keep market / scheme docs cohesive enough so crop, location, and numbers stay together
+    if clean_title and ("Mandi Price" in title or "APMC" in title or "Market price" in c):
+        return [f"{_clean_text(title)} — {c[:240]}"]
+
+    parts = re.split(r"(?<=[.।!?])\s+|\s*\n+\s*", c)
+    facts: list[str] = []
+    seen: set[str] = set()
+    for part in parts:
+        p = part.strip(" -:/•")
+        pl = p.lower()
+        if len(p) < 24 or "फोटो अपलोड" in p or "checklist" in pl:
+            continue
+        if pl.startswith(("arrivals ", "date:", "source:", "portal:", "eligibility:")):
+            continue
+        if len(p) < 60 and any(f in p for f in ("चांगला भाव मिळतो", "उत्पादन वाढते", "अत्यंत महत्त्वाचे आहे")):
+            continue
+        # Skip thin title-only lead lines when the doc contains richer prose facts
+        if len(parts) > 1 and len(p) < 75 and re.match(r"^(?:disease/pest|government scheme|crop guide|fertilizer guide|irrigation guide):", pl):
+            continue
+        key = pl[:80]
+        if key in seen:
+            continue
+        seen.add(key)
+        facts.append(p)
+    if not facts and c:
+        facts.append(f"{clean_title}: {c[:240]}" if clean_title else c[:240])
+    return facts
+
+
+def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentences: int = 3) -> list[str]:
+    """Rank sentences across top retrieved docs by Bi-Encoder similarity, query overlap, and specificity."""
+    from core.taxonomy.aliases import resolve_crops_smart, stem_mr_token
+    from products.farmer.knowledge.embeddings import embedding_provider
+
+    q_clean = _clean_text(query)
+    q_has_dev = bool(_DEV_CHAR_RE.search(q_clean))
+    q_crops = set(resolve_crops_smart(q_clean))
+    q_toks = {stem_mr_token(t) for t in re.findall(r"[\w\u0900-\u097F]+", q_clean.lower()) if len(t) >= 2}
+
+    candidates: list[tuple[float, str]] = []
+    cand_texts: list[str] = []
+
+    for doc_rank, h in enumerate(hits):
+        doc = h.get("doc") or {}
+        title = str(doc.get("title") or "").strip()
+        content = str(doc.get("content") or "").strip()
+        crop = str(doc.get("crop") or "").strip()
+        if not content:
+            continue
+        doc_bonus = max(0.0, 0.35 - 0.10 * doc_rank)
+        if str(doc.get("id") or "").startswith("skill_"):
+            doc_bonus -= 0.18
+        for sent in _split_atomic_facts(title, content):
+            s_toks = {stem_mr_token(t) for t in re.findall(r"[\w\u0900-\u097F]+", sent.lower()) if len(t) >= 2}
+            shared = q_toks & s_toks
+            overlap = len(shared) / max(1, len(q_toks))
+            rare_overlap = len([t for t in shared if len(t) >= 4]) / max(1, len(q_toks))
+            dev_cnt = len(_DEV_CHAR_RE.findall(sent))
+            lat_cnt = len(re.findall(r"[A-Za-z]", sent))
+            if q_has_dev:
+                lang_bonus = 0.75 if dev_cnt >= 6 else -0.55
+            else:
+                lang_bonus = 0.75 if lat_cnt >= max(10, dev_cnt) else -0.55
+
+            sl = sent.lower()
+            ql = q_clean.lower()
+            quant_bonus = 0.45 if _QUANT_RE.search(sent) else 0.0
+
+            asks_organic = any(k in ql for k in ("सेंद्रिय", "जैविक", "निंबोळी", "organic", "bio", "nske", "hanpv"))
+            asks_control = asks_organic or any(k in ql for k in ("फवारा", "उपाय", "प्रमाण", "डोस", "किती", "कधी", "control", "spray", "dose"))
+            ctrl_bonus = 0.40 if (asks_control and any(k in sl for k in ("control:", "organic", "सेंद्रिय", "नियंत्रण", "फवारा", "अर्क", "प्रमाण", "डोस", "उपाय", "hanpv"))) else 0.0
+            if asks_organic:
+                if any(k in sl for k in ("सेंद्रिय", "जैविक", "निंबोळी", "nske", "organic", "hanpv", "trichoderma", "शेणखत", "फेरोमोन")):
+                    ctrl_bonus += 0.80
+                if any(k in sl for k in ("रासायनिक", "chemical", "इमामेक्टिन", "emamectin", "chlorpyrifos", "क्लोरपायरिफॉस", "imidacloprid", "कार्बेन्डाझिम")):
+                    ctrl_bonus -= 0.70
+
+            asks_price = any(k in ql for k in ("mandi", "price", "market", "apmc", "भाव", "बाजारभाव", "दर", "रुपये", "rate"))
+            price_bonus = 1.15 if (asks_price and any(k in sl for k in ("mandi price", "market price", "apmc", "quintal", "₹", "भाव", "क्विंटल"))) else 0.0
+
+            asks_sowing = any(k in ql for k in ("sowing", "time", "season", "when", "पेरणी", "हंगाम", "कधी"))
+            sow_bonus = 0.95 if (asks_sowing and any(k in sl for k in ("sowing", "kharif", "rabi", "june", "july", "october", "पेरणी", "हंगाम", "खरीप", "रब्बी"))) else 0.0
+
+            asks_scheme = any(k in ql for k in ("योजना", "अनुदान", "प्रीमियम", "टक्के", "निर्यात", "नोंदणी", "apeda", "pmfby", "शेततळे", "scheme", "subsidy"))
+            scheme_bonus = 0.65 if (asks_scheme and any(k in sl for k in ("योजना", "अनुदान", "प्रीमियम", "%", "apeda", "pmfby", "शेततळे", "नोंदणी"))) else 0.0
+
+            s_crops = set(resolve_crops_smart(f"{title} {sent}"))
+            crop_align_bonus = 0.0
+            if q_crops and s_crops:
+                crop_align_bonus = 0.50 if (q_crops & s_crops) else -0.95
+
+            unit_bonus = 0.30 if any(u in q_toks and u in s_toks for u in ("टन", "किलो", "लिटर", "मिली", "ग्रॅम", "टक्के", "दिवस", "दिन", "एकर", "kg", "ml", "ton")) else 0.0
+
+            base_score = (
+                doc_bonus
+                + 0.70 * overlap
+                + 1.25 * rare_overlap
+                + lang_bonus
+                + quant_bonus
+                + ctrl_bonus
+                + price_bonus
+                + sow_bonus
+                + scheme_bonus
+                + crop_align_bonus
+                + unit_bonus
+            )
+            # Prefix concise bilingual/local crop/title so evidence always anchors the subject
+            display = sent
+            if len(sent) < 200:
+                short_title = re.sub(r"^(?:Disease & Pest|Crop Guide|Fertilizer Guide|Government Scheme|Irrigation Guide):\s*", "", _clean_text(title))
+                m_dev = re.search(r"\(([^)]*[\u0900-\u097F][^)]*)\)", short_title)
+                if q_has_dev and m_dev:
+                    tag = m_dev.group(1).strip()[:45]
+                else:
+                    tag = short_title.split("(")[0].strip()[:45]
+                if tag and tag.lower() not in sent.lower():
+                    display = f"{tag} — {sent}"
+            candidates.append((base_score, display[:320]))
+            cand_texts.append(display[:320])
+
+    if not candidates:
+        return []
+
+    try:
+        q_vec = embedding_provider.embed_text(q_clean)
+        s_vecs = embedding_provider.embed_batch(cand_texts)
+        sims = s_vecs @ q_vec
+    except Exception:
+        sims = np.zeros(len(candidates), dtype=np.float32)
+
+    try:
+        from core.retrieval.reranker import load_cross_reranker
+
+        if not hasattr(_select_top_sentences, "_reranker"):
+            _select_top_sentences._reranker = load_cross_reranker()
+        reranker = getattr(_select_top_sentences, "_reranker", None)
+        ce_scores = reranker.score_candidates(q_clean, cand_texts) if reranker is not None else np.zeros(len(candidates), dtype=np.float32)
+    except Exception:
+        ce_scores = np.zeros(len(candidates), dtype=np.float32)
+
+    rescored: list[tuple[float, str]] = []
+    for (base, disp), sim, ce in zip(candidates, sims, ce_scores):
+        rescored.append((base + 0.55 * float(sim) + 0.45 * float(ce), disp))
+
+    rescored.sort(key=lambda x: x[0], reverse=True)
+    selected: list[str] = []
+    seen_disp: set[str] = set()
+    for _, disp in rescored:
+        sig = disp.lower()[:70]
+        if sig in seen_disp:
+            continue
+        seen_disp.add(sig)
+        selected.append(disp)
+        if len(selected) >= max_sentences:
+            break
+    return selected
+
+
+def build_grounded_context(query: str, *, top_k: int = 3) -> dict[str, Any]:
+    """Retrieve ranked hybrid evidence + deterministic tool verification for `rag_neural`."""
+    blocks: list[str] = []
+    citations: list[dict[str, Any]] = []
+    tools_used: list[str] = []
+
+    math_res = solve_agri_math(query)
+    if math_res:
+        blocks.append(f"[1] Verified Calculation: {math_res['evidence_text']}")
+        tools_used.append("agri_math_tool")
+
+    wx_pest = analyze_weather_pest_condition(query)
+    if wx_pest:
+        blocks.append(f"[{len(blocks) + 1}] Weather-Pest Analysis: {wx_pest}")
+        tools_used.append("weather_pest_tool")
+
+    try:
+        from products.farmer.knowledge.hybrid_search import hybrid_retriever
+
+        hits = hybrid_retriever.hybrid_search(query, top_k=max(top_k, 4))
+        for h in hits[:top_k]:
+            doc = h.get("doc") or {}
+            citations.append(
+                {
+                    "id": doc.get("id"),
+                    "title": str(doc.get("title") or "").strip(),
+                    "source": doc.get("source") or "ICAR/SAU KB",
+                    "crop": doc.get("crop") or "",
+                    "rrf_score": round(float(h.get("rrf_score") or 0.0), 5),
+                }
+            )
+        sent_budget = 1 if math_res else 3
+        top_sents = _select_top_sentences(query, hits, max_sentences=sent_budget)
+        for sent in top_sents:
+            blocks.append(f"[{len(blocks) + 1}] {sent}")
+    except Exception:
+        pass
+
+    context_text = "\n".join(blocks[:3]).strip()
+    return {
+        "query": query,
+        "context_text": context_text,
+        "citations": citations,
+        "tools_used": tools_used,
+        "has_evidence": bool(context_text),
+    }

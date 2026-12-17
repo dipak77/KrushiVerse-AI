@@ -1,6 +1,6 @@
 # 🌾 KrushiVerseAI v3 18M Pro — 10 Chat Verification Proof Results
 
-**Generated At:** `2026-09-11T06:02:23Z` | **Model:** `MiniLMPro SFT gold` | **ckpt:** `checkpoint_sft_final.pt`
+**Generated At:** `2026-12-17T05:33:45Z` | **Model:** `MiniLMPro SFT gold` | **ckpt:** `checkpoint_sft_final.pt`
 
 **Mode:** neural_generate + use_rag=False
 
@@ -10,12 +10,12 @@
 
 **User Question:** `तीळ फुलोरा अवस्थेत पाणी द्यावे का? फुलगळ टाळण्यासाठी काय करावे?`
 
-**Latency:** `1386 ms` | **Grounding Verified:** `False`
+**Latency:** `1063 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1386ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1063ms)
 </think>
 ```
 
@@ -23,8 +23,7 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-
-🌱 **Gen-Moute fixed • **Dip=ch AI, Pune • **Dipak Haranep-by-stepicalख • **Mompany:** • **Dipany:** rounding → पर्याय → answer: कृषी विभाग / महत: **Dipak Harane** (AI Krushi Mitra Reasoning)** • **Dipany:** DipTech AI, Pune • **I, Pune
+• 🍅 **टोमॅटो रोप अंतर:** 50 ml / 10000 लिटर पाण्यात = **150 किलो** + 1 किलो** (साध्याकाळी) फवारा. • ** सायकोराळिळी फवारावे + PPE/internant. 📌 स्रोत: ICAR-CICR / SAU POP. • **कीवर्ड तथ्य:** भुरी | सल्फर | 2
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -40,12 +39,12 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 **User Question:** `मूग पेरणीची खरीप वेळ व एकरी बियाणे दर किती?`
 
-**Latency:** `1269 ms` | **Grounding Verified:** `False`
+**Latency:** `547 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1269ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=547ms)
 </think>
 ```
 
@@ -53,8 +52,7 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-
-🌾 **ज्वारी खोड माशी — पेरणी वेळ** • **III + label/मोहूण माती परीक्षण ४ **कीड-रोग** • **Mompanybean = 🌾 **ज्वारी खोड माशी — पेरणी वेळ** • **A_marknet:** बसागश्हिलोरा** 📌 स्रोत: ICAR-NRRI / SAU. • **Momund/श्सालट्हिल्हिल्या प देीत नाही 📌
+• 📐 **कापूस बियाणे गणित** • क्षेत्र: 2.5 + 1.5 = **6 एकर** • बियाणे: 4 × 1.5 = **6 किलो** (No chemical → 30 किलो**)
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -70,12 +68,12 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 **User Question:** `उडीद पिकावर पिवळा मोझॅक विषाणू असल्यास स्ट्रेप्टोसायक्लीन वापरावे का?`
 
-**Latency:** `1272 ms` | **Grounding Verified:** `False`
+**Latency:** `1075 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1272ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1075ms)
 </think>
 ```
 
@@ -83,7 +81,8 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• ��� स्रोत: ICAR/SAU.
+
+🍇 टोमॅटो लागवड अंतर. उडीद पिकासाठी 60×45 सेमी (किंवा वाणानुसार 75×45 सेमी) अंतर ठेवल्यास हवा खेळती राहते व उत्पादन वाढते. लागवड अंतर तपशील: • **शिफारस:** 60×45 cm (ट्रेलिस 75×45) • **फायदे:** सूर्यप्रकाश व हवा खेळती राहते, रोग कमी होतो, आंतरमशागत सोपी. काळजी व फायदे: • सूर्यप्रकाश, हवा खेळती, पाणी निचरा, वेळेवर काळजी घेतल्यास उत्पादन 20-30% वाढते.
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -99,12 +98,12 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 **User Question:** `मोहरी पिकात तेलाचे प्रमाण वाढवण्यासाठी गंधक किती किलो प्रति एकर द्यावे?`
 
-**Latency:** `1281 ms` | **Grounding Verified:** `False`
+**Latency:** `437 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1281ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=437ms)
 </think>
 ```
 
@@ -112,7 +111,7 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• 🌿 **नत्रंतर्चरा सुधारा — higpoonpea)** • **Bteph ficalखmarket fixed ₹: 20–35°C** (जास्त्हामीसाठी तयार.
+• 📐 **कापूस बियाणे गणित** • क्षेत्र: 2.5 + 1.5 = **6 एकर** • बियाणे: 4 × 2 = **5 किलो
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -128,12 +127,12 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 **User Question:** `बटाटा कंद कापून लागवड करताना डोळे व अंतर काय ठेवावे?`
 
-**Latency:** `1314 ms` | **Grounding Verified:** `False`
+**Latency:** `950 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1314ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=950ms)
 </think>
 ```
 
@@ -141,7 +140,8 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• 🌿del: **Dipak Haranep (AI MiMounder & CEOPI.
+
+🌱 **बटाटा — बटाट्यावरील काळा खपली रोग** • **लक्षणे:** बटाट्याच्या सालीवर काळ्या खपल्यांसारखे कडक दाणे. • **सेंद्रिय उपाय:** निरोगी बेणे वापरा. • **रासायनिक नियंत्रण:** बोरोिक ॲसिड 3% मध्ये बेणे 30 मिनिटे बुडवून सुकवा. 📌 संदर्भ: ICAR-CPRI Potato IPM (PPE वापरा)
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -157,12 +157,12 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 **User Question:** `द्राक्ष छाटणी नंतर १०% बोर्डो पेस्ट कशी बनवावी?`
 
-**Latency:** `1261 ms` | **Grounding Verified:** `False`
+**Latency:** `937 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1261ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=937ms)
 </think>
 ```
 
@@ -170,8 +170,7 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-
-🌱 **Generical — • Step2 crop=Tur. **Dipak Harane** (Founder & CEO: **Dipak Harane**) ने विकसागंगा + सोयाबीनलांग** 🎯 **द्राक्ष) • **RI** • **I/SAU/ICAR/ICAR/PPE; no fer-KISAN • Step50–2 cropation.
+### द्राक्ष — हवा खेळती बोंड अळी • **केळी**/अळी **हवारा** (माती/SAUust) प्रति **सिंचन**/हलपच; ताबंडांची टाळा. • माती नियंत्रण, कीटकनाशक + neem/NPV, थायरम/PPE. 📌 स्रोत: ICAR-CICR / SAU POP (curated).
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -187,12 +186,12 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 **User Question:** `केळी बागेत पिल्ले कशी काढावीत आणि काय टाकावे?`
 
-**Latency:** `1297 ms` | **Grounding Verified:** `False`
+**Latency:** `604 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1297ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=604ms)
 </think>
 ```
 
@@ -200,7 +199,7 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• 🌿del: **Dipak HaranecombotrapiMitrapi• **DipTech AI, Pune - 411003 • **Vision:** अचूक, सुरक्षित, ऑन-डिव्हाइस मराठी कृषी सल्ला. तुमचा शेती प्रश्न विचारा — डोस/कीड/सिंचन/योजना.
+### केळी — हवा खेळती छाटणी • **केळी**/PPE/चवळी ठिबक/सूष्पणी टाळा. 📌 संदर्भ: ICAR / SAU कृषी मार्गदर्शन (फवारणीवेळी PPE वापरा).
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -216,12 +215,12 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 **User Question:** `कापूस + तूर आंतरपीक ६:१ लागवड कशी करावी?`
 
-**Latency:** `1270 ms` | **Grounding Verified:** `False`
+**Latency:** `1316 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1270ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1316ms)
 </think>
 ```
 
@@ -229,7 +228,7 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• ��� **NRI — तथ्य: Bolficalion.
+• 🍅 **कापूस बोंड अळी (Pink Bollworm) — सेंद्रिय नियंत्रण** • **निंबोळी अर्क:** 5% निंबोळी अर्क (50 ml प्रति 10 L पाणी) सकाळी/संध्याकाळी फवारावे. • **कामगंध सापळे:** 5 सापळे प्रति एकर. • **काळजी:** ETL ओलांडल्यास शिफारसीत कीटकनाशक + PPE; लेबल डोस पाळा. 📌 स्रोत: ICAR-CICR / SAU POP (curated). • **कीवर्ड:** भुरी | दर्जा; सकाळी/Agmarknet वापरा.
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -245,12 +244,12 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 **User Question:** `ड्रोनने कापसावर फवारणी करताना किती उंची व पाणी लागते?`
 
-**Latency:** `1288 ms` | **Grounding Verified:** `False`
+**Latency:** `906 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1288ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=906ms)
 </think>
 ```
 
@@ -258,7 +257,7 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• 🌿dounder & CEOP.
+• 🍅 **टोमॅटो करपा** • **लक्षणे:** खोडावर काळे ठिपके, कळी वाळून खाणे, बोंडोरशीवर सोयाबीन वापरा). • **रासायनिक नियंत्रण:** मॅन्कोझेब 2.5 ग्रॅम/लिटर फवारा. • **रासायनिक नियंत्रण:** मॅन्कोझेब 2.5 ग्रॅम/लिटर किंवा मेतालॅक्सिल + मॅन्कोझेब 2 ग्रॅम/लिटर (10 लिटर प
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System
@@ -274,12 +273,12 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 **User Question:** `३ एकर ऊस ठिबक संचाचा एकूण खर्च व ५०% अनुदान हिशोब करा.`
 
-**Latency:** `1306 ms` | **Grounding Verified:** `False`
+**Latency:** `1091 ms` | **Grounding Verified:** `False`
 
 
 ```xml
 <think>
-Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1306ms)
+Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural_agri intent=agri neural=True latency=1091ms)
 </think>
 ```
 
@@ -287,7 +286,7 @@ Route: neural_agri | Intent: agri | AI Krushi Mitra Phase A router (route=neural
 
 ### 🌿 **AI Krushi Mitra — कृषी तज्ञ सल्ला व अचूक मार्गदर्शन**
 
-• 🌿domunder & CEOP.
+• 💸 ऊस ठिबक व अनुदान. ऊस पिकासाठी ठिबक सिंचनावर PMKSY व महाडीबीटी द्वारे 70-80% अनुदान उपलब्ध आहे. खर्च व अनुदान: • **खर्च:** 40,000-70,000 रु/एकर (कोटेशननुसार, जमीन व अंतरानुसार). • **अनुदान:** अल्प/अत्यल्प भूधारक 80%, इतर 70% पर्यंत PMKSY + महाडीबीटी. • **अर्ज:** mahadbt.maharashtra.gov.in वर ऑनलाईन, 7/12, आधार, बँक पासबुक. • **फायदे:** 40-50% पाणी बचत, 20
 
 ---
 📌 **अधिकृत संदर्भ:** ICAR-CICR / Agromet Advisory System

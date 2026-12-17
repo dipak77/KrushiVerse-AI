@@ -10015,8 +10015,3 @@
 {"sub": "entity_crop_var_2500", "pred": "TREATED_BY", "obj": "entity_remedy_2500"}
 {"sub": "entity_crop_var_2500", "pred": "RECOMMENDED_SPACING", "obj": "space_9"}
 {"sub": "entity_crop_var_2500", "pred": "REQUIRES_NUTRIENT", "obj": "fert_npk_4"}
-{"subject": "disorder_leaf_reddening", "predicate": "TREATED_BY", "object": "chem_magnesium_sulphate__mgso4_", "dosage": "10 g/L", "authority": "MPKV Rahuri"}
-{"subject": "pest_pink_bollworm", "predicate": "TREATED_BY", "object": "chem_profenofos_50__ec", "dosage": "2 ml/L", "authority": "ICAR-CICR Nagpur"}
-{"subject": "pest_onion_thrips", "predicate": "TREATED_BY", "object": "chem_fipronil_5__sc", "dosage": "1.5 ml/L", "authority": "ICAR-Directorate of Onion and Garlic Research (DOGR) Pune"}
-{"subject": "dis_bacterial_blight_pomegranate", "predicate": "TREATED_BY", "object": "chem_streptocycline___copper_oxychloride", "dosage": "0.5 g/L + 2.5 g/L", "authority": "ICAR-NRC on Pomegranate Solapur"}
-{"subject": "dis_yellow_mosaic", "predicate": "TREATED_BY", "object": "chem_thiamethoxam_25__wg", "dosage": "0.3 g/L", "authority": "ICAR-IISR Indore"}

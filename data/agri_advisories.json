@@ -52,13 +52,14 @@
     },
     {
       "id": "adv4",
-      "title_en": "Onion storage losses",
-      "title_mr": "कांदा साठवण",
-      "content_en": "Cure bulbs 10-15 days; store ventilated; avoid rain-wet harvest.",
-      "content_mr": "Cure bulbs 10-15 days; store ventilated; avoid rain-wet harvest.",
-      "category": "Agronomy Advisory",
-      "source": "ICAR-DOGR",
-      "license": "Open educational compilation from public ICAR/SAU/gov advisories"
+      "title_en": "Onion post-harvest storage temperature & humidity (कांदा चाळ साठवणूक)",
+      "title_mr": "कांदा साठवणूक गृह तापमान, आर्द्रता व क्युरिंग मार्गदर्शन",
+      "content_en": "After harvesting, field-cure onion bulbs for 10-15 days in shade until necks dry tightly. Store in ventilated chawl at 25-30°C temperature and 65-70% relative humidity (or 0-2°C in cold storage) to prevent rotting and sprouting.",
+      "content_mr": "कांदा काढणीनंतर 10-15 दिवस सावलीत क्युरिंग (मान सुकवणे) करून हवेशीर कांदा चाळीत साठवणूक करावी. साठवणूक गृहात तापमान 25°C ते 30°C (किंवा शीतगृहात 0-4°C) व सापेक्ष आर्द्रता 65-70% ठेवल्यास कुज व कोंब फुटणे टळते.",
+      "chemical_treatment": "Pre-harvest Carbendazim 1 g/L 15 days before harvest helps storage life.",
+      "category": "innovation",
+      "crop": "Onion",
+      "source": "ICAR-DOGR Onion Storage Manual"
     },
     {
       "id": "adv5",
@@ -1589,6 +1590,94 @@
       "category": "pest",
       "crop": "Brinjal",
       "source": "ICAR-IIHR Bengaluru Brinjal Package"
+    },
+    {
+      "id": "adv_grape_bordeaux_pruning",
+      "title_en": "Grape pruning Bordeaux paste application method",
+      "title_mr": "द्राक्ष छाटणी (pruning) नंतर बोर्डो पेस्ट लावण्याची पद्धत",
+      "content_en": "Immediately after April or October pruning in grapes, apply 10% Bordeaux paste (1 kg Copper Sulphate + 1 kg Quicklime + 10 L water) on pruned cut ends and cracked bark to block fungal entry (Anthracnose / Botryodiplodia).",
+      "content_mr": "द्राक्ष बागेची छाटणी (pruning) केल्यानंतर लगेच कापलेल्या भागावर व खोडावर 10% बोर्डो पेस्ट (1 किलो मोरचूद + 1 किलो कळीचा चुना + 10 लिटर पाणी) ब्रशने लावावी; यामुळे करपा व खोड सड रोगाचा संसर्ग टळतो.",
+      "chemical_treatment": "10% Bordeaux Paste (1:1:10 ratio)",
+      "category": "innovation",
+      "crop": "Grapes",
+      "source": "ICAR-NRCG Pune PoP"
+    },
+    {
+      "id": "adv_tomato_spacing",
+      "title_en": "Tomato transplanting spacing (रोपे लावण्याचे अंतर)",
+      "title_mr": "टोमॅटो रोपे लागवड दोन ओळीतील व रोपातील अंतर",
+      "content_en": "Transplant Tomato seedlings on raised beds at 60 x 45 cm (or 90 x 45 cm / 75 x 45 cm for indeterminate/trellised hybrids) ensuring good airflow and drip alignment.",
+      "content_mr": "टोमॅटो रोपे गादीवाफ्यावर लागवड करताना दोन ओळींत 90 ते 120 सेमी (किंवा 60x45 सेमी / 75x45 सेमी) आणि दोन रोपांतील अंतर 45 सेमी (1.5 फूट) ठेवावे.",
+      "chemical_treatment": "Non-chemical cultural geometry",
+      "category": "innovation",
+      "crop": "Tomato",
+      "source": "MPKV Rahuri Vegetable PoP"
+    },
+    {
+      "id": "adv_cotton_soybean_rotation",
+      "title_en": "Cotton and Soybean crop rotation 3 benefits",
+      "title_mr": "कापूस + सोयाबीन फेरपालट (crop rotation) प्रमुख 3 फायदे",
+      "content_en": "3 key benefits of Cotton-Soybean rotation: (1) Breaks pink bollworm and root-rot pest-disease cycles, (2) Soybean biological nitrogen fixation enriches soil fertility for Cotton, (3) Improves soil organic carbon, structure, and water-holding capacity.",
+      "content_mr": "कापूस + सोयाबीन पीक फेरपालटीचे 3 मुख्य फायदे: 1) गुलाबी बोंड अळी व मर रोगाची साखळी तुटते, 2) सोयाबीनमुळे मुळांवर रायझोबियम गाठी होऊन जमिनीत नत्र स्थिरीकरण होते व खताची बचत होते, 3) मातीचा सेंद्रिय कर्ब, सुपीकता व उत्पादन क्षमता टिकून राहते.",
+      "chemical_treatment": "Cultural practice",
+      "category": "innovation",
+      "crop": "Cotton",
+      "source": "ICAR-CICR Agronomy"
+    },
+    {
+      "id": "adv_moong_cotton_intercrop_ipm",
+      "title_en": "Moong + Cotton intercrop IPM benefits",
+      "title_mr": "मूग + कापूस आंतरपीक एकात्मिक कीड व्यवस्थापन (IPM)",
+      "content_en": "Planting Green Gram (मूग) as 1:1 or 1:2 intercrop between Cotton rows builds natural enemy/predator insects (ladybird beetles, Chrysoperla), suppresses early weeds, controls sucking pests naturally, and reduces bollworm buildup.",
+      "content_mr": "कापूस पिकात 1:1 किंवा 1:2 प्रमाणात मूग आंतरपीक घेतल्यास मित्रकीटक (ढालकिडे, क्रायसोपर्ला) वाढतात, रसशोषक किडी व तण नियंत्रित राहते आणि बोंड अळीचा प्रादुर्भाव कमी होतो; गरजेनुसार 5% निंबोळी अर्क फवारावा.",
+      "chemical_treatment": "Natural predators + 5% Neem extract",
+      "category": "innovation",
+      "crop": "Cotton",
+      "source": "PDKV Akola Intercrop IPM"
+    },
+    {
+      "id": "adv_maize_cowpea_intercrop",
+      "title_en": "Maize + Cowpea intercrop benefits and row spacing",
+      "title_mr": "मका + घेवडा / चवळी आंतरपीक फायदा व ओळ अंतर",
+      "content_en": "Maize + Cowpea (मका + घेवडा/चवळी) grown in 2:1 or 1:1 rows with 45-60 cm spacing improves soil nitrogen via legume fixation, suppresses weeds, conserves moisture, and increases total land equivalent ratio (LER) & fodder quality.",
+      "content_mr": "मका + घेवडा आंतरपीक 2:1 किंवा 1:1 ओळीत (अंतर 45 ते 60 सेमी) घेतल्यास नत्र स्थिरीकरण होते, तण नियंत्रण व जमिनीत ओलावा टिकतो, तसेच धान्य व पौष्टिक चाऱ्यातून अतिरिक्त उत्पन्न मिळते.",
+      "chemical_treatment": "Agronomic intercrop",
+      "category": "innovation",
+      "crop": "Maize",
+      "source": "ICAR-IIMR Intercrop PoP"
+    },
+    {
+      "id": "adv_soil_test_low_nitrogen_organic",
+      "title_en": "Organic substitutes for Urea when Soil Health Card shows low nitrogen",
+      "title_mr": "माती परीक्षण अहवालात नत्र (Nitrogen) कमी असल्यास युरियाला सेंद्रिय पर्याय",
+      "content_en": "When soil test reports low nitrogen, use organic alternatives to Urea: (1) Well-decomposed FYM/शेणखत (4-5 tons/acre) or Vermicompost/गांडूळ खत (1-1.5 tons/acre), (2) Nitrogen-fixing biofertilizers like Azotobacter / Rhizobium (250 g per 10 kg seed) or Ghanjeevamrut / Green manuring (Sunnhemp/Dhaincha).",
+      "content_mr": "माती परीक्षण रिपोर्टमध्ये नत्र (Nitrogen) कमी असल्यास युरियाऐवजी 2 प्रमुख सेंद्रिय पर्याय वापरा: 1) चांगले कुजलेले शेणखत (4-5 टन/एकर) किंवा गांडूळ खत (1-1.5 टन/एकर) व घनजीवामृत, 2) नत्र स्थिर करणारे जिवाणू खते — अझोटोबॅक्टर / रायझोबियम (250 ग्रॅम प्रति 10 किलो बियाणे) किंवा ताग/धैंचा हिरवळीचे खत.",
+      "chemical_treatment": "Organic N management (FYM, Vermicompost, Azotobacter)",
+      "category": "fertilizer",
+      "crop": "General",
+      "source": "ICAR Soil Health Card Advisory"
+    },
+    {
+      "id": "adv_rice_bph_weather_risk",
+      "title_en": "Rice Brown Plant Hopper weather threshold and control",
+      "title_mr": "भात तुडतुडे (BPH) उष्ण-दमट हवामान (35°C, 90% आर्द्रता) धोका व उपाय",
+      "content_en": "High humidity (>80-90%) paired with warm temperatures (28-35°C) and dense canopy triggers rapid Rice Brown Plant Hopper (भात तुडतुडे / Hopper burn) outbreaks. Drain stagnant water periodically (AWD), make 30 cm alleyways, and spray Dinotefuran 20 SG @ 0.4 g/L or Pymetrozine 50 WG @ 0.6 g/L directing nozzle to stem base.",
+      "content_mr": "उष्ण तापमान (30-35°C) आणि जास्त आर्द्रता (80-90%) असल्यास भात पिकावर तुडतुडे (BPH) वेगाने वाढतात (होय, प्रादुर्भाव वाढतो). उपाय: शेतातील पाणी काही काळ उपसा करा (AWD), दाट भातात दर 2 मीटरवर पाट सोडा, आणि खोडाच्या बुडाशी डायनोटेफ्युरॉन 0.4 ग्रॅम/लिटर किंवा पायमेट्रोझिन 0.6 ग्रॅम/लिटर फवारा (PPE वापरा).",
+      "chemical_treatment": "Dinotefuran 20 SG @ 0.4 g/L or Pymetrozine 50 WG @ 0.6 g/L",
+      "category": "disease",
+      "crop": "Rice",
+      "source": "ICAR-IIRR BPH Agromet Advisory"
+    },
+    {
+      "id": "adv_banana_canopy_pruning",
+      "title_en": "Banana canopy management, de-suckering & leaf pruning for airflow",
+      "title_mr": "केळी बागेत हवा खेळती ठेवण्यासाठी पिल्ले काढणे व पाने छाटणी पद्धत",
+      "content_en": "For healthy canopy and airflow in Banana orchards: remove surplus side suckers (de-suckering/पिल्ले काढणे) retaining only one healthy follower at flowering; cut old, dry, yellowing or Sigatoka-infected lower leaves cleanly; prop heavy bunches and maintain 150x150 cm or 180x180 cm spacing so air circulates and fungal humidity drops.",
+      "content_mr": "केळी बागेत हवा खेळती ठेवण्यासाठी छाटणी पद्धत: 1) मुख्य झाडाशेजारील अनावश्यक पिल्ले (De-suckering) नियमित कापावीत व फक्त एकच सशक्त पिल्लू ठेवावे, 2) खालील पिवळी, वाळलेली व सिगाटोका रोगग्रस्त पाने छाटून बागेबाहेर नष्ट करावीत, 3) बाग तणमुक्त व 150x150 किंवा 180x180 सेमी अंतरावर ठेवल्यास हवा खेळती राहते आणि बुरशीजन्य रोग कमी होतात.",
+      "chemical_treatment": "Cultural canopy & de-suckering management",
+      "category": "innovation",
+      "crop": "Banana",
+      "source": "ICAR-NRCB / MPKV Banana PoP"
     }
   ],
   "meta": {

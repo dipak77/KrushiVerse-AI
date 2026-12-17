@@ -71,11 +71,43 @@ class AgriChatService:
         elif decision.use_brand_router:
             grounding_reason = "brand_router"
 
+        # Build compact sentence-compressed grounded rag_context (F12: before generation)
+        rag_ctx_str: str | None = None
+        if retrieved and decision.route == "neural_agri":
+            try:
+                from core.inference.grounded_rag import _select_top_sentences
+
+                norm_hits = [
+                    {
+                        "doc": {
+                            "id": d.get("id") or d.get("doc_id") or "",
+                            "title": str(d.get("title_mr") or d.get("title_en") or d.get("title") or "").strip(),
+                            "content": str(d.get("content_mr") or d.get("content") or d.get("answer") or "").strip(),
+                            "crop": str(d.get("crop") or "").strip(),
+                        }
+                    }
+                    for d in retrieved[:3]
+                ]
+                top_sents = _select_top_sentences(user_prompt, norm_hits, max_sentences=2)
+                if top_sents:
+                    rag_ctx_str = "\n".join(f"[{i}] {s}" for i, s in enumerate(top_sents, 1))
+            except Exception:
+                rag_ctx_str = None
+        if not rag_ctx_str and retrieved:
+            rag_blocks: list[str] = []
+            for idx, d in enumerate(retrieved[:3], 1):
+                title = str(d.get("title_mr") or d.get("title_en") or d.get("title") or "").strip()
+                body = str(d.get("content_mr") or d.get("content") or d.get("answer") or "").strip()
+                if body:
+                    rag_blocks.append(f"[{idx}] {title}: {body[:260]}" if title else f"[{idx}] {body[:260]}")
+            rag_ctx_str = "\n".join(rag_blocks).strip() or None
+
         neural = apply_product_route(
             self.generator,
             user_prompt,
             max_tokens=160 if decision.route == "neural_agri" else 80,
             temperature=0.4 if decision.route == "neural_agri" else 0.25,
+            rag_context=rag_ctx_str if decision.route == "neural_agri" else None,
         )
 
         # The validated answer object: every output field below derives from

@@ -135,9 +135,13 @@ def is_weather_query(query: str) -> bool:
     )
     if not any(k in q for k in keys): return False
     
-    # Exclude agri dose/spray unless pure weather
-    agri_dose = ("डोस", "फवारणी", "खत", "रोग", "कीड", "dose", "spray", "fertilizer")
-    if any(k in q for k in agri_dose) and not any(k in q for k in ("हवामान", "weather", "forecast", "आठवड", "mausam")):
+    # Exclude storage/curing temperature questions and crop pest-threshold reasoning questions
+    if any(k in q for k in ("साठवणूक", "साठवण", "चाळ", "storage", "cold room", "curing", "शीतगृह")):
+        return False
+
+    # Exclude agri dose/spray/pest-remedy unless explicitly asking forecast
+    agri_dose = ("डोस", "फवारणी", "खत", "रोग", "कीड", "अळी", "तुडतुडे", "माशी", "उपाय", "वाढेल का", "dose", "spray", "fertilizer", "remedy")
+    if any(k in q for k in agri_dose) and not any(k in q for k in ("हवामान अंदाज", "पाऊस अंदाज", "weather forecast", "weekly weather", "आठवड", "mausam")):
         return False
         
     return True

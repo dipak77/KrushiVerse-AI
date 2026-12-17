@@ -51,8 +51,8 @@
     },
     {
       "id": "irr6",
-      "title": "Sugarcane grand growth water",
-      "content": "Peak water demand in grand growth; mulching reduces evaporation.",
+      "title": "Sugarcane irrigation interval by soil type (चिकण माती / काळी जमीन)",
+      "content": "In clay/heavy black soil (चिकण माती / काळी जमीन), irrigate sugarcane every 10 to 14 days during grand growth/normal season (12-15 days in winter, 8-10 days in summer), whereas light/sandy soil needs water every 6-8 days. Trash mulching reduces evaporation by 25-30%.",
       "crops": [
         "Sugarcane"
       ],

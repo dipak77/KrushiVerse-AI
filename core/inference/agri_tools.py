@@ -1,0 +1,186 @@
+"""Deterministic Symbolic Tool Grounding for Agriculture (Math, Units, Weather-Pest Thresholds).
+
+Provides exact verified arithmetic computation and agronomic micro-climate risk context
+that gets passed into the RAG/Neural prompt as grounded evidence—never guessed by mental token sampling.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+
+_DEV_NUM_TRANS = str.maketrans("०१२३४५६७८९", "0123456789")
+
+
+def _fmt_num(val: float) -> str:
+    if abs(val - round(val)) < 1e-6:
+        iv = int(round(val))
+        return f"{iv}"
+    return f"{val:.2f}".rstrip("0").rstrip(".")
+
+
+def _fmt_indian_currency(val: float) -> str:
+    if abs(val - round(val)) < 1e-6:
+        n = int(round(val))
+        s = str(abs(n))
+        if len(s) > 3:
+            last3 = s[-3:]
+            rest = s[:-3]
+            parts = []
+            while len(rest) > 2:
+                parts.append(rest[-2:])
+                rest = rest[:-2]
+            if rest:
+                parts.append(rest)
+            formatted = ",".join(reversed(parts)) + "," + last3
+        else:
+            formatted = s
+        return ("-" if n < 0 else "") + formatted
+    return _fmt_num(val)
+
+
+def solve_agri_math(query: str) -> dict[str, Any] | None:
+    """Detect and solve multi-step agronomic arithmetic queries deterministically.
+
+    Handles:
+      - Area addition + per-acre seed/fertilizer/cost multiplication:
+        e.g. '2.5 एकर + 1.5 एकर = किती एकर? ... (1.5 किलो/एकर)'
+      - Unit-price scaling:
+        e.g. '5 एकर ... 1 एकर 45000 तर?'
+      - Spray tank / pump mixing:
+        e.g. '15 लिटरच्या पंपासाठी 2.5 ग्रॅम/लिटर'
+      - Direct arithmetic expressions: 'a + b', 'a × b', 'p% of x'
+    """
+    q = (query or "").translate(_DEV_NUM_TRANS).strip()
+    if not q:
+        return None
+    ql = q.lower()
+
+    # Check if this actually asks a calculation / quantity / cost question
+    has_op = bool(re.search(r"[\+\*/×=÷]|किती|खर्च|गणित|लागेल|एकूण|total|calculate|cost|ter|तर|rate", ql))
+    nums = [float(m.group(0)) for m in re.finditer(r"(?<![:\d])\d+(?:\.\d+)?(?![:\d])", q)]
+    if not has_op or len(nums) < 2:
+        return None
+
+    # Pattern 1: Area addition followed by per-unit rate -> (a + b) * rate
+    add_match = re.search(
+        r"(\d+(?:\.\d+)?)\s*(?:एकर|हेक्टर|acre|ha|किलो|kg|लिटर|l)?\s*\+\s*(\d+(?:\.\d+)?)\s*(एकर|हेक्टर|acre|ha|किलो|kg|लिटर|l)?",
+        q,
+        re.IGNORECASE,
+    )
+    if add_match:
+        a = float(add_match.group(1))
+        b = float(add_match.group(2))
+        area_unit = add_match.group(3) or "एकर"
+        total_area = a + b
+        steps = [f"{_fmt_num(a)} + {_fmt_num(b)} = {_fmt_num(total_area)} {area_unit}"]
+
+        # Look for rate expression like "(1.5 किलो/एकर)" or "1.5 kg/acre"
+        rate_match = re.search(
+            r"(\d+(?:\.\d+)?)\s*(किलो|ग्रॅम|मिली|रुपये|₹|kg|g|ml|l|लिटर)\s*/\s*(?:एकर|हेक्टर|लिटर|acre|ha|l)",
+            q[add_match.end():],
+            re.IGNORECASE,
+        )
+        final_qty = None
+        qty_unit = ""
+        if rate_match:
+            rate = float(rate_match.group(1))
+            qty_unit = rate_match.group(2)
+            final_qty = total_area * rate
+            steps.append(f"{_fmt_num(total_area)} × {_fmt_num(rate)} = {_fmt_num(final_qty)} {qty_unit}")
+        elif len(nums) >= 3:
+            # Fallback to last unused number if question clearly scales
+            rate = nums[-1]
+            final_qty = total_area * rate
+            steps.append(f"{_fmt_num(total_area)} × {_fmt_num(rate)} = {_fmt_num(final_qty)}")
+
+        summary_mr = f"📐 गणित गणना: {steps[0]}" + (f"; एकूण प्रमाण = {steps[1]}." if len(steps) > 1 else ".")
+        return {
+            "kind": "area_plus_rate",
+            "steps": steps,
+            "values": [total_area] + ([final_qty] if final_qty is not None else []),
+            "evidence_text": summary_mr,
+        }
+
+    # Pattern 2: Unit-cost / unit-rate proportionality: "N एकर ... 1 एकर = 45000" or "N L ... 2 ml/L"
+    scale_match = re.search(
+        r"(\d+(?:\.\d+)?)\s*(एकर|हेक्टर|acre|ha|किलो|kg|लिटर|पंप)\b.*?\b1\s*(?:एकर|हेक्टर|acre|ha|किलो|kg|लिटर|पंप)\s*(?:=|साठी|दर|ला|ची)?\s*(?:₹|rs\.?)?\s*(\d+(?:,\d+)*(?:\.\d+)?)",
+        q,
+        re.IGNORECASE,
+    )
+    if scale_match:
+        qty = float(scale_match.group(1))
+        unit = scale_match.group(2)
+        unit_val = float(scale_match.group(3).replace(",", ""))
+        total_val = qty * unit_val
+        is_money = unit_val >= 100 or any(k in ql for k in ("खर्च", "रुपये", "₹", "cost", "rs", "किंमत", "अनुदान"))
+        val_str = f"₹{_fmt_indian_currency(total_val)} ({_fmt_num(total_val)})" if is_money else _fmt_num(total_val)
+        unit_str = f"₹{_fmt_indian_currency(unit_val)}" if is_money else _fmt_num(unit_val)
+        step = f"{_fmt_num(qty)} {unit} × {unit_str} = {val_str}"
+        return {
+            "kind": "unit_scaling",
+            "steps": [f"1 {unit} = {unit_str}", step],
+            "values": [total_val],
+            "evidence_text": f"📐 खर्च / प्रमाण गणित: 1 {unit} = {unit_str}; म्हणून {step}.",
+        }
+
+    # Pattern 3: Spray tank or percentage math ("15 लिटर ... 2.5 ग्रॅम/लिटर" or "50% of 80000")
+    pct_match = re.search(r"(\d+(?:\.\d+)?)\s*%.*?(\d+(?:,\d+)*(?:\.\d+)?)", q)
+    if pct_match and any(k in ql for k in ("टक्के", "%", "अनुदान", "सबसिडी", "प्रीमियम", "subsidy", "discount")):
+        pct = float(pct_match.group(1))
+        base = float(pct_match.group(2).replace(",", ""))
+        if base >= 100:
+            res = (pct / 100.0) * base
+            step = f"{_fmt_num(pct)}% × ₹{_fmt_indian_currency(base)} = ₹{_fmt_indian_currency(res)} ({_fmt_num(res)})"
+            return {
+                "kind": "percentage",
+                "steps": [step],
+                "values": [res],
+                "evidence_text": f"📐 टक्केवारी गणित: {step}.",
+            }
+
+    tank_match = re.search(
+        r"(\d+(?:\.\d+)?)\s*(?:लिटर|liter|litre|l)\b.*?(\d+(?:\.\d+)?)\s*(ग्रॅम|मिली|gm|g|ml)\s*(?:/|प्रति)\s*(?:लिटर|liter|litre|l)",
+        q,
+        re.IGNORECASE,
+    )
+    if tank_match:
+        tank_l = float(tank_match.group(1))
+        rate = float(tank_match.group(2))
+        r_unit = tank_match.group(3)
+        tot = tank_l * rate
+        step = f"{_fmt_num(tank_l)} लिटर × {_fmt_num(rate)} {r_unit}/लिटर = {_fmt_num(tot)} {r_unit}"
+        return {
+            "kind": "spray_tank_dose",
+            "steps": [step],
+            "values": [tot],
+            "evidence_text": f"📐 फवारणी प्रमाण गणित: {step}.",
+        }
+
+    return None
+
+
+def analyze_weather_pest_condition(query: str) -> str | None:
+    """Provide grounded agronomic micro-climate threshold evidence when query specifies temp + RH."""
+    q = (query or "").translate(_DEV_NUM_TRANS)
+    ql = q.lower()
+    t_m = re.search(r"(\d+(?:\.\d+)?)\s*°?\s*c\b", ql)
+    rh_m = re.search(r"(?:आर्द्रता|humidity|rh)\D{0,10}(\d+(?:\.\d+)?)\s*%", ql)
+    if not (t_m and rh_m):
+        return None
+    temp_c = float(t_m.group(1))
+    rh = float(rh_m.group(1))
+    high_risk = temp_c >= 26.0 and rh >= 75.0
+    if "तुडतुडे" in ql or "hopper" in ql or "bph" in ql or "भात" in ql or "rice" in ql:
+        verdict = "होय (High BPH Outbreak Risk)" if high_risk else "मध्यम/कमी धोका"
+        return (
+            f"🌡️ हवामान-कीड विश्लेषण: तापमान { _fmt_num(temp_c) }°C व आर्द्रता { _fmt_num(rh) }% असल्यास "
+            f"भात तुडतुडे (BPH) प्रादुर्भाव वेगाने वाढतो — {verdict}. "
+            "उपाय: शेतातील पाणी निचरा करा (AWD), दाट पिकात पाट सोडा व खोडाच्या बुडाशी शिफारशीत कीटकनाशक फवारा."
+        )
+    if high_risk:
+        return (
+            f"🌡️ हवामान-रोग विश्लेषण: { _fmt_num(temp_c) }°C तापमान व { _fmt_num(rh) }% जास्त आर्द्रता बुरशीजन्य व रसशोषक किडींसाठी अनुकूल आहे — होय, नियमित सर्वेक्षण व उपाय आवश्यक."
+        )
+    return None

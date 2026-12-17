@@ -53,6 +53,7 @@ class KnowledgeBaseLoader:
             docs.append({
                 "id": f"crop_{crop['crop_id']}",
                 "category": "Crop",
+                "crop": crop.get("name_en", ""),
                 "title": f"Crop Guide: {crop['name_en']} ({crop['name_mr']})",
                 "content": (
                     f"Crop: {crop['name_en']} ({crop['name_mr']}). Scientific: {sci}. "
@@ -73,6 +74,7 @@ class KnowledgeBaseLoader:
             docs.append({
                 "id": f"disease_{dis['id']}",
                 "category": "Disease",
+                "crop": dis.get("crop_en", ""),
                 "title": f"Disease & Pest: {dis['name_en']} ({dis.get('name_mr', '')}) in {dis['crop_en']}",
                 "content": (
                     f"Disease/Pest: {dis['name_en']} ({dis.get('name_mr', '')}) affecting {dis['crop_en']}. "
@@ -105,6 +107,7 @@ class KnowledgeBaseLoader:
             docs.append({
                 "id": f"fert_{fert['crop_en'].lower().replace(' ', '_').replace('(', '').replace(')', '')}",
                 "category": "Fertilizer",
+                "crop": fert.get("crop_en", ""),
                 "title": f"Fertilizer Guide: {fert['crop_en']} ({fert.get('crop_mr', '')})",
                 "content": (
                     f"Fertilizer guide for {fert['crop_en']} ({fert.get('crop_mr', '')}). "
@@ -136,6 +139,8 @@ class KnowledgeBaseLoader:
             })
 
         for i, m in enumerate(self.market_prices.get("markets", [])):
+            if not m.get("crop") or not m.get("mandi"):
+                continue
             docs.append({
                 "id": f"market_{i}_{m.get('mandi', '').replace(' ', '_')}",
                 "category": "Market",
@@ -153,9 +158,13 @@ class KnowledgeBaseLoader:
             })
 
         for adv in self.agri_advisories.get("advisories", []):
+            title_l = (adv.get("title_en") or "").lower()
+            if "stage checklist" in title_l:
+                continue
             docs.append({
                 "id": f"adv_{adv['id']}",
                 "category": "Advisory",
+                "crop": adv.get("crop", ""),
                 "title": adv.get("title_en", "Advisory"),
                 "content": (
                     f"{adv.get('title_en', '')} / {adv.get('title_mr', '')}. "
@@ -171,6 +180,7 @@ class KnowledgeBaseLoader:
             docs.append({
                 "id": f"seed_{i}_{seed.get('crop_en', '').replace(' ', '_')}",
                 "category": "Seed Variety",
+                "crop": seed.get("crop_en", ""),
                 "title": f"Variety: {seed.get('variety')} ({seed.get('crop_en')})",
                 "content": (
                     f"Seed variety {seed.get('variety')} for {seed.get('crop_en')}. "
@@ -186,6 +196,7 @@ class KnowledgeBaseLoader:
             docs.append({
                 "id": f"irr_{prac['id']}",
                 "category": "Irrigation",
+                "crop": ", ".join(prac.get("crops", [])),
                 "title": prac.get("title", "Irrigation practice"),
                 "content": (
                     f"{prac.get('title', '')}. {prac.get('content', '')} "
@@ -223,6 +234,39 @@ class KnowledgeBaseLoader:
                 "metadata": src,
                 "source": "open_catalog",
             })
+
+        skills_path = os.path.join(self.data_dir, "skills_db.json")
+        if os.path.exists(skills_path):
+            try:
+                with open(skills_path, "r", encoding="utf-8") as sf:
+                    skills_items = json.load(sf)
+                if isinstance(skills_items, list):
+                    for item in skills_items:
+                        if not isinstance(item, dict):
+                            continue
+                        card = item.get("card") or {}
+                        title = str(card.get("title") or "").strip()
+                        direct = str(card.get("direct_answer") or "").strip()
+                        if not title or len(direct) < 25 or "फोटो अपलोड" in direct:
+                            continue
+                        sections = card.get("sections") or []
+                        sec_txt = " ".join(
+                            f"{s.get('title', '')}: {s.get('content', '')}"
+                            for s in sections[:2]
+                            if isinstance(s, dict) and s.get("content")
+                        )
+                        content = f"{title}. {direct} {sec_txt}".strip()
+                        docs.append({
+                            "id": f"skill_{item.get('id')}",
+                            "category": str(item.get("kind") or "Advisory").title(),
+                            "crop": str(item.get("crop") or ""),
+                            "title": title,
+                            "content": content,
+                            "metadata": {"id": item.get("id"), "triggers": item.get("triggers", [])},
+                            "source": str(item.get("reference") or "ICAR/SAU Skills DB"),
+                        })
+            except Exception:
+                pass
 
         return docs
 

@@ -241,22 +241,21 @@ class SFTDataset(Dataset):
             lang = resolve_response_language(str(q), rec.get("language"))
         except Exception:
             lang = resolve_response_language(str(q), "auto")
-        prompt_ids = grounded_prompt_ids(self._encode, str(q), lang, str(ctx).strip() if ctx else "", budget=max(64, self.block_size // 2))
         if (self.include_think or self.stage in ("reasoning", "cot")) and str(think).strip():
             completion = f"<think>\n{str(think).strip()}\n</think>\n<answer>\n{ans}\n</answer>"
         else:
             completion = f"<answer>\n{ans}\n</answer>"
-        # prompt_ids built via grounded_prompt_ids above
         completion_ids = self._encode(completion, add_bos=False) + [self.eos_id]
 
-        # Keep enough prompt context while ensuring the supervised answer is
-        # never truncated away. Hidden chain-of-thought fields are not trained.
+        # Compute completion first, then build prompt within remaining budget so
+        # instruction + Question are always preserved and only excess context is trimmed.
         max_comp = max(8, (self.block_size * 2) // 3)
         if len(completion_ids) > max_comp:
             completion_ids = completion_ids[: max_comp - 1] + [self.eos_id]
-        prompt_budget = max(2, self.block_size - len(completion_ids))
+        prompt_budget = max(32, self.block_size - len(completion_ids))
+        prompt_ids = grounded_prompt_ids(self._encode, str(q), lang, str(ctx).strip() if ctx else "", budget=prompt_budget)
         if len(prompt_ids) > prompt_budget:
-            prompt_ids = [self.bos_id] + prompt_ids[-(prompt_budget - 1) :]
+            prompt_ids = prompt_ids[: prompt_budget - 1] + prompt_ids[-1:]
         token_ids = prompt_ids + completion_ids
         if len(token_ids) < self.block_size:
             token_ids = token_ids + [self.pad_id] * (self.block_size - len(token_ids))
@@ -289,6 +288,9 @@ class SFTTrainer18MPro:
         self.risk_manager = RiskManager(max_vram_mb=int(target_vram_mb))
 
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        if self.device.type == "cuda":
+            torch.backends.cuda.matmul.allow_tf32 = True
+            torch.backends.cudnn.benchmark = True
         # Force 8192 to match pretrain checkpoints / config_v3_18M_pro
         use_gc = False
         try:
@@ -418,6 +420,8 @@ class SFTTrainer18MPro:
         include_think: bool = False,
         stage: str = "instruct",
         grad_accum: int = 1,
+        block_size: int = 1024,
+        copy_loss_weight: float = 1.0,
     ) -> dict[str, Any]:
         """Runs SFT instruction tuning loop with VRAM budget monitoring.
 
@@ -430,14 +434,15 @@ class SFTTrainer18MPro:
             raise ValueError("total_steps must be greater than zero")
         if batch_size <= 0:
             raise ValueError("batch_size must be greater than zero")
-        ckpt_dir = Path(ckpt_dir) if ckpt_dir else SFT_CKPT_DIR
+        ckpt_dir = Path(ckpt_dir).resolve() if ckpt_dir else SFT_CKPT_DIR
         ckpt_dir.mkdir(parents=True, exist_ok=True)
         jsonl = _resolve_sft_jsonl(prefer=data_path)
         logger.info("Starting SFT 18M Pro | steps=%s batch=%s data=%s ckpt_dir=%s", total_steps, batch_size, jsonl, ckpt_dir)
 
+        eff_block = max(128, min(1024, int(block_size)))
         dataset = SFTDataset(
             jsonl,
-            block_size=1024,
+            block_size=eff_block,
             require_canonical_sp=True,
             include_think=include_think,
             stage=stage,
@@ -469,7 +474,7 @@ class SFTTrainer18MPro:
 
         val_dataset = SFTDataset(
             val_data_path,
-            block_size=1024,
+            block_size=eff_block,
             require_canonical_sp=True,
             enforce_eval_holdout=False,
             include_think=include_think,
@@ -564,7 +569,7 @@ class SFTTrainer18MPro:
             health = self.health_monitor.update_state()
             risk = self.risk_manager.evaluate_vram_risk(
                 current_used_mb=float(health["gpu"]["vram_used_mb"]),
-                est_task_mb=RiskManager.predict_vram_mb(batch_size=micro_batch, block_size=1024),
+                est_task_mb=RiskManager.predict_vram_mb(batch_size=micro_batch, block_size=eff_block),
             )
             if risk["risk_level"] in {"HIGH", "CRITICAL"} and micro_batch > 1:
                 # Halve micro-batch, double accumulation: effective batch stays
@@ -592,7 +597,21 @@ class SFTTrainer18MPro:
             y = y.to(self.device)
 
             with torch.amp.autocast("cuda", enabled=self.device.type == "cuda", dtype=torch.float16):
-                _logits, loss = self.model(x, targets=y)
+                if copy_loss_weight > 1.0:
+                    logits, _ = self.model(x, targets=None)
+                    valid = y != -100
+                    tok_losses = torch.nn.functional.cross_entropy(
+                        logits.view(-1, logits.size(-1)),
+                        y.view(-1),
+                        ignore_index=-100,
+                        reduction="none",
+                    ).view_as(y)
+                    # Emphasize exact factual copy of prompt/evidence numbers & entity tokens
+                    in_prompt = ((x > 5).unsqueeze(-1) & (x.unsqueeze(-1) == y.unsqueeze(1))).any(dim=1) & (y > 5) & valid
+                    tok_w = torch.where(in_prompt, float(copy_loss_weight), 1.0) * valid.float()
+                    loss = (tok_losses * tok_w).sum() / tok_w.sum().clamp(min=1.0)
+                else:
+                    _logits, loss = self.model(x, targets=y)
 
             scaled = loss / max(1, accum_steps)
             self.scaler.scale(scaled).backward()
@@ -648,7 +667,7 @@ class SFTTrainer18MPro:
             loss_history.append({"step": opt_steps, "micro_step": micro_steps, "loss": round(loss_val, 4), "vram_mb": health["gpu"]["vram_used_mb"], "micro_batch": micro_batch, "accum": accum_steps})
 
             if opt_steps % 20 == 0 or opt_steps == total_steps:
-                tps = micro_steps * micro_batch * 1024 / max(time.time() - t0, 1e-6)
+                tps = micro_steps * micro_batch * eff_block / max(time.time() - t0, 1e-6)
                 logger.info(
                     "SFT Step %s/%s | loss=%.4f | VRAM=%sMB | ~%.0f tok/s",
                     opt_steps,
@@ -798,6 +817,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--val-every", type=int, default=0, help="Validation cadence in optimizer steps")
     parser.add_argument("--stage", default="instruct", help="SFT stage (instruct, reasoning, cot, safety)")
     parser.add_argument("--include-think", action="store_true", help="Supervise explicit <think> traces when present")
+    parser.add_argument("--block-size", type=int, default=1024, help="SFT sequence length (512 is 2x faster on 4GB GPUs)")
+    parser.add_argument("--copy-weight", type=float, default=1.0, help="Extra loss weight (>1.0) on grounded tokens copied from prompt")
     parser.add_argument("--smoke", action="store_true", help="100-step smoke run")
     parser.add_argument("--allow-unaudited-legacy", action="store_true", help="non-production override for audited tokenizer lineage checks")
     args = parser.parse_args(argv)
@@ -824,6 +845,8 @@ def main(argv: list[str] | None = None) -> int:
         include_think=args.include_think,
         stage=args.stage,
         grad_accum=args.grad_accum,
+        block_size=args.block_size,
+        copy_loss_weight=args.copy_weight,
     )
     print(json.dumps(summary, indent=2))
     return 0 if summary.get("status") == "COMPLETED" else 1

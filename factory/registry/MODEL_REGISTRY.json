@@ -3,9 +3,9 @@
   "model_family": "kv-agri-18m",
   "architecture": "MiniLMPro",
   "description": "Single model family for KrushiVerse autonomous stage-wise training. Factory is the only builder; core is shared library; this registry is the official production pointer.",
-  "production": "3.1.0",
+  "production": "3.2.0",
   "canary": null,
-  "updated_at": "2026-12-16T16:29:54Z",
+  "updated_at": "2026-12-17T05:19:10Z",
   "policy": {
     "builder": "factory",
     "library": "core",
@@ -52,7 +52,7 @@
       "retired_at": "2026-12-16T16:29:54Z"
     },
     "3.1.0": {
-      "status": "production",
+      "status": "retired",
       "parent_version": "3.0.0",
       "created_at": "2026-12-16T16:29:53Z",
       "registered_at": "2026-12-16T16:29:53Z",
@@ -87,7 +87,47 @@
         "tokenizer_vocab": 8192,
         "holdout_zero_leak": true
       },
-      "promoted_at": "2026-12-16T16:29:54Z"
+      "promoted_at": "2026-12-16T16:29:54Z",
+      "retired_at": "2026-12-17T05:16:51Z"
+    },
+    "3.2.0": {
+      "status": "production",
+      "parent_version": "3.1.0",
+      "created_at": "2026-12-17T05:16:51Z",
+      "registered_at": "2026-12-17T05:16:51Z",
+      "config_path": "configs/config_v3_18M_pro.json",
+      "tokenizer": {
+        "id": "tok-8k-unigram@v3-gold",
+        "path": "core/tokenizer/v3-8k-gold/tok_8k_unigram.model",
+        "vocab_size": 8192
+      },
+      "stages": {
+        "base": {
+          "checkpoint": "factory/checkpoints/v3_18M_pro/checkpoint_latest.pt"
+        },
+        "sft": {
+          "checkpoint": "factory/checkpoints/v3_18M_pro_sft/checkpoint_sft_final.pt",
+          "checkpoint_sha256": "sha256:41f9a3f9bbae6e952e086a9e6d612d31bfd26059e941e0d34e6be4aa96aee5f1"
+        },
+        "quant": {
+          "checkpoint": "artifacts/models/kv-agri-18m/3.2.0/quant/model_int8.pt",
+          "fp16": "artifacts/models/kv-agri-18m/3.2.0/quant/model_fp16.pt",
+          "int4": "artifacts/models/kv-agri-18m/3.2.0/quant/model_int4_packed.pt"
+        }
+      },
+      "serve": {
+        "engine": "standalone_minilm_pro",
+        "default_stage": "sft",
+        "model_variant": "kv-agri-18m@3.2.0"
+      },
+      "notes": "v3.2.0 RTX 2050 4GB SOTA upgrade: clean gold_v3 + sft_v34, 2.2M Bi-Encoder (84.75% R@1) + 2.2M Cross-Encoder Reranker (81.0% acc) + symbolic agri tools + pointer-continuation decoding + single-evidence faithfulness retry -> 29/30 (96.7%) honest rag_neural & 23.3% raw_neural.",
+      "lineage": {
+        "candidate_sha256": "sha256:41f9a3f9bbae6e952e086a9e6d612d31bfd26059e941e0d34e6be4aa96aee5f1",
+        "tokenizer_vocab": 8192,
+        "holdout_zero_leak": true,
+        "sft_source": "factory/checkpoints/v3_4_18M_pro_sft/checkpoint_sft_final.pt"
+      },
+      "promoted_at": "2026-12-17T05:16:51Z"
     }
   }
 }

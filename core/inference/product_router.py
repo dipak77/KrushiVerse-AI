@@ -125,22 +125,25 @@ class RouteDecision:
 
 
 def is_pure_weather_query(query: str) -> bool:
-    """True only for live weather asks — not agri dose questions that mention rain casually."""
+    """True only for live weather asks — not agri dose, storage, or pest-risk queries."""
     q = (query or "").strip()
     if not q:
+        return False
+    ql = q.lower()
+    if any(k in ql for k in ("साठवणूक", "साठवण", "चाळ", "storage", "cold room", "curing")):
         return False
     if not _WEATHER_CORE_RE.search(q):
         return False
     # Finance / subsidy without explicit weather → not weather
     if _FINANCE_ONLY_RE.search(q) and not any(
-        k in q.lower() for k in ("हवामान", "weather", "पाऊस", "तापमान", "forecast", "मौसम", "बारिश")
+        k in ql for k in ("हवामान", "weather", "पाऊस", "तापमान", "forecast", "मौसम", "बारिश")
     ):
         return False
-    # Spray/dose primary without pure weather framing → agri
-    if _AGRI_DOSE_RE.search(q):
+    # Pest-risk conditional or spray/dose primary without live forecast framing → agri
+    if _AGRI_DOSE_RE.search(q) or any(k in ql for k in ("तुडतुडे", "वाढेल का", "उपाय")):
         pure = any(
-            k in q.lower()
-            for k in ("हवामान", "weather", "forecast", "आठवड", "तापमान", "पाऊस किती", "मौसम", "बारिश", "पूर्वानुमान")
+            k in ql
+            for k in ("हवामान अंदाज", "पाऊस अंदाज", "weather forecast", "weekly weather", "आठवड", "पाऊस किती", "पूर्वानुमान")
         )
         if not pure:
             return False

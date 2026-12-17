@@ -37,11 +37,16 @@ class EmbeddingProvider:
             self.backend = "feature_hash"
         self.dim = settings.EMBEDDING_DIM
         self._minilm = None
+        self._biencoder = None
         self._openai_client = None
         self._fallback_reason = None
 
         if self.backend == "minilm":
             self._init_minilm()
+        elif self.backend == "krushi_biencoder":
+            self._init_biencoder()
+        elif self.backend == "krushi_biencoder":
+            model_label = "krushi-biencoder-192d (PyTorch contrastive neural)"
         elif self.backend == "openai":
             self._init_openai()
 
@@ -67,6 +72,12 @@ class EmbeddingProvider:
                 return "minilm"
             except Exception:
                 pass
+            try:
+                from core.retrieval.biencoder import DEFAULT_BIENCODER_CKPT
+                if DEFAULT_BIENCODER_CKPT.exists():
+                    return "krushi_biencoder"
+            except Exception:
+                pass
         else:
             # Dense disabled via config — skip minilm check explicitly
             try:
@@ -78,6 +89,21 @@ class EmbeddingProvider:
         if settings.OPENAI_API_KEY or settings.XAI_API_KEY:
             return "openai"
         return "feature_hash"
+
+    def _init_biencoder(self):
+        try:
+            from core.retrieval.biencoder import load_biencoder
+            rt = load_biencoder()
+            if rt is None:
+                raise RuntimeError("biencoder checkpoint unavailable")
+            self._biencoder = rt
+            self.dim = int(rt.dim)
+            logger.info("Dense embeddings active: krushi_biencoder dim=%s", self.dim)
+        except Exception as e:
+            self.backend = "feature_hash"
+            self._biencoder = None
+            self._fallback_reason = str(e)
+            logger.warning("Using feature-hash fallback — krushi_biencoder load failed: %s", e)
 
     def _init_minilm(self):
         try:
@@ -135,6 +161,8 @@ class EmbeddingProvider:
     def embed_batch(self, texts: Sequence[str]) -> np.ndarray:
         if not texts:
             return np.zeros((0, self.dim), dtype=np.float32)
+        if self.backend == "krushi_biencoder" and self._biencoder is not None:
+            return self._biencoder.encode_texts(list(texts))
         if self.backend == "minilm" and self._minilm is not None:
             arr = self._minilm.encode(list(texts), normalize_embeddings=True, show_progress_bar=False)
             return np.asarray(arr, dtype=np.float32)

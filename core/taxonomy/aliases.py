@@ -111,6 +111,9 @@ def stem_mr_token(token: str) -> str:
     if t.startswith("सूर्यफूल") or t.startswith("सूरजमुखी"): return "सूर्यफूल"
     if t.startswith("तिळा") or t.startswith("तिळ"): return "तिळ"
     if t.startswith("आल्या"): return "आले"
+    if t.startswith("शेततळ"): return "शेततळे"
+    if t.startswith("फुलोऱ") or t.startswith("फुलोरा"): return "फुलोरा"
+    if t.startswith("माती"): return "माती"
 
     for suf in MR_SUFFIXES:
         if t.endswith(suf) and len(t) > len(suf) + 2:

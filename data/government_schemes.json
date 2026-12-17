@@ -20,8 +20,8 @@
       "scheme_id": "gov2",
       "name_en": "PMFBY (Pradhan Mantri Fasal Bima Yojana)",
       "name_mr": "प्रधानमंत्री पीक विमा योजना",
-      "benefits_en": "Crop insurance against non-preventable risks; MH farmers often at ₹1 premium for select crops.",
-      "benefits_mr": "नैसर्गिक नुकसानीसाठी पीक विमा; महाराष्ट्रात अनेकदा ₹१ प्रीमियम.",
+      "benefits_en": "Uniform farmer crop insurance premium ceilings under PMFBY: Kharif crops 2% (including Cotton), Rabi crops 1.5%, Annual commercial/horticultural crops 5% of sum insured (in Maharashtra ₹1 crop insurance scheme applied for notified years per GR).",
+      "benefits_mr": "PMFBY प्रधानमंत्री पीक विमा योजनेत शेतकरी प्रीमियम दर: खरीप पिकांसाठी (कापूस व अन्नधान्य) 2%, रब्बी पिकांसाठी 1.5%, व नगदी/फळपिकांसाठी 5% प्रीमियम मर्यादा आहे (महाराष्ट्रात अधिसूचित वर्षांत ₹1 पीक विमा सवलत लागू असते).",
       "eligibility_en": "All farmers growing notified crops including tenants.",
       "eligibility_mr": "अधिसूचित पिके घेणारे सर्व शेतकरी.",
       "documents_required": [
@@ -38,8 +38,8 @@
       "scheme_id": "gov3",
       "name_en": "Magel Tyala Shettale (Farm Pond Scheme)",
       "name_mr": "मागेल त्याला शेततळे",
-      "benefits_en": "Subsidy up to ~₹75,000 for lined farm ponds.",
-      "benefits_mr": "शेततळ्यासाठी सुमारे ₹७५,००० पर्यंत अनुदान.",
+      "benefits_en": "Maharashtra farm pond subsidy under Magel Tyala Shettale / Pokra / Horticulture Pond ranges from 50% to 75% up to ₹50,000–₹75,000 (and up to ₹75,000+ for plastic lining) depending on category & pond size.",
+      "benefits_mr": "मागेल त्याला शेततळे / फळबाग शेततळे योजनेत खर्चाच्या 50% ते 75% पर्यंत किंवा ₹50,000 ते ₹75,000 पर्यंत (अस्तरीकरणासह अधिक अनुदान) महाडीबीटी पोर्टलद्वारे दिले जाते.",
       "eligibility_en": "Farmers with minimum land as per state norms (~0.60 ha).",
       "eligibility_mr": "राज्य निकषानुसार किमान जमीन.",
       "documents_required": [
@@ -238,6 +238,24 @@
       ],
       "portal": "https://rkvy.nic.in",
       "source": "RKVY open guidelines"
+    },
+    {
+      "scheme_id": "gov16",
+      "name_en": "APEDA HortiNet Export Registration (Mango / Grapes / Pomegranate)",
+      "name_mr": "APEDA HortiNet निर्यात नोंदणी (हापूस आंबा / द्राक्ष / डाळिंब)",
+      "benefits_en": "Mandatory export traceability, GlobalGAP / phytosanitary certification, MRL residue testing approval, and MangoNet/GrapesNet registration for exporting Alphonso mango and fruits abroad.",
+      "benefits_mr": "हापूस आंबा, द्राक्ष व डाळिंब निर्यातीसाठी APEDA HortiNet / MangoNet पोर्टलवर ऑनलाइन शेतकरी नोंदणी, राज्य कृषी विभागाकडे प्लॉट व्हेरिफिकेशन, ग्लोबलगॅप व कीटकनाशक अवशेष तपासणी प्रमाणपत्र मिळते.",
+      "eligibility_en": "Fruit orchard farmers (Alphonso Mango, Grapes, Pomegranate) registered via state horticulture office on HortiNet.",
+      "eligibility_mr": "हापूस आंबा उत्पादक व फळबाग शेतकरी (तालुका कृषी अधिकारी / जिल्हा अधीक्षक कार्यालयामार्फत).",
+      "documents_required": [
+        "7/12 extract",
+        "8-A",
+        "Aadhaar",
+        "Bank Passbook",
+        "Orchard Geo-location / Plot Map"
+      ],
+      "portal": "https://apeda.gov.in (HortiNet / MangoNet)",
+      "source": "APEDA MoC&I Export Guidelines"
     }
   ],
   "meta": {

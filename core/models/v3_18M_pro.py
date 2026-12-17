@@ -200,8 +200,15 @@ def _sample_next_token(
     top_k: int | None,
     top_p: float | None,
     repetition_penalty: float,
+    copy_bias_ids: set[int] | None = None,
+    copy_bias: float = 0.0,
+    completion_tail: torch.Tensor | None = None,
+    evidence_seq: list[int] | None = None,
+    top1_anchor_ids: set[int] | None = None,
+    penalty_ids: set[int] | None = None,
+    penalty_weight: float = 10.0,
 ) -> torch.Tensor:
-    """Sample next token ID with optional repetition penalty, top-k, and top-p filtering."""
+    """Sample next token ID with repetition penalty, evidence grounding mask, pointer prior, top-k/p."""
     step_logits = logits.clone()
     if repetition_penalty and repetition_penalty > 1.0 and generated_ids.numel() > 0:
         for b in range(step_logits.size(0)):
@@ -210,6 +217,52 @@ def _sample_next_token(
             step_logits[b, seen] = torch.where(
                 scores < 0, scores * repetition_penalty, scores / repetition_penalty
             )
+
+    vocab_n = step_logits.size(-1)
+    # Off-evidence entity & ungrounded numeric mask (prevents cross-crop/memorized bleed)
+    if penalty_ids and penalty_weight > 0.0:
+        for tid in penalty_ids:
+            if 5 < tid < vocab_n:
+                step_logits[:, tid] -= penalty_weight
+    # Pointer-Continuation + Selective Evidence-Copy Prior (neural kNN-style evidence grounding)
+    if copy_bias > 0.0 and (copy_bias_ids or evidence_seq or top1_anchor_ids):
+        tail_list: list[int] = completion_tail[0].tolist() if (completion_tail is not None and completion_tail.numel() > 0) else []
+        comp_counts: dict[int, int] = {}
+        for tid in tail_list:
+            comp_counts[tid] = comp_counts.get(tid, 0) + 1
+
+        if copy_bias_ids:
+            for tid in copy_bias_ids:
+                if 5 < tid < vocab_n:
+                    cnt = comp_counts.get(tid, 0)
+                    if cnt == 0:
+                        step_logits[:, tid] += copy_bias * 0.85
+                    elif cnt == 1:
+                        step_logits[:, tid] += copy_bias * 0.25
+
+        # Stronger opening anchor onto top-1 ranked evidence terms so first tokens lock cleanly on-topic
+        if top1_anchor_ids and len(tail_list) < 6:
+            for tid in top1_anchor_ids:
+                if 5 < tid < vocab_n and comp_counts.get(tid, 0) == 0:
+                    step_logits[:, tid] += copy_bias * 1.15
+
+        # Sequence continuation boost when recent 1-2 generated tokens align inside retrieved evidence
+        if evidence_seq and tail_list:
+            next_boosts: dict[int, float] = {}
+            last1 = tail_list[-1]
+            last2 = tail_list[-2] if len(tail_list) >= 2 else None
+            n_ev = len(evidence_seq)
+            for idx_e in range(n_ev - 1):
+                nxt = evidence_seq[idx_e + 1]
+                if nxt <= 5 or nxt >= vocab_n:
+                    continue
+                if last2 is not None and idx_e >= 1 and evidence_seq[idx_e - 1] == last2 and evidence_seq[idx_e] == last1:
+                    next_boosts[nxt] = max(next_boosts.get(nxt, 0.0), copy_bias * 2.4)
+                elif evidence_seq[idx_e] == last1 and last1 > 5:
+                    next_boosts[nxt] = max(next_boosts.get(nxt, 0.0), copy_bias * 1.35)
+            for tid, boost in next_boosts.items():
+                if comp_counts.get(tid, 0) < 2:
+                    step_logits[:, tid] += boost
 
     step_logits = step_logits / max(temperature, 1e-5)
     if top_k is not None and top_k > 0:
@@ -350,16 +403,28 @@ class MiniLMPro(nn.Module):
         eos_token_id: int | None = 3,
         stop_token_ids: list[int] | None = None,
         use_cache: bool = True,
+        copy_bias_ids: list[int] | set[int] | None = None,
+        copy_bias: float = 0.0,
+        evidence_seq: list[int] | None = None,
+        top1_anchor_ids: list[int] | set[int] | None = None,
+        penalty_ids: list[int] | set[int] | None = None,
+        penalty_weight: float = 10.0,
     ) -> torch.Tensor:
         """Autoregressively generates token IDs with KV-caching; stops early on EOS / stop ids."""
         stops = set(int(x) for x in (stop_token_ids or []))
         if eos_token_id is not None:
             stops.add(int(eos_token_id))
+        copy_set = set(int(x) for x in copy_bias_ids) if copy_bias_ids else None
+        ev_seq = [int(x) for x in evidence_seq] if evidence_seq else None
+        top1_set = set(int(x) for x in top1_anchor_ids) if top1_anchor_ids else None
+        pen_set = set(int(x) for x in penalty_ids) if penalty_ids else None
+        init_prompt_len = idx.size(1)
 
         if not use_cache:
             for _ in range(max_new_tokens):
                 idx_cond = idx if idx.size(1) <= self.block_size else idx[:, -self.block_size :]
                 logits, _ = self(idx_cond)
+                comp_tail = idx[:, init_prompt_len:] if idx.size(1) > init_prompt_len else None
                 idx_next = _sample_next_token(
                     logits[:, -1, :],
                     idx_cond,
@@ -367,6 +432,13 @@ class MiniLMPro(nn.Module):
                     top_k=top_k,
                     top_p=top_p,
                     repetition_penalty=repetition_penalty,
+                    copy_bias_ids=copy_set,
+                    copy_bias=copy_bias,
+                    completion_tail=comp_tail,
+                    evidence_seq=ev_seq,
+                    top1_anchor_ids=top1_set,
+                    penalty_ids=pen_set,
+                    penalty_weight=penalty_weight,
                 )
                 idx = torch.cat((idx, idx_next), dim=1)
                 if stops and int(idx_next.item()) in stops:
@@ -378,6 +450,7 @@ class MiniLMPro(nn.Module):
         if prompt_len > self.block_size:
             idx = idx[:, -self.block_size :]
             prompt_len = idx.size(1)
+            init_prompt_len = prompt_len
         # 1. Prefill step
         logits, _, kv_caches = self(idx, use_cache=True, start_pos=0)
         curr_token = _sample_next_token(
@@ -387,6 +460,13 @@ class MiniLMPro(nn.Module):
             top_k=top_k,
             top_p=top_p,
             repetition_penalty=repetition_penalty,
+            copy_bias_ids=copy_set,
+            copy_bias=copy_bias,
+            completion_tail=None,
+            evidence_seq=ev_seq,
+            top1_anchor_ids=top1_set,
+            penalty_ids=pen_set,
+            penalty_weight=penalty_weight,
         )
         idx = torch.cat((idx, curr_token), dim=1)
 
@@ -405,6 +485,7 @@ class MiniLMPro(nn.Module):
                 use_cache=True,
                 start_pos=curr_pos,
             )
+            comp_tail = idx[:, init_prompt_len:] if idx.size(1) > init_prompt_len else None
             curr_token = _sample_next_token(
                 logits[:, -1, :],
                 idx,
@@ -412,6 +493,13 @@ class MiniLMPro(nn.Module):
                 top_k=top_k,
                 top_p=top_p,
                 repetition_penalty=repetition_penalty,
+                copy_bias_ids=copy_set,
+                copy_bias=copy_bias,
+                completion_tail=comp_tail,
+                evidence_seq=ev_seq,
+                top1_anchor_ids=top1_set,
+                penalty_ids=pen_set,
+                penalty_weight=penalty_weight,
             )
             idx = torch.cat((idx, curr_token), dim=1)
             curr_pos += 1

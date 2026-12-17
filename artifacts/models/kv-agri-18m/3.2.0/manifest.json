@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "model_family": "kv-agri-18m",
+  "version": "3.2.0",
+  "status": "candidate",
+  "created_at": "2026-12-17T05:16:50Z",
+  "stages": {
+    "sft": {
+      "path": "artifacts/models/kv-agri-18m/3.2.0/sft.pt",
+      "size_bytes": 195429872,
+      "mtime": 1797484232,
+      "sha256_partial": "131101766b3b7d9c1e900c0d3ef0ca4f60f3e4cea127a9a7ffeca3fd2104214e"
+    },
+    "base": {
+      "path": "artifacts/models/kv-agri-18m/3.2.0/base.pt",
+      "size_bytes": 195414955,
+      "mtime": 1797478870,
+      "sha256_partial": "3d51e2cc866cc57bc94be91ad9bc5f59a5a0ca593140bc728cfdb35fea106b30"
+    }
+  },
+  "config_sha256": "eebc7810cb35b6d1ad9bfbd9ee421e5ac98fb7341efbe10faeebc7cdac8e57a1",
+  "metrics": {
+    "rag_neural_bulk30_pass": "29/30 (96.7%)",
+    "raw_neural_bulk30_pass": "7/30 (23.3%)",
+    "best_val_loss": 1.2194,
+    "biencoder_val_recall1": "84.75%",
+    "reranker_val_acc": "81.0%"
+  },
+  "source": {
+    "sft": "factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+    "base": "factory\\checkpoints\\v3_18M_pro\\checkpoint_latest.pt"
+  },
+  "copied": [
+    "artifacts/models/kv-agri-18m/3.2.0/sft.pt",
+    "artifacts/models/kv-agri-18m/3.2.0/base.pt",
+    "artifacts/models/kv-agri-18m/3.2.0/config.json"
+  ],
+  "builder": "factory"
+}

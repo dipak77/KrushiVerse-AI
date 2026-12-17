@@ -42,7 +42,17 @@ class HybridRAGSearch:
         }
 
     def _tokenize(self, text: str) -> list[str]:
-        return re.findall(r"[\w\u0900-\u097F]+", text.lower())
+        from core.taxonomy.aliases import stem_mr_token
+
+        norm = (text or "").translate(str.maketrans("०१२३४५६७८९", "0123456789")).lower()
+        raw = re.findall(r"[\w\u0900-\u097F]+", norm)
+        out: list[str] = []
+        for t in raw:
+            out.append(t)
+            st = stem_mr_token(t)
+            if st != t:
+                out.append(st)
+        return out
 
     def search_bm25(self, query: str, top_k: int = 5) -> list[dict]:
         if not self.bm25:
@@ -98,9 +108,12 @@ class HybridRAGSearch:
         from core.taxonomy.aliases import resolve_crops_smart
 
         q_low = query.lower()
-        is_market = any(k in q_low for k in ("price", "mandi", "market", "rate", "भाव", "दर", "बाजारभाव", "मंडी"))
-        is_fertilizer = any(k in q_low for k in ("खत", "खते", "मात्रा", "कॅल्शियम", "युरिया", "npk", "dap", "fertilizer", "dosing", "कधी द्यावे"))
-        is_scheme = any(k in q_low for k in ("योजना", "अनुदान", "सबसिडी", "पोर्टल", "शेततळे", "ड्रोन", "sri", "माती", "नोंदणी"))
+        is_storage = any(k in q_low for k in ("साठवणूक", "चाळ", "storage", "क्युरिंग", "आर्द्रता"))
+        is_market = (not is_storage) and any(k in q_low for k in ("price", "mandi", "market", "rate", "भाव", "दर", "बाजारभाव", "मंडी"))
+        is_fertilizer = any(k in q_low for k in ("खत", "खते", "मात्रा", "कॅल्शियम", "युरिया", "यूरिया", "npk", "dap", "जिप्सम", "शेणखत", "सेंद्रिय पर्याय", "19:19:19", "fertilizer", "dosing", "नत्र", "माती परीक्षण"))
+        is_scheme = any(k in q_low for k in ("योजना", "अनुदान", "सबसिडी", "पोर्टल", "शेततळे", "ड्रोन", "pmfby", "विमा", "प्रीमियम", "apeda", "निर्यात", "नोंदणी", "subsidy", "scheme", "export"))
+        is_irrigation = any(k in q_low for k in ("पाणी", "सिंचन", "ठिबक", "irrigation", "drip", "फुलोरा", "चिकण माती"))
+        is_disease = any(k in q_low for k in ("रोग", "कीड", "अळी", "भुंगा", "माशी", "तेल्या", "कंद कुज", "मान मोड्या", "सापळा", "निंबोळी", "hanpv", "ट्रायकोडर्मा", "स्ट्रेप्टोसायक्लीन", "बोर्डो", "disease", "pest", "necrosis", "beetle", "तुडतुडे"))
 
         detected_query_crops = resolve_crops_smart(query)
         q_crops_low = [c.lower() for c in detected_query_crops] if detected_query_crops else []
@@ -109,8 +122,9 @@ class HybridRAGSearch:
             doc = doc_map[doc_id]
             d_crop = (doc.get("crop") or "").lower()
             d_title = (doc.get("title") or "").lower()
+            d_cat = (doc.get("category") or "").lower()
 
-            # Skip all checklist stage docs
+            # Skip all checklist stage docs and generic open-source catalog stubs unless scheme/web asked
             if "checklist" in d_title or "checklist" in doc_id.lower():
                 rrf_scores[doc_id] = 0.0
                 continue
@@ -118,20 +132,35 @@ class HybridRAGSearch:
             doc_text = f"{d_title} {d_crop}"
             doc_crops = [c.lower() for c in resolve_crops_smart(doc_text)]
 
-            # Crop matching boost/penalty
-            if q_crops_low:
+            # Crop matching boost/penalty (government schemes & soil test policies span multiple crops)
+            if q_crops_low and not (is_scheme and ("scheme" in d_cat or "pmfby" in d_title or "apeda" in d_title)):
                 if any(qc in doc_crops or qc in doc_text for qc in q_crops_low):
-                    score *= 2.0
+                    score *= 2.2
                 elif doc_crops and not any(qc in doc_crops for qc in q_crops_low):
-                    score *= 0.1
+                    score *= 0.08
 
-            # Intent category boost (Mandi Price, Fertilizer Guide, Government Scheme)
-            if is_market and ("mandi price" in d_title or "apmc" in d_title or "market" in d_title):
+            # Title-token lexical overlap boost (classic IR signal: specific entity/scheme names in title win)
+            q_toks = set(self._tokenize(query))
+            t_toks = set(self._tokenize(f"{d_title} {doc.get('content', '')[:160]}"))
+            rare_hits = [tok for tok in (q_toks & t_toks) if len(tok) >= 3 and tok not in ("crop", "guide", "scheme", "government", "disease", "pest", "advisory", "management", "योजना", "अनुदान", "टक्के", "फायदा", "उपाय", "किती", "कशी", "कसे", "पिकात", "पिकावर", "पिकाला", "साठी", "आहे", "काढा", "बागेसाठी", "रोगावर", "प्रमाणात")]
+            if rare_hits:
+                score *= (1.0 + 0.45 * min(len(rare_hits), 4))
+
+            # Intent category boost
+            if is_scheme and ("scheme" in d_cat or "government scheme" in d_title or "apeda" in d_title or "pmfby" in d_title):
+                score *= 6.5
+            elif is_market and ("mandi price" in d_title or "apmc" in d_title or "market" in d_cat):
                 score *= 5.0
-            elif is_fertilizer and ("fertilizer guide" in d_title or "fertilizer" in d_title):
-                score *= 5.0
-            elif is_scheme and ("government scheme" in d_title or "scheme" in d_title or "subsidy" in d_title):
-                score *= 5.0
+            elif is_irrigation and ("irrigation" in d_cat or "irrigation" in d_title or "सिंचन" in d_title or "पाणी" in d_title):
+                score *= 4.5
+            elif is_fertilizer and ("fertilizer" in d_cat or "soil" in d_cat or "fertilizer" in d_title or "खत" in d_title or "urea" in d_title or "gypsum" in d_title or "जिप्सम" in d_title):
+                score *= 4.8
+            elif is_disease and ("disease" in d_cat or "disease" in d_title or "pest" in d_title or "bordeaux" in d_title or "sticky trap" in d_title or "canopy" in d_title):
+                score *= 3.2
+            elif is_storage and ("storage" in d_title or "साठवणूक" in d_title or "चाळ" in d_title):
+                score *= 5.5
+            elif d_cat in ("advisory", "crop", "disease", "fertilizer", "irrigation"):
+                score *= 1.4
 
             rrf_scores[doc_id] = score
 

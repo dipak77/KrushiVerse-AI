@@ -12,8 +12,17 @@ class SimpleVectorStore:
         self.idf = {}
 
     def _tokenize(self, text: str) -> list[str]:
-        words = re.findall(r'\w+', text.lower())
-        return words
+        from core.taxonomy.aliases import stem_mr_token
+
+        norm = (text or "").translate(str.maketrans("०१२३४५६७८९", "0123456789")).lower()
+        raw = re.findall(r"[\w\u0900-\u097F]+", norm)
+        out: list[str] = []
+        for t in raw:
+            out.append(t)
+            st = stem_mr_token(t)
+            if st != t:
+                out.append(st)
+        return out
 
     def build_index(self, docs: list[dict]):
         self.documents = docs
