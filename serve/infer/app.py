@@ -29,7 +29,7 @@ INTERNAL_KEY = os.environ.get("INTERNAL_KEY", "changeme-internal-key-production"
 MODEL_VARIANT = resolve_active_model_variant()
 DEFAULT_GCS_MODEL_URI = (
     "gs://aikrushimitrav1-krushi-models/"
-    "v3_18M_pro_sft/checkpoint_sft_final.pt"
+    "v3_18M_pro_sft/checkpoint_sft_model_only.pt"
 )
 
 if APP_ENV in {"production", "prod"} and (
@@ -119,7 +119,7 @@ class InferRequest(BaseModel):
 
 app = FastAPI(
     title="KrushiVerse Inference Service",
-    version="3.1.0",
+    version="3.4.0",
     docs_url=None,
     redoc_url=None,
     openapi_url=None,
@@ -208,7 +208,8 @@ def health() -> dict[str, Any]:
     return {
         "ok": True,
         "service": "krushi-infer",
-        "version": "3.1.0",
+        "version": "3.4.0",
+        "model_variant": MODEL_VARIANT,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -274,14 +275,17 @@ def infer(request: InferRequest) -> JSONResponse:
         raise HTTPException(status_code=503, detail="Model is not ready") from exc
 
     try:
+        rag_res: dict[str, Any] = {}
         rag_ctx: str | None = None
         if request.force_neural:
             try:
                 from core.inference.grounded_rag import build_grounded_context
 
                 pref_l = response_language if response_language in ("en", "hi", "mr") else None
-                rag_ctx = build_grounded_context(query, top_k=3, prefer_lang=pref_l, log_gaps=False).get("context_text") or None
+                rag_res = build_grounded_context(query, top_k=3, prefer_lang=pref_l, log_gaps=False) or {}
+                rag_ctx = rag_res.get("context_text") or None
             except Exception:
+                rag_res = {}
                 rag_ctx = None
 
         with _lf.trace_span(
@@ -309,11 +313,16 @@ def infer(request: InferRequest) -> JSONResponse:
     except Exception as exc:
         raise HTTPException(status_code=500, detail="Inference failed") from exc
 
+    rag_grounded = bool(rag_res.get("has_evidence") and not rag_res.get("low_confidence"))
     payload = {
         **result,
         "cached": False,
         "language": response_language,
         "model_variant": result.get("model_variant", MODEL_VARIANT),
+        "citations": rag_res.get("citations") or [],
+        "tools_used": rag_res.get("tools_used") or [],
+        "grounded": rag_grounded,
+        "provenance": "grounded_rag" if rag_grounded else "neural",
         "service": "krushi-infer",
     }
     _tid = _lf.current_trace_id()

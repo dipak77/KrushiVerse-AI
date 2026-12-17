@@ -41,13 +41,14 @@ deploy/firebase/public/
 firebase-debug.log
 .firebase/
 
-# Heavy data lake & training artifacts
-data/
-data/**
+# Heavy data lake & training artifacts (keep tiny KB JSONs + retriever checkpoints for Grounded RAG)
+data/*
+!data/*.json
 core/datasets/
 core/datasets/**
-factory/checkpoints/
-factory/checkpoints/**
+factory/checkpoints/*
+!factory/checkpoints/retriever/
+!factory/checkpoints/retriever/**
 factory/logs/
 factory/heartbeats/
 factory/state/
@@ -57,6 +58,7 @@ factory/STATUS.json
 factory/gpu.lock
 factory/*.log
 *.pt
+!factory/checkpoints/retriever/*.pt
 *.bin
 *.safetensors
 *.onnx

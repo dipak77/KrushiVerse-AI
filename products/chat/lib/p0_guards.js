@@ -127,7 +127,12 @@ function sanitizeNeuralChemicalOutput(text, query = "", opts = {}) {
 function sanitizeNeuralPayload(payload, query = "", opts = {}) {
   if (!payload || typeof payload !== "object") return payload;
 
-  const isCurated = opts.isCurated === true || payload.provenance === "curated" || payload.mode === "edge-agri-card" || payload.path === "phase_f_skill_anchor";
+  const isCurated =
+    opts.isCurated === true ||
+    payload.provenance === "curated" ||
+    payload.mode === "edge-agri-card" ||
+    payload.path === "phase_f_skill_anchor" ||
+    (payload.grounded === true && Array.isArray(payload.citations) && payload.citations.length > 0);
   if (isCurated) return payload;
 
   if (typeof payload.answer === "string") {

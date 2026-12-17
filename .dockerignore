@@ -38,19 +38,21 @@ apps/farmer_client_app/ui/web/dist
 products/farmer/ui/web/node_modules
 products/farmer/ui/web/dist
 
-# Heavy data / training (never bake lake into image)
-data
-data/**
+# Heavy data / training (never bake lake into image; keep tiny KB JSONs + retriever checkpoints)
+data/*
+!data/*.json
 core/datasets
 core/datasets/**
-factory/checkpoints
-factory/checkpoints/**
+factory/checkpoints/*
+!factory/checkpoints/retriever
+!factory/checkpoints/retriever/**
 factory/logs
 factory/heartbeats
 factory/state
 factory/_p*_smoke
 factory/**/PROGRESS.json
 *.pt
+!factory/checkpoints/retriever/*.pt
 *.bin
 *.safetensors
 *.onnx
@@ -78,8 +80,6 @@ products/chat
 products/marketing
 products/farmer/ui
 products/farmer/ui/**
-factory/checkpoints
-factory/checkpoints/**
 factory/logs
 factory/heartbeats
 factory/state

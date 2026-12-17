@@ -1433,6 +1433,10 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     };
 
     const forceInfer = Boolean(req.body?.force_infer) && isAdminUser(req);
+    const preferNeural = Boolean(
+      forceInfer ||
+      ((NEURAL_DEFAULT || req.body?.force_neural === true) && req.body?.use_local_llm !== false && PYTHON_INFER_URL)
+    );
     // hasPhoto/hasPhotoVerified/imageHash already derived from validatedImage above (server-verified)
 
     // ─── AI VISION: validated image only. Text pest/disease queries stay on the regular skill/agri route.
@@ -1503,7 +1507,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       if (!city.askCity) queryCache.set(cacheKey, response);
       return respondOk(response, "Weather fast-path", { city: city.name, location_source: city.source, cache_hit: weatherData.cache_hit, latency_ms: Date.now() - req.startTime, model: "open-meteo", tokens: 150 });
     }
-    if (intent === "scheme" && !needsGraph && responseLanguage === "mr") {
+    if (intent === "scheme" && !preferNeural && !needsGraph && responseLanguage === "mr") {
       const response = getSchemeFastPath(query);
       queryCache.set(cacheKey, response);
       return respondOk(response, "Scheme fast-path", { latency_ms: response.latency_ms, model: "fast-path", tokens: 120 });
@@ -1531,7 +1535,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       hasHistory: Boolean(history && history.length > 0),
     };
 
-    if (!forceInfer && !needsGraph) {
+    if (!preferNeural && !needsGraph) {
       const skill = skillChatPayload(query, skillOpts);
       if (skill) {
         // Don't cache chemically gated disease cards without verified photo globally — cache key already includes imageHash+uid
@@ -1547,7 +1551,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
     // needsGraph requests always continue to the graph path: a research
     // query must never be answered from a static edge card.
     const isAgriIntent = ["agri_advisory", "scheme", "market_price"].includes(intent);
-    if ((req.body?.use_local_llm === false || (!forceInfer && !NEURAL_DEFAULT && !isAgriIntent)) && !needsGraph) {
+    if ((req.body?.use_local_llm === false || (!preferNeural && !isAgriIntent)) && !needsGraph) {
       const skillFallback = skillChatPayload(query, skillOpts);
       if (skillFallback) {
         queryCache.set(cacheKey, skillFallback);
@@ -1629,7 +1633,7 @@ app.post("/api/chat", verifyAppCheck, verifyFirebaseAuth, hybridRateLimiter, asy
       // Wrapped in Circuit Breaker to prevent thread exhaustion if Python hangs
       const result = await inferBreaker.exec(async () => {
         const isWeatherLike = WEATHER_EXPLICIT_RE.test(query);
-        const forceNeural = req.body.force_neural === true && !isWeatherLike;
+        const forceNeural = (req.body?.force_neural === true || NEURAL_DEFAULT) && !isWeatherLike;
         // F11: the slim service accepts a boolean force_neural (its router has
         // real false semantics) and requires the requested language explicitly.
         const inferLang = req.body?.language || detectLanguage(query);
