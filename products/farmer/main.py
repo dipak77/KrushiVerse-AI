@@ -433,17 +433,19 @@ def get_feedback_stats():
 class V3ChatRequest(BaseModel):
     query: str
     language: Optional[str] = "en"
+    session_id: Optional[str] = "default_user"
+    location: Optional[str] = None
+
 
 @app.post("/api/chat")
 def api_chat_alias(request: V3ChatRequest):
     """Local/dev compatibility route matching the Node gateway contract.
 
     Production serves /api/chat from the hardened infer server; locally the
-    gateway forwards here. Returns the field subset the web client consumes
-    (answer/answer_clean/kind/language/latency_ms/trace.neural).
+    gateway forwards here. Returns grounded RAG + session-aware neural answers.
     """
     try:
-        from core.inference.standalone_generator import get_shared_generator
+        from core.inference.standalone_generator import get_shared_generator, resolve_active_model_variant
         from core.inference.product_router import apply_product_route
         from core.observability import langfuse_tracer as _lf
 
@@ -451,10 +453,17 @@ def api_chat_alias(request: V3ChatRequest):
         with _lf.trace_span(
             "farmer-api-chat",
             input=request.query,
-            metadata={"language": request.language},
+            metadata={"language": request.language, "session_id": request.session_id},
             tags=["farmer-api", "chat", "router"],
         ) as _span:
-            res = apply_product_route(gen, request.query, max_tokens=200, language=request.language)
+            res = apply_product_route(
+                gen,
+                request.query,
+                max_tokens=240,
+                language=request.language,
+                city=request.location,
+                session_id=request.session_id,
+            )
             _span.update(output=str(res.get("answer") or ""))
         intent = res.get("intent")
         kind = (
@@ -471,10 +480,12 @@ def api_chat_alias(request: V3ChatRequest):
             "kind": kind,
             "language": res.get("response_language") or request.language or "mr",
             "latency_ms": res.get("latency_ms", 0),
-            "model_variant": "kv-agri-18m@3.0.0",
+            "model_variant": resolve_active_model_variant(),
             "mode": res.get("mode"),
             "intent": intent,
             "neural_used": res.get("neural_used", False),
+            "citations": res.get("citations") or [],
+            "tools_used": res.get("tools_used") or [],
             "trace": {"neural": bool(res.get("neural_used")), "mode": res.get("mode"), "cached": False},
         }
         _tid = _lf.current_trace_id()
@@ -485,9 +496,10 @@ def api_chat_alias(request: V3ChatRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+
 @app.post("/api/v3/chat")
 def v3_chat_endpoint(request: V3ChatRequest):
-    """v3 chat: Phase A product router (weather live / brand router / agri neural only)."""
+    """v3 chat: Phase A product router + grounded RAG + session memory."""
     try:
         from core.inference.standalone_generator import get_shared_generator
         from core.inference.product_router import apply_product_route
@@ -497,10 +509,17 @@ def v3_chat_endpoint(request: V3ChatRequest):
         with _lf.trace_span(
             "farmer-v3-chat",
             input=request.query,
-            metadata={"language": request.language},
+            metadata={"language": request.language, "session_id": request.session_id},
             tags=["farmer-api", "chat", "router", "v3"],
         ) as _span:
-            res = apply_product_route(gen, request.query, max_tokens=200, language=request.language)
+            res = apply_product_route(
+                gen,
+                request.query,
+                max_tokens=240,
+                language=request.language,
+                city=request.location,
+                session_id=request.session_id,
+            )
             _span.update(output=str(res.get("answer") or ""))
         out = {
             "ok": True,
@@ -515,6 +534,8 @@ def v3_chat_endpoint(request: V3ChatRequest):
             "mode": res.get("mode", "neural"),
             "intent": res.get("intent"),
             "neural_used": res.get("neural_used", False),
+            "citations": res.get("citations") or [],
+            "tools_used": res.get("tools_used") or [],
             "product_route": res.get("product_route"),
             "formatted_response": res.get("formatted_response", "")
         }

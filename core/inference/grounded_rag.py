@@ -19,7 +19,12 @@ from typing import Any
 
 import numpy as np
 
-from core.inference.agri_tools import analyze_weather_pest_condition, solve_agri_math
+from core.inference.agri_tools import (
+    analyze_weather_pest_condition,
+    fetch_live_market_tool,
+    scale_acreage_hint,
+    solve_agri_math,
+)
 from core.paths import REPO_ROOT
 
 _RAG_CONTEXT_CACHE: OrderedDict[tuple[str, str, int], dict[str, Any]] = OrderedDict()
@@ -82,7 +87,11 @@ def _split_atomic_facts(title: str, content: str) -> list[str]:
     facts: list[str] = []
     seen: set[str] = set()
     for part in parts:
-        p = part.strip(" -:/•")
+        p = part.strip(" -:/•\"'")
+        if p.startswith("(") and p.endswith(")"):
+            p = p[1:-1].strip()
+        elif p.startswith("("):
+            p = p[1:].strip()
         pl = p.lower()
         if len(p) < 24 or "फोटो अपलोड" in p or "checklist" in pl:
             continue
@@ -109,8 +118,14 @@ def _split_atomic_facts(title: str, content: str) -> list[str]:
     return facts
 
 
-def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentences: int = 3, prefer_lang: str | None = None) -> list[str]:
-    """Rank sentences across top retrieved docs by Bi-Encoder similarity, query overlap, and specificity."""
+def _select_top_sentences_with_metrics(
+    query: str,
+    hits: list[dict[str, Any]],
+    *,
+    max_sentences: int = 3,
+    prefer_lang: str | None = None,
+) -> tuple[list[str], dict[str, Any]]:
+    """Rank sentences across top retrieved docs and also report confidence metrics."""
     from core.taxonomy.aliases import resolve_crops_smart, stem_mr_token
     from products.farmer.knowledge.embeddings import embedding_provider
 
@@ -135,9 +150,9 @@ def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentenc
         doc = h.get("doc") or {}
         title = str(doc.get("title") or "").strip()
         content = str(doc.get("content") or "").strip()
-        crop = str(doc.get("crop") or "").strip()
         if not content:
             continue
+        doc_cat = str(doc.get("category") or "")
         doc_bonus = max(0.0, 0.35 - 0.10 * doc_rank)
         if str(doc.get("id") or "").startswith("skill_"):
             doc_bonus -= 0.18
@@ -150,6 +165,8 @@ def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentenc
             lat_cnt = len(re.findall(r"[A-Za-z]", sent))
             if q_has_dev:
                 lang_bonus = 0.75 if dev_cnt >= 6 else -0.55
+                if lat_cnt > dev_cnt and dev_cnt < 25:
+                    lang_bonus -= 0.45
                 if q_target_lang == "hi" and any(w in sent for w in (" में ", " का ", " करें", " नहीं", " क्या", " लिए", " पत्तियों")):
                     lang_bonus += 0.55
             else:
@@ -163,8 +180,10 @@ def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentenc
             asks_control = asks_organic or any(k in ql for k in ("फवारा", "उपाय", "प्रमाण", "डोस", "किती", "कधी", "control", "spray", "dose"))
             ctrl_bonus = 0.40 if (asks_control and any(k in sl for k in ("control:", "organic", "सेंद्रिय", "नियंत्रण", "फवारा", "अर्क", "प्रमाण", "डोस", "उपाय", "hanpv"))) else 0.0
             if asks_organic:
-                if any(k in sl for k in ("सेंद्रिय", "जैविक", "निंबोळी", "nske", "organic", "hanpv", "trichoderma", "शेणखत", "फेरोमोन")):
-                    ctrl_bonus += 0.80
+                if any(k in sl for k in ("सेंद्रिय", "जैविक", "निंबोळी अर्क", "nske", "organic", "hanpv", "trichoderma", "शेणखत", "फेरोमोन")):
+                    ctrl_bonus += 0.90
+                if "निंबोळी अर्क" in ql and "निंबोळी अर्क" in sl:
+                    ctrl_bonus += 0.95
                 if any(k in sl for k in ("रासायनिक", "chemical", "इमामेक्टिन", "emamectin", "chlorpyrifos", "क्लोरपायरिफॉस", "imidacloprid", "कार्बेन्डाझिम")):
                     ctrl_bonus -= 0.70
 
@@ -175,11 +194,18 @@ def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentenc
             sow_bonus = 0.95 if (asks_sowing and any(k in sl for k in ("sowing", "kharif", "rabi", "june", "july", "october", "पेरणी", "हंगाम", "खरीप", "रब्बी"))) else 0.0
 
             asks_scheme = any(k in ql for k in ("योजना", "अनुदान", "प्रीमियम", "टक्के", "निर्यात", "नोंदणी", "apeda", "pmfby", "शेततळे", "scheme", "subsidy"))
-            scheme_bonus = 0.65 if (asks_scheme and any(k in sl for k in ("योजना", "अनुदान", "प्रीमियम", "%", "apeda", "pmfby", "शेततळे", "नोंदणी"))) else 0.0
+            scheme_bonus = 0.0
+            if asks_scheme:
+                if (doc_cat == "Government Scheme" or "government scheme" in title.lower()) and overlap > 0:
+                    scheme_bonus += 0.90
+                if any(k in sl for k in ("योजना", "अनुदान", "प्रीमियम", "%", "apeda", "pmfby", "शेततळे", "नोंदणी")) and rare_overlap > 0:
+                    scheme_bonus += 0.85
 
             s_crops = set(resolve_crops_smart(f"{title} {sent}"))
             crop_align_bonus = 0.0
-            if q_crops and s_crops:
+            if asks_scheme and overlap > 0 and (doc_cat == "Government Scheme" or "शेततळे" in ql or "pmfby" in ql):
+                crop_align_bonus = 0.15 if (q_crops & s_crops) else 0.0
+            elif q_crops and s_crops:
                 crop_align_bonus = 0.50 if (q_crops & s_crops) else -0.95
 
             unit_bonus = 0.30 if any(u in q_toks and u in s_toks for u in ("टन", "किलो", "लिटर", "मिली", "ग्रॅम", "टक्के", "दिवस", "दिन", "एकर", "kg", "ml", "ton")) else 0.0
@@ -197,7 +223,6 @@ def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentenc
                 + crop_align_bonus
                 + unit_bonus
             )
-            # Prefix concise bilingual/local crop/title so evidence always anchors the subject
             display = sent
             if len(sent) < 200:
                 short_title = re.sub(r"^(?:Disease & Pest|Crop Guide|Fertilizer Guide|Government Scheme|Irrigation Guide):\s*", "", _clean_text(title))
@@ -212,7 +237,7 @@ def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentenc
             cand_texts.append(display[:320])
 
     if not candidates:
-        return []
+        return [], {"top_sim": 0.0, "top_ce": 0.0, "top_overlap": 0.0, "low_confidence": True}
 
     try:
         q_vec = embedding_provider.embed_text(q_clean)
@@ -228,9 +253,9 @@ def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentenc
     try:
         from core.retrieval.reranker import load_cross_reranker
 
-        if not hasattr(_select_top_sentences, "_reranker"):
-            _select_top_sentences._reranker = load_cross_reranker()
-        reranker = getattr(_select_top_sentences, "_reranker", None)
+        if not hasattr(_select_top_sentences_with_metrics, "_reranker"):
+            _select_top_sentences_with_metrics._reranker = load_cross_reranker()
+        reranker = getattr(_select_top_sentences_with_metrics, "_reranker", None)
         if reranker is not None and rerank_indices:
             sub_texts = [cand_texts[i] for i in rerank_indices]
             sub_ce = reranker.score_candidates(q_clean, sub_texts)
@@ -241,7 +266,6 @@ def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentenc
 
     rescored: list[tuple[float, str, float, float, float]] = []
     for (base, disp), sim, ce in zip(candidates, sims, ce_scores):
-        # Compute raw lexical overlap stored or check via token match
         s_toks = {stem_mr_token(t) for t in re.findall(r"[\w\u0900-\u097F]+", disp.lower()) if len(t) >= 2}
         ov = len(q_toks & s_toks) / max(1, len(q_toks))
         rescored.append((base + 0.55 * float(sim) + 0.45 * float(ce), disp, ov, float(sim), float(ce)))
@@ -249,8 +273,10 @@ def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentenc
     rescored.sort(key=lambda x: x[0], reverse=True)
     selected: list[str] = []
     seen_disp: set[str] = set()
-    for _, disp, ov, sim, ce in rescored:
-        # Semantic relevance gate: drop completely unrelated hits (e.g., "hello" or "refine above")
+    best_ov, best_sim, best_ce = 0.0, 0.0, 0.0
+    for idx_r, (_, disp, ov, sim, ce) in enumerate(rescored):
+        if idx_r == 0:
+            best_ov, best_sim, best_ce = ov, sim, ce
         if ov == 0.0 and sim < 0.30 and ce < 0.0:
             continue
         sig = disp.lower()[:70]
@@ -260,11 +286,36 @@ def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentenc
         selected.append(disp)
         if len(selected) >= max_sentences:
             break
+
+    low_conf = (not selected) or (best_ov < 0.12 and best_sim < 0.42 and best_ce < 0.15)
+    return selected, {
+        "top_sim": round(best_sim, 4),
+        "top_ce": round(best_ce, 4),
+        "top_overlap": round(best_ov, 4),
+        "low_confidence": low_conf,
+    }
+
+
+def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentences: int = 3, prefer_lang: str | None = None) -> list[str]:
+    """Rank sentences across top retrieved docs by Bi-Encoder similarity, query overlap, and specificity."""
+    selected, _ = _select_top_sentences_with_metrics(
+        query,
+        hits,
+        max_sentences=max_sentences,
+        prefer_lang=prefer_lang,
+    )
     return selected
 
 
-def build_grounded_context(query: str, *, top_k: int = 3, prefer_lang: str | None = None, log_gaps: bool = False) -> dict[str, Any]:
-    """Retrieve ranked hybrid evidence + deterministic tool verification for `rag_neural`."""
+def build_grounded_context(
+    query: str,
+    *,
+    top_k: int = 3,
+    prefer_lang: str | None = None,
+    log_gaps: bool = False,
+    session_profile: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Retrieve ranked hybrid evidence + deterministic/live tool verification for `rag_neural`."""
     try:
         from core.inference.standalone_generator import classify_chat_intent
 
@@ -275,12 +326,20 @@ def build_grounded_context(query: str, *, top_k: int = 3, prefer_lang: str | Non
                 "citations": [],
                 "tools_used": [],
                 "has_evidence": False,
+                "low_confidence": False,
+                "confidence": 1.0,
                 "cache_hit": False,
             }
     except Exception:
         pass
 
-    cache_key = (_clean_text(query).lower(), str(prefer_lang or "auto"), int(top_k))
+    prof = session_profile or {}
+    s_loc = str(prof.get("location") or "").strip()
+    s_acres = prof.get("acres")
+    s_crops = ",".join(str(c) for c in (prof.get("crops") or []))
+    prof_sig = f"{s_loc.lower()}|{s_acres or ''}|{s_crops.lower()}"
+
+    cache_key = (_clean_text(query).lower(), str(prefer_lang or "auto"), int(top_k), prof_sig)
     cached = _RAG_CONTEXT_CACHE.get(cache_key)
     if cached is not None:
         _RAG_CONTEXT_CACHE.move_to_end(cache_key)
@@ -295,12 +354,25 @@ def build_grounded_context(query: str, *, top_k: int = 3, prefer_lang: str | Non
         blocks.append(f"[1] Verified Calculation: {math_res['evidence_text']}")
         tools_used.append("agri_math_tool")
 
+    market_res = fetch_live_market_tool(query, session_location=s_loc or None)
+    if market_res:
+        blocks.append(f"[{len(blocks) + 1}] {market_res['evidence_text']}")
+        tools_used.append("live_market_tool")
+        citations.append({
+            "id": f"market_tool_{market_res.get('acquisition_mode', 'feed')}",
+            "title": f"Mandi Tool: {market_res.get('crop') or 'Crop'} @ {market_res.get('district') or 'Maharashtra'}",
+            "source": market_res.get("acquisition_mode") or "market_feed",
+            "crop": market_res.get("crop") or "",
+            "rrf_score": 1.0,
+        })
+
     wx_pest = analyze_weather_pest_condition(query)
     if wx_pest:
         blocks.append(f"[{len(blocks) + 1}] Weather-Pest Analysis: {wx_pest}")
         tools_used.append("weather_pest_tool")
 
     top_rrf = 0.0
+    sent_metrics: dict[str, Any] = {"top_sim": 0.0, "top_ce": 0.0, "top_overlap": 0.0, "low_confidence": True}
     try:
         from products.farmer.knowledge.hybrid_search import hybrid_retriever
 
@@ -318,16 +390,34 @@ def build_grounded_context(query: str, *, top_k: int = 3, prefer_lang: str | Non
                     "rrf_score": rrf,
                 }
             )
-        sent_budget = 1 if math_res else 3
-        top_sents = _select_top_sentences(query, hits, max_sentences=sent_budget, prefer_lang=prefer_lang)
+        sent_budget = 1 if (math_res or market_res) else 3
+        top_sents, sent_metrics = _select_top_sentences_with_metrics(
+            query,
+            hits,
+            max_sentences=sent_budget,
+            prefer_lang=prefer_lang,
+        )
         for sent in top_sents:
             blocks.append(f"[{len(blocks) + 1}] {sent}")
     except Exception:
         pass
 
+    acre_hint = scale_acreage_hint(query, float(s_acres) if s_acres else None)
+    if acre_hint and len(blocks) < 3:
+        blocks.append(f"[{len(blocks) + 1}] {acre_hint}")
+        tools_used.append("acreage_memory_tool")
+
     context_text = "\n".join(blocks[:3]).strip()
-    if log_gaps and not context_text:
-        log_query_gap_candidate(query, "no_relevant_evidence", top_score=top_rrf)
+    tool_grounded = bool(math_res or market_res or wx_pest)
+    low_confidence = (not context_text) or (not tool_grounded and bool(sent_metrics.get("low_confidence")))
+    confidence = 1.0 if tool_grounded else round(
+        min(1.0, max(0.0, 0.5 * float(sent_metrics.get("top_sim") or 0.0) + 0.5 * max(0.0, float(sent_metrics.get("top_overlap") or 0.0)))),
+        4,
+    )
+
+    if log_gaps and low_confidence:
+        reason = "no_relevant_evidence" if not context_text else "low_confidence_retrieval"
+        log_query_gap_candidate(query, reason, top_score=confidence or top_rrf)
 
     result = {
         "query": query,
@@ -335,6 +425,9 @@ def build_grounded_context(query: str, *, top_k: int = 3, prefer_lang: str | Non
         "citations": citations,
         "tools_used": tools_used,
         "has_evidence": bool(context_text),
+        "low_confidence": low_confidence,
+        "confidence": confidence,
+        "metrics": sent_metrics,
         "cache_hit": False,
     }
     _RAG_CONTEXT_CACHE[cache_key] = result

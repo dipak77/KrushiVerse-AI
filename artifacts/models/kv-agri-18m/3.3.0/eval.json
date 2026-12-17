@@ -1,0 +1,50 @@
+{
+  "timestamp": "2026-12-17T10:37:19Z",
+  "model_variant": "kv-agri-18m@3.3.0",
+  "bulk30_rag_neural": {
+    "total_queries": 30,
+    "passed": 28,
+    "failed": 2,
+    "accuracy_pct": 93.3,
+    "avg_keyword_match_pct": 69.8,
+    "duration_sec": 58.89,
+    "avg_latency_ms": 1482.4,
+    "engine_mode": "rag_neural",
+    "is_honest_model_eval": true,
+    "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+    "neural_routes": 30,
+    "neural_used_routes": 30,
+    "scripted_routes": 0,
+    "route_counts": {
+      "rag-neural-pt (checkpoint_sft_final.pt)": 30
+    },
+    "honesty_note": "HONEST_RAG_NEURAL_EVAL: autoregressive local checkpoint conditioned on retrieved evidence + deterministic tools (zero scripted templates)",
+    "gap_target_count": 2,
+    "critical_fails": 0,
+    "max_tokens": 350,
+    "eval_code": "apps/qa_eval_app/app.py::evaluate_query_list"
+  },
+  "gap72_rag_neural": {
+    "total_queries": 72,
+    "passed": 62,
+    "failed": 10,
+    "accuracy_pct": 86.1,
+    "avg_keyword_match_pct": 59.9,
+    "duration_sec": 123.9,
+    "avg_latency_ms": 1685.4,
+    "engine_mode": "rag_neural",
+    "is_honest_model_eval": true,
+    "checkpoint": "C:\\Users\\haran\\source\\repos\\KrushiVerse-AI\\factory\\checkpoints\\v3_18M_pro_sft\\checkpoint_sft_final.pt",
+    "neural_routes": 72,
+    "neural_used_routes": 72,
+    "scripted_routes": 0,
+    "route_counts": {
+      "rag-neural-pt (checkpoint_sft_final.pt)": 72
+    },
+    "honesty_note": "HONEST_RAG_NEURAL_EVAL: autoregressive local checkpoint conditioned on retrieved evidence + deterministic tools (zero scripted templates)",
+    "gap_target_count": 9,
+    "critical_fails": 3,
+    "max_tokens": 350,
+    "eval_code": "apps/qa_eval_app/app.py::evaluate_query_list"
+  }
+}

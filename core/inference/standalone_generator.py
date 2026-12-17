@@ -26,6 +26,24 @@ if str(REPO_ROOT) not in sys.path:
 from core.models.v3_18M_pro import _arch_fingerprint, build_18M_pro_model
 from core.state import utc_now
 
+def resolve_active_model_variant() -> str:
+    """Resolve active production model variant from env or registry JSON (no factory import)."""
+    env_var = os.environ.get("MODEL_VARIANT", "").strip()
+    if env_var:
+        return env_var
+    reg_path = REPO_ROOT / "factory" / "registry" / "MODEL_REGISTRY.json"
+    if reg_path.exists():
+        try:
+            reg = json.loads(reg_path.read_text(encoding="utf-8"))
+            prod = str(reg.get("production") or "").strip()
+            fam = str(reg.get("model_family") or "kv-agri-18m").strip()
+            if prod:
+                return f"{fam}@{prod}"
+        except Exception:
+            pass
+    return "kv-agri-18m@3.3.0"
+
+
 # Runtime paths come from deployment configuration. Local factory paths remain
 # development fallbacks, but serving code never imports the factory package.
 def _registry_paths() -> tuple[Path, Path, Path | None, str]:
@@ -42,7 +60,7 @@ def _registry_paths() -> tuple[Path, Path, Path | None, str]:
         sft,
         base,
         Path(tokenizer) if tokenizer else None,
-        os.environ.get("MODEL_VARIANT", "kv-agri-18m@3.0.0"),
+        resolve_active_model_variant(),
     )
 
 
@@ -938,7 +956,15 @@ class StandaloneModelGenerator:
 
         if rag_context and self.sp is not None and copy_bias > 0.0:
             norm_ctx = str(rag_context).translate(str.maketrans("०१२३४५६७८९", "0123456789"))
-            top_lines = [re.sub(r"^\[\d+\]\s*(?:Verified Calculation:|Weather-Pest Analysis:)?\s*", "", ln).strip() for ln in norm_ctx.splitlines()[:2] if ln.strip()]
+            top_lines = []
+            for raw_ln in norm_ctx.splitlines()[:2]:
+                ln_s = raw_ln.strip()
+                if not ln_s or ln_s.startswith("User Farm Profile"):
+                    continue
+                ln_s = re.sub(r"^\[\d+\]\s*(?:Verified Calculation:|Weather-Pest Analysis:)?\s*", "", ln_s)
+                ln_s = ln_s.replace("**", "").strip()
+                if ln_s:
+                    top_lines.append(ln_s)
             primary_ctx = "\n".join(top_lines)
             ctx_tokens = [
                 int(t)
@@ -1059,7 +1085,17 @@ class StandaloneModelGenerator:
 
         total = crop_score + 2.2 * overlap + num_score + ce_bonus + dose_penalty
         nums_ok = ((not sig_l1_nums) or (num_cov >= 0.45)) and (not off_ev_nums)
-        is_ok = dose_ok and (not crop_mismatch) and nums_ok and overlap >= 0.38 and len(ans_clean) >= 30
+        lang_ok = True
+        try:
+            from core.inference.language_policy import language_matches, resolve_response_language
+
+            q_lang = resolve_response_language(prompt_text, "auto")
+            lang_ok = language_matches(ans_clean, q_lang)
+        except Exception:
+            lang_ok = True
+        is_ok = dose_ok and lang_ok and (not crop_mismatch) and nums_ok and overlap >= 0.38 and len(ans_clean) >= 30
+        if not lang_ok:
+            total -= 2.5
         return is_ok, total
 
     def _load_checkpoint(self, explicit: Path | None) -> str:

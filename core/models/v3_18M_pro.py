@@ -192,6 +192,61 @@ class TransformerBlock(nn.Module):
         return x, new_kv
 
 
+def _prepare_copy_and_penalty_state(
+    *,
+    vocab_size: int,
+    device: torch.device,
+    dtype: torch.dtype,
+    copy_bias_ids: list[int] | set[int] | None,
+    top1_anchor_ids: list[int] | set[int] | None,
+    evidence_seq: list[int] | None,
+    penalty_ids: list[int] | set[int] | None,
+    penalty_weight: float,
+) -> dict[str, Any]:
+    """Precompute vectorized logit-bias indices and O(1) bigram/trigram evidence lookup tables once per prompt."""
+    penalty_vec: torch.Tensor | None = None
+    if penalty_ids and penalty_weight > 0.0:
+        valid_pen = [int(t) for t in penalty_ids if 5 < int(t) < vocab_size]
+        if valid_pen:
+            penalty_vec = torch.zeros(vocab_size, device=device, dtype=dtype)
+            idx_t = torch.tensor(valid_pen, device=device, dtype=torch.long)
+            penalty_vec.index_fill_(0, idx_t, float(penalty_weight))
+
+    copy_idx_t: torch.Tensor | None = None
+    if copy_bias_ids:
+        valid_copy = sorted({int(t) for t in copy_bias_ids if 6 < int(t) < vocab_size})
+        if valid_copy:
+            copy_idx_t = torch.tensor(valid_copy, device=device, dtype=torch.long)
+
+    top1_idx_t: torch.Tensor | None = None
+    if top1_anchor_ids:
+        valid_top1 = sorted({int(t) for t in top1_anchor_ids if 6 < int(t) < vocab_size})
+        if valid_top1:
+            top1_idx_t = torch.tensor(valid_top1, device=device, dtype=torch.long)
+
+    ev_next_1: dict[int, set[int]] = {}
+    ev_next_2: dict[tuple[int, int], set[int]] = {}
+    if evidence_seq:
+        ev = [int(t) for t in evidence_seq]
+        for idx_e in range(len(ev) - 1):
+            nxt = ev[idx_e + 1]
+            if nxt <= 6 or nxt >= vocab_size:
+                continue
+            cur = ev[idx_e]
+            if cur > 6:
+                ev_next_1.setdefault(cur, set()).add(nxt)
+            if idx_e >= 1:
+                ev_next_2.setdefault((ev[idx_e - 1], cur), set()).add(nxt)
+
+    return {
+        "penalty_vec": penalty_vec,
+        "copy_idx_t": copy_idx_t,
+        "top1_idx_t": top1_idx_t,
+        "ev_next_1": ev_next_1,
+        "ev_next_2": ev_next_2,
+    }
+
+
 def _sample_next_token(
     logits: torch.Tensor,
     generated_ids: torch.Tensor,
@@ -207,6 +262,7 @@ def _sample_next_token(
     top1_anchor_ids: set[int] | None = None,
     penalty_ids: set[int] | None = None,
     penalty_weight: float = 10.0,
+    decode_state: dict[str, Any] | None = None,
 ) -> torch.Tensor:
     """Sample next token ID with repetition penalty, evidence grounding mask, pointer prior, top-k/p."""
     step_logits = logits.clone()
@@ -219,13 +275,21 @@ def _sample_next_token(
             )
 
     vocab_n = step_logits.size(-1)
-    # Off-evidence entity & ungrounded numeric mask (prevents cross-crop/memorized bleed)
-    if penalty_ids and penalty_weight > 0.0:
-        for tid in penalty_ids:
-            if 5 < tid < vocab_n:
-                step_logits[:, tid] -= penalty_weight
+    # Off-evidence entity & ungrounded numeric mask (vectorized when decode_state is precomputed)
+    pen_vec = decode_state.get("penalty_vec") if decode_state is not None else None
+    if pen_vec is not None:
+        step_logits -= pen_vec.unsqueeze(0)
+    elif penalty_ids and penalty_weight > 0.0:
+        valid_pen = [int(tid) for tid in penalty_ids if 5 < int(tid) < vocab_n]
+        if valid_pen:
+            step_logits[:, torch.tensor(valid_pen, device=step_logits.device, dtype=torch.long)] -= penalty_weight
+
     # Pointer-Continuation + Selective Evidence-Copy Prior (neural kNN-style evidence grounding)
-    if copy_bias > 0.0 and (copy_bias_ids or evidence_seq or top1_anchor_ids):
+    has_copy_targets = (
+        (decode_state is not None and (decode_state.get("copy_idx_t") is not None or decode_state.get("top1_idx_t") is not None or bool(decode_state.get("ev_next_1"))))
+        or bool(copy_bias_ids or evidence_seq or top1_anchor_ids)
+    )
+    if copy_bias > 0.0 and has_copy_targets:
         tail_list: list[int] = completion_tail[0].tolist() if (completion_tail is not None and completion_tail.numel() > 0) else []
         in_think = (4 in tail_list) and (5 not in tail_list) and (6 not in tail_list)
         if not in_think:
@@ -242,7 +306,18 @@ def _sample_next_token(
             for tid in ans_tail:
                 comp_counts[tid] = comp_counts.get(tid, 0) + 1
 
-            if copy_bias_ids:
+            copy_idx_t = decode_state.get("copy_idx_t") if decode_state is not None else None
+            if copy_idx_t is not None and ans_tail is not None:
+                ans_t = torch.tensor([t for t in ans_tail if 0 <= t < vocab_n], device=step_logits.device, dtype=torch.long)
+                counts_vec = torch.bincount(ans_t, minlength=vocab_n) if ans_t.numel() > 0 else torch.zeros(vocab_n, device=step_logits.device, dtype=torch.long)
+                c_vals = counts_vec[copy_idx_t]
+                z_mask = c_vals == 0
+                o_mask = c_vals == 1
+                if z_mask.any():
+                    step_logits[:, copy_idx_t[z_mask]] += copy_bias * 0.85
+                if o_mask.any():
+                    step_logits[:, copy_idx_t[o_mask]] += copy_bias * 0.25
+            elif copy_bias_ids:
                 for tid in copy_bias_ids:
                     if 6 < tid < vocab_n:
                         cnt = comp_counts.get(tid, 0)
@@ -252,25 +327,41 @@ def _sample_next_token(
                             step_logits[:, tid] += copy_bias * 0.25
 
             # Stronger opening anchor onto top-1 ranked evidence terms at the start of <answer>
-            if top1_anchor_ids and len(ans_tail) < 8:
+            top1_idx_t = decode_state.get("top1_idx_t") if decode_state is not None else None
+            if top1_idx_t is not None and len(ans_tail) < 8:
+                ans_t = torch.tensor([t for t in ans_tail if 0 <= t < vocab_n], device=step_logits.device, dtype=torch.long)
+                counts_vec = torch.bincount(ans_t, minlength=vocab_n) if ans_t.numel() > 0 else torch.zeros(vocab_n, device=step_logits.device, dtype=torch.long)
+                z1 = counts_vec[top1_idx_t] == 0
+                if z1.any():
+                    step_logits[:, top1_idx_t[z1]] += copy_bias * 1.25
+            elif top1_anchor_ids and len(ans_tail) < 8:
                 for tid in top1_anchor_ids:
                     if 6 < tid < vocab_n and comp_counts.get(tid, 0) == 0:
                         step_logits[:, tid] += copy_bias * 1.25
 
-            # Sequence continuation boost when recent 1-2 generated answer tokens align inside retrieved evidence
-            if evidence_seq and ans_tail:
+            # O(1) Sequence continuation boost when recent 1-2 generated answer tokens align inside retrieved evidence
+            if ans_tail:
                 next_boosts: dict[int, float] = {}
                 last1 = ans_tail[-1]
                 last2 = ans_tail[-2] if len(ans_tail) >= 2 else None
-                n_ev = len(evidence_seq)
-                for idx_e in range(n_ev - 1):
-                    nxt = evidence_seq[idx_e + 1]
-                    if nxt <= 6 or nxt >= vocab_n:
-                        continue
-                    if last2 is not None and idx_e >= 1 and evidence_seq[idx_e - 1] == last2 and evidence_seq[idx_e] == last1:
-                        next_boosts[nxt] = max(next_boosts.get(nxt, 0.0), copy_bias * 2.4)
-                    elif evidence_seq[idx_e] == last1 and last1 > 6:
+                if decode_state is not None:
+                    ev2 = decode_state.get("ev_next_2") or {}
+                    ev1 = decode_state.get("ev_next_1") or {}
+                    if last2 is not None:
+                        for nxt in ev2.get((last2, last1), ()):
+                            next_boosts[nxt] = max(next_boosts.get(nxt, 0.0), copy_bias * 2.4)
+                    for nxt in ev1.get(last1, ()):
                         next_boosts[nxt] = max(next_boosts.get(nxt, 0.0), copy_bias * 1.35)
+                elif evidence_seq:
+                    n_ev = len(evidence_seq)
+                    for idx_e in range(n_ev - 1):
+                        nxt = evidence_seq[idx_e + 1]
+                        if nxt <= 6 or nxt >= vocab_n:
+                            continue
+                        if last2 is not None and idx_e >= 1 and evidence_seq[idx_e - 1] == last2 and evidence_seq[idx_e] == last1:
+                            next_boosts[nxt] = max(next_boosts.get(nxt, 0.0), copy_bias * 2.4)
+                        elif evidence_seq[idx_e] == last1 and last1 > 6:
+                            next_boosts[nxt] = max(next_boosts.get(nxt, 0.0), copy_bias * 1.35)
                 for tid, boost in next_boosts.items():
                     if comp_counts.get(tid, 0) < 2:
                         step_logits[:, tid] += boost
@@ -430,6 +521,16 @@ class MiniLMPro(nn.Module):
         top1_set = set(int(x) for x in top1_anchor_ids) if top1_anchor_ids else None
         pen_set = set(int(x) for x in penalty_ids) if penalty_ids else None
         init_prompt_len = idx.size(1)
+        decode_state = _prepare_copy_and_penalty_state(
+            vocab_size=self.vocab_size,
+            device=idx.device,
+            dtype=self.lm_head.weight.dtype,
+            copy_bias_ids=copy_set,
+            top1_anchor_ids=top1_set,
+            evidence_seq=ev_seq,
+            penalty_ids=pen_set,
+            penalty_weight=penalty_weight,
+        )
 
         if not use_cache:
             for _ in range(max_new_tokens):
@@ -450,6 +551,7 @@ class MiniLMPro(nn.Module):
                     top1_anchor_ids=top1_set,
                     penalty_ids=pen_set,
                     penalty_weight=penalty_weight,
+                    decode_state=decode_state,
                 )
                 idx = torch.cat((idx, idx_next), dim=1)
                 if stops and int(idx_next.item()) in stops:
@@ -478,6 +580,7 @@ class MiniLMPro(nn.Module):
             top1_anchor_ids=top1_set,
             penalty_ids=pen_set,
             penalty_weight=penalty_weight,
+            decode_state=decode_state,
         )
         idx = torch.cat((idx, curr_token), dim=1)
 
@@ -511,6 +614,7 @@ class MiniLMPro(nn.Module):
                 top1_anchor_ids=top1_set,
                 penalty_ids=pen_set,
                 penalty_weight=penalty_weight,
+                decode_state=decode_state,
             )
             idx = torch.cat((idx, curr_token), dim=1)
             curr_pos += 1

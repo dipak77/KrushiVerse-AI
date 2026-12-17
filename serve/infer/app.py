@@ -21,10 +21,12 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 
+from core.inference.standalone_generator import resolve_active_model_variant
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 APP_ENV = (os.environ.get("ENV") or os.environ.get("APP_ENV") or "development").lower()
 INTERNAL_KEY = os.environ.get("INTERNAL_KEY", "changeme-internal-key-production").strip()
-MODEL_VARIANT = os.environ.get("MODEL_VARIANT", "kv-agri-18m@3.0.0").strip()
+MODEL_VARIANT = resolve_active_model_variant()
 DEFAULT_GCS_MODEL_URI = (
     "gs://aikrushimitrav1-krushi-models/"
     "v3_18M_pro_sft/checkpoint_sft_final.pt"
@@ -272,6 +274,16 @@ def infer(request: InferRequest) -> JSONResponse:
         raise HTTPException(status_code=503, detail="Model is not ready") from exc
 
     try:
+        rag_ctx: str | None = None
+        if request.force_neural:
+            try:
+                from core.inference.grounded_rag import build_grounded_context
+
+                pref_l = response_language if response_language in ("en", "hi", "mr") else None
+                rag_ctx = build_grounded_context(query, top_k=3, prefer_lang=pref_l, log_gaps=False).get("context_text") or None
+            except Exception:
+                rag_ctx = None
+
         with _lf.trace_span(
             "infer-generate",
             input=query,
@@ -279,17 +291,20 @@ def infer(request: InferRequest) -> JSONResponse:
                 "language": response_language,
                 "max_tokens": request.max_tokens,
                 "force_neural": request.force_neural,
+                "rag_grounded": bool(rag_ctx),
                 "gateway_request_id": request.gateway_request_id,
             },
             tags=["serve-infer", "chat", "model"],
         ) as _span:
-            result = generator.generate_chat_response(
-                query,
-                max_tokens=request.max_tokens,
-                temperature=request.temperature,
-                force_neural=request.force_neural,
-                language=response_language,
-            )
+            gen_kwargs: dict[str, Any] = {
+                "max_tokens": request.max_tokens,
+                "temperature": request.temperature,
+                "force_neural": request.force_neural,
+                "language": response_language,
+            }
+            if rag_ctx:
+                gen_kwargs["rag_context"] = rag_ctx
+            result = generator.generate_chat_response(query, **gen_kwargs)
             _span.update(output=str(result.get("answer") or ""))
     except Exception as exc:
         raise HTTPException(status_code=500, detail="Inference failed") from exc

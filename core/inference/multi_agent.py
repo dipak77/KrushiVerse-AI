@@ -34,7 +34,7 @@ def run_multi_agent_chat(
     q = (query or "").strip()
     trace: list[dict[str, Any]] = []
 
-    # 1. MemoryAgent — Load session & resolve follow-up questions cleanly
+    # 1. MemoryAgent — Load session, extract implicit farm profile on turn 1, & resolve follow-ups
     mem = user_memory_store.get_or_create_session(session_id)
     effective_q = q
     lang_override = language
@@ -53,6 +53,18 @@ def run_multi_agent_chat(
             lang_override = "mr"
         elif any(k in q_low for k in ("hindi", "हिंदी")):
             lang_override = "hi"
+    else:
+        try:
+            imp_loc, imp_ac, imp_crops = user_memory_store._extract_implicit_profile(q)
+            if imp_loc:
+                mem.location = imp_loc
+            if imp_ac and imp_ac > 0:
+                mem.acres = imp_ac
+            for cp in imp_crops:
+                if cp and cp not in mem.primary_crops:
+                    mem.primary_crops.append(cp)
+        except Exception:
+            pass
 
     profile_summary = user_memory_store.build_memory_context_prompt(session_id)
     trace.append({
@@ -73,24 +85,45 @@ def run_multi_agent_chat(
         "citations": [],
         "tools_used": [],
         "has_evidence": False,
+        "low_confidence": False,
+        "confidence": 1.0,
         "cache_hit": False,
     }
     force_neural = not (use_rag and chat_intent in ("greeting", "thanks", "identity", "weather"))
+    session_profile = {
+        "location": mem.location,
+        "acres": mem.acres,
+        "crops": list(mem.primary_crops),
+        "last_vision_diagnosis": mem.last_vision_diagnosis,
+    }
     if use_rag and force_neural:
         pref = lang_override if lang_override in ("en", "hi", "mr") else None
-        rag_res = build_grounded_context(effective_q, top_k=3, prefer_lang=pref, log_gaps=True)
+        rag_res = build_grounded_context(
+            effective_q,
+            top_k=3,
+            prefer_lang=pref,
+            log_gaps=True,
+            session_profile=session_profile,
+        )
 
     trace.append({
         "agent": "RetrieverToolAgent",
         "intent": chat_intent,
         "tools_used": rag_res.get("tools_used") or [],
         "evidence_found": bool(rag_res.get("has_evidence")),
+        "low_confidence": bool(rag_res.get("low_confidence")),
+        "confidence": rag_res.get("confidence"),
         "citation_count": len(rag_res.get("citations") or []),
         "cache_hit": bool(rag_res.get("cache_hit")),
     })
 
-    # 3. NeuralReasonerAgent — Bounded latency + grounded decoding
+    # 3. NeuralReasonerAgent — Inject session memory after [1] evidence & run bounded decode
     rag_ctx = rag_res.get("context_text") or None
+    if force_neural and profile_summary and rag_ctx:
+        rag_ctx = f"{rag_ctx}\n{profile_summary}"
+    elif force_neural and profile_summary and not use_rag:
+        rag_ctx = profile_summary
+
     eff_max_toks = int(max_tokens or 350)
     if use_rag and rag_ctx and len(rag_ctx.splitlines()) == 1:
         eff_max_toks = min(eff_max_toks, 180)
@@ -123,16 +156,20 @@ def run_multi_agent_chat(
         pass
 
     gap_logged = False
-    if use_rag and force_neural and (not rag_res.get("has_evidence") or not dose_ok or "could not generate" in ans_text.lower()):
+    if use_rag and force_neural and (not rag_res.get("has_evidence") or rag_res.get("low_confidence") or not dose_ok or "could not generate" in ans_text.lower()):
+        reason = (
+            "missing_evidence" if not rag_res.get("has_evidence")
+            else ("low_confidence_retrieval" if rag_res.get("low_confidence") else f"verify_flag:{dose_note}")
+        )
         gap_logged = log_query_gap_candidate(
             effective_q,
-            reason="missing_evidence" if not rag_res.get("has_evidence") else f"verify_flag:{dose_note}",
-            top_score=max([float(c.get("rrf_score") or 0.0) for c in (rag_res.get("citations") or [])] or [0.0]),
+            reason=reason,
+            top_score=float(rag_res.get("confidence") or 0.0),
         )
 
     user_memory_store.update_session(
         session_id,
-        query=effective_q if not is_followup else q,
+        query=effective_q,
         response_summary=ans_text[:220],
     )
     trace.append({

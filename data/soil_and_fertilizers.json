@@ -80,6 +80,67 @@
         "Cotton",
         "Sugarcane"
       ]
+    },
+    {
+      "type": "Saline and Alkaline Soil Reclamation",
+      "type_mr": "क्षारयुक्त व चोपण जमीन सुधारणा",
+      "characteristics_en": "High EC (>4 dS/m) or ESP (>15%) restricts root water uptake. Reclaim with subsurface drainage, gypsum application per soil test, dhaincha green manuring, and 5-8 tons/acre well-decomposed FYM.",
+      "characteristics_mr": "क्षारयुक्त व चोपण जमिनीत पाण्याचा निचरा सुधारून माती परीक्षणानुसार जिप्सम, ताग/धैंचा हिरवळीचे खत व 5-8 टन/एकर कुजलेले शेणखत वापरावे.",
+      "suitable_crops": [
+        "Cotton",
+        "Sugarcane",
+        "Barley",
+        "Dhaincha"
+      ]
+    },
+    {
+      "type": "Acidic Laterite Red Soil Management",
+      "type_mr": "आम्लयुक्त जांभी व लाल जमीन व्यवस्थापन",
+      "characteristics_en": "Low pH (<5.5) causes phosphorus fixation and calcium deficiency in Konkan/Western Ghats. Apply agricultural lime or dolomite per soil test and prefer rock phosphate + compost.",
+      "characteristics_mr": "आम्लयुक्त जमिनीत (pH < 5.5) स्फुरद उपलब्धता कमी असते; माती परीक्षणानुसार कृषी चुना/डोलोमाइट व कंपोस्ट खत द्यावे.",
+      "suitable_crops": [
+        "Rice",
+        "Groundnut",
+        "Mango",
+        "Cashew"
+      ]
+    },
+    {
+      "type": "Low Nitrogen Soil Test Organic Substitutes",
+      "type_mr": "माती परीक्षणात नत्र कमी असल्यास सेंद्रिय पर्याय",
+      "characteristics_en": "When soil test shows low nitrogen without urea, use two key organic alternatives: (1) 4-5 tons/acre well-decomposed FYM or 1-1.5 tons/acre vermicompost with Jeevanamrut, and (2) Azotobacter / Rhizobium biofertilizer (250 g per 10 kg seed) plus Sunnhemp/Dhaincha green manuring.",
+      "characteristics_mr": "माती परीक्षण रिपोर्टमध्ये नत्र कमी असल्यास युरिया ऐवजी 2 प्रमुख सेंद्रिय पर्याय: (1) चांगले कुजलेले शेणखत (4-5 टन/एकर) किंवा गांडूळ खत (1-1.5 टन/एकर), आणि (2) अझोटोबॅक्टर / रायझोबियम जिवाणू खते (250 ग्रॅम/10 किलो बियाणे) व ताग/धैंचा हिरवळीचे खत वापरावे.",
+      "suitable_crops": [
+        "Cotton",
+        "Soybean",
+        "Wheat",
+        "Vegetables"
+      ]
+    },
+    {
+      "type": "Low Organic Carbon and Micronutrient Soil",
+      "type_mr": "कमी सेंद्रिय कर्ब व सूक्ष्म अन्नद्रव्य कमतरता जमीन",
+      "characteristics_en": "Organic carbon below 0.4% and zinc/boron deficiency limit yield response. Incorporate crop residues with composting culture, vermicompost, Zinc Sulphate 10 kg/acre, and Borax 2-4 kg/acre basal per soil health card.",
+      "characteristics_mr": "सेंद्रिय कर्ब 0.4% पेक्षा कमी असल्यास पिकांचे अवशेष कुजवून कंपोस्ट, गांडूळ खत आणि माती परीक्षणानुसार झिंक सल्फेट 10 किलो/एकर व बोरॅक्स 2-4 किलो/एकर द्यावे.",
+      "suitable_crops": [
+        "Onion",
+        "Pomegranate",
+        "Soybean",
+        "Maize"
+      ]
+    },
+    {
+      "type": "Shallow Light Rainfed Soil Moisture Conservation",
+      "type_mr": "हलकी उथळ जिरायती जमीन ओलावा संवर्धन",
+      "characteristics_en": "Shallow murum/basalt soils lose moisture quickly in dry spells. Adopt broad-bed furrow (BBF), ridges and furrows across slope, organic mulching (2-3 tons/acre), and drought-tolerant millets/pulses.",
+      "characteristics_mr": "हलक्या व मुरमाड जमिनीत ओलावा टिकवण्यासाठी उताराला आडवी पेरणी, बीबीएफ (BBF) सरी-वरंबा पद्धत व सेंद्रिय आच्छादन वापरावे.",
+      "suitable_crops": [
+        "Bajra",
+        "Jowar",
+        "Sesame",
+        "Green Gram",
+        "Black Gram"
+      ]
     }
   ],
   "fertilizer_recommendations": [

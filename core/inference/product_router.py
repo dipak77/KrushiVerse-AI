@@ -241,6 +241,7 @@ def apply_product_route(
     force_override: Optional[bool] = None,
     language: Optional[str] = None,
     rag_context: Optional[str] = None,
+    session_id: Optional[str] = None,
 ) -> dict[str, Any]:
     """Execute Phase A routing against StandaloneModelGenerator (+ weather service).
 
@@ -326,6 +327,49 @@ def apply_product_route(
             }
 
     if decision.route == "neural_agri":
+        eff_rag_ctx = rag_context
+        rag_meta: dict[str, Any] = {}
+        if eff_rag_ctx is None:
+            try:
+                from core.inference.grounded_rag import build_grounded_context
+
+                sess_prof: dict[str, Any] = {}
+                if profile_city or city:
+                    sess_prof["location"] = profile_city or city
+                if session_id:
+                    try:
+                        from products.farmer.llm.memory_store import user_memory_store
+
+                        mem = user_memory_store.get_or_create_session(session_id)
+                        sess_prof = {
+                            "location": profile_city or city or mem.location,
+                            "acres": mem.acres,
+                            "crops": list(mem.primary_crops),
+                            "last_vision_diagnosis": mem.last_vision_diagnosis,
+                        }
+                        prof_txt = user_memory_store.build_memory_context_prompt(session_id)
+                    except Exception:
+                        prof_txt = ""
+                else:
+                    prof_txt = ""
+                pref_l = language if language in ("en", "hi", "mr") else None
+                rag_meta = build_grounded_context(
+                    query,
+                    top_k=3,
+                    prefer_lang=pref_l,
+                    log_gaps=True,
+                    session_profile=sess_prof or None,
+                )
+                built_ctx = rag_meta.get("context_text") or ""
+                if built_ctx and prof_txt:
+                    eff_rag_ctx = f"{built_ctx}\n{prof_txt}"
+                elif built_ctx:
+                    eff_rag_ctx = built_ctx
+                elif prof_txt:
+                    eff_rag_ctx = prof_txt
+            except Exception:
+                eff_rag_ctx = rag_context
+
         res = generator.generate_chat_response(
             query,
             max_tokens=max_tokens,
@@ -333,11 +377,27 @@ def apply_product_route(
             top_k=top_k,
             force_neural=True,
             language=language,
-            **({"rag_context": rag_context} if rag_context else {}),
+            **({"rag_context": eff_rag_ctx} if eff_rag_ctx else {}),
         )
         res["product_route"] = decision.as_dict()
-        res["mode"] = res.get("mode") or "neural_agri"
+        res["mode"] = res.get("mode") or ("rag_neural_agri" if eff_rag_ctx else "neural_agri")
         res["intent"] = decision.intent
+        if rag_meta:
+            res["citations"] = rag_meta.get("citations") or []
+            res["tools_used"] = rag_meta.get("tools_used") or []
+            res["low_confidence"] = bool(rag_meta.get("low_confidence"))
+        if session_id:
+            try:
+                from products.farmer.llm.memory_store import user_memory_store
+
+                user_memory_store.update_session(
+                    session_id,
+                    query=query,
+                    location=profile_city or city,
+                    response_summary=str(res.get("answer") or "")[:220],
+                )
+            except Exception:
+                pass
         return res
 
     # brand_router / out_of_domain → use generator router path (force_neural=False)

@@ -250,3 +250,108 @@ def analyze_weather_pest_condition(query: str) -> str | None:
             f"🌡️ हवामान-रोग विश्लेषण: { _fmt_num(temp_c) }°C तापमान व { _fmt_num(rh) }% जास्त आर्द्रता बुरशीजन्य व रसशोषक किडींसाठी अनुकूल आहे — होय, नियमित सर्वेक्षण व उपाय आवश्यक."
         )
     return None
+
+
+_MARKET_QUERY_RE = re.compile(
+    r"(?:mandi|market|apmc|price|rate|bhav|भाव|बाजारभाव|दर|मंडी|क्विंटल)",
+    re.I,
+)
+_DISTRICT_ALIASES: dict[str, str] = {
+    "pune": "Pune", "पुणे": "Pune",
+    "nashik": "Nashik", "नाशिक": "Nashik",
+    "lasalgaon": "Nashik", "लासलगाव": "Nashik",
+    "pimpalgaon": "Nashik", "पिंपळगाव": "Nashik",
+    "nagpur": "Nagpur", "नागपूर": "Nagpur", "नागपुर": "Nagpur",
+    "solapur": "Solapur", "सोलापूर": "Solapur", "सोलापुर": "Solapur",
+    "kolhapur": "Kolhapur", "कोल्हापूर": "Kolhapur",
+    "satara": "Satara", "सातारा": "Satara",
+    "sangli": "Sangli", "सांगली": "Sangli",
+    "ahmednagar": "Ahmednagar", "अहमदनगर": "Ahmednagar",
+    "latur": "Latur", "लातूर": "Latur",
+    "jalgaon": "Jalgaon", "जळगाव": "Jalgaon",
+    "akola": "Akola", "अकोला": "Akola",
+    "amravati": "Amravati", "अमरावती": "Amravati",
+    "baramati": "Pune", "बारामती": "Pune",
+}
+
+
+def fetch_live_market_tool(query: str, *, session_location: str | None = None) -> dict[str, Any] | None:
+    """Resolve live Agmarknet/data.gov.in or curated KB market prices for mandi queries."""
+    q = (query or "").strip()
+    if not q or not _MARKET_QUERY_RE.search(q):
+        return None
+    ql = q.lower()
+    crop: str | None = None
+    try:
+        from core.taxonomy.aliases import resolve_crops_smart
+
+        crops = resolve_crops_smart(q)
+        crop = crops[0] if crops else None
+    except Exception:
+        crop = None
+
+    district: str | None = None
+    for k, dist in _DISTRICT_ALIASES.items():
+        if k in ql or k in q:
+            district = dist
+            break
+    if not district and session_location:
+        s_low = session_location.lower()
+        district = _DISTRICT_ALIASES.get(s_low, session_location)
+
+    if not crop and not district:
+        return None
+
+    try:
+        from products.farmer.live_feeds.market_feed import market_feed
+
+        rows = market_feed.get_market_prices(crop=crop, district=district)
+        if not rows and district:
+            rows = market_feed.get_market_prices(crop=crop, district=None)
+    except Exception:
+        return None
+
+    if not rows:
+        return None
+
+    top = rows[0]
+    mode = str(top.get("acquisition_mode") or top.get("source_mode") or "local_kb_fallback")
+    mandi_name = top.get("mandi") or top.get("market") or top.get("district") or district or "Maharashtra"
+    modal = top.get("modal_price_rs_quintal") or top.get("modal_price") or ""
+    min_p = top.get("min_price_rs_quintal") or top.get("min_price") or ""
+    max_p = top.get("max_price_rs_quintal") or top.get("max_price") or ""
+    c_name = top.get("crop") or crop or ""
+    c_mr = top.get("crop_mr") or ""
+    crop_disp = f"{c_name} ({c_mr})" if c_mr else str(c_name)
+    tag = "LIVE APMC Feed" if mode == "live_api" else "Curated Market Snapshot (offline fallback)"
+    req_dist_note = ""
+    actual_dist = str(top.get("district") or "")
+    if district and actual_dist and district.lower() not in actual_dist.lower():
+        req_dist_note = f" (No live {c_name} arrivals reported today in {district} APMC; nearest live mandi bhav)"
+    ev = (
+        f"Mandi Price [{tag}]{req_dist_note}: {crop_disp} at {mandi_name}, {actual_dist or district or ''} — "
+        f"Min ₹{min_p}, Modal ₹{modal}, Max ₹{max_p} per quintal"
+        + (f" (Date: {top.get('date')})" if top.get("date") else "")
+        + "."
+    )
+    return {
+        "kind": "market_price_feed",
+        "acquisition_mode": mode,
+        "crop": crop,
+        "district": district,
+        "records": rows[:3],
+        "evidence_text": ev,
+    }
+
+
+def scale_acreage_hint(query: str, acres: float | None) -> str | None:
+    """Provide grounded acreage reminder when user asks per-acre rates with stored land size."""
+    if not acres or acres <= 0:
+        return None
+    q = (query or "").translate(_DEV_NUM_TRANS)
+    ql = q.lower()
+    if re.search(r"\d+(?:\.\d+)?\s*(?:एकर|acre|हेक्टर|hectare)", ql):
+        return None
+    if any(k in ql for k in ("प्रति एकर", "एकरी", "per acre", "dap", "युरिया", "urea", "बियाणे", "seed", "सापळा", "trap", "खत", "ठिबक")):
+        return f"Farmer land profile = {_fmt_num(float(acres))} acre(s); multiply per-acre dose × {_fmt_num(float(acres))} when calculating farm total."
+    return None

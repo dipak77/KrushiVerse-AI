@@ -83,6 +83,48 @@
       "notes_mr": "भुईमूग",
       "agro_climatic_fit": "Kharif/summer",
       "source": "Public SAU/ICAR variety release notes (summary)"
+    },
+    {
+      "crop_en": "Soybean",
+      "variety": "MAUS-162 & KDS-726 (Phule Sangam)",
+      "notes_mr": "पीक कालावधी 100-108 दिवस; शेंगा तडकण्यास प्रतिकारक, यांत्रिक काढणीसाठी उंच वाढ व जास्त उत्पादन देणारे वाण.",
+      "agro_climatic_fit": "Marathwada, Vidarbha, Western Maharashtra Kharif",
+      "source": "VNMKV Parbhani / MPKV Rahuri"
+    },
+    {
+      "crop_en": "Gram",
+      "variety": "Jaki-9218 & Phule Vikram",
+      "notes_mr": "मर (Wilt) रोगास सहनशील व यांत्रिक काढणीसाठी सरळ उंच वाढणारे अधिक उत्पादनक्षम रब्बी हरभरा वाण; बियाणे दर 25-30 किलो/एकर.",
+      "agro_climatic_fit": "Maharashtra Rabi irrigated & rainfed",
+      "source": "PDKV Akola / MPKV Rahuri"
+    },
+    {
+      "crop_en": "Onion",
+      "variety": "Bhima Super & N-53 (Baswant-780)",
+      "notes_mr": "खरीप व रांगडा हंगामासाठी उत्कृष्ट लाल कांदा वाण; रांगडा/रब्बी साठवणुकीसाठी भीमा शक्ती व एन-2-4-1 योग्य.",
+      "agro_climatic_fit": "Nashik, Pune, Ahmednagar, Solapur Onion belt",
+      "source": "ICAR-DOGR Rajgurunagar"
+    },
+    {
+      "crop_en": "Wheat",
+      "variety": "NIAW-1994 (Phule Samadhan) & MACS-6222",
+      "notes_mr": "तांबेरा रोगास प्रतिकारक व बागायती वेळेवर पेरणीसाठी उत्तम रब्बी गहू वाण; पेरणी नोव्हेंबर पहिला पंधरवडा.",
+      "agro_climatic_fit": "Maharashtra irrigated Rabi belt",
+      "source": "MPKV Niphad / ARI Pune"
+    },
+    {
+      "crop_en": "Cotton",
+      "variety": "BG-II Hybrids + Non-Bt Refuge Border",
+      "notes_mr": "गुलाबी बोंड अळी प्रतिकारशक्ती टिकवण्यासाठी 20% किंवा 5 ओळी नॉन-बीटी आश्रयपीक (Refuge) व सप्टेंबरपासून कामगंध सापळे अनिवार्य.",
+      "agro_climatic_fit": "Vidarbha, Marathwada, Khandesh Black Soil",
+      "source": "ICAR-CICR Nagpur"
+    },
+    {
+      "crop_en": "Turmeric",
+      "variety": "Salem & Phule Swarupa",
+      "notes_mr": "कंद कुज रोगापासून बचावासाठी निरोगी बेणे (800-1000 किलो/एकर) व ट्रायकोडर्मा + कार्बेन्डाझिम प्रक्रिया; उंच गादी वाफ्यावर लागवड.",
+      "agro_climatic_fit": "Sangli, Satara, Hingoli, Nanded",
+      "source": "MPKV Kasbe Digraj"
     }
   ],
   "meta": {

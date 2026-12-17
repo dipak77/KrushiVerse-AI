@@ -268,7 +268,36 @@ class KnowledgeBaseLoader:
             except Exception:
                 pass
 
-        return docs
+        return _tag_doc_languages(docs)
+
+
+def _detect_doc_language(title: str, content: str) -> str:
+    txt = f"{title} {content}"
+    dev = sum(1 for ch in txt if "\u0900" <= ch <= "\u097f")
+    lat = sum(1 for ch in txt if ("a" <= ch.lower() <= "z"))
+    if dev >= 20 and lat >= 25:
+        return "bilingual"
+    if dev >= 12:
+        try:
+            from core.gateway.decg.lang_detect import resolve_content_language
+
+            lang = resolve_content_language(txt[:400])
+            return lang if lang in ("mr", "hi") else "mr"
+        except Exception:
+            return "mr"
+    if lat >= 12:
+        return "en"
+    return "en"
+
+
+def _tag_doc_languages(docs: list[dict]) -> list[dict]:
+    for d in docs:
+        if not d.get("language") or d.get("language") == "unknown":
+            d["language"] = _detect_doc_language(
+                str(d.get("title") or ""),
+                str(d.get("content") or ""),
+            )
+    return docs
 
 
 kb_loader = KnowledgeBaseLoader()
