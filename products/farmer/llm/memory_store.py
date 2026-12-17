@@ -6,9 +6,17 @@ for hyper-personalized Meta AI / Gemini / ChatGPT level responses.
 
 from __future__ import annotations
 
+import json
+import os
+import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import Any
+
+from core.paths import REPO_ROOT
+
+MEMORY_PERSIST_PATH = REPO_ROOT / "data" / "lake" / "memory" / "sessions.json"
 
 
 @dataclass
@@ -18,22 +26,83 @@ class UserSessionMemory:
     acres: float | None = 1.0
     primary_crops: list[str] = field(default_factory=list)
     last_query: str | None = None
+    last_answer: str | None = None
     query_history: list[dict[str, Any]] = field(default_factory=list)
     created_at: float = field(default_factory=time.time)
     updated_at: float = field(default_factory=time.time)
 
 
 class WorkingMemoryStore:
-    """In-memory session context store for personalizing micro-LLM advisory."""
+    """Persistent + in-memory session context store for personalized multi-turn advisory."""
 
-    def __init__(self, max_history_per_session: int = 10):
+    def __init__(self, max_history_per_session: int = 12, persist_path: Path | None = MEMORY_PERSIST_PATH):
         self._sessions: dict[str, UserSessionMemory] = {}
         self.max_history = max_history_per_session
+        self.persist_path = persist_path
+        self._load_from_disk()
+
+    def _load_from_disk(self) -> None:
+        if not self.persist_path or not self.persist_path.exists():
+            return
+        try:
+            raw = json.loads(self.persist_path.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                for sid, item in raw.items():
+                    if isinstance(item, dict):
+                        self._sessions[sid] = UserSessionMemory(
+                            session_id=str(item.get("session_id") or sid),
+                            location=item.get("location"),
+                            acres=item.get("acres"),
+                            primary_crops=list(item.get("primary_crops") or []),
+                            last_query=item.get("last_query"),
+                            last_answer=item.get("last_answer"),
+                            query_history=list(item.get("query_history") or [])[-self.max_history :],
+                            created_at=float(item.get("created_at") or time.time()),
+                            updated_at=float(item.get("updated_at") or time.time()),
+                        )
+        except Exception:
+            pass
+
+    def _save_to_disk(self) -> None:
+        if not self.persist_path:
+            return
+        try:
+            self.persist_path.parent.mkdir(parents=True, exist_ok=True)
+            payload = {sid: asdict(mem) for sid, mem in list(self._sessions.items())[-100:]}
+            tmp = self.persist_path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+            os.replace(tmp, self.persist_path)
+        except Exception:
+            pass
 
     def get_or_create_session(self, session_id: str = "default_user") -> UserSessionMemory:
         if session_id not in self._sessions:
             self._sessions[session_id] = UserSessionMemory(session_id=session_id)
         return self._sessions[session_id]
+
+    @staticmethod
+    def _extract_implicit_profile(query: str) -> tuple[str | None, float | None, list[str]]:
+        q = query or ""
+        loc = None
+        for c in ("Pune", "Nashik", "Nagpur", "Solapur", "Kolhapur", "Satara", "Sangli", "Jalgaon", "Ahmednagar", "Aurangabad", "Amravati", "Yavatmal", "पुणे", "नाशिक", "नागपूर", "सोलापूर", "सांगली"):
+            if re.search(rf"\b{re.escape(c)}\b", q, re.I) or c in q:
+                loc = c
+                break
+        acres = None
+        am = re.search(r"(\d+(?:\.\d+)?)\s*(?:एकर|acre)", q, re.I)
+        if am:
+            try:
+                acres = float(am.group(1))
+            except Exception:
+                acres = None
+        crops: list[str] = []
+        try:
+            from core.taxonomy.aliases import resolve_crops_smart
+
+            crops = resolve_crops_smart(q)
+        except Exception:
+            crops = []
+        return loc, acres, crops
 
     def update_session(
         self,
@@ -47,27 +116,34 @@ class WorkingMemoryStore:
     ) -> UserSessionMemory:
         mem = self.get_or_create_session(session_id)
         mem.last_query = query
+        if response_summary:
+            mem.last_answer = response_summary[:400]
         mem.updated_at = time.time()
 
-        if location:
-            mem.location = location
-        if acres and acres > 0:
-            mem.acres = acres
-        if crop and crop not in mem.primary_crops:
-            mem.primary_crops.append(crop)
+        imp_loc, imp_ac, imp_crops = self._extract_implicit_profile(query)
+        if location or imp_loc:
+            mem.location = location or imp_loc
+        if (acres and acres > 0) or (imp_ac and imp_ac > 0):
+            mem.acres = acres or imp_ac
+        for cp in ([crop] if crop else []) + imp_crops:
+            if cp and cp not in mem.primary_crops:
+                mem.primary_crops.append(cp)
+        if len(mem.primary_crops) > 6:
+            mem.primary_crops = mem.primary_crops[-6:]
 
         mem.query_history.append({
             "timestamp": mem.updated_at,
             "query": query,
-            "crop": crop,
-            "location": location,
-            "acres": acres,
-            "summary": response_summary,
+            "crop": crop or (imp_crops[0] if imp_crops else None),
+            "location": mem.location,
+            "acres": mem.acres,
+            "summary": (response_summary or "")[:240] or None,
         })
 
         if len(mem.query_history) > self.max_history:
             mem.query_history = mem.query_history[-self.max_history:]
 
+        self._save_to_disk()
         return mem
 
     def build_memory_context_prompt(self, session_id: str = "default_user") -> str:

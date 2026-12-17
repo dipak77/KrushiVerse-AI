@@ -10,12 +10,53 @@ Combines:
 
 from __future__ import annotations
 
+from collections import OrderedDict
+import hashlib
+import json
+from pathlib import Path
 import re
 from typing import Any
 
 import numpy as np
 
 from core.inference.agri_tools import analyze_weather_pest_condition, solve_agri_math
+from core.paths import REPO_ROOT
+
+_RAG_CONTEXT_CACHE: OrderedDict[tuple[str, str, int], dict[str, Any]] = OrderedDict()
+_RAG_CACHE_MAX = 256
+_USER_GAP_LOG = REPO_ROOT / "data" / "lake" / "gaps" / "user_query_gaps.jsonl"
+
+
+def log_query_gap_candidate(query: str, reason: str, top_score: float = 0.0) -> bool:
+    """Append low-confidence or uncovered live user queries for weekly gap-fill training."""
+    q = _clean_text(query)
+    if len(q) < 10:
+        return False
+    try:
+        from factory.learning.eval_holdout import is_eval_overlap
+
+        if is_eval_overlap(q, ""):
+            return False
+    except Exception:
+        pass
+    _USER_GAP_LOG.parent.mkdir(parents=True, exist_ok=True)
+    qid = hashlib.sha1(q.lower().encode("utf-8")).hexdigest()[:12]
+    try:
+        if _USER_GAP_LOG.exists():
+            tail = _USER_GAP_LOG.read_text(encoding="utf-8", errors="ignore").splitlines()[-200:]
+            if any(f'"{qid}"' in ln for ln in tail):
+                return False
+        rec = {
+            "qid": qid,
+            "query": q,
+            "reason": reason,
+            "top_score": round(float(top_score), 4),
+        }
+        with _USER_GAP_LOG.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        return True
+    except Exception:
+        return False
 
 _DEV_TO_ASCII = str.maketrans("०१२३४५६७८९", "0123456789")
 _DEV_CHAR_RE = re.compile(r"[\u0900-\u097F]")
@@ -180,15 +221,23 @@ def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentenc
     except Exception:
         sims = np.zeros(len(candidates), dtype=np.float32)
 
+    # Fast pre-filter to top 12 candidates before CrossReranker for 3x faster latency on CPU/GPU
+    order = np.argsort([candidates[i][0] + 0.55 * float(sims[i]) for i in range(len(candidates))])[::-1]
+    rerank_indices = [int(i) for i in order[:12]]
+    ce_scores = np.zeros(len(candidates), dtype=np.float32)
     try:
         from core.retrieval.reranker import load_cross_reranker
 
         if not hasattr(_select_top_sentences, "_reranker"):
             _select_top_sentences._reranker = load_cross_reranker()
         reranker = getattr(_select_top_sentences, "_reranker", None)
-        ce_scores = reranker.score_candidates(q_clean, cand_texts) if reranker is not None else np.zeros(len(candidates), dtype=np.float32)
+        if reranker is not None and rerank_indices:
+            sub_texts = [cand_texts[i] for i in rerank_indices]
+            sub_ce = reranker.score_candidates(q_clean, sub_texts)
+            for idx_pos, ce_val in zip(rerank_indices, sub_ce):
+                ce_scores[idx_pos] = float(ce_val)
     except Exception:
-        ce_scores = np.zeros(len(candidates), dtype=np.float32)
+        pass
 
     rescored: list[tuple[float, str, float, float, float]] = []
     for (base, disp), sim, ce in zip(candidates, sims, ce_scores):
@@ -214,7 +263,7 @@ def _select_top_sentences(query: str, hits: list[dict[str, Any]], *, max_sentenc
     return selected
 
 
-def build_grounded_context(query: str, *, top_k: int = 3, prefer_lang: str | None = None) -> dict[str, Any]:
+def build_grounded_context(query: str, *, top_k: int = 3, prefer_lang: str | None = None, log_gaps: bool = False) -> dict[str, Any]:
     """Retrieve ranked hybrid evidence + deterministic tool verification for `rag_neural`."""
     try:
         from core.inference.standalone_generator import classify_chat_intent
@@ -226,9 +275,17 @@ def build_grounded_context(query: str, *, top_k: int = 3, prefer_lang: str | Non
                 "citations": [],
                 "tools_used": [],
                 "has_evidence": False,
+                "cache_hit": False,
             }
     except Exception:
         pass
+
+    cache_key = (_clean_text(query).lower(), str(prefer_lang or "auto"), int(top_k))
+    cached = _RAG_CONTEXT_CACHE.get(cache_key)
+    if cached is not None:
+        _RAG_CONTEXT_CACHE.move_to_end(cache_key)
+        return {**cached, "cache_hit": True}
+
     blocks: list[str] = []
     citations: list[dict[str, Any]] = []
     tools_used: list[str] = []
@@ -243,19 +300,22 @@ def build_grounded_context(query: str, *, top_k: int = 3, prefer_lang: str | Non
         blocks.append(f"[{len(blocks) + 1}] Weather-Pest Analysis: {wx_pest}")
         tools_used.append("weather_pest_tool")
 
+    top_rrf = 0.0
     try:
         from products.farmer.knowledge.hybrid_search import hybrid_retriever
 
         hits = hybrid_retriever.hybrid_search(query, top_k=max(top_k, 4))
         for h in hits[:top_k]:
             doc = h.get("doc") or {}
+            rrf = round(float(h.get("rrf_score") or 0.0), 5)
+            top_rrf = max(top_rrf, rrf)
             citations.append(
                 {
                     "id": doc.get("id"),
                     "title": str(doc.get("title") or "").strip(),
                     "source": doc.get("source") or "ICAR/SAU KB",
                     "crop": doc.get("crop") or "",
-                    "rrf_score": round(float(h.get("rrf_score") or 0.0), 5),
+                    "rrf_score": rrf,
                 }
             )
         sent_budget = 1 if math_res else 3
@@ -266,10 +326,18 @@ def build_grounded_context(query: str, *, top_k: int = 3, prefer_lang: str | Non
         pass
 
     context_text = "\n".join(blocks[:3]).strip()
-    return {
+    if log_gaps and not context_text:
+        log_query_gap_candidate(query, "no_relevant_evidence", top_score=top_rrf)
+
+    result = {
         "query": query,
         "context_text": context_text,
         "citations": citations,
         "tools_used": tools_used,
         "has_evidence": bool(context_text),
+        "cache_hit": False,
     }
+    _RAG_CONTEXT_CACHE[cache_key] = result
+    if len(_RAG_CONTEXT_CACHE) > _RAG_CACHE_MAX:
+        _RAG_CONTEXT_CACHE.popitem(last=False)
+    return result

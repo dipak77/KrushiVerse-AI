@@ -14,8 +14,8 @@ spec:
         spec:
           containers:
           - image: gcr.io/krushiverse-ai/engine:prod
-            command: ["python", "-m", "core.orchestrator.learning_loop"]
-            args: ["--execute", "--force-acquire"]
+            command: ["python", "-m", "factory.learning.weekly_flywheel"]
+            args: ["--execute", "--steps", "350"]
             env:
             - name: PYTHONUNBUFFERED
               value: "1"
@@ -29,10 +29,10 @@ spec:
 apiVersion: scheduler.cnrm.cloud.google.com/v1beta1
 kind: CloudSchedulerJob
 metadata:
-  name: krushiverse-daily-learning-trigger
+  name: krushiverse-weekly-learning-trigger
 spec:
-  description: "Triggers daily autonomous agricultural knowledge discovery, 3D evaluation, and gated continual retraining."
-  schedule: "0 2 * * *" # Daily at 02:00 UTC (07:30 IST)
+  description: "Triggers weekly autonomous feedback harvest, retriever refresh, 4GB-safe SFT, and fail-closed safety/eval promotion."
+  schedule: "0 2 * * 0" # Weekly Sunday at 02:00 UTC (07:30 IST)
   timeZone: "Asia/Kolkata"
   httpTarget:
     httpMethod: POST

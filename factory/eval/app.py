@@ -767,6 +767,36 @@ class SingleChatRequest(BaseModel):
     expected_crop: Optional[str] = None
     previous_query: Optional[str] = None
     previous_answer: Optional[str] = None
+    session_id: Optional[str] = "qa_portal_default"
+
+
+class FeedbackSubmitRequest(BaseModel):
+    query: str
+    answer: str = ""
+    rating: Any = "up"
+    correction: Optional[str] = None
+    language: Optional[str] = "auto"
+    source: Optional[str] = "qa_portal_chat"
+
+
+@app.on_event("startup")
+def _warmup_portal_background():
+    import os
+    import threading
+
+    if os.environ.get("KV_SKIP_WARMUP") == "1":
+        return
+
+    def _warm():
+        try:
+            get_neural_engine(strict=False)
+            from core.inference.grounded_rag import build_grounded_context
+
+            build_grounded_context("cotton", top_k=2, log_gaps=False)
+        except Exception:
+            pass
+
+    threading.Thread(target=_warm, daemon=True, name="qa-portal-warmup").start()
 
 
 @app.post("/api/eval/chat")
@@ -794,70 +824,45 @@ def single_query_chat(payload: SingleChatRequest):
     neural_used = False
     gen_tokens = 0
     device = "cpu"
+    citations: List[Dict[str, Any]] = []
+    tools_used: List[str] = []
+    evidence_preview = ""
+    memory_context = ""
+    agent_trace: List[Dict[str, Any]] = []
+    gap_logged = False
 
     neural_engine = get_neural_engine(strict=is_neural)
     if neural_engine is not None:
         ckpt_loaded = str(getattr(neural_engine, "ckpt_loaded", "") or "")
         device = str(getattr(neural_engine, "device", "cpu"))
 
-    # 1. Neural Model Path (Raw or Grounded-RAG local PyTorch SFT checkpoint)
+    # 1. Multi-Agent Neural Model Path (Memory -> Retriever+Tools -> NeuralReasoner -> Verifier+GapLogger)
     if is_neural and neural_engine is not None:
         try:
-            from core.inference.standalone_generator import classify_chat_intent
+            from core.inference.multi_agent import run_multi_agent_chat
 
-            effective_q = q
-            lang_override = "auto"
-            q_low = q.lower()
-            is_followup = bool(
-                payload.previous_query
-                and len(q.split()) <= 12
-                and any(k in q_low for k in ("above", "refine", "english", "marathi", "hindi", "explain", "translate", "यावर", "इंग्रजी", "मराठी"))
+            ma = run_multi_agent_chat(
+                neural_engine,
+                q,
+                session_id=(payload.session_id or "qa_portal_default").strip() or "qa_portal_default",
+                engine_mode=engine_mode,
+                max_tokens=int(payload.max_tokens or 350),
+                temperature=float(payload.temperature or 0.25),
+                previous_query=payload.previous_query,
             )
-            if is_followup:
-                effective_q = payload.previous_query.strip()
-                if any(k in q_low for k in ("english", "इंग्रजी")):
-                    lang_override = "en"
-                elif any(k in q_low for k in ("marathi", "मराठी")):
-                    lang_override = "mr"
-                elif any(k in q_low for k in ("hindi", "हिंदी")):
-                    lang_override = "hi"
-
-            chat_intent = classify_chat_intent(effective_q)
-            if use_grounded_rag and chat_intent in ("greeting", "thanks", "identity", "weather"):
-                res = neural_engine.generate_chat_response(
-                    effective_q,
-                    max_tokens=int(payload.max_tokens or 350),
-                    temperature=float(payload.temperature or 0.25),
-                    force_neural=False,
-                    language=lang_override,
-                )
-                ans_text = res.get("answer") or ""
-                think_text = res.get("think") or ""
-                route_used = str(res.get("mode") or f"chat_router:{chat_intent}")
-                neural_used = bool(res.get("neural_used", False))
-                gen_tokens = int(res.get("gen_tokens") or 0)
-            else:
-                rag_ctx = None
-                if use_grounded_rag:
-                    from core.inference.grounded_rag import build_grounded_context
-
-                    pref = lang_override if lang_override in ("en", "mr") else None
-                    rag_ctx = build_grounded_context(effective_q, top_k=3, prefer_lang=pref).get("context_text") or None
-                res = neural_engine.generate_chat_response(
-                    effective_q,
-                    max_tokens=int(payload.max_tokens or 350),
-                    temperature=float(payload.temperature or 0.25),
-                    force_neural=True,
-                    language=lang_override,
-                    rag_context=rag_ctx,
-                )
-                ans_text = res.get("answer") or ""
-                think_text = res.get("think") or ""
-                ckpt_name = Path(res.get("checkpoint_loaded") or ckpt_loaded or "checkpoint_sft_final.pt").name
-                route_prefix = "rag-neural-pt" if use_grounded_rag else "raw-neural-pt"
-                route_used = f"{route_prefix} ({ckpt_name})"
-                neural_used = bool(res.get("neural_used", True))
-                gen_tokens = int(res.get("gen_tokens") or 0)
+            ans_text = ma.get("answer") or ""
+            think_text = ma.get("think") or ""
+            route_used = str(ma.get("route_used") or route_used)
+            neural_used = bool(ma.get("neural_used", False))
+            gen_tokens = int(ma.get("gen_tokens") or 0)
+            ckpt_loaded = str(ma.get("checkpoint_loaded") or ckpt_loaded)
+            device = str(ma.get("device") or device)
+            citations = list(ma.get("citations") or [])
+            tools_used = list(ma.get("tools_used") or [])
+            evidence_preview = str(ma.get("evidence_preview") or "")
+            memory_context = str(ma.get("memory_context") or "")
+            agent_trace = list(ma.get("agent_trace") or [])
+            gap_logged = bool(ma.get("gap_logged", False))
         except Exception as e:
             ans_text = f"Neural Engine Error: {e}"
             route_used = f"neural-error: {e}"
@@ -911,10 +916,64 @@ def single_query_chat(payload: SingleChatRequest):
         "device": device,
         "gen_tokens": gen_tokens,
         "neural_used": neural_used,
+        "citations": citations,
+        "tools_used": tools_used,
+        "evidence_preview": evidence_preview,
+        "memory_context": memory_context,
+        "agent_trace": agent_trace,
+        "gap_logged": gap_logged,
         "kw_hits": kw_hits,
         "kw_ratio": kw_ratio,
         "crop_hit": crop_hit,
         "timestamp": utc_now(),
+    }
+
+
+@app.post("/api/eval/feedback")
+def submit_eval_feedback(payload: FeedbackSubmitRequest):
+    """Persist user thumbs-up/down & optional expert correction for the weekly flywheel."""
+    from factory.learning.feedback import append_feedback, feedback_stats
+
+    raw_rating = payload.rating
+    if isinstance(raw_rating, bool):
+        rating_val = 5 if raw_rating else 1
+    elif isinstance(raw_rating, (int, float)):
+        rating_val = max(1, min(5, int(raw_rating)))
+    else:
+        r_str = str(raw_rating or "").strip().lower()
+        if r_str in ("up", "good", "accurate", "like", "positive", "5"):
+            rating_val = 5
+        elif r_str in ("down", "bad", "inaccurate", "dislike", "negative", "1"):
+            rating_val = 1
+        elif r_str.isdigit():
+            rating_val = max(1, min(5, int(r_str)))
+        else:
+            rating_val = 3
+
+    corr = (payload.correction or "").strip() or None
+    row = append_feedback(
+        query=payload.query,
+        answer=payload.answer,
+        rating=rating_val,
+        correction=corr,
+        language=(payload.language or "auto").strip() or "auto",
+        source=(payload.source or "qa_portal_chat").strip() or "qa_portal_chat",
+        model_version="3.3.0",
+        reviewer="qa_portal_reviewer" if corr else None,
+        consent_training=True,
+    )
+    return {"ok": True, "record": row, "stats": feedback_stats()}
+
+
+@app.get("/api/eval/flywheel-status")
+def get_flywheel_status():
+    """Return live readiness of user memory sessions, gap queue, and weekly flywheel."""
+    from factory.learning.weekly_flywheel import run_weekly_flywheel
+    from products.farmer.llm.memory_store import user_memory_store
+
+    return {
+        "flywheel": run_weekly_flywheel(execute=False),
+        "memory_sessions": len(user_memory_store._sessions),
     }
 
 
@@ -1986,6 +2045,7 @@ def get_eval_dashboard():
                         query: q,
                         engine_mode: engineMode,
                         max_tokens: maxTokens,
+                        session_id: 'qa_portal_default',
                         previous_query: window._lastAgriQuery || null,
                         previous_answer: window._lastAgriAnswer || null
                     })
@@ -1995,10 +2055,12 @@ def get_eval_dashboard():
                     throw new Error(err.detail || 'HTTP ' + res.status);
                 }
                 const data = await res.json();
-                if (!/\b(above|refine|english|marathi|hindi|translate)\b/i.test(q)) {
+                if (!/\\b(above|refine|english|marathi|hindi|translate)\\b/i.test(q)) {
                     window._lastAgriQuery = q;
                     window._lastAgriAnswer = data.answer || '';
                 }
+                window._chatTurns = window._chatTurns || [];
+                const turnIdx = window._chatTurns.push({ query: q, answer: data.answer || '' }) - 1;
                 
                 // Remove loading
                 const temp = document.getElementById('loading-temp-bubble');
@@ -2017,6 +2079,21 @@ def get_eval_dashboard():
                     </details>
                 ` : '';
 
+                const traceList = Array.isArray(data.agent_trace) ? data.agent_trace : [];
+                const citeList = Array.isArray(data.citations) ? data.citations : [];
+                const toolList = Array.isArray(data.tools_used) ? data.tools_used : [];
+                const agentsHtml = (traceList.length || citeList.length || toolList.length || data.memory_context) ? `
+                    <details class="rounded-lg border border-emerald-500/20 bg-emerald-950/20 p-2.5 my-2">
+                        <summary class="cursor-pointer font-bold text-emerald-300 text-[11px]">🤖 Agents (${traceList.length}) · Citations (${citeList.length}) · Tools (${toolList.length})${data.gap_logged ? ' · 📝 Gap Logged' : ''}</summary>
+                        <div class="mt-2 space-y-1.5 text-[11px] text-zinc-300 pl-2 border-l-2 border-emerald-500/40">
+                            ${data.memory_context ? `<div><span class="font-semibold text-zinc-200">Memory:</span> ${escapeHtml(data.memory_context)}</div>` : ''}
+                            ${toolList.length ? `<div><span class="font-semibold text-sky-300">Tools:</span> ${escapeHtml(toolList.join(', '))}</div>` : ''}
+                            ${traceList.map(t => `<div class="font-mono text-[10px] text-zinc-400">• ${escapeHtml(t.agent || 'Agent')}: ${escapeHtml(JSON.stringify(t))}</div>`).join('')}
+                            ${citeList.map(c => `<div class="text-[10px] text-amber-200/90">📚 [${escapeHtml(c.rank ?? '')}] ${escapeHtml(c.title || c.id || 'Evidence')} (score: ${escapeHtml(c.rerank_score ?? c.rrf_score ?? '-')})</div>`).join('')}
+                        </div>
+                    </details>
+                ` : '';
+
                 aiBubble.innerHTML = `
                     <div class="h-8 w-8 flex-shrink-0 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-base">🌿</div>
                     <div class="flex-1 space-y-2 rounded-2xl rounded-tl-sm border border-white/10 bg-black/60 p-4">
@@ -2029,7 +2106,13 @@ def get_eval_dashboard():
                             </div>
                         </div>
                         ${thinkHtml}
+                        ${agentsHtml}
                         <div class="text-zinc-200 whitespace-pre-wrap leading-relaxed">${escapeHtml(data.answer)}</div>
+                        <div class="flex flex-wrap items-center gap-2 border-t border-white/5 pt-2 text-[11px]">
+                            <button onclick="submitChatFeedback(${turnIdx}, 5, this)" class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-emerald-300 hover:bg-emerald-500/20 transition">👍 Accurate</button>
+                            <button onclick="promptCorrectionFeedback(${turnIdx}, this)" class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-amber-300 hover:bg-amber-500/20 transition">👎 Save Correction</button>
+                            <span id="fb-status-${turnIdx}" class="font-mono text-[10px] text-zinc-400"></span>
+                        </div>
                     </div>
                 `;
                 stream.appendChild(aiBubble);
@@ -2256,6 +2339,45 @@ def get_eval_dashboard():
 
         function exportGaps() {
             window.location.href = '/api/eval/export/gaps';
+        }
+
+        async function submitChatFeedback(turnIdx, rating, btnEl, correctionText = null) {
+            const turn = (window._chatTurns || [])[turnIdx];
+            const statusEl = document.getElementById('fb-status-' + turnIdx);
+            if (!turn) return;
+            if (statusEl) statusEl.innerText = 'Saving...';
+            try {
+                const res = await fetch('/api/eval/feedback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        query: turn.query,
+                        answer: turn.answer,
+                        rating: rating,
+                        correction: correctionText,
+                        source: 'qa_portal_chat'
+                    })
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const payload = await res.json();
+                if (statusEl) {
+                    const unused = payload?.stats?.unused ?? '?';
+                    statusEl.innerText = `Saved to weekly flywheel ✅ (unused=${unused})`;
+                    statusEl.className = 'font-mono text-[10px] text-emerald-400';
+                }
+                if (btnEl) btnEl.disabled = true;
+            } catch (e) {
+                if (statusEl) {
+                    statusEl.innerText = 'Feedback error: ' + e.message;
+                    statusEl.className = 'font-mono text-[10px] text-red-400';
+                }
+            }
+        }
+
+        function promptCorrectionFeedback(turnIdx, btnEl) {
+            const corr = window.prompt('Enter corrected verified answer (saved for weekly autonomous SFT):', '');
+            if (corr === null) return;
+            submitChatFeedback(turnIdx, 1, btnEl, corr.trim() || null);
         }
     </script>
 </body>
